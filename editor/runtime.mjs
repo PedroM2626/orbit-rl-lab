@@ -24,8 +24,13 @@ export function avatarPose(state, enabled = true, time = state.time || 0) {
   const up = state.up || [0, 1, 0], velocity = state.velocity || [0, 0, 0];
   const vertical = velocity.reduce((s, x, i) => s + x * up[i], 0);
   const speed = Math.sqrt(Math.max(0, velocity.reduce((s, x) => s + x*x, 0) - vertical*vertical));
-  const walk = state.grounded ? Math.sin(time * (5 + speed * 1.7)) * Math.min(.7, speed / 12) : .28;
-  return {left: walk, right: -walk, lean: state.diving ? 1.1 : state.wall_sliding ? -.2 : 0, bob: state.grounded ? Math.abs(walk) * .035 : 0};
+  // Use the simulation clock so a paused frame and a scrubbed replay agree.
+  const swing = Math.sin(time * 14) * Math.min(.72, speed / 11);
+  const lift = Math.tanh(vertical / 5);
+  const step = state.grounded ? swing : .26 + .36 * lift;
+  const lean = state.diving ? 1.1 : state.wall_sliding ? -.2 : state.grounded ? Math.min(.2, speed * .017) : .08 - lift * .12;
+  const spread = state.grounded ? .05 : state.diving ? .18 : .82 - .44 * lift;
+  return {left: step, right: -step, lean, spread, bob: state.grounded ? Math.abs(swing) * .042 : 0};
 }
 export function avatarStatus(state) {
   const a = state.avatar || {}, parts = [];

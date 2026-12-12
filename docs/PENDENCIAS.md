@@ -1,6 +1,6 @@
 # Pendências conhecidas do projeto
 
-Atualizado em 11 de dezembro de 2026.
+Atualizado em 12 de dezembro de 2026.
 
 Esta é a lista consolidada: **há trabalho de implementação e validação em aberto**.
 Uma funcionalidade só deve sair da lista quando houver implementação e evidência
@@ -987,8 +987,9 @@ de hardware ou demonstração de superioridade de um algoritmo.
   aleatória sem política, que passou a primeira subida). A `rico_ex1` conta com ressalva: a
   política chega à estrela em 100/100 usando a ação mais provável e em só 14/100 sorteando.
   `rico_ex1` e `sirena_ex1` (94/100) foram concluídas a partir de sequências achadas por busca
-  aleatória. `coro_ex0` (47/100 amostrado) e `sirena_ex0` (63/100) também são frágeis. Uma semente por fase. O treinador não consegue segurar o botão de pulo,
-  o que deixa os saltos cerca de um terço mais baixos do que com o botão segurado.
+  aleatória. `coro_ex0` (47/100 amostrado) e `sirena_ex0` (63/100) também são frágeis. Uma semente por fase. Em 12 de dezembro, o treinador ganhou a opção
+  de manter o botão de pulo pressionado. Após 460.800 controles por fase com essa opção,
+  os agentes de `rico_ex1` e `coro_ex4` tiveram zero vitórias em 32 episódios cada desde a entrada.
   [Registro](SUNSHINE_SECRET_PURE_RL.md).
 - Sweet Sweet: PPO com RND, sem restaurar estados, concluiu desde a entrada com 400 milhões de
   controles (64/64 guloso, que é uma trajetória repetida, e 95% amostrado), em uma semente.
@@ -1001,9 +1002,12 @@ de hardware ou demonstração de superioridade de um algoritmo.
   fases geradas, com plataformas móveis, blocos que somem, clones e estrela, pega 97% das moedas
   de fases inéditas e a estrela em 55 de 64 episódios, mas não conclui Chaos nem SMG1 (cerca de
   14 de 100 e 5 de 150 moedas). Falta: repetir com mais sementes (há um treino por política),
-  concluir o Chaos com o novo agente (com a busca ele conclui o SMG1, com a estrela, em
-  147,2 s, mas no Chaos fez 93, 98 e 94 de 100 moedas em três buscas) e testar a física variada no Dolphin (não
-  testado).
+  obter uma política que conclua sem busca e testar a física variada no Dolphin (não testado).
+  Com a busca, o agente especializado em variações do Chaos conclui o Chaos em 94,5 s e o SMG1,
+  com a estrela, em 98,4 s (uma busca por caso, 12 de dezembro); o agente `full` conclui só o
+  SMG1, e as paradas intermediárias não ajudaram. No [piloto de treino misto](../benchmarks/training_review_20261212.json),
+  a média no Chaos passou de 26,28 para 25,81 moedas em 32 episódios por agente.
+  Ainda falta demonstrar melhora de transferência.
 - Luigi's Purple Coin Chaos: concluída desde o início em 102,47 s (limite de 120 s, 2 de dano)
   por uma política que anda até uma moeda mais uma busca no simulador que escolhe a ordem.
   Falta uma política que a conclua sem a busca: a rede que imita essa execução faz 1/1 gulosa e
@@ -1075,7 +1079,10 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   (ganho total de 2,5 a 3 vezes). CPU e GPU arredondam de forma diferente, então uma rota achada
   na GPU deve ser reproduzida na CPU. Falta medir o tempo até resolver uma tarefa.
 - Três treinos de 10 de dezembro caíram com "CUDA illegal memory access", com outro treino na
-  mesma placa em pelo menos dois casos. A causa não foi confirmada.
+  mesma placa em pelo menos dois casos. A causa não foi confirmada. Falta reproduzir
+  a falha com a placa livre e o [monitor externo](GPU.md#diagnosing-a-training-crash).
+- A restauração de 256 ambientes em 16 grupos na CPU caiu de 77,84 para 14,31 ms
+  na mediana. Falta medir o impacto no tempo total da busca e do treino.
 - Medir o custo restante das malhas móveis em cursos completos e durante treino.
   O cache da posição e da rotação dos blocos de areia acelerou os testes curtos
   de Mam Ex0 e Coro Ex5 em Windows GNU e Ubuntu GNU. Os replays das duas fases
@@ -1146,7 +1153,8 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   de dezembro, a partir do mesmo código Rust ([GPU](GPU.md)). A CPU continua como referência.
   Para ter o laço inteiro na GPU, falta tirar a coleta de rollouts do laço em Python.
 - O editor foi refeito em 9 de dezembro (executar, pausar, parar, edição em tempo real, estilos
-  de visualização e rotas gravadas no viewport; [EDITOR](EDITOR.md)). Modelos, texturas e
+  de visualização e rotas gravadas no viewport; [EDITOR](EDITOR.md)). Já é possível acompanhar
+  treinos, saltar entre eventos e ver onde o agente passa mais tempo. Modelos, texturas e
   animações originais continuam pendentes.
 
 ## 10. Fase composta: desafio supremo

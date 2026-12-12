@@ -202,3 +202,17 @@ dialog td:first-child{font-family:Consolas,monospace;color:#9fe5d0;white-space:n
 #route-body .route-action{font-family:ui-monospace,Consolas,monospace;color:#9fb7cf}
 #route-badge{background:#c98a1a}
 body.drop-route #canvas-host{outline:2px dashed #ffc857;outline-offset:-6px}
+
+/* Recorded route analytics and live training metrics */
+.route-metric{font-variant-numeric:tabular-nums;color:#a9bed2}
+.route-metric.scale::before{content:"";display:inline-block;width:60px;height:6px;background:linear-gradient(90deg,#36edff,#40ff84,#eefe48,#ff4141);border-radius:6px;margin-right:7px}
+.training-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#a9bed2;font-variant-numeric:tabular-nums}
+.training-toolbar button{padding:4px 9px}
+.training-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px;margin-top:9px}
+.training-charts article{padding:8px 10px 4px;background:#101e2c;border:1px solid #263a50;border-radius:7px;color:#81f0ce}
+.training-charts article:nth-child(3n+2){color:#80c6ff}
+.training-charts article:nth-child(3n){color:#ffc857}
+.training-charts span{color:#9db0c4;font-size:10px}
+.training-charts strong{display:block;color:#e8f1ff;font:500 17px/1.5 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+.training-charts svg{width:100%;height:27px;display:block;background:linear-gradient(transparent 48%,#203141 50%,transparent 52%)}
+.training-charts polyline{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke}

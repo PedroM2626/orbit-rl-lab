@@ -174,8 +174,14 @@ fn open_loop_rail_wrap_does_not_teleport_rider() {
             state.position.z
         );
     }
-    assert!(carried_before_wrap, "rider should be carried before the rail wraps");
-    assert!(!state.grounded, "rider should lose support once the sole platform wraps away");
+    assert!(
+        carried_before_wrap,
+        "rider should be carried before the rail wraps"
+    );
+    assert!(
+        !state.grounded,
+        "rider should lose support once the sole platform wraps away"
+    );
 }
 
 #[test]

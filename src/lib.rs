@@ -654,11 +654,7 @@ pub unsafe extern "C" fn mrl_body_raycast(
             .len()
             .checked_mul(count)
             .ok_or("Ray count overflow")?;
-        if directions.is_null()
-            || out.is_null()
-            || count == 0
-            || count > 1024
-            || total > 4_194_304
+        if directions.is_null() || out.is_null() || count == 0 || count > 1024 || total > 4_194_304
         {
             return Err("Invalid ray buffers or bounded ray count".into());
         }

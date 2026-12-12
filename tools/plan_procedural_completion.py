@@ -4,8 +4,9 @@ The same beam as `plan_chaos_completion.py` (a beam per number of coins taken, s
 the time spent plus a charge for the walking left, the way back to the star once the coins the
 star asks for are taken, every completion replayed from the start in a fresh environment), but
 the agent that walks is the one of `train_procedural_goto_rl.py`: it sees the floor around it,
-moving platforms where they are and the star as one more target. No route is given, and far
-targets are not walked to by stops: the agent goes straight for them.
+moving platforms where they are and the star as one more target. No route is given. Half of the
+tries at a far target walk there by stops over the floor that is left (`chaos_waypoints.py`,
+`--no-stops` to turn it off).
 
     python tools/plan_procedural_completion.py runs/procedural/full/last.pt --out runs/<plan>
 
@@ -19,12 +20,15 @@ import json
 from pathlib import Path
 import sys
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
+from chaos_waypoints import Waypoints
+import coin_courses as cc
 import train_chaos_spatial_rl as chaos
 import train_procedural_goto_rl as procedural
 from plan_chaos_completion import State, goal, report, tour_lengths
@@ -34,10 +38,28 @@ from train_chaos_goto_rl import LEVEL, REPEAT, SEED, VARIANT
 MAX_LEG = 200  # decisions: the most any leg gets
 
 
+def floor_of(courses):
+    """The one level's floor map and tiles, as `chaos_waypoints.Waypoints` reads them. Moving
+    platforms are not in it."""
+    side = procedural.MAP
+    height = courses.height[0].reshape(side, side).cpu().numpy()
+    tile = courses.tile[0].reshape(side, side).cpu().numpy()
+    x, w = courses.origin[0].tolist()
+    centres = []
+    for number in range(int(tile.max()) + 1):
+        rows, columns = np.nonzero(tile == number)
+        centres.append((x + columns.mean() * cc.CELL, w + rows.mean() * cc.CELL) if len(rows) else (1e6, 1e6))
+    reach = cc.CELL * (side - 1)
+    return SimpleNamespace(device=courses.device, g=side, xmin=x, xmax=x + reach, zmin=w, zmax=w + reach,
+                           perm_safe_static=~np.isnan(height) & (tile < 0),
+                           lethal_static=np.zeros((side, side), bool), col_tile_centers=centres)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--beam", type=int, default=128, help="states expanded per coin count")
     parser.add_argument("--targets", type=int, default=16, help="next targets tried from each state")
     parser.add_argument("--temperature", type=float, default=0.7)
@@ -46,7 +68,10 @@ def main() -> int:
     parser.add_argument("--level", default=LEVEL)
     parser.add_argument("--variant", default=VARIANT)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--no-stops", action="store_true", help="never walk to far targets by stops")
     args = parser.parse_args()
+    if min(args.beam, args.targets) < 1 or min(args.temperature, args.speed) <= 0:
+        parser.error("beam, targets, temperature and speed must be positive")
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
@@ -55,10 +80,10 @@ def main() -> int:
     chaos.raise_time_limit(args.level, args.variant, args.time_limit, level)
     beam, k = args.beam, args.targets
     n = beam * k
-    agent = procedural.load_agent(args.checkpoint, "cuda").eval()
+    agent = procedural.load_agent(args.checkpoint, args.device).eval()
     num_actions = agent.num_actions
     firsts, holds = chaos.action_tables(num_actions)
-    courses = procedural.Courses(1, n, args.out / "work", "cuda", seed=SEED)
+    courses = procedural.Courses(1, n, args.out / "work", args.device, seed=SEED)
     courses.load(0, level, args.variant)
     device = courses.device
     total = int(courses.coin_count[0])
@@ -76,15 +101,11 @@ def main() -> int:
     between = np.linalg.norm(coins[None] - coins[:, None], axis=2)
     rows = np.arange(n)
 
-    def load(members, state):
-        """Puts `state` in the environments `members` (a slice)."""
-        mask = np.zeros(n, bool)
-        mask[members] = True
-        courses.load_rows(mask, (state.snapshot, state.row))
-
-    def observe(first, second, previous):
-        vector, grid, _ = courses.observe(first, second, previous)
+    def observe(first, second, previous, stops):
+        vector, grid, _ = courses.observe(first, second, previous, stops, need_distance=False)
         return vector, procedural.unpack(procedural.pack(grid))
+
+    navigator = None if args.no_stops else Waypoints(floor_of(courses), coins)
 
     courses.restart(np.ones(n, bool))
     start = State()
@@ -118,7 +139,7 @@ def main() -> int:
         previous = np.zeros((n, 5), np.float32)
         for b, state in enumerate(chosen):
             members = slice(b * k, (b + 1) * k)
-            load(members, state)
+            courses.load_rows(members, (state.snapshot, state.row))
             controls[members], previous[members] = state.controls, state.previous
             distance = np.linalg.norm((coins - state.position) * np.array([1.0, 2.0, 1.0]), axis=1)
             if returning:
@@ -144,10 +165,22 @@ def main() -> int:
         start_positions = courses.positions()
         span = np.linalg.norm(targets_at[np.maximum(first, 0)] - start_positions, axis=1)
         limits = np.minimum(courses.leg_limit(rows, span), MAX_LEG)
+        if navigator is not None:
+            if returning or needed - level_index <= 20:  # ways round take longer than the span says
+                limits = np.minimum(limits * 2, MAX_LEG)
+            goals = torch.as_tensor(targets_at[np.maximum(first, 0)], device=device)
+            cost = navigator.field(goals, navigator.open_nodes(courses.triggered))
+            # Half of the tries at a target over 20 m away walk there by stops.
+            guided = (span > 20.0) & (rows % 2 == 0)
         history = np.zeros((n, MAX_LEG * 2), np.int16)
         arrived = np.zeros(n, bool)
         for decision in range(int(limits.max())):
-            vector, grid = observe(first, second, previous)
+            stops = None
+            if navigator is not None:
+                here_now = torch.as_tensor(courses.positions(), device=device)
+                spots_to, stopping = navigator.next(here_now, goals, cost)
+                stops = np.where((stopping.cpu().numpy() & guided)[:, None], spots_to.cpu().numpy(), np.nan)
+            vector, grid = observe(first, second, previous, stops)
             with torch.no_grad():
                 logits = agent(vector, grid)[0] / args.temperature
                 action = torch.distributions.Categorical(logits=logits, validate_args=False).sample().cpu().numpy()
@@ -158,9 +191,10 @@ def main() -> int:
                 controls += active
                 for i in np.flatnonzero(active & (reward >= 25.0)):
                     if best_success is None or controls[i] < best_success:
-                        best_success = int(controls[i])
+                        candidate = int(controls[i])
                         decisions = full_path(chosen[i // k].path) + [int(a) for a in history[i, : decision + 1]]
-                        report(args.out, str(level), decisions, num_actions, best_success, args.variant, needed, limit)
+                        if report(args.out, args.level, decisions, num_actions, candidate, args.variant, needed, limit):
+                            best_success = candidate
                 done |= term | trunc
             done |= decision + 1 >= limits
             previous = firsts[action].astype(np.float32)

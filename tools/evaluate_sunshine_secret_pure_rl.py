@@ -48,6 +48,10 @@ def load_policy(path, device):
     T.HOLD[:, 5] = 0.0
     if saved.get("crouch_tap"):
         T.HOLD[:, 3] = 0.0
+    if "held_actions" in saved:
+        T.HOLD = np.asarray(saved["held_actions"], dtype=np.float32)
+        if T.HOLD.shape != actions.shape:
+            raise ValueError("invalid held action table")
     T.AIR_CROUCH_MASK = bool(saved.get("air_crouch_mask"))
     T.MASK = bool(saved.get("mask_obs"))
     model = T.Policy(T.FEATURE_DIM, len(actions), saved["model"]["body.0.weight"].shape[0]).to(device)

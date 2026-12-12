@@ -5,7 +5,7 @@ they are now and how they move, the coin to take and the one after it, so what i
 measured on courses it never saw. Once a level's star appears it is one more target. Several
 courses run side by side; the oldest are replaced as training goes, by new generated ones
 (``--source generated``, or ``full`` with moving platforms and the star at the far end) or new
-variations of one level (``--source varied --base LEVEL``).
+variations of one level (``--source varied --base LEVEL``). Use ``--source mixed`` with a Chaos base to alternate between full courses and variations.
 ``--difficulty curriculum`` raises the generated courses' difficulty as the policy reaches its
 targets; ``--physics-jitter`` scales gravity, running and jumping per course.
 
@@ -88,6 +88,11 @@ class Courses:
         self.before = np.zeros((n, MAX_MOVERS, 7), np.float32)
         self.slot = torch.arange(slots, device=dev).repeat_interleave(each)
         self.index = torch.arange(n, device=dev)
+        self.coin_ids = torch.arange(MAX_COINS, device=dev)[None]
+        self.counts = zeros(slots, dtype=torch.long)
+        self.star_columns = torch.full((slots,), -1, dtype=torch.long, device=dev)
+        self.motion_counts = zeros(slots, dtype=torch.long)
+        self.starts_device = zeros(slots, 3)
         self.alive = zeros(n, MAX_COINS, dtype=torch.bool)
         self.triggered = torch.full((n, MAX_TILES), -1, dtype=torch.long, device=dev)
         self.history = zeros(n, HISTORY, 2)
@@ -175,6 +180,10 @@ class Courses:
         self.tile_steps[slot, : len(seconds)] = torch.from_numpy(np.maximum(np.round(seconds * 30), 1)).long().to(dev)
         self.delays[slot] = 1 << 40
         self.delays[slot, : len(delays)] = torch.tensor(delays, dtype=torch.long, device=dev)
+        self.counts[slot] = len(coins)
+        self.star_columns[slot] = int(self.star[slot])
+        self.motion_counts[slot] = kinematics.count
+        self.starts_device[slot] = torch.from_numpy(self.start_points[slot]).to(dev)
         self.raw[self.rows(slot)] = env.observations
         mask = np.zeros(self.n, bool)
         mask[self.rows(slot)] = True
@@ -183,8 +192,7 @@ class Courses:
     def clear(self, mask):
         """Forgets the episode of the environments in `mask`."""
         m = torch.from_numpy(mask).to(self.device)
-        valid = torch.arange(MAX_COINS, device=self.device)[None] < torch.from_numpy(
-            self.coin_count).to(self.device)[self.slot][:, None]
+        valid = self.coin_ids < self.counts[self.slot, None]
         self.alive = torch.where(m[:, None], valid, self.alive)
         self.triggered.masked_fill_(m[:, None], -1)
         self.steps.masked_fill_(m, 0)
@@ -208,13 +216,14 @@ class Courses:
 
     def _open_stars(self):
         """The star is a target from the moment the coins it asks for are taken."""
-        count = torch.from_numpy(self.coin_count).to(self.device)[self.slot]
-        column = torch.from_numpy(self.star).to(self.device)[self.slot]
-        coins = torch.arange(MAX_COINS, device=self.device)[None] < count[:, None]
+        count = self.counts[self.slot]
+        column = self.star_columns[self.slot]
+        coins = self.coin_ids < count[:, None]
         taken = count - (self.alive & coins).sum(1)
         opened = (column >= 0) & (taken >= self.required[self.slot]) & ~self.won
-        has = column >= 0
-        self.alive[self.index[has], column[has]] = opened[has]
+        # Fixed-size indexing avoids synchronizing CUDA to determine a mask length.
+        safe = column.clamp(min=0)
+        self.alive[self.index, safe] = torch.where(column >= 0, opened, self.alive[self.index, safe])
 
     def restart(self, mask):
         """Sends the environments in `mask` back to their level's start."""
@@ -225,30 +234,47 @@ class Courses:
                 self.raw[self.rows(slot)] = self.envs[slot].observations
         self.clear(mask)
 
+    def _row_fields(self):
+        return self.alive, self.triggered, self.history, self.steps, self.won
+
     def save_row(self, i: int):
         slot, row = divmod(i, self.each)
-        state = tuple(x[i].clone() for x in (self.alive, self.triggered, self.history, self.steps, self.won))
+        count = self.mover_count[slot]
+        # The policy estimates velocity from two poses. Both must survive the restore.
+        state = (tuple(x[i].clone() for x in self._row_fields()),
+                 self.poses[i, :count].copy(), self.before[i, :count].copy())
         return self.envs[slot].snapshot(row), state
+
+    def _restore(self, slot, mask, saved, rows):
+        snapshot, (fields, poses, before) = saved
+        env = self.envs[slot]
+        env.env.restore(snapshot, mask)
+        # Rotate only restored observations. The rest of a large beam is unchanged.
+        self.raw[rows] = env.turned(env.env.observations[mask])
+        for target, value in zip(self._row_fields(), fields):
+            target[rows] = value
+        if len(poses):
+            self.poses[rows, :len(poses)] = poses
+            self.before[rows, :len(poses)] = before
 
     def load_row(self, i: int, saved):
         slot, row = divmod(i, self.each)
-        snapshot, state = saved
         mask = np.zeros(self.each, bool)
         mask[row] = True
-        self.envs[slot].restore(snapshot, mask)
-        self.raw[i] = self.envs[slot].observations[row]
-        for target, value in zip((self.alive, self.triggered, self.history, self.steps, self.won), state):
-            target[i] = value
-        self._place(slot, mask)
+        self._restore(slot, mask, saved, slice(i, i + 1))
 
     def load_rows(self, mask, saved):
-        """`saved` (from `save_row`) in every environment of slot 0 in `mask`."""
-        snapshot, state = saved
-        self.envs[0].restore(snapshot, mask)
-        self.raw[mask] = self.envs[0].observations[mask]
-        for target, value in zip((self.alive, self.triggered, self.history, self.steps, self.won), state):
-            target[torch.from_numpy(mask).to(self.device)] = value
-        self._place(0, mask)
+        """Broadcast a snapshot to a mask or contiguous slice of slot zero."""
+        if isinstance(mask, slice):
+            rows = slice(*mask.indices(self.each))
+            if rows.step != 1:
+                raise ValueError("expected a contiguous slice")
+            mask = np.zeros(self.each, bool)
+            mask[rows] = True
+        else:
+            mask = np.asarray(mask, dtype=bool)
+            rows = np.flatnonzero(mask)
+        self._restore(0, mask, saved, rows)
 
     def step(self, controls, active):
         """One control for every environment; remembers it for those in `active`.
@@ -260,8 +286,12 @@ class Courses:
                 self.before[self.rows(slot), :count] = self.poses[self.rows(slot), :count]
                 self.poses[self.rows(slot), :count] = self.kinematics[slot].motion_poses()
             return raw, reward, term, trunc
-        outputs = list(self.pool.map(run, range(self.slots)))
-        self.raw, reward, term, trunc = (np.concatenate([o[k] for o in outputs]) for k in range(4))
+        if self.slots == 1:
+            raw, reward, term, trunc = run(0)
+            self.raw[:] = raw
+        else:
+            outputs = list(self.pool.map(run, range(self.slots)))
+            self.raw, reward, term, trunc = (np.concatenate([o[k] for o in outputs]) for k in range(4))
         self.record(torch.from_numpy(active).to(self.device), torch.from_numpy(reward).to(self.device))
         return reward, term, trunc
 
@@ -285,17 +315,19 @@ class Courses:
         cell, inside = self._cells(position[:, 0], position[:, 2], self.slot)
         under = torch.where(inside, self.tile[self.slot, cell], -1)
         start = grounded & (under >= 0)
-        who, what = self.index[start], under[start]
-        fresh = self.triggered[who, what] < 0
-        self.triggered[who[fresh], what[fresh]] = self.steps[who[fresh]]
+        # Keep the operation dense. Gathering a variable-length list of active
+        # contacts forces the GPU to send its size back to the host each control.
+        tile = under.clamp(min=0)
+        triggered = self.triggered[self.index, tile]
+        self.triggered[self.index, tile] = torch.where(start & (triggered < 0), self.steps, triggered)
         # Coins within the simulator's pickup distance; the reward catches one taken between two positions.
         distance = (self.coins[self.slot] - position[:, None]).pow(2).sum(2)
         hit = (distance <= self.pickup[self.slot][:, None] ** 2) & active[:, None]
         newly = (hit & self.alive).any(1)
         self.alive &= ~hit
         missed = active & (reward >= 0.05) & (reward < 25.0) & ~newly
-        column = torch.from_numpy(self.star).to(self.device)[self.slot]
-        stars = torch.arange(MAX_COINS, device=self.device)[None] == column[:, None]
+        column = self.star_columns[self.slot]
+        stars = self.coin_ids == column[:, None]
         near, which = distance.masked_fill(~self.alive | stars, float("inf")).min(1)
         missed &= near <= (self.pickup[self.slot] + 1.5) ** 2
         self.alive[self.index, which] &= ~missed
@@ -329,7 +361,7 @@ class Courses:
         old_centre, old_axes = boxes(self.before)
         gap = torch.linalg.norm(centre - position[:, None], dim=2) - torch.linalg.norm(half, dim=2)
         gap = gap.masked_fill(torch.arange(count, device=dev)[None]
-                              >= torch.from_numpy(self.mover_count).to(dev)[slot][:, None], float("inf"))
+                              >= self.motion_counts[slot, None], float("inf"))
         near = gap.topk(min(NEAR_MOVERS, count), largest=False)
         pick = near.indices
         rows = self.index[:, None]
@@ -359,17 +391,25 @@ class Courses:
         velocity = torch.where(found[..., None], (point - previous) * 30.0, 0.0)
         return top, velocity
 
-    def observe(self, first, second, previous):
+    def observe(self, first, second, previous, stops=None, *, need_distance=True):
         """`first`, `second`: coin indices of each environment's slot, -1 for none (no `first`
-        aims at the level's start). Returns the vector, the grid and the distance to aim for."""
+        aims at the level's start). `stops` (n, 3), NaN where unused, is a spot to walk to
+        before `first`, which then shows as the one after it. Returns the vector, the grid and
+        the distance to aim for."""
         def sense(slot):
             self.envs[slot].sense(directions=chaos.COMBINED_RAYS, max_distance=12.0,
                                   out=self.sensed[self.rows(slot)])
-        list(self.pool.map(sense, range(self.slots)))
+        if self.slots == 1:
+            sense(0)
+        else:
+            list(self.pool.map(sense, range(self.slots)))
         dev, n = self.device, self.n
         raw = torch.from_numpy(self.raw).to(dev)
         position = torch.from_numpy(self.positions()).to(dev)
         slot = self.slot
+        if stops is not None:
+            stopping = (first >= 0) & np.isfinite(stops[:, 0])
+            second = np.where(stopping, first, second)
         targets = []
         for index in (first, second):
             index = torch.from_numpy(index).to(dev)
@@ -377,6 +417,10 @@ class Courses:
             coin = self.coins[slot, index.clamp(min=0)]
             relative = torch.where(valid[:, None], coin - position, 0.0)
             targets.append((relative, valid))
+        if stops is not None:
+            spot = torch.from_numpy(np.nan_to_num(stops).astype(np.float32)).to(dev)
+            walk_to = torch.from_numpy(stopping).to(dev)[:, None]
+            targets[0] = (torch.where(walk_to, spot - position, targets[0][0]), targets[0][1])
 
         features = []
         for relative, valid in targets:
@@ -436,7 +480,9 @@ class Courses:
             raw[:, 3:6], raw[:, 9:12], raw[:, 12:14], *features, rays, clone_features,
             torch.from_numpy(previous).to(dev), targets[0][1].float()[:, None], targets[1][1].float()[:, None],
         ], 1)
-        start = torch.from_numpy(self.starts()).to(dev)
+        if not need_distance:
+            return vector, grid.reshape(n, CHANNELS, VIEW, VIEW), None
+        start = self.starts_device[slot]
         aim = torch.where(targets[0][1][:, None], position + targets[0][0], start)
         distance = torch.linalg.norm(aim - position, dim=1)
         return vector, grid.reshape(n, CHANNELS, VIEW, VIEW), distance.cpu().numpy()
@@ -541,8 +587,9 @@ class CourseSource:
     def next(self):
         self.made += 1
         seed = self.args.seed * 100_000 + self.made
-        full = self.args.source == "full"
-        if self.args.source == "varied":
+        full = self.args.source in ("full", "mixed")
+        varied = self.args.source == "varied" or (self.args.source == "mixed" and self.made % 2 == 0)
+        if varied:
             level, name = cc.vary(self.base, self.variant, seed), f"varied_{seed}"
         else:
             if self.args.difficulty == "uniform":
@@ -559,13 +606,14 @@ class CourseSource:
                 star["requires"]["purple_coins"] = int(self.rng.integers(1, asked + 1))
         if self.args.physics_jitter:
             level = cc.jitter_physics(level, seed, self.args.physics_jitter)
-        return level, name
+        return level, name, self.variant if varied else None
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run-dir", type=Path, required=True)
-    parser.add_argument("--source", choices=("generated", "full", "varied"), default="generated")
+    parser.add_argument("--source", choices=("generated", "full", "varied", "mixed"), default="generated")
+    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--base", type=Path, help="level to vary (--source varied)")
     parser.add_argument("--base-variant")
     parser.add_argument("--difficulty", default="curriculum", help="curriculum, uniform or a number in [0, 1]")
@@ -583,12 +631,16 @@ def main() -> None:
     parser.add_argument("--restart-prob", type=float, default=0.6, help="share of episodes resumed from reached states")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
-    if args.source == "varied" and not args.base:
-        parser.error("--source varied needs --base")
+    if args.source in ("mixed", "varied") and not args.base:
+        parser.error("varied and mixed training require --base")
+    if min(args.slots, args.steps, args.updates, args.minibatches, args.envs_per_slot, args.swap_every) < 1:
+        parser.error("batch dimensions and update intervals must be positive")
+    if args.steps * args.slots * args.envs_per_slot < args.minibatches:
+        parser.error("minibatches exceed the number of decisions")
     args.run_dir.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
-    device = "cuda"
+    device = args.device
 
     agent = load_agent(args.resume, device, channels=CHANNELS) if args.resume else Agent().to(device)
     optimizer = torch.optim.Adam(agent.parameters(), lr=args.lr, eps=1e-5)
@@ -597,8 +649,8 @@ def main() -> None:
     source = CourseSource(args)
     courses = Courses(args.slots, args.envs_per_slot, args.run_dir / "levels", device, args.seed)
     for slot in range(args.slots):
-        level, name = source.next()
-        courses.load(slot, level, source.variant if args.source == "varied" else None, name)
+        level, name, variant = source.next()
+        courses.load(slot, level, variant, name)
 
     n, each, T = courses.n, courses.each, args.steps
     everyone = np.arange(n)
@@ -732,7 +784,7 @@ def main() -> None:
             for start in range(0, size, batch):
                 pick = order[start : start + batch]
                 v, g, a, old, adv, ret = (x[pick] for x in flat)
-                adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+                adv = (adv - adv.mean()) / (adv.std(unbiased=False) + 1e-8)
                 logits, value = agent(v, unpack(g))
                 dist = Categorical(logits=logits, validate_args=False)
                 ratio = (dist.log_prob(a) - old).exp()
@@ -748,13 +800,13 @@ def main() -> None:
                 slot = next_slot % args.slots
                 next_slot += 1
                 total = stats[slot].sum()
-                if total:
+                if total and not courses.names[slot].startswith("varied_"):
                     source.adjust(stats[slot, 0] / total)
                 for entry in saved[slot]:
                     entry[0].close()
                 saved[slot] = []
-                level, name = source.next()
-                courses.load(slot, level, source.variant if args.source == "varied" else None, name)
+                level, name, variant = source.next()
+                courses.load(slot, level, variant, name)
                 stats[slot] = 0
                 mine = np.arange(slot * each, (slot + 1) * each)
                 previous[mine] = 0.0
@@ -762,7 +814,7 @@ def main() -> None:
                 aim(mine, np.zeros(len(mine), bool))
             vector, grid, distance = courses.observe(first, second, previous)
 
-        if update % 5 == 0 or update == 1:
+        if update % 5 == 0 or update in (1, args.updates):
             total = max(window.sum(), 1)
             row = {"update": update, "controls": int(update * T * n * REPEAT),
                    "seconds": round(time.perf_counter() - began, 1),
@@ -779,11 +831,14 @@ def main() -> None:
                   f"| stars {row['stars']} | {shown} | courses {row['courses']}", flush=True)
             window[:] = 0
             seconds_sum, starred = 0.0, 0
+            temporary = args.run_dir / "last.pt.tmp"
             torch.save({"state_dict": agent.state_dict(), "vec_dim": VEC_DIM, "channels": agent.channels},
-                       args.run_dir / "last.pt")
-            (args.run_dir / "history.json").write_text(json.dumps(
+                       temporary)
+            temporary.replace(args.run_dir / "last.pt")
+            (args.run_dir / "history.json.tmp").write_text(json.dumps(
                 {"arguments": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
                  "history": history}, indent=1), encoding="utf-8")
+            (args.run_dir / "history.json.tmp").replace(args.run_dir / "history.json")
     courses.close()
 
 

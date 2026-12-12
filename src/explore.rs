@@ -9,12 +9,7 @@ use crate::{
     sim::{Batch, State},
 };
 use rayon::prelude::*;
-use std::{
-    collections::HashMap,
-    path::Path,
-    sync::Arc,
-    time::Instant,
-};
+use std::{collections::HashMap, path::Path, sync::Arc, time::Instant};
 
 const S: f32 = std::f32::consts::FRAC_1_SQRT_2;
 
@@ -123,8 +118,16 @@ fn cell_progress(st: &State, req_red: u32, req_purple: u32) -> u32 {
 
 #[inline]
 fn cell_coin_bucket(st: &State, req_red: u32, req_purple: u32) -> u16 {
-    let r = if req_red > 0 { st.red_coins.min(15) as u16 } else { 0 };
-    let p = if req_purple > 0 { st.purple_coins.min(255) as u16 } else { 0 };
+    let r = if req_red > 0 {
+        st.red_coins.min(15) as u16
+    } else {
+        0
+    };
+    let p = if req_purple > 0 {
+        st.purple_coins.min(255) as u16
+    } else {
+        0
+    };
     r | (p << 4)
 }
 
@@ -143,6 +146,8 @@ fn pick_weighted(rng: &mut XorShift64, indices: &[usize], weights: &[f64]) -> us
     *indices.last().unwrap()
 }
 
+// Keep the library entry point compatible with existing callers of the CLI backend.
+#[allow(clippy::too_many_arguments)]
 pub fn run_native_explore(
     level_path: &Path,
     variant: &str,
@@ -240,7 +245,11 @@ pub fn run_native_explore(
         let keys: Vec<CellKey> = archive.keys().copied().collect();
         let n_cells = keys.len();
         let mut min_d = f32::INFINITY;
-        let mut best_y = if descending { f32::INFINITY } else { f32::NEG_INFINITY };
+        let mut best_y = if descending {
+            f32::INFINITY
+        } else {
+            f32::NEG_INFINITY
+        };
         let mut max_prog = 0u32;
         let mut max_pace = f32::NEG_INFINITY;
         let pace_rate = if req_purple > 0 && step_cap > 0 {
@@ -327,9 +336,10 @@ pub fn run_native_explore(
             (num_envs * 25) / 100
         };
         for slot in 0..num_envs {
-            let idx = if !coin_goal_active && !has_prog && min_d < 10.0 && slot < (num_envs * 70) / 100 {
-                pick_weighted(&mut rng, &d_band, &d_w)
-            } else if !coin_goal_active && (req_red > 0 || req_purple > 0) && slot < (num_envs * 70) / 100 {
+            let idx = if !coin_goal_active
+                && ((!has_prog && min_d < 10.0) || req_red > 0 || req_purple > 0)
+                && slot < (num_envs * 70) / 100
+            {
                 pick_weighted(&mut rng, &d_band, &d_w)
             } else if slot < n_sig {
                 pick_weighted(&mut rng, &sig_band, &sig_w)
@@ -356,7 +366,8 @@ pub fn run_native_explore(
             })
             .collect();
 
-        let results: Vec<(u64, Option<Vec<u8>>, Vec<(CellKey, Cell)>)> = parents
+        type WaveResult = (u64, Option<Vec<u8>>, Vec<(CellKey, Cell)>);
+        let results: Vec<WaveResult> = parents
             .into_par_iter()
             .zip(wave_seeds.into_par_iter())
             .map(|((mut st, prefix), wseed)| {
@@ -469,7 +480,11 @@ pub fn run_native_explore(
             let target_len = (max_cells * 85) / 100;
             let drop_n = archive.len().saturating_sub(target_len);
             let mut cur_min_d = f32::INFINITY;
-            let mut cur_best_y = if descending { f32::INFINITY } else { f32::NEG_INFINITY };
+            let mut cur_best_y = if descending {
+                f32::INFINITY
+            } else {
+                f32::NEG_INFINITY
+            };
             let mut cur_max_prog = 0u32;
             for ac in archive.values() {
                 if ac.dist < cur_min_d {

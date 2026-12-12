@@ -48,9 +48,9 @@ mod sunshine_dive;
 mod sunshine_slide;
 mod ttc;
 mod walls;
-pub use render::{Camera, RenderScene};
 #[cfg(target_arch = "nvptx64")]
 pub(crate) use render::{emit, luma, Sink};
+pub use render::{Camera, RenderScene};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -1566,7 +1566,8 @@ impl CloudPlatform {
     }
 
     fn cloud_solid(&self) -> bool {
-        self.spawn_age.is_none_or(|age| age >= Self::SPAWN_DELAY + Self::SUPPORT_DELAY)
+        self.spawn_age
+            .is_none_or(|age| age >= Self::SPAWN_DELAY + Self::SUPPORT_DELAY)
     }
 
     fn advance(&mut self, settings: Option<crate::level::CloudConfig>) {
@@ -2590,7 +2591,9 @@ impl State {
         if self.riding_yoshi {
             self.leave_yoshi();
         }
-        if self.yoshi_panic.take().is_some() && c.level.yoshi.is_some_and(|yoshi| yoshi.panic.is_some()) {
+        if self.yoshi_panic.take().is_some()
+            && c.level.yoshi.is_some_and(|yoshi| yoshi.panic.is_some())
+        {
             if let Some(egg) = self.yoshi_egg {
                 self.collectible_positions[egg] = c.level.collectibles[egg].position;
             }
@@ -2794,14 +2797,17 @@ impl State {
             self.collectible_positions[egg] = c.level.collectibles[egg].position;
             return;
         }
-        let heading = (panic.heading - self.up * panic.heading.dot(self.up)).normalize_or(self.facing);
+        let heading =
+            (panic.heading - self.up * panic.heading.dot(self.up)).normalize_or(self.facing);
         let current = self.collectible_positions[egg];
         let travel = settings.speed * CONTROL_DT;
         let next = current + heading * travel;
         let origin = next + self.up * BODY_RADIUS;
         let floor = self.source_floor_distance(c, origin, 1.8);
         let wall_reach = travel + BODY_RADIUS;
-        if (0.05..1.8).contains(&floor) && self.ray_distance(c, current, heading, wall_reach) >= wall_reach {
+        if (0.05..1.8).contains(&floor)
+            && self.ray_distance(c, current, heading, wall_reach) >= wall_reach
+        {
             self.collectible_positions[egg] = origin + self.up * (BODY_RADIUS - floor);
             panic.heading = heading;
         } else {
@@ -2833,7 +2839,10 @@ impl State {
         self.n64_jump_ascent = false;
         if self.riding_yoshi {
             self.leave_yoshi();
-            self.yoshi_panic = Some(galaxy_yoshi::Panic { elapsed: 0.0, heading: direction });
+            self.yoshi_panic = Some(galaxy_yoshi::Panic {
+                elapsed: 0.0,
+                heading: direction,
+            });
         } else if let Some(air) = self.sunshine_air.as_mut().filter(|air| air.underwater) {
             air.damage(2);
         } else {
@@ -3108,28 +3117,26 @@ impl State {
             if spec.ground_only && !self.grounded {
                 continue;
             }
-            let inside = feet.distance_squared(area.centre) <= area.reach_squared
-                && enabled
-                && {
-                    let local = area.inverse * (feet - spec.position);
-                    match area.shape {
-                        AreaShape::Sphere => local.length_squared() < spec.radius * spec.radius,
-                        AreaShape::Cylinder => {
-                            local.y >= 0.0
-                                && local.y < spec.size.y
-                                && local.x * local.x + local.z * local.z < spec.radius * spec.radius
-                        }
-                        AreaShape::Box => {
-                            let half = spec.size * 0.5;
-                            local.x >= -half.x
-                                && local.x < half.x
-                                && local.y >= 0.0
-                                && local.y < spec.size.y
-                                && local.z >= -half.z
-                                && local.z < half.z
-                        }
+            let inside = feet.distance_squared(area.centre) <= area.reach_squared && enabled && {
+                let local = area.inverse * (feet - spec.position);
+                match area.shape {
+                    AreaShape::Sphere => local.length_squared() < spec.radius * spec.radius,
+                    AreaShape::Cylinder => {
+                        local.y >= 0.0
+                            && local.y < spec.size.y
+                            && local.x * local.x + local.z * local.z < spec.radius * spec.radius
                     }
-                };
+                    AreaShape::Box => {
+                        let half = spec.size * 0.5;
+                        local.x >= -half.x
+                            && local.x < half.x
+                            && local.y >= 0.0
+                            && local.y < spec.size.y
+                            && local.z >= -half.z
+                            && local.z < half.z
+                    }
+                }
+            };
             if let Some(delay) = spec.spin_delay {
                 if spin && inside {
                     self.spin_switch_left[k] = delay;
@@ -3360,7 +3367,10 @@ impl State {
                         drive.slow_start = bands.slow_start_delay;
                     }
                 }
-                partial = drive.walk_band.checked_sub(1).map(|index| bands.bands[index]);
+                partial = drive
+                    .walk_band
+                    .checked_sub(1)
+                    .map(|index| bands.bands[index]);
             }
             if desired.length_squared() > 0.001 {
                 drive.stick = desired;
@@ -3447,7 +3457,9 @@ impl State {
         }
         self.ground_brake = None;
         let target_speed = max_speed * partial.map_or(intensity, |point| point.speed_fraction);
-        let (drive_rate, drag) = partial.map_or((response.drive, response.drag), |point| (point.drive, point.drag));
+        let (drive_rate, drag) = partial.map_or((response.drive, response.drag), |point| {
+            (point.drive, point.drag)
+        });
         let acceleration = |speed: f32| (drive_rate - drag * speed).max(0.0);
         let direction = desired.normalize();
         let dt = grip * CONTROL_DT;
@@ -4045,7 +4057,11 @@ impl State {
                 if self.cloud_platforms.len() >= cfg.charges as usize {
                     self.cloud_platforms.remove(0);
                 }
-                let delay = if cfg.measured_spawn { CloudPlatform::SPAWN_DELAY } else { 0.0 };
+                let delay = if cfg.measured_spawn {
+                    CloudPlatform::SPAWN_DELAY
+                } else {
+                    0.0
+                };
                 self.cloud_platforms.push(CloudPlatform {
                     position: self.position - self.up * (body_radius + cfg.size.y * 0.5 - 0.0001),
                     rotation: Quat::from_rotation_arc(Vec3::Y, self.up),
@@ -4088,7 +4104,8 @@ impl State {
         self.crouch_held = crouch_down;
         let mut ds_drive = None;
         let half_control = SUBSTEPS / 2;
-        let measured_yoshi = self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.measured_flutter);
+        let measured_yoshi =
+            self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.measured_flutter);
         let mut yoshi_rise = None;
         let mut long_spin_planar = Vec3::ZERO;
         let mut directional_spin_y = None;
@@ -4109,12 +4126,13 @@ impl State {
         // Walls the ported walk and its flights met on this control.
         let mut walk_wall = None;
         let mut flight_wall = None;
-        let cloud_jump = c.level.cloud.filter(|_| self.cloud_form)
-            .and_then(|cloud| cloud.stationary_jump.map(|mut jump| {
+        let cloud_jump = c.level.cloud.filter(|_| self.cloud_form).and_then(|cloud| {
+            cloud.stationary_jump.map(|mut jump| {
                 // The Cloud form applies its configured gravity factor later in the step.
                 jump.gravity_scale /= cloud.gravity_scale;
                 jump
-            }));
+            })
+        });
         let stationary_jump = cloud_jump.or(physics.stationary_jump_response);
         let sampled_launch = if (stationary_jump.is_some()
             || physics.running_jump_response.is_some())
@@ -4144,8 +4162,8 @@ impl State {
                 && physics.double_jump_response.is_some()
                 && self.jump_combo % 2 == 1;
             // With the double jump measured, a press right after a double jump is an ordinary jump.
-            let ordinary = single
-                || (!self.cloud_form && physics.double_jump_response.is_some() && !double);
+            let ordinary =
+                single || (!self.cloud_form && physics.double_jump_response.is_some() && !double);
             let strength = action[0] * action[0] + action[1] * action[1];
             if (ordinary || double) && speed <= 0.1 && strength <= 0.001 {
                 if double {
@@ -4242,14 +4260,20 @@ impl State {
             let (right, forward) = tangent(self.up);
             let mut desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
             if sub % half_control == 0 && measured_yoshi && !in_water {
-                if self.yoshi_flight.is_some_and(|flight| flight.landed(self.grounded)) {
+                if self
+                    .yoshi_flight
+                    .is_some_and(|flight| flight.landed(self.grounded))
+                {
                     self.yoshi_flight = None;
                     self.yoshi_flutter_left = 0.0;
                 }
                 if sub == 0 && jump && self.grounded {
                     self.yoshi_flight = Some(Default::default());
                 }
-                yoshi_rise = self.yoshi_flight.as_mut().map(|flight| flight.advance(self.jump_held));
+                yoshi_rise = self
+                    .yoshi_flight
+                    .as_mut()
+                    .map(|flight| flight.advance(self.jump_held));
                 if yoshi_rise.is_some_and(|rise| rise > 0.0) {
                     self.grounded = false;
                     self.support = None;
@@ -5324,7 +5348,8 @@ impl State {
                         // Surface jump out of water (`MARIO_STATUS_JUMP`): leaves swimming state
                         // so `swimMain`'s surface clamp does not zero the upward launch.
                         swim_jumped = true;
-                        self.position += self.up * (surface + 0.05 - self.position.dot(self.up)).max(0.0);
+                        self.position +=
+                            self.up * (surface + 0.05 - self.position.dot(self.up)).max(0.0);
                         vy = 12.0;
                     } else if still {
                         // `swimUp`: `mVel.y += mFloatUp` (2.0 u/frame * 30 * 0.01 = 0.6 m/s)
@@ -5352,7 +5377,9 @@ impl State {
             if self.cloud_form {
                 let cloud = c.level.cloud.unwrap_or_default();
                 if !self.grounded && !in_water && vertical.dot(self.up) <= 0.0 {
-                    gscale = cloud.fall_gravity_scale.unwrap_or(gscale * cloud.gravity_scale);
+                    gscale = cloud
+                        .fall_gravity_scale
+                        .unwrap_or(gscale * cloud.gravity_scale);
                 } else {
                     gscale *= cloud.gravity_scale;
                 }
@@ -5465,7 +5492,9 @@ impl State {
                         self.air_spin_done = true;
                         self.air_spin_pending = true;
                         if self.long_jump
-                            && response.long_jump_drive.is_some_and(|drive| drive.measured_directions)
+                            && response
+                                .long_jump_drive
+                                .is_some_and(|drive| drive.measured_directions)
                         {
                             let carried = self.velocity - self.up * self.velocity.dot(self.up);
                             self.directional_spin = Some(galaxy_spin::DirectionalSpin::new(
@@ -5478,7 +5507,9 @@ impl State {
                     vertical = self.up * speed;
                     gscale = 0.0;
                 }
-                if let Some(drive) = response.long_jump_drive.filter(|_| self.air_spin_from_long_jump)
+                if let Some(drive) = response
+                    .long_jump_drive
+                    .filter(|_| self.air_spin_from_long_jump)
                 {
                     if sub == 0 {
                         let carried = self.velocity - self.up * self.velocity.dot(self.up);
@@ -5490,7 +5521,8 @@ impl State {
                                 carried.normalize_or(self.facing),
                             ));
                         }
-                        if let Some((motion, vertical_speed)) = self.directional_spin
+                        if let Some((motion, vertical_speed)) = self
+                            .directional_spin
                             .as_mut()
                             .and_then(|spin| spin.advance(self.up, desired, carried))
                         {
@@ -5499,10 +5531,9 @@ impl State {
                         } else {
                             long_spin_planar = match self.air_spin_index {
                                 Some(0) => carried.normalize_or(self.facing) * drive.initial_speed,
-                                Some(index) if index < response.lift_controls => {
-                                    (carried + desired * drive.acceleration_per_control)
-                                        .clamp_length_max(drive.max_speed)
-                                }
+                                Some(index) if index < response.lift_controls => (carried
+                                    + desired * drive.acceleration_per_control)
+                                    .clamp_length_max(drive.max_speed),
                                 Some(index) if index == response.lift_controls => carried,
                                 Some(_) => carried + desired * drive.tail_acceleration_per_control,
                                 None => carried * drive.coast_multiplier,
@@ -7586,7 +7617,8 @@ impl State {
             }
             if stick_h.abs() > 1e-3 {
                 // `mFaceAngle.y += (s16)(mStickH * mRotateSp)` per 30 Hz frame.
-                let d_yaw = (stick_h * SMS_ROTATE_SP) * (std::f32::consts::TAU / 65536.0) * 30.0 * DT;
+                let d_yaw =
+                    (stick_h * SMS_ROTATE_SP) * (std::f32::consts::TAU / 65536.0) * 30.0 * DT;
                 let rot = Quat::from_axis_angle(self.up, d_yaw);
                 self.facing = (rot * self.facing).normalize_or(self.facing);
             }
@@ -7900,7 +7932,8 @@ impl State {
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
         if c.level.yoshi.is_some_and(|spec| spec.measured_tongue) {
-            json["yoshi_tongue_phase"] = serde_json::json!(self.yoshi_tongue.map(|tongue| tongue.phase()));
+            json["yoshi_tongue_phase"] =
+                serde_json::json!(self.yoshi_tongue.map(|tongue| tongue.phase()));
         }
         if c.level.yoshi.is_some_and(|spec| spec.panic.is_some()) {
             json["yoshi_fleeing"] = serde_json::json!(self.yoshi_panic.is_some());

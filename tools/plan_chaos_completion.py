@@ -241,9 +241,10 @@ def main() -> int:
                 won = active & (native >= 25.0)
                 for i in np.flatnonzero(won):
                     if best_success is None or controls[i] < best_success:
-                        best_success = int(controls[i])
+                        candidate = int(controls[i])
                         decisions = full_path(chosen[i // k].path) + [int(a) for a in history[i, : decision + 1]]
-                        report(args.out, level, decisions, num_actions, best_success, args.variant, needed, limit)
+                        if report(args.out, args.level, decisions, num_actions, candidate, args.variant, needed, limit):
+                            best_success = candidate
                 done |= term | trunc
             previous = firsts[action].astype(np.float32)
 
@@ -320,27 +321,29 @@ def report(out, level, decisions, num_actions, controls, variant=VARIANT, needed
     firsts, holds = chaos.action_tables(num_actions)
     with BatchEnv(level, variant=variant, num_envs=1, seed=SEED) as env:
         env.reset(seed=SEED)
-        coins = 0  # purple coins, from the simulator: other items give rewards too
-        success = False
-        health = 8
+        steps = 0
+        ended = False
         for decision in decisions:
             for control in range(REPEAT):
-                _, native, term, trunc, _ = env.step((firsts if control == 0 else holds)[[decision]])
-                success |= bool(native[0] >= 25.0)
+                _, _, term, trunc, _ = env.step((firsts if control == 0 else holds)[[decision]])
+                steps += 1
                 if term[0] or trunc[0]:
+                    ended = True
                     break
-            state = env.state(0)
-            coins = state["purple_coins"]
-            if success:
+            if ended:
                 break
-            health = state["health"]
-    verified = success and coins >= needed
-    save_json(out / "completion.json", {
-        "verified": verified, "controls": controls, "seconds": round(controls / 30, 2),
-        "within_limit": controls <= limit, "limit_seconds": limit / 30, "damage_taken": 8 - health, "replay_coins": coins,
-        "seed": SEED, "num_actions": num_actions, "decisions": decisions,
+        state = env.state(0)
+    coins = state["purple_coins"]
+    verified = bool(ended and state["success"] and state["terminated"] and not state["truncated"]
+                    and coins >= needed and steps == controls and steps <= limit)
+    # Preserve a verified record if a later, apparently faster candidate fails.
+    save_json(out / ("completion.json" if verified else "rejected_replay.json"), {
+        "verified": verified, "controls": steps, "candidate_controls": controls, "seconds": round(steps / 30, 2),
+        "within_limit": steps <= limit, "limit_seconds": limit / 30, "damage_taken": 8 - state["health"],
+        "replay_coins": coins, "seed": SEED, "num_actions": num_actions, "decisions": decisions,
     })
-    print(f"COMPLETION in {controls / 30:.1f} s verified={verified} coins={coins} damage={8 - health}", flush=True)
+    print(f"Replay in {steps / 30:.1f} s verified={verified} coins={coins}", flush=True)
+    return verified
 
 
 if __name__ == "__main__":

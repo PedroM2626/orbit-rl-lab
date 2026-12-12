@@ -1,3 +1,5 @@
+import { analyzeRoute } from './analysis.mjs';
+import { setupTraining } from './training.mjs';
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { TransformControls } from './vendor/TransformControls.js';
@@ -157,11 +159,14 @@ const facingIndicator = new THREE.Mesh(new THREE.ConeGeometry(.16, .65, 5), new 
 facingIndicator.rotation.x = Math.PI / 2;
 facingIndicator.position.set(0, .12, 1.05);
 player.add(facingIndicator);
+const face = new THREE.Group();
+player.add(face);
+face.add(head, hat);
 const nose = new THREE.Mesh(new THREE.SphereGeometry(.10, 8, 6), head.material);
-nose.position.set(0, .98, .25); player.add(nose);
+nose.position.set(0, .98, .25); face.add(nose);
 for (const x of [-.09, .09]) {
   const eye = new THREE.Mesh(new THREE.BoxGeometry(.045, .075, .035), new THREE.MeshBasicMaterial({color: 0x152938}));
-  eye.position.set(x, 1.04, .222); player.add(eye);
+  eye.position.set(x, 1.04, .222); face.add(eye);
 }
 const limbs = [];
 for (const x of [-1, 1]) {
@@ -169,7 +174,10 @@ for (const x of [-1, 1]) {
   const leg = new THREE.Mesh(new THREE.BoxGeometry(.18, .25, .2), bodyMaterial); leg.position.y = -.1;
   const boot = new THREE.Mesh(new THREE.BoxGeometry(.2, .12, .3), new THREE.MeshStandardMaterial({color: 0x634631})); boot.position.set(0, -.25, .04);
   pivot.add(leg, boot); player.add(pivot); limbs.push(pivot);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(.13, .35, .13), hat.material); arm.position.set(x * .33, .55, 0); player.add(arm); limbs.push(arm);
+  const shoulder = new THREE.Group(); shoulder.position.set(x * .30, .72, 0);
+  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.075, .22, 4, 8), hat.material);
+  arm.position.y = -.15;
+  shoulder.add(arm); player.add(shoulder); limbs.push(shoulder);
 }
 function updateAvatarPresentation(now) {
   if (!sim) return;
@@ -186,11 +194,18 @@ function updateAvatarPresentation(now) {
   }
   hat.visible = character !== 'yoshi';
   player.scale.setScalar(avatar.power === 'mega' ? 1.2 / .45 : 1);
-  const pose = avatarPose(sim, avatarAnimation, (sim.time || 0) + Math.min(.033, Math.max(0, now-lastStep)/1000));
+  const interpolation = replaying || playback.paused ? 0 : Math.min(.033, Math.max(0, now - lastStep) / 1000);
+  const pose = avatarPose(sim, avatarAnimation, (sim.time || 0) + interpolation);
+  face.position.set(0, pose.bob + .5 * (Math.cos(pose.lean) - 1), .5 * Math.sin(pose.lean));
+  limbs[1].rotation.z = -(pose.spread || 0); limbs[3].rotation.z = pose.spread || 0;
+  for (const joint of [limbs[1], limbs[3]]) {
+    joint.position.y = .47 + pose.bob + .25 * Math.cos(pose.lean);
+    joint.position.z = .25 * Math.sin(pose.lean);
+  }
   limbs[0].rotation.x = pose.left; limbs[1].rotation.x = -pose.left;
   limbs[2].rotation.x = pose.right; limbs[3].rotation.x = -pose.right;
   body.rotation.x = pose.lean; body.position.y = .47 + pose.bob;
-  if (resolveStyle(styleId).animations === 'full') {
+  if (avatarAnimation && resolveStyle(styleId).animations === 'full') {
     const vertical = vec(sim.velocity || [0, 0, 0]).dot(vec(sim.up || [0, 1, 0]).normalize());
     const stretch = THREE.MathUtils.clamp(vertical * .018, -.14, .22);
     body.scale.set(1 - stretch * .5, 1 + stretch, 1 - stretch * .5);
@@ -1328,7 +1343,20 @@ function buildRoutePanel() {
   routeUI.action = el('div', { className: 'route-action' });
   const transport = el('div', { className: 'route-row' }, routeUI.play, routeUI.back, routeUI.slider, routeUI.forward, routeUI.readout);
   const options = el('div', { className: 'route-row' }, el('label', {}, 'Speed ', routeUI.speed), el('label', {}, routeUI.loop, ' Loop'), routeUI.run, routeUI.close);
-  routeUI.panel = el('div', {}, transport, options, routeUI.action, routeUI.notes, routeUI.info);
+  routeUI.mode = el('select', { ariaLabel: 'Route color' });
+  for (const [value, label] of [['path', 'Solid path'], ['dwell', 'Time in area'], ['speed', 'Speed']])
+    routeUI.mode.append(el('option', { value, textContent: label }));
+  routeUI.mode.onchange = () => { buildRouteLine(); updateRouteUI(); };
+  routeUI.events = el('select', { ariaLabel: 'Jump to event' });
+  routeUI.events.onchange = () => {
+    if (routePlayer && !playback.active && routeUI.events.value !== '') {
+      routePlayer.pause(); routePlayer.seek(Number(routeUI.events.value)); showRouteFrame(true);
+      routeUI.events.value = '';
+    }
+  };
+  routeUI.metric = el('span', { className: 'route-metric' });
+  const analysis = el('div', { className: 'route-row' }, routeUI.mode, routeUI.events, routeUI.metric);
+  routeUI.panel = el('div', {}, transport, analysis, options, routeUI.action, routeUI.notes, routeUI.info);
   body.replaceChildren(routeUI.empty, routeUI.panel);
   routeUI.play.addEventListener('click', () => { if (routePlayer && !playback.active) { routePlayer.toggle(); showRouteFrame(); } });
   routeUI.back.addEventListener('click', () => { if (routePlayer && !playback.active) { routePlayer.step(-1); showRouteFrame(true); } });
@@ -1351,6 +1379,12 @@ function updateRouteUI() {
   const frame = routePlayer.frame, summary = routeCheck.summary;
   routeUI.play.textContent = routePlayer.playing ? '⏸ Pause' : '▶ Play';
   for (const control of [routeUI.play, routeUI.back, routeUI.forward, routeUI.slider]) control.disabled = live;
+  routeUI.events.disabled = live || !routeCheck.analysis.events.length;
+  const { speed, dwell, peakSeconds } = routeCheck.analysis, index = routePlayer.index;
+  const scale = routeUI.mode.value === 'speed' ? '0 – 15 m/s' : '0 – ' + peakSeconds.toFixed(2) + ' s';
+  routeUI.metric.classList.toggle('scale', routeUI.mode.value !== 'path');
+  routeUI.metric.textContent = (routeUI.mode.value === 'path' ? '' : scale + '  ·  ') +
+    speed[index].toFixed(1) + ' m/s  ·  ' + dwell[index].toFixed(2) + ' s in 1 m³';
   routeUI.run.disabled = live || simBusy || !level;
   routeUI.slider.max = routePlayer.lastIndex; routeUI.slider.value = routePlayer.index;
   const seconds = (route.hasStart ? routePlayer.index : routePlayer.index + 1) / 30;
@@ -1370,7 +1404,20 @@ function buildRouteLine() {
   const points = new Float32Array(route.frames.length * 3);
   route.frames.forEach((frame, i) => points.set(frame.state.position, i * 3));
   const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
-  routeLine = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0xffc857, transparent: true, opacity: .85, depthTest: false }));
+  const mode = routeUI.mode.value, colored = mode !== 'path';
+  if (colored) {
+    const colors = new Float32Array(points.length), tint = new THREE.Color();
+    const { dwell, speed, peakSeconds } = routeCheck.analysis;
+    for (let i = 0; i < route.frames.length; i++) {
+      const t = mode === 'speed' ? Math.min(1, speed[i] / 15) : Math.sqrt(dwell[i] / peakSeconds);
+      tint.setHSL(.52 * (1 - t), .95, .6).toArray(colors, i * 3);
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
+  routeLine = new THREE.Line(geometry, new THREE.LineBasicMaterial({
+    color: colored ? 0xffffff : 0xffc857, vertexColors: colored, transparent: true,
+    opacity: .95, depthTest: false, depthWrite: false
+  }));
   routeLine.renderOrder = 5; routeLine.frustumCulled = false;
   scene.add(routeLine);
 }
@@ -1379,8 +1426,10 @@ function buildRouteLine() {
 function showRouteFrame(jumped = false) {
   if (!routePlayer || playback.active) return;
   const entering = !replaying;
+  const previous = sim;
   sim = routePlayer.frame.state; replaying = true;
-  if (entering || jumped) look.clearEffects();
+  if (entering || jumped || sim.time < previous?.time) look.clearEffects();
+  else if (previous !== sim) look.observe(previous, sim, lookContext);
   $('sim-hud').hidden = false;
   if (entering) { applyAvatarStyle(); updateInspector(); }
   updateSimulationView(); updateModeUI(); updateRouteUI();
@@ -1393,7 +1442,11 @@ async function loadRouteFile(file) {
     const text = await file.text();
     const parsed = parseRoute(text, file.name);
     route = parsed; routePlayer = new RoutePlayer(parsed);
-    routeCheck = { summary: summarize(parsed), warnings: [...parsed.warnings], verification: null };
+    const analysis = analyzeRoute(parsed.frames);
+    routeCheck = { summary: summarize(parsed), warnings: [...parsed.warnings], verification: null, analysis };
+    routeUI.events.replaceChildren(new Option('Events (' + analysis.events.length + ')', ''));
+    for (const event of analysis.events)
+      routeUI.events.add(new Option(event.name + ' · frame ' + event.index, String(event.index)));
     // Switch to the recorded variant when this level has it; a different level is only reported.
     if (typeof parsed.variant === 'string' && parsed.variant !== variant && (level?.variants || []).some(v => v.id === parsed.variant)) {
       variant = parsed.variant; $('variant-select').value = variant; elapsed = 0;
@@ -1756,11 +1809,12 @@ $('route-input').addEventListener('change', async event => { const file = event.
   host.addEventListener('drop', async event => { event.preventDefault(); document.body.classList.remove('drop-route'); const file = event.dataTransfer?.files?.[0]; if (file) await loadRouteFile(file); });
 }
 buildRoutePanel();
+setupTraining($('tab-training'));
 $('console-clear').addEventListener('click', () => { logLines.length = 0; $('console-lines').replaceChildren(); $('console-count').textContent = '0'; });
 
 for (const tab of document.querySelectorAll('.dock-tabs [data-tab]')) tab.addEventListener('click', () => {
   document.querySelectorAll('.dock-tabs [data-tab]').forEach(other => other.classList.toggle('active', other === tab));
-  for (const name of ['console', 'stats', 'route', 'visuals']) $(`tab-${name}`).hidden = name !== tab.dataset.tab;
+  for (const name of ['console', 'stats', 'route', 'training', 'visuals']) $(`tab-${name}`).hidden = name !== tab.dataset.tab;
   if (tab.dataset.tab === 'stats') renderStatsTab();
   if (tab.dataset.tab === 'visuals') renderVisuals();
 });

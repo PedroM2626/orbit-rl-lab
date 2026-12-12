@@ -107,9 +107,8 @@ impl State {
             let def = &c.level.switches[sw.switch_idx];
             let max_dist = STAND_RADIUS_UNITS * sw.unit_scale;
             // `OnStoodOn` (`d_a_obj_switch.cpp:117-128`)
-            sw.player_nearby = self.grounded
-                && heavy_ok
-                && self.position.distance(def.position) < max_dist;
+            sw.player_nearby =
+                self.grounded && heavy_ok && self.position.distance(def.position) < max_dist;
 
             sw.timer = sw.timer.saturating_add(1);
             match sw.state {
@@ -287,7 +286,10 @@ mod tests {
         }
         assert_eq!(s.ds_switches[0].state, SwitchState::Idle);
         assert!(!s.activated_switches[0]);
-        assert!(!s.collectible_spawned[0], "uncollected star must hide on re-arm");
+        assert!(
+            !s.collectible_spawned[0],
+            "uncollected star must hide on re-arm"
+        );
     }
 
     #[test]
@@ -306,6 +308,9 @@ mod tests {
         for _ in 0..10 {
             s.step(&c, &[0.0; 5]);
         }
-        assert!(s.activated_switches[0], "Metal avatar underwater should activate switch");
+        assert!(
+            s.activated_switches[0],
+            "Metal avatar underwater should activate switch"
+        );
     }
 }

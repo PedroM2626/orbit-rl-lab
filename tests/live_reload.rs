@@ -25,7 +25,13 @@ fn run(batch: &mut Batch, actions: [f32; 5], times: usize) {
     let (mut obs, mut reward) = (vec![0.; n * OBS_DIM], vec![0.; n]);
     let (mut terminated, mut truncated) = (vec![0; n], vec![0; n]);
     for _ in 0..times {
-        batch.step(&actions.repeat(n), &mut obs, &mut reward, &mut terminated, &mut truncated);
+        batch.step(
+            &actions.repeat(n),
+            &mut obs,
+            &mut reward,
+            &mut terminated,
+            &mut truncated,
+        );
     }
 }
 
@@ -44,7 +50,10 @@ fn adopt_carries_progress_into_an_edited_level() {
     let after = &edited.states[0];
     assert_eq!(after.position, position);
     assert_eq!((after.time, after.steps, after.coins), (time, steps, coins));
-    assert_eq!(after.collected, old.states[0].collected, "unchanged tables carry over");
+    assert_eq!(
+        after.collected, old.states[0].collected,
+        "unchanged tables carry over"
+    );
 
     // The adopted episode keeps running on the edited geometry.
     run(&mut edited, [1., 0., 0., 0., 0.], 10);

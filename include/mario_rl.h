@@ -25,6 +25,14 @@ int mrl_restore(void *handle, const void *snapshot, const uint8_t *mask, float *
  * unchanged carry over; the rest keeps its fresh-episode value. Level/variant need
  * not match (unlike mrl_restore). obs receives num_envs*64 floats. */
 int mrl_adopt(void *handle, size_t index, const void *snapshot, float *observations);
+/* Output is uint8 [num_envs,height,width,channels], channels = 1 or 3. */
+int mrl_render(const void *handle, size_t width, size_t height, size_t channels,
+               float fov_degrees, float distance, float lift, float far_plane, uint8_t *out);
+/* Per environment: counts[1], triangles[capacity,3,3], colors[capacity,3].
+ * Status 2 means capacity was insufficient. counts holds the required sizes. */
+int mrl_scene(const void *handle, size_t width, size_t height, float fov_degrees,
+              float distance, float lift, float far_plane, size_t capacity,
+              uint32_t *counts, float *triangles, float *colors);
 /* Camera-space triangles [N,3,3], lit RGB [N,3], uint8 RGB output [H,W,3]. */
 int mrl_rasterize(const float *triangles, const float *colors, size_t count,
                   size_t width, size_t height, float focal, float far_plane, uint8_t *rgb);

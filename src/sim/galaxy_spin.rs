@@ -41,7 +41,10 @@ pub(super) struct DirectionalSpin {
 
 impl DirectionalSpin {
     pub fn new(heading: Vec3) -> Self {
-        Self { heading, control: 0 }
+        Self {
+            heading,
+            control: 0,
+        }
     }
 
     pub fn advance(&mut self, up: Vec3, desired: Vec3, carried: Vec3) -> Option<(Vec3, f32)> {

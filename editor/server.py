@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import json
+import math
 import os
 import platform
 import subprocess
@@ -328,9 +329,37 @@ class VisualPack:
 VISUALS = VisualPack()
 
 
+def training_summary(path):
+    """Expose only numeric metrics, never checkpoints, paths or trainer arguments."""
+    keys = ("update", "sps", "transitions", "best_m", "highest_landing_m", "frontier", "archive_cells",
+            "spawn_succ", "rollout_s", "optimize_s", "cuda_peak_mib", "controls", "reached", "died",
+            "missed", "seconds_per_target", "stars", "difficulty")
+    if path.name == "log.jsonl":
+        # Read a bounded tail. A producer may be halfway through its final line.
+        with path.open("rb") as stream:
+            start = max(0, stream.seek(0, 2) - 2_000_000)
+            stream.seek(start)
+            if start:
+                stream.readline()
+            lines = stream.readlines()
+        rows = [json.loads(line) for line in lines if line.endswith(b"\n") and line.strip()]
+    else:
+        rows = json.loads(path.read_text(encoding="utf-8"))["history"]
+    result = []
+    for row in rows[-1000:]:
+        if row.get("eval") or "update" not in row:
+            continue
+        item = {key: row[key] for key in keys if isinstance(row.get(key), (float, int)) and math.isfinite(row[key])}
+        if row.get("phase") in ("explore", "backward", "pure"):
+            item["phase"] = row["phase"]
+        result.append(item)
+    return {"name": path.parent.name, "rows": result}
+
+
 class EditorHandler(SimpleHTTPRequestHandler):
     """Only JSON levels beneath the configured directory can be written."""
     levels_dir = DEFAULT_LEVELS
+    training_log = None
     # Windows registry MIME mappings can classify .mjs as text/plain. Module
     # imports must have a JavaScript type, especially with nosniff enabled.
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "application/javascript", ".mjs": "application/javascript"}
@@ -380,6 +409,13 @@ class EditorHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = urlsplit(self.path).path
+        if route == "/api/training":
+            if not self.training_log:
+                return self.json_response(404, {"error": "Start the editor with --training-log or open a local log."})
+            try:
+                return self.json_response(200, training_summary(self.training_log))
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                return self.json_response(400, {"error": "Waiting for a readable training log."})
         if route == "/api/levels":
             levels = []
             for path in sorted(self.levels_dir.rglob("*.json")):
@@ -469,8 +505,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--training-log", type=Path, help="optional log.jsonl or history.json to follow in Training")
     parser.add_argument("--levels", type=Path, default=DEFAULT_LEVELS)
     args = parser.parse_args()
+    if args.training_log:
+        if args.training_log.name not in ("log.jsonl", "history.json"):
+            parser.error("--training-log expects log.jsonl or history.json")
+        EditorHandler.training_log = args.training_log.resolve()
     EditorHandler.levels_dir = args.levels.resolve()
     server = ThreadingHTTPServer((args.host, args.port), EditorHandler)
     print(f"Editor: http://{args.host}:{args.port}/", flush=True)

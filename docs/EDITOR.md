@@ -396,3 +396,23 @@ episode) will drift. Evaluation logs have no start record, so frame 0 is the sta
 after the first action. Routes are not checkpoints: the recorded states are
 displayed, never loaded back into the simulator. Recording and replay are separate
 modes; opening a route while a simulation runs stops that simulation first.
+
+## Training and route inspection
+
+Open **Training → Open log** to view a Sunshine `log.jsonl` or procedural `history.json`.
+The browser reads the selected file locally. For a running job, choose a file at server startup
+and click **Follow run**. Only the configured file's recent numeric metrics and phase are exposed.
+The panel checks every five seconds while visible. **Pause updates** stops polling.
+
+```powershell
+.venv\Scripts\python.exe editor\server.py --training-log runs\review_1212\rico_ex1\log.jsonl
+```
+
+The charts use separate vertical scales. **Nearest goal** and **Highest landing** include
+training starts from restored states. **Spawn wins** counts successes from the entrance.
+A frozen policy evaluation on the unchanged level remains the completion check.
+
+Under **Route**, load a JSONL trajectory and use **Events** to jump to a pickup, hit, death
+or finish. **Time in area** sums time across all visits to each 1 m³ world cell at 30 Hz.
+**Speed** uses the recorded velocity or estimates distance per step. Red represents the
+longest dwell time or speeds of at least 15 m/s. Neither overlay modifies simulation state.

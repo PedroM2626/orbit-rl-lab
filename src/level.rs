@@ -539,7 +539,9 @@ impl SampledRotation {
 pub enum MeshActivation {
     #[default]
     Always,
-    Distance { meters: f32 },
+    Distance {
+        meters: f32,
+    },
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Motion {
@@ -1678,11 +1680,21 @@ pub struct GalaxyEnemySpec {
     #[serde(default = "default_true")]
     pub stompable: bool,
 }
-fn default_galaxy_enemy_speed() -> f32 { 4.0 }
-fn default_galaxy_detect_radius() -> f32 { 16.0 }
-fn default_galaxy_patrol_radius() -> f32 { 2.5 }
-fn default_galaxy_turn_rate() -> f32 { 1.8 }
-fn default_true() -> bool { true }
+fn default_galaxy_enemy_speed() -> f32 {
+    4.0
+}
+fn default_galaxy_detect_radius() -> f32 {
+    16.0
+}
+fn default_galaxy_patrol_radius() -> f32 {
+    2.5
+}
+fn default_galaxy_turn_rate() -> f32 {
+    1.8
+}
+fn default_true() -> bool {
+    true
+}
 
 /// Optional Super Mario Sunshine `THanaSambo` parameters (`hanasambo.cpp:542-550`).
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -2764,7 +2776,9 @@ impl GroundWalkBands {
     }
 
     pub(crate) fn select(&self, amplitude: f32, current: usize) -> usize {
-        let next = self.bands.partition_point(|band| amplitude >= band.enter_at);
+        let next = self
+            .bands
+            .partition_point(|band| amplitude >= band.enter_at);
         if next < current && amplitude >= self.bands[current - 1].release_below {
             current
         } else {
@@ -2788,14 +2802,17 @@ impl GroundWalkBand {
     fn validate(&self) -> bool {
         (0.0..=1.0).contains(&self.enter_at)
             && (0.0..=self.enter_at).contains(&self.release_below)
-            && self.drive.is_finite() && self.drive > 0.0
-            && self.drag.is_finite() && self.drag >= 0.0
-            && self.delay.is_finite() && self.delay >= 0.0
-            && self.rise_time.is_finite() && self.rise_time > 0.0
+            && self.drive.is_finite()
+            && self.drive > 0.0
+            && self.drag.is_finite()
+            && self.drag >= 0.0
+            && self.delay.is_finite()
+            && self.delay >= 0.0
+            && self.rise_time.is_finite()
+            && self.rise_time > 0.0
             && (self.delay + self.rise_time).is_finite()
             && (0.0..=1.0).contains(&self.speed_fraction)
     }
-
 }
 /// A stick turned away from the heading of a run at `min_speed` or more swings the heading by
 /// `steps` radians a control (the last one for good), keeping the speed (Super Mario Galaxy).
@@ -3372,7 +3389,10 @@ impl Level {
         if let Some(y) = self.yoshi {
             check(
                 y.panic.is_none_or(|panic| {
-                    panic.seconds.is_finite() && panic.seconds > 0.0 && panic.speed.is_finite() && panic.speed > 0.0
+                    panic.seconds.is_finite()
+                        && panic.seconds > 0.0
+                        && panic.speed.is_finite()
+                        && panic.speed > 0.0
                 }),
                 "invalid yoshi panic movement",
             )?;
@@ -3395,7 +3415,9 @@ impl Level {
                     && cloud.size.is_finite()
                     && cloud.size.min_element() > 0.0
                     && cloud.gravity_scale.is_finite()
-                    && cloud.fall_gravity_scale.is_none_or(|scale| scale.is_finite() && scale > 0.0)
+                    && cloud
+                        .fall_gravity_scale
+                        .is_none_or(|scale| scale.is_finite() && scale > 0.0)
                     && cloud.stationary_jump.is_none_or(|jump| {
                         jump.validate() && (jump.gravity_scale / cloud.gravity_scale).is_finite()
                     })
@@ -3978,7 +4000,8 @@ impl Level {
                 "switch area mode must be hold/latch",
             )?;
             check(
-                a.spin_delay.is_none_or(|delay| a.mode == "latch" && delay.is_finite() && delay > 0.0),
+                a.spin_delay
+                    .is_none_or(|delay| a.mode == "latch" && delay.is_finite() && delay > 0.0),
                 "a spin switch needs latch mode and a positive finite delay",
             )?;
             check(

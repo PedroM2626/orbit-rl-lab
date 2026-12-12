@@ -123,8 +123,8 @@ class GpuBatchEnv:
         self.device = torch.device("cuda", 0)
         # PyTorch creates the device's primary context, which the library then shares.
         torch.zeros(1, device=self.device)
-        self.observations = torch.empty((self.num_envs, OBS_DIM), device=self.device)
-        self.rewards = torch.empty(self.num_envs, device=self.device)
+        self.observations = torch.empty((self.num_envs, OBS_DIM), dtype=torch.float32, device=self.device)
+        self.rewards = torch.empty(self.num_envs, dtype=torch.float32, device=self.device)
         self._terminated = torch.empty(self.num_envs, dtype=torch.uint8, device=self.device)
         self._truncated = torch.empty(self.num_envs, dtype=torch.uint8, device=self.device)
         self._mask = torch.empty(self.num_envs, dtype=torch.uint8, device=self.device)
@@ -162,11 +162,15 @@ class GpuBatchEnv:
     def _mask_address(self, mask):
         if mask is None:
             return 0
-        self._mask.copy_(torch.as_tensor(mask, device=self.device) != 0)
+        mask = torch.as_tensor(mask, device=self.device)
+        if mask.shape != (self.num_envs,):
+            raise ValueError("Invalid reset mask shape")
+        self._mask.copy_(mask != 0)
         return self._mask.data_ptr()
 
     def reset(self, seed=0):
         self._open()
+        self._wait_for_inputs()
         self._check(
             self._lib.mrl_gpu_reset(self._handle, 0, seed, self.observations.data_ptr())
         )
@@ -176,13 +180,26 @@ class GpuBatchEnv:
 
     def reset_done(self, mask, seed=0):
         self._open()
+        if mask is None:
+            return self.reset(seed)
         address = self._mask_address(mask)
+        self._wait_for_inputs()
         self._check(
             self._lib.mrl_gpu_reset(
                 self._handle, address, seed, self.observations.data_ptr()
             )
         )
+        selected = self._mask.bool()
+        self._terminated.masked_fill_(selected, 0)
+        self._truncated.masked_fill_(selected, 0)
         return self.observations
+
+    def _wait_for_inputs(self):
+        # Native calls use the driver's default stream and complete synchronously.
+        # PyTorch side streams can still have pending writes to our input buffers.
+        stream = torch.cuda.current_stream(self.device)
+        if stream.cuda_stream:
+            stream.synchronize()
 
     def _actions(self, actions):
         actions = torch.as_tensor(actions, dtype=torch.float32, device=self.device)
@@ -197,6 +214,7 @@ class GpuBatchEnv:
         first, held = self._actions(first), self._actions(held)
         if held.shape != first.shape:
             raise ValueError("first and held actions must have the same shape")
+        self._wait_for_inputs()
         self._check(
             self._lib.mrl_gpu_step_repeat(
                 self._handle,
@@ -232,7 +250,7 @@ class GpuBatchEnv:
             raise ValueError("Use local directions of shape (rays, 3)")
         shape = (self.num_envs, len(directions))
         if out is None:
-            out = torch.empty(shape, device=self.device)
+            out = torch.empty(shape, dtype=torch.float32, device=self.device)
         if (
             tuple(out.shape) != shape
             or out.dtype != torch.float32
@@ -240,6 +258,7 @@ class GpuBatchEnv:
             or not out.is_contiguous()
         ):
             raise ValueError(f"Ray output must be a contiguous float32 {shape} on {self.device}")
+        self._wait_for_inputs()
         self._check(
             self._lib.mrl_gpu_body_raycast(
                 self._handle, directions, len(directions), float(max_distance), out.data_ptr()
@@ -271,6 +290,7 @@ class GpuBatchEnv:
             or not out.is_contiguous()
         ):
             raise ValueError(f"Image output must be a contiguous uint8 {shape} on {self.device}")
+        self._wait_for_inputs()
         self._check(
             self._lib.mrl_gpu_render(
                 self._handle,
@@ -290,7 +310,7 @@ class GpuBatchEnv:
         self._open()
         shape = (self.num_envs, width)
         if out is None:
-            out = torch.empty(shape, device=self.device)
+            out = torch.empty(shape, dtype=torch.float32, device=self.device)
         if (
             tuple(out.shape) != shape
             or out.dtype != torch.float32
@@ -298,6 +318,7 @@ class GpuBatchEnv:
             or not out.is_contiguous()
         ):
             raise ValueError(f"Feature output must be a contiguous float32 {shape} on {self.device}")
+        self._wait_for_inputs()
         self._check(self._lib.mrl_gpu_features(self._handle, avatar, out.data_ptr()))
         return out
 
@@ -333,13 +354,23 @@ class GpuBatchEnv:
         """Copies environment `index` into `slot` of `env` (default: `cpu_mirror()`)."""
         self._open()
         env = env or self.cpu_mirror()
+        self._check_cpu_batch(env)
         self._check(self._lib.mrl_gpu_download(self._handle, index, env._handle, slot))
         return env
 
     def upload(self, index, env, slot=0):
         """Replaces environment `index` with `slot` of a CPU batch built by this library."""
         self._open()
+        self._check_cpu_batch(env)
         self._check(self._lib.mrl_gpu_upload(self._handle, index, env._handle, slot))
+
+    def _check_cpu_batch(self, env):
+        # Rust handles are internal objects. A different build may use a
+        # different layout, even when it exposes exactly the same C API.
+        if not isinstance(env, BatchEnv) or not env._handle:
+            raise ValueError("Expected an open CPU batch")
+        if env._lib._handle != self._lib._handle:
+            raise ValueError("CPU and GPU batches must use the same native library")
 
     def state(self, index=0):
         """Debug snapshot of one environment, through the CPU mirror."""
@@ -361,14 +392,19 @@ class GpuBatchEnv:
 
     def restore(self, snapshot, mask=None):
         """Puts `snapshot` into the masked environments (all when `mask` is None)."""
+        if isinstance(mask, torch.Tensor):
+            mask = mask.detach().cpu().numpy()
+        if mask is not None and np.shape(mask) != (self.num_envs,):
+            raise ValueError("Invalid restore mask shape")
         ids = np.arange(self.num_envs) if mask is None else np.flatnonzero(np.asarray(mask))
         return self.restore_many({int(i): snapshot for i in ids})
 
-    @staticmethod
-    def _check_snapshot(snapshot):
+    def _check_snapshot(self, snapshot):
         # A CPU `Snapshot` also has a handle, to a different kind of object.
         if not isinstance(snapshot, GpuSnapshot) or not snapshot._handle:
             raise ValueError("Expected an open GPU snapshot (from this batch's `snapshot`)")
+        if snapshot._lib._handle != self._lib._handle:
+            raise ValueError("Snapshot and GPU batch must use the same native library")
 
     def restore_many(self, snapshots):
         """Puts each `{environment: snapshot}` in place with a single launch."""
@@ -380,6 +416,7 @@ class GpuBatchEnv:
         count = len(snapshots)
         ids = (ct.c_size_t * count)(*snapshots)
         handles = (ct.c_void_p * count)(*(s._handle for s in snapshots.values()))
+        self._wait_for_inputs()
         self._check(
             self._lib.mrl_gpu_restore(
                 self._handle, ids, handles, count, self.observations.data_ptr()

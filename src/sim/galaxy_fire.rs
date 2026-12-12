@@ -500,7 +500,7 @@ mod tests {
             state.health = 3;
             state.start_galaxy_burn(0.01);
             let mut records = Vec::new();
-            for samples in rows[1..].chunks_exact(2) {
+            for samples in rows[1..].as_chunks::<2>().0 {
                 let (right, forward) = tangent(state.up);
                 let world_pad = vector(&samples[0], "pad");
                 let keys = |key: &str| {

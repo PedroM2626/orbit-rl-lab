@@ -622,8 +622,12 @@ impl State {
                     SAMBO_HEIGHT * s.unit,
                 )
             {
-                let away = Vec3::new(s.position.x - mario_feet.x, 0.0, s.position.z - mario_feet.z)
-                    .normalize_or(forward_xz(s.yaw));
+                let away = Vec3::new(
+                    s.position.x - mario_feet.x,
+                    0.0,
+                    s.position.z - mario_feet.z,
+                )
+                .normalize_or(forward_xz(s.yaw));
                 let mut jump = away * (SAMBO_HIT_JUMP_SP_XZ * s.unit);
                 jump.y = SAMBO_HIT_JUMP_SP_Y * s.unit;
                 if s.state == SamboState::HitWater {
@@ -647,14 +651,14 @@ impl State {
                         }
                         if s.prepare_timer >= SAMBO_JUMP_PREPARE_TIME {
                             s.prepare_timer = 0;
-                            let dir = Vec3::new(to_mario.x, 0.0, to_mario.z)
-                                .normalize_or(Vec3::X);
+                            let dir = Vec3::new(to_mario.x, 0.0, to_mario.z).normalize_or(Vec3::X);
                             s.yaw = dir.x.atan2(dir.z);
                             // Flight time for flat hop with vy = SAMBO_JUMP_SP, g = SAMBO_MOVE_GRAVITY:
                             // t = 2 * vy / g = 200 frames -> v_xz = SAMBO_MOVE_DIST / t.
                             let flight_frames = (2.0 * SAMBO_JUMP_SP / SAMBO_MOVE_GRAVITY).max(1.0);
                             let v_xz = (SAMBO_MOVE_DIST / flight_frames) * s.unit;
-                            s.velocity = Vec3::new(dir.x * v_xz, SAMBO_JUMP_SP * s.unit, dir.z * v_xz);
+                            s.velocity =
+                                Vec3::new(dir.x * v_xz, SAMBO_JUMP_SP * s.unit, dir.z * v_xz);
                             s.position.y += 2.0 * s.unit;
                             s.airborne = true;
                         } else {
@@ -673,7 +677,11 @@ impl State {
 
             // Integrate motion + wall crash check (`TNerveSamboHeadHitWall`, `hanasambo.cpp:1454-1463`)
             let prev_pos = s.position;
-            let next_xz = Vec3::new(s.position.x + s.velocity.x, s.position.y, s.position.z + s.velocity.z);
+            let next_xz = Vec3::new(
+                s.position.x + s.velocity.x,
+                s.position.y,
+                s.position.z + s.velocity.z,
+            );
             let horiz_step = Vec3::new(s.velocity.x, 0.0, s.velocity.z);
             let mut hit_wall = false;
             if horiz_step.length_squared() > 1e-10 {
@@ -705,7 +713,10 @@ impl State {
                 let probe = Vec3::new(s.position.x, s.position.y + 80.0 * s.unit, s.position.z);
                 let reach = 240.0 * s.unit;
                 let floor_dist = self.ray_distance(c, probe, Vec3::NEG_Y, reach);
-                if floor_dist < reach && next_y <= probe.y - floor_dist + 1e-3 && s.velocity.y <= 0.0 {
+                if floor_dist < reach
+                    && next_y <= probe.y - floor_dist + 1e-3
+                    && s.velocity.y <= 0.0
+                {
                     s.position.y = probe.y - floor_dist;
                     s.airborne = false;
                     if s.state == SamboState::HitWater {
@@ -744,8 +755,12 @@ impl State {
                 } else {
                     hurt_mario = true;
                     if s.airborne {
-                        let away = Vec3::new(s.position.x - mario_feet.x, 10.0 * s.unit, s.position.z - mario_feet.z)
-                            .normalize_or(Vec3::Y);
+                        let away = Vec3::new(
+                            s.position.x - mario_feet.x,
+                            10.0 * s.unit,
+                            s.position.z - mario_feet.z,
+                        )
+                        .normalize_or(Vec3::Y);
                         s.velocity = away * (8.0 * s.unit);
                     }
                 }
@@ -1101,7 +1116,10 @@ mod tests {
                 break;
             }
         }
-        assert!(died, "SamboHead should die when FLUDD knocks it into a wall");
+        assert!(
+            died,
+            "SamboHead should die when FLUDD knocks it into a wall"
+        );
     }
 
     #[test]
@@ -1146,9 +1164,18 @@ mod tests {
             s.step(&c, &[0.0; 8]);
         }
         assert_eq!(s.sms_tobi_puku_pads[0].launched_total, 1);
-        assert!(!s.sms_tobi_pukus.is_empty(), "pad should have launched a TobiPuku");
-        assert!(s.sms_tabe_pukus[0].chasing, "TabePuku within 10 m territory should chase Mario");
-        assert!(s.sms_tabe_pukus[0].position.z < 5.8, "TabePuku should swim toward Mario");
+        assert!(
+            !s.sms_tobi_pukus.is_empty(),
+            "pad should have launched a TobiPuku"
+        );
+        assert!(
+            s.sms_tabe_pukus[0].chasing,
+            "TabePuku within 10 m territory should chase Mario"
+        );
+        assert!(
+            s.sms_tabe_pukus[0].position.z < 5.8,
+            "TabePuku should swim toward Mario"
+        );
     }
 
     #[test]

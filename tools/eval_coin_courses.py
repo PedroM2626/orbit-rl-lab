@@ -50,6 +50,10 @@ def suite(name: str, work: Path, count: int, jitter: float):
     """`(name, level file, variant)` of the courses in a suite."""
     if name in STAGES:
         level, variant = STAGES[name]
+        if jitter:
+            document = json.loads((ROOT / level).read_text(encoding="utf-8-sig"))
+            path = write(work / f"{name}_jitter.json", cc.jitter_physics(document, HELD_OUT, jitter))
+            return [(name, path, variant)]
         return [(name, str(ROOT / level), variant)]
     out = []
     if name in ("generated", "full"):
@@ -104,7 +108,7 @@ class ProceduralDriver:
         return self.courses.raw[:, 12] > 0.5
 
     def logits(self, first, second, previous):
-        vector, grid, _ = self.courses.observe(first, second, previous)
+        vector, grid, _ = self.courses.observe(first, second, previous, need_distance=False)
         return self.agent(vector, procedural.unpack(procedural.pack(grid)))[0]
 
     def step(self, controls, active):
@@ -257,7 +261,8 @@ def evaluate(driver, needed: int, episodes: int, greedy: bool, seed: int) -> dic
     return {
         "coins": total, "needed": needed, "episodes": episodes,
         "mean_coins": round(float(count.mean()), 2), "mean_share": round(float(count.mean()) / total, 4),
-        "best_coins": int(count.max()), "completions": int((count >= needed).sum()),
+        "best_coins": int(count.max()), "completions": int((count >= needed).sum()),  # legacy alias
+        "quota_reached": int((count >= needed).sum()), "all_coins": int((count == total).sum()),
         "stars": None if driver.star is None else int(won.sum()),
         "coins_taken_by_any_episode": int(taken.any(0).sum()),
         "targets_reached_share": round(reached_count / max(attempts, 1), 4),
@@ -276,10 +281,11 @@ def main() -> None:
     parser.add_argument("--physics-jitter", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--work", type=Path, default=ROOT / "runs/eval_coin_courses")
+    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
-    device = "cuda"
+    device = args.device
     levels = [(s, *item) for s in args.suite or ["generated", "chaos", "smg1"]
               for item in suite(s, args.work, args.courses, args.physics_jitter)]
     report = {"episodes_per_course": args.episodes, "actions": "greedy" if args.greedy else "sampled",
@@ -296,12 +302,12 @@ def main() -> None:
             courses[level_name] = {"suite": group, **result}
             print(f"{name:12s} {level_name:20s} coins {result['mean_coins']:6.1f}/{result['coins']:<3d} "
                   f"best {result['best_coins']:3d}  reached {result['targets_reached_share']:.1%} "
-                  f"completions {result['completions']} stars {result['stars']}", flush=True)
+                  f"quota {result['quota_reached']} stars {result['stars']}", flush=True)
         groups = {}
         for group in dict.fromkeys(item[0] for item in levels):
             rows = [r for r in courses.values() if r["suite"] == group]
             groups[group] = {key: round(float(np.mean([r[key] for r in rows])), 4)
-                             for key in ("mean_share", "targets_reached_share", "completions", "stars")
+                             for key in ("mean_share", "targets_reached_share", "completions", "quota_reached", "all_coins", "stars")
                              if all(r[key] is not None for r in rows)}
         report["policies"][name] = {"kind": kind, "checkpoint": checkpoint.replace("\\", "/"),
                                     "suites": groups, "courses": courses}

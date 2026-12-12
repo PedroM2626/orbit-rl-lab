@@ -201,7 +201,7 @@ mod tests {
         let mut s = State::new(&c, 0);
         // Step on panel 0 -> flips to 1/2
         s.step(&c, &[0.0; 5]);
-        assert_eq!(s.flip_panel_groups[0].panels[0].flipped, true);
+        assert!(s.flip_panel_groups[0].panels[0].flipped);
         assert!(!s.flip_panel_groups[0].complete);
         // Move to panel 1 at x = 4.0 -> flips to 2/2 -> enters Complete with 20-control delay (40 frames / 2)
         s.position = Vec3::new(4.0, 0.45, 0.0);
@@ -213,7 +213,14 @@ mod tests {
             s.step(&c, &[0.0; 5]);
         }
         assert!(s.flip_panel_groups[0].done);
-        let sig_in = c.signal_names.iter().position(|n| n == "CrossRingZone:50").unwrap();
-        assert!(s.signals[sig_in], "FlipPanelObserver should latch SW_A after mDemoDelay");
+        let sig_in = c
+            .signal_names
+            .iter()
+            .position(|n| n == "CrossRingZone:50")
+            .unwrap();
+        assert!(
+            s.signals[sig_in],
+            "FlipPanelObserver should latch SW_A after mDemoDelay"
+        );
     }
 }

@@ -7,6 +7,12 @@ checkpoint on the unmodified imported level, from the canonical spawn.
 **As of 12 December 2026, 9 of 10 courses are completed in the simulator. One of them, `rico_ex1`, only
 by a fragile policy.**
 
+The [December 12 pilots](../benchmarks/training_review_20261212.json) ran for 460,800 controls
+per course on CPU. Both enabled `--hold-jump`, which keeps tap actions and adds held jumps.
+On `coro_ex4`, `--climb-bonus 0.35` also rewarded new landing heights up to the goal.
+Each frozen policy scored 0/16 greedy and 0/16 sampled wins from the entrance.
+Reaching a goal from a restored state during training does not count toward this total.
+
 ## Scope
 
 The ten targets are the `main` variants without FLUDD (the first visit) of `coro_ex0`, `coro_ex1`,
@@ -139,10 +145,10 @@ It trains nothing. One 7-minute run per course and jump mode, on 11 December:
 | `sirena_ex1` | released at once | 43.5 m | 1.4 m | after 0.8 min |
 | `sirena_ex1` | held | 55.5 m | 1.4 m | after 0.7 min |
 
-"Released at once" is what the trainer's actions do: the button is down for one control. Holding it
+"Released at once" means the button is down for one control. Holding it
 makes jumps about 50% higher (running triple jump on `rico_ex1`: 7.9 m against 5.0 m), because
-the simulator raises gravity while a rising Mario has let go. The trainer has never been able to
-hold it. That was not what blocked these runs: the released mode also made the climbs.
+the simulator raises gravity while a rising Mario has let go. The December 11 training runs
+could only tap. The probe also made the climbs in released mode.
 
 The released-mode sequences for `rico_ex1` (885 decisions, 59 s of game time) and `sirena_ex1`
 (1,628 decisions, 109 s) were replayed from the spawn on the unmodified level, with three seeds, and
@@ -213,6 +219,15 @@ Whether that run got onto the lifts was not checked.
 Three other runs died with a CUDA "illegal memory access", and the Windows log has display driver
 errors at about those times. Another training process of this project was using the same GPU during
 at least two of them. The cause was not confirmed. One `sirena_ex1` exploration was lost.
+
+The [GPU diagnostics](GPU.md#diagnosing-a-training-crash) now record the phase reached by
+the learner and the GPU load outside the process. The trainer saves the policy, exploration
+paths and novelty networks in a single checkpoint before evaluation. For an interrupted
+exploration, `--resume-archive` uses the embedded paths first and falls back to the separate
+`archive.json` for older checkpoints. A new optimizer is created on resume.
+
+For comparisons across simulation devices, `--eval-original` evaluates on the input
+level with the native success flag. Training still uses the derived reward settings.
 
 ## Native fast path
 

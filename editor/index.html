@@ -105,12 +105,22 @@
           <button role="tab" data-tab="console" class="active">Console <span id="console-count" class="badge">0</span></button>
           <button role="tab" data-tab="stats">Simulation</button>
           <button role="tab" data-tab="route">Route <span id="route-badge" class="badge" hidden>●</span></button>
+          <button role="tab" data-tab="training">Training</button>
           <button role="tab" data-tab="visuals">Visuals</button>
           <span class="spacer"></span><button id="console-clear" title="Clear the console">Clear</button>
         </div>
         <div class="dock-body" id="tab-console" role="tabpanel"><div id="console-lines"></div></div>
         <div class="dock-body" id="tab-stats" role="tabpanel" hidden><div id="stats-body"></div></div>
         <div class="dock-body" id="tab-route" role="tabpanel" hidden><div id="route-body"></div></div>
+        <div class="dock-body" id="tab-training" role="tabpanel" hidden>
+          <div class="training-toolbar">
+            <button id="training-open">Open log</button>
+            <input type="file" accept=".json,.jsonl" hidden>
+            <button id="training-follow" title="Refresh the server's configured training log every five seconds">Follow run</button>
+            <output>Open a Sunshine log.jsonl or procedural history.json to inspect training.</output>
+          </div>
+          <div class="training-charts"></div>
+        </div>
         <div class="dock-body" id="tab-visuals" role="tabpanel" hidden><div id="visuals-body"></div></div>
       </section>
     </section>

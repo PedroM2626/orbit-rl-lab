@@ -5,8 +5,20 @@ This page keeps the earlier entries below as they were written; the newest resul
 
 ## 12 December 2026
 
-- [Sunshine](SUNSHINE_SECRET_PURE_RL.md) reaches **9/10**: a policy completes `rico_ex1` from the
-  entrance, 100/100 with the most likely action but only 14/100 with sampled actions. `coro_ex4` is open.
+- [Sunshine](SUNSHINE_SECRET_PURE_RL.md) reached **9/10** later in the day. The early
+  held-jump trials did not win from spawn. A later policy completed `rico_ex1` from the
+  entrance, 100/100 with the most likely action but only 14/100 with sampled actions.
+  `coro_ex4` remains open.
+- The [mixed training pilot](PROCEDURAL.md#mixed-training-pilot) did not improve mean
+  coin counts on the two fixed courses. The previous models remain in place.
+- Restoring 256 environments in 16 groups took a median of 14.31 ms, down from 77.84 ms
+  on CPU. This measures snapshot restoration alone. See the [measurements and run settings](../benchmarks/training_review_20261212.json).
+- In six [GPU training trials](GPU.md#training-performance-on-12-december-2026) on
+  `coro_ex4`, median throughput rose from 263,031 to 304,192 controls/s with 4,096
+  environments. Peak PyTorch allocations fell from 856.2 to 246.1 MiB. The
+  [monitor](GPU.md#diagnosing-a-training-crash) can serialize training launches.
+- The [editor](EDITOR.md#training-and-route-inspection) follows training logs and can show
+  time in an area, speed and events along a recorded route.
 
 ## 7 to 11 December 2026
 
@@ -16,8 +28,8 @@ All in the simulator.
   blocks, clones and a star, and a go-to-coin agent trained on many of them. On seeds never
   trained on it takes 97% of the coins of the full courses and the star in 55 of 64 episodes. It
   does not complete Purple Coin Chaos or SMG1 and takes fewer coins on Chaos than the agent
-  trained on that stage. With a search over snapshots it completes SMG1's Purple Coins with the
-  star in 147.2 s of 180 s. [Record](PROCEDURAL.md).
+  trained on that stage. With a search over snapshots, the agent specialised on variations of Chaos
+  completes that stage in 94.5 s of 120 s and SMG1's Purple Coins in 98.4 s of 180 s. [Record](PROCEDURAL.md).
 - **Purple Coin Chaos and SMG1's Purple Coins completed** from the start: 102.47 s of 120 s and
   101.47 s of 180 s, by a go-to-coin policy plus a search over simulator snapshots, not by a
   policy alone. [Record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026).

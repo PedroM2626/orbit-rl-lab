@@ -66,7 +66,13 @@ pub fn all(c: &CompiledLevel) -> Vec<GalaxyEnemy> {
         .collect()
 }
 
-pub fn step_all(state: &mut State, _c: &CompiledLevel, spin: bool, crouch: bool, sub: usize) -> f32 {
+pub fn step_all(
+    state: &mut State,
+    _c: &CompiledLevel,
+    spin: bool,
+    crouch: bool,
+    sub: usize,
+) -> f32 {
     if state.galaxy_enemies.is_empty() {
         return 0.0;
     }
@@ -122,8 +128,8 @@ pub fn step_all(state: &mut State, _c: &CompiledLevel, spin: bool, crouch: bool,
                         let desired_dir = to_player.normalize();
                         let cur_dir = g.velocity.normalize_or_zero();
                         let alpha = (g.turn_rate * DT).min(1.0);
-                        let new_dir = (cur_dir * (1.0 - alpha) + desired_dir * alpha)
-                            .normalize_or_zero();
+                        let new_dir =
+                            (cur_dir * (1.0 - alpha) + desired_dir * alpha).normalize_or_zero();
                         g.velocity = new_dir * g.speed;
                     }
                     g.position += g.velocity * DT;
@@ -164,7 +170,11 @@ pub fn step_all(state: &mut State, _c: &CompiledLevel, spin: bool, crouch: bool,
                 if diff.length() > 0.05 {
                     g.position += diff.normalize() * g.speed.min(diff.length() / DT) * DT;
                 }
-                if g.proj_pos.is_none() && g.cooldown <= 0.0 && dist_player < g.detect_radius && dist_player > 1.0 {
+                if g.proj_pos.is_none()
+                    && g.cooldown <= 0.0
+                    && dist_player < g.detect_radius
+                    && dist_player > 1.0
+                {
                     g.proj_pos = Some(g.position);
                     g.proj_vel = to_player.normalize() * 9.5;
                     g.proj_ttl = 3.2;
@@ -174,7 +184,9 @@ pub fn step_all(state: &mut State, _c: &CompiledLevel, spin: bool, crouch: bool,
             _ => {
                 // "karon" / "punching_kinoko": tangent-plane patrol + close-range chase.
                 let (t1, t2) = super::tangent(player_up);
-                if dist_player < g.detect_radius && g.position.distance(g.home) < g.detect_radius * 1.25 {
+                if dist_player < g.detect_radius
+                    && g.position.distance(g.home) < g.detect_radius * 1.25
+                {
                     let planar = to_player - player_up * to_player.dot(player_up);
                     if planar.length() > 0.1 {
                         g.velocity = planar.normalize() * g.speed;
@@ -203,8 +215,8 @@ pub fn step_all(state: &mut State, _c: &CompiledLevel, spin: bool, crouch: bool,
             state.damage(poff);
         }
         if hit_body {
-            let stomp = offset.dot(player_up) > g_radius * 0.35
-                && state.velocity.dot(player_up) < -1.0;
+            let stomp =
+                offset.dot(player_up) > g_radius * 0.35 && state.velocity.dot(player_up) < -1.0;
             if state.avatar.invincible() {
                 state.enemy_health[enemy_id] = 0;
                 state.enemy_kills += 1;

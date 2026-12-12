@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import warnings
 
 import numpy as np
 
@@ -225,6 +226,9 @@ class BatchEnv:
             raise FileNotFoundError(level_path)
         self.library_path = _find_library(library)
         self._lib = _bind(self.library_path)
+        if library is None and not os.environ.get("MARIO_RL_LIBRARY") and not hasattr(self._lib, "mrl_step_repeat"):
+            warnings.warn(f"Outdated native library {self.library_path} lacks mrl_step_repeat. "
+                          "Rebuild with cargo build --release or set MARIO_RL_LIBRARY.", RuntimeWarning)
         self.num_envs = int(num_envs)
         self.obs_dim = int(self._lib.mrl_obs_dim())
         self.action_dim = int(self._lib.mrl_action_dim())

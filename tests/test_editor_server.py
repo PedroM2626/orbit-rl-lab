@@ -45,6 +45,21 @@ class Served:
 
 
 class EditorServerTests(unittest.TestCase):
+    def test_training_metrics_require_an_explicit_log_and_hide_training_paths(self):
+        module = load_server()
+        with tempfile.TemporaryDirectory() as temp, Served(module) as server:
+            self.assertEqual(server.call("/api/training")[0], 404)
+            log = Path(temp) / "log.jsonl"
+            log.write_text('{"update":1,"sps":42,"extra":"private"}\n{"update":2,"eval":"final"}\n{"upd')
+            module.EditorHandler.training_log = log
+            status, result = server.call("/api/training?path=other.log")
+            self.assertEqual(status, 200)
+            self.assertEqual(result["rows"], [{"update": 1, "sps": 42}])
+            history = Path(temp) / "history.json"
+            history.write_text('{"arguments":{"base":"local"},"history":[{"update":7,"reached":0.4}]}')
+            module.EditorHandler.training_log = history
+            self.assertEqual(server.call("/api/training")[1]["rows"], [{"update": 7, "reached": 0.4}])
+
     def test_module_scripts_have_javascript_mime_type_with_nosniff(self):
         root = Path(__file__).resolve().parents[1]
         spec = importlib.util.spec_from_file_location(

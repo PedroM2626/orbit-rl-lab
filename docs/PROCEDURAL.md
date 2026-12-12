@@ -1,7 +1,7 @@
 # Procedural courses: coins, moving platforms, vanishing blocks, clones and the star
 
-Written 11 December 2026. Everything here runs in the simulator. No level in this page comes from
-a disc: the courses are generated from a seed.
+Updated 12 December 2026. Everything here runs in the simulator. The generator creates courses
+from seeds. Fixed-stage tests and variations use existing local levels.
 
 One go-to-coin agent is trained on many generated courses instead of on one stage, and is
 measured on seeds it has never seen, on the Purple Coin Chaos stage and on SMG1's Purple Coins.
@@ -12,8 +12,8 @@ measured on seeds it has never seen, on the Purple Coin Chaos stage and on SMG1'
 | Multi-course PPO (observation, curriculum, rewards) | [`tools/train_procedural_goto_rl.py`](../tools/train_procedural_goto_rl.py) |
 | Held-out measurement by one rule | [`tools/eval_coin_courses.py`](../tools/eval_coin_courses.py) |
 | Search over simulator snapshots with this agent | [`tools/plan_procedural_completion.py`](../tools/plan_procedural_completion.py) |
-| Tests | [`tests/test_coin_courses.py`](../tests/test_coin_courses.py) (10 tests; three need CUDA) |
-| Records | [courses and agents](../benchmarks/procedural_courses_20261211.json), [search](../benchmarks/procedural_search_20261211.json) |
+| Tests | [`tests/test_coin_courses.py`](../tests/test_coin_courses.py) (12 tests, including PyTorch observations on CPU or CUDA) |
+| Records | [courses and agents](../benchmarks/procedural_courses_20261211.json), searches of [11](../benchmarks/procedural_search_20261211.json) and [12 December](../benchmarks/procedural_search_20261212.json) |
 
 ## The generator
 
@@ -64,6 +64,23 @@ difficulty with the share of targets reached; `uniform` samples it.
 .venv\Scripts\python.exe tools\train_procedural_goto_rl.py --run-dir runs\procedural\full --source full --start-difficulty 0.4 --resume runs\procedural\curriculum\last.pt --updates 600 --seed 3
 ```
 
+## Mixed training pilot
+
+`--source mixed` alternates full generated courses with variations of a local base stage.
+To repeat the 16-update CPU pilot with the previous Chaos checkpoint, run
+
+```powershell
+.venv\Scripts\python.exe tools\train_procedural_goto_rl.py --run-dir runs\mixed_trial --resume runs\procedural\varied_chaos\last.pt --source mixed --base levels\luigis_purple_coin_chaos_smg2_clones.json --base-variant scenario_2 --device cpu --slots 4 --envs-per-slot 12 --steps 32 --updates 16 --swap-every 2 --swap 2 --minibatches 4 --lr 0.00005 --seed 34
+```
+
+In 32 sampled episodes per fixed course, mean coins changed from 26.28 to 25.81 on Chaos
+and 4.81 to 4.78 on SMG1. Neither policy took the star on either course. Across six generated
+courses, stars went from 108 to 110 in 192 episodes. The [pilot results](../benchmarks/training_review_20261212.json)
+cover one training seed and do not establish a transfer gain. Mixed training remains optional.
+
+The current evaluator distinguishes reaching the coin quota (`quota_reached`), collecting
+every coin (`all_coins`) and winning (`stars`). The tables below retain the original labels.
+
 ## Results
 
 Held out: course seeds from `9,000,000` up, never trained on; 64 sampled episodes per course;
@@ -110,37 +127,51 @@ for trying it, was **not tested**.
 `plan_procedural_completion.py` chooses the order of the coins for this agent the way
 `plan_chaos_completion.py` does for the chaos-trained one: it keeps many simulator states, tries
 several next coins from each and restores the good ones. It uses snapshots, so its completions are
-**not** a policy playing by itself. It has no walking by stops toward far targets, which the older
-planner has.
+**not** a policy playing by itself. The 11 December runs went directly to each target. The current planner also tries
+intermediate stops for distant targets. Use `--no-stops` for the previous choice.
+
+Two agents were searched with: `full`, and `varied_chaos`, the one specialised on variations of
+Chaos, which never trained on SMG1. The best runs of both stages:
 
 ```powershell
-.venv\Scripts\python.exe tools\plan_procedural_completion.py runs\procedural\full\last.pt --out runs\plan_smg1 --beam 64 --level levels\luigis_purple_coins_original.json --variant scenario_5
+.venv\Scripts\python.exe tools\plan_procedural_completion.py runs\procedural\varied_chaos\last.pt --out runs\plan_chaos --beam 256 --no-stops
+.venv\Scripts\python.exe tools\plan_procedural_completion.py runs\procedural\varied_chaos\last.pt --out runs\plan_smg1 --beam 64 --no-stops --level levels\luigis_purple_coins_original.json --variant scenario_5
 ```
 
-| Level | New agent (`full`) | Chaos-trained agent, older planner |
+| Planner and agent | Purple Coin Chaos (120 s) | SMG1 Purple Coins (180 s) |
 | --- | --- | --- |
-| SMG1 Purple Coins (180 s) | **100 coins and the star in 147.2 s**, no damage | 101.47 s, no damage |
-| Purple Coin Chaos (120 s) | not completed: 93, 98 and 94 of 100 coins in three searches | 102.47 s, 2 damage |
+| New, `varied_chaos`, direct | **94.5 s, no damage** | **98.4 s, no damage** |
+| New, `varied_chaos`, with stops | 95.6 s, 4 damage | 99.7 s, no damage |
+| New, `full`, direct | not completed: 93, 98 and 94 of 100 coins | 147.2 s, no damage |
+| New, `full`, with stops | not completed: 94 coins | not completed: 100 coins, no star in time |
+| Older planner, chaos-trained agent | 102.47 s, 2 damage | 101.47 s, no damage |
 
-- The SMG1 completion was replayed from the start on the unchanged level with seeds `12345`, `0`
-  and `777` (CPU build). The star appears at 100 coins and is taken. GPU build and Dolphin: not
-  checked.
-- The new agent is slower on both levels, and on Chaos the searches ran out of live states near the
-  end, so no run reached the star there. Whether the older planner's stops would change that was
-  not tried.
+A time is the 100 coins and the star.
+
+- With `varied_chaos` and direct walking, the new planner is faster than the older one on both
+  stages. This is one search per cell, and the 3 s on SMG1 is a small margin.
+- What completes Chaos is the agent. The stops did not help: no run with them was faster or got
+  further than the same run without them. They stay on by default; `--no-stops` turns them off.
+- The four completions of 12 December were replayed from the start on the unchanged levels with
+  seeds `12345`, `0` and `777` (CPU build), as was the 147.2 s one of 11 December. GPU build and
+  Dolphin: not checked.
+- The `full` runs without stops are from 11 December, before a restored state kept the moving
+  platforms' previous poses. On SMG1 they are therefore not the same code as the other rows;
+  Chaos has no moving platforms.
 
 ## Limits
 
 - One training run per policy: a difference of a few points is not shown to be real.
-- No agent here completes Chaos or SMG1 by itself. With the search, the new agent completes SMG1
-  but not Chaos.
+- No agent here completes Chaos or SMG1 by itself. With the search, `varied_chaos` completes both
+  and `full` only SMG1.
 - Moving platforms in generated courses use only `ping_pong` and `rotate`; `swing` and
   `seesaw` are valid in the simulator but not generated.
 - Of the four Chaos variations, `chaos_varied_2` starts on a small tile among lethal mud with its
   coins out over the mud; no agent takes more than 7 coins and it is not shown to be solvable.
   Imported-level variations are therefore not all guaranteed solvable.
-- `completions` counts every coin, not the star; the chaos and smg1 suites ignore
-  `--physics-jitter`.
+- `completions` is a legacy alias for `quota_reached`. SMG1 asks for 100 of 150 coins.
+  `all_coins` counts all 150 and `stars` counts wins. Fixed-stage jitter was ignored
+  in the December 11 runs. The current evaluator applies it to separate working copies.
 - The `uniform` run's `history.json` reports difficulty `0.25`, unused by that mode (the log was
   corrected for later runs).
 - Dolphin: nothing here was run in Dolphin.

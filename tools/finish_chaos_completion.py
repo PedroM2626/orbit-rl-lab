@@ -150,9 +150,9 @@ def main() -> int:
                 tracker.record_substep(raw, active, native)
                 for i in np.flatnonzero(active & (native >= 25.0)):
                     if best is None or controls[i] < best:
-                        best = int(controls[i])
-                        report(args.out, level, parents[i] + [int(a) for a in history[i, : decision + 1]],
-                               num_actions, best)
+                        decisions = parents[i] + [int(a) for a in history[i, : decision + 1]]
+                        if report(args.out, LEVEL, decisions, num_actions, int(controls[i])):
+                            best = int(controls[i])
                 done |= term | trunc
             previous = firsts[chosen].astype(np.float32)
             if decision % 4 == 3:

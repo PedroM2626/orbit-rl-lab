@@ -1050,7 +1050,8 @@ fn a_sunshine_mario_still_climbs_a_low_step_with_the_step_down_on() {
 fn sunshine_pole_climbs_at_source_speed_rotates_and_jumps_off_top() {
     let mut v = document();
     v["sunshine_pole"] = json!(true);
-    v["poles"] = json!([{"id": "pole_1", "position": [0.0, 0.0, 2.0], "height": 5.0, "radius": 0.25}]);
+    v["poles"] =
+        json!([{"id": "pole_1", "position": [0.0, 0.0, 2.0], "height": 5.0, "radius": 0.25}]);
     v["spawn"] = json!({"position": [0.0, 2.0, 2.0]});
     let c = compile(v);
     let mut s = State::new(&c, 0);
@@ -1083,7 +1084,10 @@ fn sunshine_pole_climbs_at_source_speed_rotates_and_jumps_off_top() {
             break;
         }
     }
-    assert!(exited_top, "climbing past pole top should jump off in Sunshine");
+    assert!(
+        exited_top,
+        "climbing past pole top should jump off in Sunshine"
+    );
 }
 
 #[test]
@@ -1106,13 +1110,23 @@ fn sunshine_swim_paddle_stroke_and_surface_jump_follow_source() {
     let before_z = s.position.z;
     let before_vy = s.velocity.y;
     s.step(&c, &[0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
-    assert!(s.position.z > before_z, "paddle stroke should propel forward");
-    assert!(s.velocity.y > before_vy, "paddle stroke should add upward lift");
+    assert!(
+        s.position.z > before_z,
+        "paddle stroke should propel forward"
+    );
+    assert!(
+        s.velocity.y > before_vy,
+        "paddle stroke should add upward lift"
+    );
 
     // Near the surface (< 1.0 m depth) with neutral stick, pressing A jumps out of water
     s.position = Vec3::new(0.0, 4.9, 0.0);
     s.velocity = Vec3::ZERO;
     s.step(&c, &[0.0; 8]); // release jump first
     s.step(&c, &[0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
-    assert!(s.velocity.y > 8.0, "neutral A near surface should jump out of water, got vy={}", s.velocity.y);
+    assert!(
+        s.velocity.y > 8.0,
+        "neutral A near surface should jump out of water, got vy={}",
+        s.velocity.y
+    );
 }

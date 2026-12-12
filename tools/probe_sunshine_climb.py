@@ -46,7 +46,20 @@ def main():
     t0 = time.perf_counter()
     rng = np.random.default_rng(args.seed)
     document = json.loads((args.run / "archive.json").read_text())
+    if args.num_envs < 16 or args.num_envs % 16:
+        p.error("--num-envs must be a positive multiple of 16")
     repeat = document["repeat"]
+    # Keep old tap indices intact even when the new search tries held jumps.
+    talk = document["actions"] in (37, 54)
+    expanded = document["actions"] in (53, 54) or args.jump == "held"
+    T.ACTIONS, T.HOLD = T.action_tables(talk, document.get("crouch_tap", False), expanded)
+    T.AIR_CROUCH_MASK = document.get("air_crouch_mask", False)
+    translate = np.arange(len(T.ACTIONS))
+    if args.jump == "held":
+        jumps = np.flatnonzero(T.ACTIONS[:36, 2])
+        translate[jumps] = np.arange(len(T.ACTIONS) - len(jumps), len(T.ACTIONS))
+    contract = {"actions": len(T.ACTIONS), "crouch_tap": document.get("crouch_tap", False),
+                "air_crouch_mask": T.AIR_CROUCH_MASK}
     level, variant = derived_level(args.level, document["variant"], {**DEFAULT_REWARD, "idle_steps": 0}, args.out)
     goal = goal_position(level, variant)
     n, group = args.num_envs, 16
@@ -54,8 +67,8 @@ def main():
     env.reset(seed=0)
     restored = Archive(rng)
     lineage_of = T.restore_archive(env, restored, document["cells"], goal, repeat, document["cell_size"])
-    if args.jump == "held":
-        T.HOLD[:, 2] = T.ACTIONS[:, 2]  # only after the replay: the saved actions were recorded with taps
+    if not lineage_of:
+        raise ValueError("no archived state replayed at its recorded position")
 
     index, snapshots, lineages = {}, [], []
     height, close, chosen, ground = [], [], [], []
@@ -102,13 +115,14 @@ def main():
             action = np.where(jumping & (kind < 0.05), CROUCH_JUMP[direction], action)
             action = np.where(kind > 0.96, DIVE[direction], action)
             action = np.where((kind > 0.93) & (kind <= 0.96), CROUCH, action)
+            action = translate[action]
             reward, term, trunc = T.step_decision(env, action, repeat)
             done_actions.append(action)
             won = alive & (term | trunc) & (reward > SUCCESS_REWARD)
             for i in np.flatnonzero(won):
                 if not solved:
                     (args.out / "solution.json").write_text(json.dumps(
-                        {"jump": args.jump, "repeat": repeat, "variant": document["variant"],
+                        {**contract, "jump": args.jump, "repeat": repeat, "variant": document["variant"],
                          "decisions": [int(a) for a in lineages[origin[i]] + [row[i] for row in done_actions]]}))
                     print(f"[shine] reached after {(time.perf_counter() - t0) / 60:.1f} min", flush=True)
                 solved += 1
@@ -144,7 +158,7 @@ def main():
             print(row, flush=True)
             top = max((k for k in range(len(height)) if ground[k]), key=lambda k: height[k])
             (args.out / "result.json").write_text(json.dumps(
-                {"jump": args.jump, "level": args.level.name, "goal": [round(float(v), 1) for v in goal],
+                {**contract, "jump": args.jump, "level": args.level.name, "goal": [round(float(v), 1) for v in goal],
                  "start": start, "history": history, "highest_lineage": [int(a) for a in lineages[top]]}))
 
 

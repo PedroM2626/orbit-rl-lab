@@ -260,6 +260,69 @@ class GpuBatchTest(unittest.TestCase):
             self.assertEqual(on_device.shape, (32, trainer.FEATURE_DIM))
             np.testing.assert_allclose(on_device, on_host, rtol=0, atol=1e-5)
 
+    def test_native_outputs_ignore_default_dtype_and_wait_for_side_stream(self):
+        old = torch.get_default_dtype()
+        self.addCleanup(torch.set_default_dtype, old)
+        torch.set_default_dtype(torch.float64)
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 32)
+        self.assertEqual(gpu.observations_tensor.dtype, torch.float32)
+        self.assertEqual(gpu._gpu.rewards.dtype, torch.float32)
+        self.assertEqual(gpu.sense_body_tensor().dtype, torch.float32)
+        self.assertEqual(gpu._gpu.state_features().dtype, torch.float32)
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(stream):
+            self.advance(gpu, cpu, np.random.default_rng(12), 5)
+        stream.synchronize()
+        with self.assertRaises(ValueError):
+            gpu._gpu.reset_done([True])
+
+    def test_sunshine_features_stay_on_device_and_preserve_raw_observations(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import train_sunshine_secret_pure_rl as trainer
+
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 32)
+        self.advance(gpu, cpu, np.random.default_rng(10), 12)
+        self.addCleanup(setattr, trainer, "MASK", trainer.MASK)
+        feat = trainer.Featurizer(32, 3000)
+        raw = gpu.observations_tensor.clone()
+        for trainer.MASK in (False, True):
+            actual = feat(gpu)
+            self.assertTrue(actual.is_cuda)
+            np.testing.assert_allclose(actual.cpu().numpy(), feat(cpu), rtol=0, atol=2e-5)
+            torch.testing.assert_close(gpu.observations_tensor, raw, rtol=0, atol=0)
+
+    def test_reset_flags_and_cross_library_handles(self):
+        from unittest.mock import patch
+
+        name, variant = LEVELS[0]
+        host, cpu = self.pair(name, variant, 4)
+        gpu = host._gpu
+        mask = torch.tensor([True, False, True, False], device=gpu.device)
+        gpu._terminated.fill_(1)
+        gpu._truncated.fill_(1)
+        gpu.reset_done(mask)
+        torch.testing.assert_close(gpu.terminated, ~mask)
+        torch.testing.assert_close(gpu.truncated, ~mask)
+        snap = gpu.snapshot(0)
+        self.addCleanup(snap.close)
+        with patch.object(snap, "_lib") as other:
+            other._handle = -1
+            with self.assertRaisesRegex(ValueError, "same native library"):
+                gpu.restore(snap, mask)
+        with patch.object(cpu, "_lib") as other:
+            other._handle = -1
+            with self.assertRaisesRegex(ValueError, "same native library"):
+                gpu.upload(0, cpu)
+            with self.assertRaisesRegex(ValueError, "same native library"):
+                gpu.download(0, cpu)
+        with self.assertRaisesRegex(ValueError, "mask shape"):
+            gpu.restore(snap, [True, False])
+        gpu.restore(snap, ~mask)
+        self.assertFalse(gpu.terminated.any() or gpu.truncated.any())
+
     def test_bad_arguments_are_refused(self):
         gpu = GpuBatchEnv(ROOT / "levels/tutorial.json", 4)
         self.addCleanup(gpu.close)

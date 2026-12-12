@@ -97,7 +97,8 @@ fn sampled_yoshi_tongue_follows_the_empty_shot_timing() {
     assert!(state.riding_yoshi);
     state.step(&c, &neutral);
     let phases = [
-        "windup", "extend", "extend", "extend", "retract", "retract", "retract", "retract", "retract", "retract",
+        "windup", "extend", "extend", "extend", "retract", "retract", "retract", "retract",
+        "retract", "retract",
     ];
     for phase in phases {
         state.step(&c, &tongue);
@@ -140,5 +141,8 @@ fn the_reference_escape_moves_yoshi_and_restores_the_egg_after_timeout() {
         state.step(&c, &[0.; 5]);
     }
     assert_eq!(state.json(&c)["yoshi_fleeing"], false);
-    assert_eq!(state.collectible_positions[0], c.level.collectibles[0].position);
+    assert_eq!(
+        state.collectible_positions[0],
+        c.level.collectibles[0].position
+    );
 }

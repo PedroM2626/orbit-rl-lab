@@ -10,6 +10,7 @@ Newest first. Each report names its own level, build and limits.
 - [Procedural coin and star courses and the agents trained on them](procedural_courses_20261211.json)
   (record: [PROCEDURAL](../docs/PROCEDURAL.md))
 - [Search over snapshots with the new agent: SMG1 completed, Chaos not](procedural_search_20261211.json)
+- [The same search with the Chaos-specialised agent and with stops: both stages completed](procedural_search_20261212.json)
 
 Purple Coin levels (the record is in [TWO_TRACK_BENCHMARK](../docs/TWO_TRACK_BENCHMARK.md)):
 
@@ -495,3 +496,5 @@ records the change to one rolling block's orientation and motion axis.
 The 16 fixed replays and 540 evaluation cells reproduce their respective
 results on both geometries. The report records the input hashes and
 runtime for each comparison, including all trained and untrained models.
+
+[Training and restore pilots, 12 December](training_review_20261212.json) cover the short Sunshine and mixed-course runs, frozen evaluations, and CPU snapshot timing.

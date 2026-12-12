@@ -16,7 +16,7 @@ Modes
                       supplies start states, never labels.
 Actions are `ACTIONS`: eight-column Sunshine controls [x, z, jump, crouch, spin, dive, nozzle switch, pitch] without
 the FLUDD columns (there is no FLUDD in these visits).  One decision is `--repeat` simulator controls; jump and dive
-are rising edges, pressed on the first control of a decision only.
+are tapped by default. --hold-jump adds separate held jump actions.
 """
 from __future__ import annotations
 
@@ -52,26 +52,40 @@ class CountArchive(Archive):
         self.goal_bias = goal_bias
 
     def choose(self):
-        if self.solved or self.goal_bias == 3.0:
-            return super().choose()
+        return self.choose_many(1)[0]
+
+    def choose_many(self, count):
+        """Rank once per restart. Update the sampled cell's weight after each draw."""
+        if not count:
+            return []
         entries = list(self.cells.values())
         distance = np.array([e["distance"] for e in entries])
         chosen = np.array([e["chosen"] for e in entries], dtype=np.float64)
         seen = np.array([e["seen"] for e in entries], dtype=np.float64)
         rank = distance.argsort().argsort() / max(len(entries) - 1, 1)
-        weight = (1.0 / np.sqrt(1 + chosen) + 0.5 / np.sqrt(seen)) * (1.0 + self.goal_bias * (1.0 - rank) ** 4)
-        pick = entries[self.rng.choice(len(entries), p=weight / weight.sum())]
-        pick["chosen"] += 1
-        return pick
+        bonus = np.zeros_like(seen) if self.solved else 0.5 / np.sqrt(seen)
+        bias = np.ones_like(rank) if self.solved else 1.0 + self.goal_bias * (1.0 - rank) ** 4
+        weight = (1.0 / np.sqrt(1 + chosen) + bonus) * bias
+        picks = []
+        for _ in range(count):
+            i = self.rng.choice(len(entries), p=weight / weight.sum())
+            picks.append(entries[i])
+            entries[i]["chosen"] += 1
+            weight[i] = (1.0 / np.sqrt(1 + entries[i]["chosen"]) + bonus[i]) * bias[i]
+        return picks
 
 
-def save_archive(path, archive, lineage_of, meta):
+def archive_text(archive, lineage_of, meta):
     """The archive as plain data. Snapshots only live inside the process, so each cell keeps its actions from the spawn."""
     cells = [{"cell": [int(v) for v in key], "lineage": [int(a) for a in lineage_of[key]], "elapsed": float(e["elapsed"]),
               "distance": float(e["distance"]), "health": int(e["health"]), "chosen": int(e["chosen"]),
               "seen": int(e["seen"])} for key, e in archive.cells.items()]
+    return json.dumps({**meta, "cells": cells})
+
+
+def write_archive(path, text):
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps({**meta, "cells": cells}))
+    temporary.write_text(text, encoding="utf-8")
     temporary.replace(path)
 
 
@@ -121,12 +135,53 @@ def build_actions():
     return np.asarray(rows, dtype=np.float32)
 
 
-ACTIONS = build_actions()
-HOLD = ACTIONS.copy()
-HOLD[:, 2] = 0.0  # jump and dive are rising edges: press them on the first control of a decision only
-HOLD[:, 4] = 0.0
-HOLD[:, 5] = 0.0
-CROUCH_TAP = False  # --crouch-tap: crouch too is pressed on the first control only (never held in the air)
+def action_tables(talk=False, crouch_tap=False, hold_jump=False):
+    actions = build_actions()
+    if talk:
+        talk_row = np.zeros((1, 8), np.float32)
+        talk_row[0, 4] = 1.0
+        actions = np.concatenate([actions, talk_row])
+    held = actions.copy()
+    held[:, [2, 4, 5]] = 0
+    if hold_jump:
+        # Keep every old index stable for saved lineages. Consecutive held actions
+        # maintain jump until the policy releases it, including across decisions.
+        jumps = actions[actions[:, 2] > 0]
+        actions = np.concatenate([actions, jumps])
+        held = np.concatenate([held, jumps])
+    if crouch_tap:
+        held[:, 3] = 0
+    return actions, held
+
+
+ACTIONS, HOLD = action_tables()
+
+
+def load_weights(model, saved):
+    """Warm start an expanded policy without changing existing action indices."""
+    original = np.asarray(saved["actions"], np.float32)
+    size = len(original)
+    if not np.array_equal(original, ACTIONS[:size]):
+        raise ValueError("checkpoint action order differs from training")
+    state = dict(saved["model"])
+    if size != len(ACTIONS):
+        extra = ACTIONS[size:]
+        if not np.all(extra[:, 2] == 1):
+            raise ValueError("only held jumps may be appended to a saved policy")
+        source = [int(np.flatnonzero((original == row).all(1))[0]) for row in extra]
+        for name in ("policy.weight", "policy.bias"):
+            tail = state[name][source].clone()
+            if name == "policy.bias":
+                tail -= 1.0
+            state[name] = torch.cat([state[name], tail])
+    model.load_state_dict(state)
+
+
+def save_checkpoint(data, path):
+    """A crash during serialization must leave the last usable checkpoint intact."""
+    tmp = path.with_suffix(".pt.tmp")
+    torch.save({**data, "held_actions": HOLD.tolist()}, tmp)
+    tmp.replace(path)
 
 
 def build_rays():
@@ -157,6 +212,19 @@ class Featurizer:
         self.n = n
 
     def __call__(self, env):
+        if hasattr(env, "observations_tensor"):
+            raw = env.observations_tensor
+            rays = env.sense_body_tensor(RAYS, 12.0)
+            seconds = (1.0 - raw[:, 17:18]) * self.max_steps / 30.0
+            if not hasattr(self, "periods") or self.periods.device != raw.device:
+                self.periods = raw.new_tensor(PERIODS)
+            angles = 2 * math.pi * seconds / self.periods
+            phase = torch.stack((angles.sin(), angles.cos()), dim=-1).flatten(1)
+            result = torch.cat((raw, (rays / 12.0).clamp_(0, 1), phase, seconds / 60.0), 1)
+            if MASK:
+                result[:, 14:17] = 0
+                result[:, 24:64] = 0
+            return result
         raw = env.observations
         if MASK:
             raw = raw.copy()
@@ -226,9 +294,10 @@ class Rnd(nn.Module):
         for prm in self.target.parameters():
             prm.requires_grad_(False)
         self.stat = RunningStat(dim, device)
+        self.register_buffer("columns", torch.tensor(RND_IDX, device=device), persistent=False)
 
     def novelty(self, x):
-        z = x[..., RND_IDX]
+        z = x.index_select(-1, self.columns)
         z = ((z - self.stat.mean) / (self.stat.var + 1e-6).sqrt()).clamp(-5, 5)
         with torch.no_grad():
             tgt = self.target(z)
@@ -236,6 +305,23 @@ class Rnd(nn.Module):
 
 
 AIR_CROUCH_MASK = False  # --no-air-crouch: crouch is ignored unless grounded (in the game it starts a ground pound)
+
+
+@torch.no_grad()
+def intrinsic_rollout(rnd, int_v, obs, tail, done, chunk=32768):
+    """Cap temporary MLP activations even for thousands of parallel environments."""
+    flat = obs.flatten(0, 1)
+    rnd.stat.update(flat.index_select(-1, rnd.columns))
+    values = torch.empty_like(done)
+    novelty = torch.empty_like(done)
+    n = len(tail)
+    # Next observation for the last decision comes from the next rollout.
+    for source, dest in ((flat[n:], novelty.flatten()[:-n]), (tail, novelty[-1])):
+        for start in range(0, len(source), chunk):
+            dest[start:start + chunk] = rnd.novelty(source[start:start + chunk])
+    for start in range(0, len(flat), chunk):
+        values.flatten()[start:start + chunk] = int_v(flat[start:start + chunk])
+    return novelty * (1 - done), values, int_v(tail)
 
 
 def step_decision(env, action_idx, repeat, log=None):
@@ -286,7 +372,8 @@ class ActionLog:
 
 
 @torch.no_grad()
-def evaluate(model, level, variant, episodes, seed, device, greedy, cap, repeat, max_steps, record=False):
+def evaluate(model, level, variant, episodes, seed, device, greedy, cap, repeat, max_steps, record=False,
+             native_success=False):
     """From the canonical spawn only. Returns metrics and (optionally) the per-control action rows of env 0."""
     goal = goal_position(level, variant)
     with BatchEnv(level, variant=variant, num_envs=episodes, seed=seed) as env:
@@ -312,6 +399,9 @@ def evaluate(model, level, variant, episodes, seed, device, greedy, cap, repeat,
             best[live] = np.minimum(best[live], np.linalg.norm(pos[live] - goal, axis=1))
             newly = live & (term | trunc)
             win = newly & (reward > SUCCESS_REWARD)
+            if native_success:
+                for i in np.flatnonzero(newly):
+                    win[i] = term[i] and not trunc[i] and env.state(int(i))["success"]
             success |= win
             deaths |= newly & term & ~win
             done |= newly
@@ -407,7 +497,16 @@ def main():
                    "cells near the Shine in a straight line; 0 chooses by visit counts alone, for courses with dead ends")
     P.add_argument("--grounded-progress", type=float, default=0.1)
     P.add_argument("--eval-every", type=int, default=15)
+    P.add_argument("--eval-original", action="store_true",
+                   help="evaluate the frozen policy on the input level by its native success flag")
+    P.add_argument("--checkpoint-every", type=int, default=5,
+                   help="save progress before evaluation and every N updates (0 for evaluation only)")
+    P.add_argument("--cuda-trace", action="store_true",
+                   help="synchronize and log phase boundaries to cuda_trace.jsonl for fault diagnosis")
     P.add_argument("--resume-band", type=int, default=0, help="with --resume: start the backward curriculum this many start states from the goal (0 = sample the whole route)")
+    P.add_argument("--hold-jump", action="store_true", help="also learn held jumps, keeping the original taps")
+    P.add_argument("--climb-bonus", type=float, default=0.0,
+                   help="reward per new metre landed above the previous highest landing, capped at goal height")
     P.add_argument("--talk", action="store_true", help="add a 37th action that presses spin: the only way to start an NPC throw")
     P.add_argument("--stop-at", type=float, default=0.0, help="stop once greedy and sampled success from the spawn both reach this")
     P.add_argument("--eval-episodes", type=int, default=64)
@@ -418,16 +517,23 @@ def main():
     global MASK, AIR_CROUCH_MASK
     MASK = args.mask_obs
     AIR_CROUCH_MASK = args.no_air_crouch
-    if args.talk:
-        global ACTIONS, HOLD
-        talk = np.zeros((1, 8), np.float32)
-        talk[0, 4] = 1.0
-        ACTIONS = np.concatenate([ACTIONS, talk])
-        HOLD = np.concatenate([HOLD, np.zeros((1, 8), np.float32)])
-    if args.crouch_tap:
-        HOLD[:, 3] = 0.0
+    global ACTIONS, HOLD
+    if args.eval_every < 1 or args.checkpoint_every < 0:
+        P.error("eval-every must be positive and checkpoint-every must be nonnegative")
+    if args.cuda_trace and torch.device(args.device).type != "cuda":
+        P.error("--cuda-trace requires a CUDA policy")
+    if args.resume and args.resume_archive:
+        P.error("choose either --resume or --resume-archive")
+    if args.strict and (args.resume or args.resume_archive):
+        P.error("--strict cannot restore a training archive or a lineage")
+    if args.hold_jump and args.repeat < 2:
+        P.error("--hold-jump needs --repeat at least 2")
+    if args.climb_bonus < 0 or not math.isfinite(args.climb_bonus):
+        P.error("--climb-bonus must be finite and nonnegative")
+    ACTIONS, HOLD = action_tables(args.talk, args.crouch_tap, args.hold_jump)
 
     args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "training_args.json").write_text(json.dumps(vars(args), default=str, indent=2), encoding="utf-8")
     device = torch.device(args.device)
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
@@ -448,7 +554,7 @@ def main():
     goal = goal_position(level, variant)
     model = Policy(FEATURE_DIM, len(ACTIONS), args.hidden).to(device)
     if args.init_policy:
-        model.load_state_dict(torch.load(args.init_policy, map_location=device, weights_only=False)["model"])
+        load_weights(model, torch.load(args.init_policy, map_location=device, weights_only=False))
     opt = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
 
     rnd = int_value = rnd_opt = int_rms = None
@@ -471,7 +577,8 @@ def main():
 
     archive = CountArchive(rng, args.goal_bias)
     archive_meta = {"level": args.level.name, "variant": args.variant, "repeat": R, "actions": len(ACTIONS),
-                    "cell_size": args.archive_cell}
+                    "cell_size": args.archive_cell, "crouch_tap": args.crouch_tap,
+                    "air_crouch_mask": AIR_CROUCH_MASK}
     best_m = float("inf")  # the closest any episode of this run has stood to the Shine
     lineage_of = {}  # archive cell key -> list of action indices from the spawn
     start_lineage = [[] for _ in range(n)]  # lineage of the snapshot each slot started from
@@ -485,6 +592,8 @@ def main():
         return np.linalg.norm(env.observations[:, :3] * 50.0 - goal, axis=1)
 
     grounded_best = distance()
+    landing_y = env.observations[:, 1] * 50.0
+    highest_y = float(landing_y.max())
     prev_health = np.rint(env.observations[:, 13] * 8).astype(int)
     phase = "pure" if args.strict else "explore"
     solutions = []  # (len, lineage)
@@ -516,6 +625,9 @@ def main():
         front = frontier() if phase == "backward" and args.frontier else 0
         if to_spawn.any():
             spawn_slots(to_spawn)
+        band_marker[idxs] = False
+        if phase == "explore":
+            starts = iter(archive.choose_many(np.count_nonzero(done_mask & ~to_spawn)))
         for i in idxs:
             if to_spawn[i]:
                 from_spawn[i] = True
@@ -526,7 +638,7 @@ def main():
             mask = np.zeros(n, bool)
             mask[i] = True
             if phase == "explore":
-                entry = archive.choose()
+                entry = next(starts)
                 env.restore(entry["snapshot"], mask)
                 start_lineage[i] = lineage_of[entry["key"]]
                 ep_cap[i] = args.segment
@@ -553,6 +665,7 @@ def main():
             seg_steps[i] = 0
         d = distance()
         grounded_best[done_mask] = d[done_mask]
+        landing_y[done_mask] = env.observations[done_mask, 1] * 50.0
         prev_health[done_mask] = np.rint(env.observations[done_mask, 13] * 8).astype(int)
 
     band_marker = np.zeros(n, bool)
@@ -588,34 +701,52 @@ def main():
                         break
         return out
 
+    saved_update = -1
+
+    def checkpoint(update):
+        nonlocal saved_update
+        if update == saved_update:
+            return
+        archive_data = {}
+        if phase == "explore" and archive.cells:
+            archive_data["archive_json"] = archive_text(archive, lineage_of, archive_meta)
+        novelty = {} if rnd is None else {"rnd": rnd.state_dict(), "int_value": int_value.state_dict(),
+                                          "novelty_stats": [(s.mean, s.var, s.count) for s in (rnd.stat, int_rms)]}
+        save_checkpoint({"model": model.state_dict(), "update": update, "transitions": total, "phase": phase, **novelty, **archive_data,
+                    "actions": ACTIONS.tolist(), "repeat": R, "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK}, args.out / "latest.pt")
+        if archive_data:
+            write_archive(args.out / "archive.json", archive_data["archive_json"])
+        saved_update = update
+
     def do_eval(update, tag):
         nonlocal best_eval
+        checkpoint(update)
+        trace(update, "evaluation")
+        eval_start = time.perf_counter()
         model.eval()
-        g, executed_rec = evaluate(model, level, variant, args.eval_episodes, 1000 + update, device, True,
-                               int(2.2 * (len(lineage_full) or 1000)) + 400, R, max_steps, record=True)
-        s, _ = evaluate(model, level, variant, args.eval_episodes, 2000 + update, device, False,
-                        int(2.2 * (len(lineage_full) or 1000)) + 400, R, max_steps)
+        eval_level = args.level if args.eval_original else level
+        cap = int(2.2 * (len(lineage_full) or 1000)) + 400
+        g, executed_rec = evaluate(model, eval_level, variant, args.eval_episodes, 1000 + update, device, True,
+                                   cap, R, max_steps, record=True, native_success=args.eval_original)
+        s, _ = evaluate(model, eval_level, variant, args.eval_episodes, 2000 + update, device, False,
+                        cap, R, max_steps, native_success=args.eval_original)
         model.train()
-        rec = {"eval": tag, "update": update, "transitions": total, "greedy": g, "sampled": s}
+        now = time.perf_counter()
+        rec = {"eval": tag, "update": update, "transitions": total, "greedy": g, "sampled": s,
+               "elapsed_s": round(now - t0, 6), "evaluation_s": round(now - eval_start, 6)}
         print(json.dumps(rec), flush=True)
         log.write(json.dumps(rec) + "\n")
         log.flush()
-        novelty = {} if rnd is None else {"rnd": rnd.state_dict(), "int_value": int_value.state_dict(),
-                                          "novelty_stats": [(s.mean, s.var, s.count) for s in (rnd.stat, int_rms)]}
-        torch.save({"model": model.state_dict(), "update": update, "transitions": total, "phase": phase, **novelty,
-                    "actions": ACTIONS.tolist(), "repeat": R, "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK}, args.out / "latest.pt")
-        if phase == "explore" and archive.cells:
-            save_archive(args.out / "archive.json", archive, lineage_of, archive_meta)
         near = min(g["closest_goal_m_best"], s["closest_goal_m_best"])
         if near < best_eval.get("near", 1e9):  # furthest progress seen by an eval, kept even without a success
             best_eval["near"] = near
-            torch.save({"model": model.state_dict(), "update": update, "near_m": near, "actions": ACTIONS.tolist(), "repeat": R,
+            save_checkpoint({"model": model.state_dict(), "update": update, "near_m": near, "actions": ACTIONS.tolist(), "repeat": R,
                         "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK,
                         "rnd": rnd.state_dict() if rnd is not None else None}, args.out / "closest.pt")
         if g["success_rate"] > 0 and (g["success_rate"] > best_eval["success_rate"]
                                       or (g["success_rate"] == best_eval["success_rate"] and s["success_rate"] > best_eval.get("s", -1))):
             best_eval.update({"success_rate": g["success_rate"], "s": s["success_rate"]})
-            torch.save({"model": model.state_dict(), "update": update, "actions": ACTIONS.tolist(), "repeat": R,
+            save_checkpoint({"model": model.state_dict(), "update": update, "actions": ACTIONS.tolist(), "repeat": R,
                         "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK}, args.out / "best.pt")
             (args.out / f"greedy_spawn_decisions_u{update}.json").write_text(json.dumps(
                 {"level": level.name, "variant": variant, "repeat": R, "greedy": g, "sampled": s, "update": update,
@@ -624,11 +755,14 @@ def main():
 
     if args.resume:
         saved = torch.load(args.resume / "latest.pt", map_location=device, weights_only=False)
-        model.load_state_dict(saved["model"])
+        load_weights(model, saved)
         doc = json.loads((args.resume / "lineage_decisions.json").read_text())
+        if doc.get("repeat", R) != R or saved["repeat"] != R:
+            raise ValueError("resume requires the recorded action repeat")
         lineage_full = doc["decisions"]
         ok, _ = replay_lineage(level, variant, lineage_full, R, gpu=args.gpu)
-        assert ok, "lineage does not replay"
+        if not ok:
+            raise ValueError("lineage does not replay")
         (args.out / "lineage_decisions.json").write_text(json.dumps(doc))
         chain = make_chain(lineage_full)
         succ_ema = np.full(len(chain), 0.0 if args.frontier else 0.5)
@@ -638,11 +772,18 @@ def main():
               flush=True)
         restart(np.ones(n, bool))
     elif args.resume_archive:
-        document = json.loads((args.resume_archive / "archive.json").read_text())
-        for field, value in archive_meta.items():
-            assert document[field] == value, f"archive {field} is {document[field]!r}, this run has {value!r}"
         saved = torch.load(args.resume_archive / "latest.pt", map_location=device, weights_only=False)
-        model.load_state_dict(saved["model"])  # over --init-policy, which a retried run still carries
+        # The checkpoint and cells commit in one rename. A crash may leave the
+        # standalone export stale. Older checkpoints only have the export.
+        document = json.loads(saved.get("archive_json") or (args.resume_archive / "archive.json").read_text())
+        for field in ("air_crouch_mask", "crouch_tap"):
+            document.setdefault(field, False)
+        for field, value in archive_meta.items():
+            if field == "actions" and args.hold_jump and document[field] == len(build_actions()) + int(args.talk):
+                continue  # old indices retain their tap semantics
+            if document[field] != value:
+                raise ValueError(f"archive {field} is {document[field]!r}, this run has {value!r}")
+        load_weights(model, saved)  # over --init-policy, which a retried run still carries
         if rnd is not None and "rnd" in saved:
             rnd.load_state_dict(saved["rnd"])
             int_value.load_state_dict(saved["int_value"])
@@ -650,15 +791,25 @@ def main():
                 stat.mean, stat.var, stat.count = mean, var, count
         lineage_of.update(restore_archive(env, archive, document["cells"], goal, R, args.archive_cell))
         assert archive.cells, "no archive cell could be replayed"
-        save_archive(args.out / "archive.json", archive, lineage_of, archive_meta)
+        write_archive(args.out / "archive.json", archive_text(archive, lineage_of, archive_meta))
         print(f"[resume] rebuilt {len(archive.cells)} of {len(document['cells'])} archive cells from {args.resume_archive}",
               flush=True)
         env.reset(seed=args.seed)
         restart(np.ones(n, bool))
+    def trace(update, phase):
+        if args.cuda_trace:
+            # A new line means all work up to the preceding boundary finished.
+            torch.cuda.synchronize(device)
+            with (args.out / "cuda_trace.jsonl").open("a", encoding="utf-8") as stream:
+                print(json.dumps(dict(update=update, entering=phase, pid=os.getpid(),
+                                      allocated=torch.cuda.memory_allocated(device),
+                                      reserved=torch.cuda.memory_reserved(device))), file=stream)
+
     deadline = t0 + args.hours * 3600
     update = 0
     while time.perf_counter() < deadline and (not args.max_transitions or total < args.max_transitions):
         update += 1
+        trace(update, "rollout")
         ustart = time.perf_counter()
         wins = {"spawn": 0, "arch": 0, "band": 0}
         for step in range(T):
@@ -694,6 +845,12 @@ def main():
             reward[trunc & ~term & ~success] -= args.idle_penalty
             reward[success] += args.success_bonus
             grounded = alive & (env.observations[:, 12] > 0.5)
+            if grounded.any():
+                height = np.minimum(pos[:, 1], goal[1])
+                if args.climb_bonus:
+                    reward[grounded] += args.climb_bonus * np.maximum(height[grounded] - landing_y[grounded], 0.0)
+                landing_y[grounded] = np.maximum(landing_y[grounded], height[grounded])
+                highest_y = max(highest_y, float(pos[grounded, 1].max()))
             gain = np.where(grounded, np.maximum(grounded_best - d, 0.0), 0.0)
             reward += args.grounded_progress * np.minimum(gain, 4.0)
             grounded_best = np.where(grounded, np.minimum(grounded_best, d), grounded_best)
@@ -747,16 +904,16 @@ def main():
         last_x = torch.as_tensor(feat(env), device=device)
         with torch.no_grad():
             nv = model(last_x)[1]
-        model.update_stats(obs_buf.reshape(-1, FEATURE_DIM))
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        rollout_seconds = time.perf_counter() - ustart
         extra = {}
         if rnd is not None:
+            trace(update, "intrinsic_reward")
             with torch.no_grad():
-                rnd.stat.update(obs_buf.reshape(-1, FEATURE_DIM)[:, RND_IDX])
-                nov = rnd.novelty(torch.cat([obs_buf[1:], last_x[None]], 0)) * (1.0 - done_buf)
+                nov, ival, inv = intrinsic_rollout(rnd, int_v, obs_buf, last_x, done_buf)
                 int_rms.update(nov.reshape(-1))
                 int_r = nov / (int_rms.var.sqrt() + 1e-8)
-                ival = int_v(obs_buf)
-                inv = int_v(last_x)
                 int_adv = torch.zeros_like(int_r)
                 ilast = torch.zeros(n, device=device)
                 for step in reversed(range(T)):
@@ -766,6 +923,7 @@ def main():
                     int_adv[step] = ilast
                 int_tgt = int_adv + ival
             extra = {"rnd_raw": round(float(nov.mean()), 5), "int_r_mean": round(float(int_r.mean()), 3)}
+        trace(update, "advantages")
         adv = torch.zeros_like(rew_buf)
         last = torch.zeros(n, device=device)
         for step in reversed(range(T)):
@@ -782,17 +940,23 @@ def main():
             b_itgt = int_tgt.reshape(-1)
         b_obs, b_act, b_logp = obs_buf.reshape(-1, FEATURE_DIM), act_buf.reshape(-1), logp_buf.reshape(-1)
         b_adv, b_tgt = adv.reshape(-1), tgt.reshape(-1)
-        valid = learn_buf.reshape(-1).nonzero().squeeze(-1)
-        learn_buf.fill_(True)
+        valid = None
+        if phase == "explore" and sticky.any():
+            valid = learn_buf.reshape(-1).nonzero().squeeze(-1)
+            learn_buf.fill_(True)
+        trace(update, "ppo")
         for _ in range(args.epochs):
-            order = valid[torch.randperm(len(valid), device=device)]
-            for b in range(0, len(valid), args.minibatch):
+            order = torch.randperm(len(b_obs) if valid is None else len(valid), device=device)
+            if valid is not None:
+                order = valid[order]
+            for b in range(0, len(order), args.minibatch):
                 ix = order[b:b + args.minibatch]
-                logits, value = model(b_obs[ix])
+                batch = b_obs[ix]
+                logits, value = model(batch)
                 dist = torch.distributions.Categorical(logits=logits)
                 ratio = (dist.log_prob(b_act[ix]) - b_logp[ix]).exp()
                 a = b_adv[ix]
-                a = (a - a.mean()) / (a.std() + 1e-8)
+                a = (a - a.mean()) / (a.std(unbiased=False) + 1e-8)
                 loss = (-torch.min(ratio * a, ratio.clamp(1 - args.clip, 1 + args.clip) * a).mean()
                         + 0.5 * 0.5 * (value - b_tgt[ix]).pow(2).mean() - args.entropy * dist.entropy().mean())
                 opt.zero_grad()
@@ -800,12 +964,21 @@ def main():
                 nn.utils.clip_grad_norm_(model.parameters(), 0.5)
                 opt.step()
                 if rnd is not None:
-                    rloss = rnd.novelty(b_obs[ix]).mean() + 0.5 * (int_v(b_obs[ix]) - b_itgt[ix]).pow(2).mean()
+                    rloss = rnd.novelty(batch).mean() + 0.5 * (int_v(batch) - b_itgt[ix]).pow(2).mean()
                     rnd_opt.zero_grad()
                     rloss.backward()
                     nn.utils.clip_grad_norm_(int_value.parameters(), 0.5)
                     rnd_opt.step()
 
+        # Freeze input normalization across collection and all PPO epochs.
+        model.update_stats(obs_buf.reshape(-1, FEATURE_DIM))
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        extra.update(highest_landing_m=round(highest_y, 2), rollout_s=round(rollout_seconds, 4),
+                     optimize_s=round(time.perf_counter() - ustart - rollout_seconds, 4))
+        if device.type == "cuda":
+            extra["cuda_peak_mib"] = round(torch.cuda.max_memory_allocated(device) / 2**20, 1)
+        trace(update, "curriculum")
         # phase transitions -------------------------------------------------------------------------------------------
         if phase == "explore" and first_solution_time is not None and \
                 time.perf_counter() - first_solution_time > args.collect_minutes * 60:
@@ -840,7 +1013,7 @@ def main():
                 band_stats.clear()
         seconds = time.perf_counter() - t0
         best_m = min(best_m, float(grounded_best.min()))
-        record = {"update": update, "transitions": total, "minutes": round(seconds / 60, 1),
+        record = {"update": update, "transitions": total, "elapsed_s": round(seconds, 6), "minutes": round(seconds / 60, 1),
                   "sps": round(total / seconds), "phase": phase, "archive_cells": len(archive.cells),
                   "band_back": band_back, "chain": len(chain) if chain else 0,
                   "frontier": frontier() if chain and args.frontier else None,
@@ -848,13 +1021,17 @@ def main():
         print(json.dumps(record), flush=True)
         log.write(json.dumps(record) + "\n")
         log.flush()
+        if args.checkpoint_every and (update == 1 or update % args.checkpoint_every == 0):
+            checkpoint(update)
         if update % args.eval_every == 0:
             g, sm = do_eval(update, phase)
             if args.stop_at and phase == "backward" and min(g["success_rate"], sm["success_rate"]) >= args.stop_at:
                 print(f"[stop] from-spawn success reached {args.stop_at} (greedy {g['success_rate']}, sampled {sm['success_rate']})", flush=True)
                 break
     do_eval(update, "final")
-    torch.save({"model": model.state_dict(), "actions": ACTIONS.tolist(), "repeat": R, "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK}, args.out / "final.pt")
+    save_checkpoint({"model": model.state_dict(), "actions": ACTIONS.tolist(), "repeat": R, "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK}, args.out / "final.pt")
+    trace(update, "complete")
+    log.close()
     env.close()
 
 

@@ -1,5 +1,5 @@
 """The generated purple-coin courses: deterministic, floored and loadable by the simulator.
-The tests of what the policy sees need PyTorch with CUDA and are skipped without it."""
+Observation tests use PyTorch on CPU or CUDA."""
 
 import json
 import math
@@ -19,9 +19,9 @@ from mario_rl import BatchEnv
 try:
     import torch
     import train_procedural_goto_rl as trainer
-    CUDA = torch.cuda.is_available()
+    DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 except ImportError:
-    CUDA = False
+    DEVICE = None
 
 
 def floor_under(level, positions):
@@ -109,12 +109,12 @@ class CoinCourseTests(unittest.TestCase):
         self.assertFalse(any(m.get("motion") for m in cc.course(5, 0.7)["meshes"]))
 
 
-@unittest.skipUnless(CUDA, "needs PyTorch with CUDA")
+@unittest.skipUnless(DEVICE, "needs PyTorch")
 class ObservationTests(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.TemporaryDirectory()
         self.level = cc.course(2, 0.5, full=True)
-        self.courses = trainer.Courses(1, 2, Path(self.work.name), seed=0)
+        self.courses = trainer.Courses(1, 2, Path(self.work.name), device=DEVICE, seed=0)
         self.courses.load(0, self.level)
         self.addCleanup(self.work.cleanup)
         self.addCleanup(self.courses.close)
@@ -153,7 +153,7 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual(int(courses.steps[1]), 30)
         for _ in range(20):
             courses.step(run, np.array([False, True]))
-        reference = trainer.Courses(1, 1, Path(self.work.name) / "reference", seed=0)
+        reference = trainer.Courses(1, 1, Path(self.work.name) / "reference", device=DEVICE, seed=0)
         self.addCleanup(reference.close)
         reference.load(0, self.level)
         reference.restart(np.ones(1, bool))
@@ -161,6 +161,44 @@ class ObservationTests(unittest.TestCase):
             reference.step(run[:1], np.ones(1, bool))
         np.testing.assert_allclose(courses.raw[1, 0:3], reference.raw[0, 0:3], atol=1e-5)
         self.assertTrue(bool((courses.alive[1] == reference.alive[0]).all()))
+
+    def test_restored_first_observation_preserves_moving_floor_velocity(self):
+        courses = self.courses
+        courses.load(0, cc.course(1, 0.65, full=True))
+        both = np.ones(2, bool)
+        idle = np.zeros((2, 5), np.float32)
+        courses.restart(both)
+        for _ in range(40):
+            courses.step(idle, both)
+        def observation():
+            return courses.observe(np.zeros(2, int), np.ones(2, int), idle)[1]
+        expected = trainer.pack(observation())[0].clone()
+        self.assertTrue(bool(expected[6:9].any()))
+        saved = courses.save_row(0)
+        self.addCleanup(saved[0].close)
+        for selection in (None, np.array([False, True]), slice(0, 2)):
+            courses.step(idle, both)
+            if selection is None:
+                courses.load_row(1, saved)
+            else:
+                courses.load_rows(selection, saved)
+            torch.testing.assert_close(trainer.pack(observation())[1], expected)
+
+    def test_a_stop_is_shown_as_the_target_and_the_coin_after_it(self):
+        courses = self.courses
+        courses.restart(np.ones(2, bool))
+        first, previous = np.zeros(2, int), np.zeros((2, 5), np.float32)
+        here = courses.positions()
+        stops = np.full((2, 3), np.nan, np.float32)
+        stops[0] = here[0] + [3.0, 0.0, 0.0]
+        plain = courses.observe(first, np.full(2, -1), previous)
+        vector, grid, distance = courses.observe(first, np.full(2, -1), previous, stops)
+        self.assertAlmostEqual(float(distance[0]), 3.0, places=4)
+        np.testing.assert_array_equal(vector[1].cpu().numpy(), plain[0][1].cpu().numpy())
+        np.testing.assert_array_equal(grid[1].cpu().numpy(), plain[1][1].cpu().numpy())
+        half = trainer.VIEW // 2
+        self.assertEqual(float(grid[0, 2, half, half + round(3.0 / trainer.VIEW_CELL)]), 1.0)
+        np.testing.assert_array_equal(grid[0, 3].cpu().numpy(), plain[1][0, 2].cpu().numpy())
 
     def test_the_star_is_a_target_only_once_its_coins_are_taken(self):
         courses = self.courses

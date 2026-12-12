@@ -11,6 +11,10 @@ __pycache__/
 /roms/
 /levels/*_original.json
 /levels/*_static.json
+/levels/center_of_the_universe_active_enemies.json
+/levels/luigis_purple_coin_chaos_smg2_clones.json
+/levels/sweet_sweet_savestate_phase.json
+/levels/ttc_ds_optin_actors.json
 
 
 /editor/visual_pack/
