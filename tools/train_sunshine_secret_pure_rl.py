@@ -382,6 +382,8 @@ def main():
                    "go on exploring, with its latest.pt policy and novelty networks")
     P.add_argument("--frontier", type=int, default=0, help="backward phase: start most episodes within this many start states of "
                    "the latest one the policy still fails (0 = the original receding band)")
+    P.add_argument("--frontier-run", type=int, default=0, help="with --frontier: count a start state as failing only if this "
+                   "many states in a row from it mostly fail (0: the mean of four)")
     P.add_argument("--weighted-starts", action="store_true", help="backward phase: favour start states the policy still fails")
     P.add_argument("--no-air-crouch", action="store_true", help="ignore crouch unless grounded")
     P.add_argument("--init-policy", type=Path, help="checkpoint whose weights initialise the policy (weights only)")
@@ -564,8 +566,10 @@ def main():
     def frontier():
         """The latest start state (by four-state mean) from which the policy still mostly fails; 0 if none."""
         # The last two snapshots can lie past the Shine, so they never count as failures.
-        for j in range(len(chain) - 3, -1, -1):
-            if succ_ema[j:j + 4].mean() < 0.5:
+        run = args.frontier_run
+        for j in range(len(chain) - (run + 2 if run else 3), -1, -1):
+            # A state the lineage left in a bad position fails alone; with --frontier-run it does not pull training.
+            if (succ_ema[j:j + run].max() if run else succ_ema[j:j + 4].mean()) < 0.5:
                 return j
         return 0
 

@@ -4,7 +4,8 @@
 human route, planner route or waypoints. `tools/evaluate_sunshine_secret_pure_rl.py` scores a
 checkpoint on the unmodified imported level, from the canonical spawn.
 
-**Status on 11 December 2026: 8 of 10 courses are completed in the simulator. The other 2 are not.**
+**As of 12 December 2026, 9 of 10 courses are completed in the simulator. One of them, `rico_ex1`, only
+by a fragile policy.**
 
 ## Scope
 
@@ -48,10 +49,11 @@ Independent evaluation, 100 episodes each, success is the native Shine reward.
 | `coro_ex5` | 100/100 | 87/100 | ~85 s |
 | `coro_ex0` | 100/100 | 47/100 | ~176 s |
 | `sirena_ex1` | 100/100 | 94/100 | ~82 s |
+| `rico_ex1` | 100/100 | 14/100 | ~62 s |
 
 The simulator starts from the same state every episode, so the 100 most-likely-action episodes are
 effectively one repeated run. The sampled column says more about how robust the policy is;
-`coro_ex0` and `sirena_ex0` in particular are fragile.
+`rico_ex1` most of all, then `coro_ex0` and `sirena_ex0`, are fragile.
 
 `monte_ex0` and `coro_ex5` needed more than the default settings. Both took several resumed runs,
 with `--frontier 8` and `--death-penalty 0` in the last stages. `monte_ex0` also used `--talk` and
@@ -61,12 +63,34 @@ with `--frontier 8` and `--death-penalty 0` in the last stages. `monte_ex0` also
 the reward for the Shine had almost no weight that far back, and the policy stayed close to never
 completing from the spawn.
 
-`sirena_ex1` differs from the other seven in where its start points came from: a sequence found by
-random search (below), not the policy's own actions. The policy started from the one of its
+`sirena_ex1` and `rico_ex1` differ from the other seven in where their start points came from: a sequence found by
+random search (below), not the policy's own actions. For `sirena_ex1`, the policy started from the one of its
 exploration run and was trained by PPO alone from points along that sequence, moving back towards the
 spawn (`--resume`, `--frontier 8`, `--death-penalty 0`, `--idle-steps 0`, `--gamma 0.999`,
 `--entropy 0.005`, seed 3). The curriculum reached the spawn after 53 minutes, and the run stopped by
 itself after 89 minutes, at 95% success from the spawn. One seed.
+
+`rico_ex1` took several runs on one random-search sequence of 970 decisions (seed 14 of the searches
+below), all PPO moving back along it with `--frontier 8`, `--death-penalty 0`, `--idle-steps 0`,
+`--gamma 0.999`, `--entropy 0.005` and seed 3. The first started from the policy of an earlier rico
+run, and each later one from the policy of the one before.
+
+| Run | Change | Time |
+| --- | --- | ---: |
+| 1 | a start state every 6 decisions | 125 min |
+| 2 | every 2 decisions (`--snapshot-stride 2`) | 88 min |
+| 3 | half of the episodes started anywhere (`--random-share 0.5`) | 40 min |
+| 4 | `--frontier-run 8 --random-share 0.3 --spawn-share 0.02` | 66 min, stopped by hand |
+
+A few start states held run 2 back, at least in part. From decision 490 of the sequence the policy of
+run 1 succeeded in 0% of attempts, against 95% from decision 488. The trainer took that state for an
+obstacle and moved training there. `--frontier-run 8` counts a point as failing only if eight start
+states in a row do.
+
+The kept checkpoint is run 4's `best.pt` (update 3,640). With sampled actions it falls in 86 of 100
+episodes, so this is not a robust completion. Success from the spawn was not steady between updates:
+the last checkpoint of the run scored 0/100 with the most likely action and 8/100 sampled. The run was
+still moving back when it was stopped.
 
 ## Courses not completed
 
@@ -75,9 +99,8 @@ Closest distance to the Shine that the exploration of the PPO runs reached. No e
 | Course | Closest |
 | --- | ---: |
 | `coro_ex4` | 92.5 m |
-| `rico_ex1` | 62.9 m |
 
-The paragraphs below also cover the runs on `sirena_ex1` from before it was completed.
+The paragraphs below also cover the runs on `sirena_ex1` and `rico_ex1` from before they were completed.
 
 The extra runs used `--rnd --death-penalty 0 --gamma 0.999`, without the idle cut
 (`--idle-steps 0`), and the last ones also had half of the environments take random actions held
@@ -125,8 +148,8 @@ The released-mode sequences for `rico_ex1` (885 decisions, 59 s of game time) an
 (1,628 decisions, 109 s) were replayed from the spawn on the unmodified level, with three seeds, and
 reached the Shine each time. They show that these two courses can be completed in this simulator
 with the trainer's actions. The sequences come from random search over places the agent had
-reached, not from the policy's own actions. A policy trained from the `sirena_ex1` one now completes
-that course (above).
+reached, not from the policy's own actions. Policies trained from such sequences now complete both
+courses (above); the `rico_ex1` one is fragile.
 
 The same training on the `rico_ex1` sequence moved the curriculum from start point 145 of 148 back
 to 106 in 36 minutes and no further in the next 28, when it was stopped. That point is high on the
@@ -141,8 +164,10 @@ each, starting from the policy of the first rico run:
 | 970 decisions (seed 14) | 162 | 39 (from 159) | 125 min, stuck from minute 83 | 0 of 103,576 |
 | 1,022 decisions (seed 12), policy of the run above | 171 | 79 (from 167) | 53 min, stuck from minute 10 | 0 |
 
-The first got much further than the 885-decision one (106) but stopped at the same kind of place.
-Both runs were stopped by hand while stuck. `rico_ex1` is still open.
+The first got much further than the 885-decision one (106). The three runs stopped at different places
+on the course (near decisions 636, 234 and 474), not at one common obstacle. Both runs in the table
+were stopped by hand while stuck. Later runs on the first of these sequences completed the course
+(above).
 
 The held-mode sequences mix both kinds of jump and were not replayed from the spawn.
 

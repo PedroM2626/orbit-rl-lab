@@ -60,8 +60,8 @@ Open before it counts as a course:
    of 28 m/s² everywhere, which changes Tick Tock Clock (36 m/s²) and `rico_ex1`.
 3. Check what depends on the original profiles, such as the poles of `rico_ex1`, and the movement
    of the clock mechanisms.
-4. Train on it only after an agent completes each section alone. `rico_ex1` is still unsolved by
-   pure RL (see [the Sunshine pure-RL record](SUNSHINE_SECRET_PURE_RL.md)).
+4. Train on it only after an agent completes each section alone. `rico_ex1` is completed by
+   pure RL only fragilely (see [the Sunshine pure-RL record](SUNSHINE_SECRET_PURE_RL.md)).
 
 ## Known gaps in levels and mechanics
 
@@ -91,9 +91,9 @@ Results of 7 to 11 December 2026, all in the simulator:
   ([record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)).
   A policy that completes either one by itself is open.
 
-- Pure PPO with no human route completes 8 of the 10 Sunshine secret courses without FLUDD
-  from the entrance; no policy completes `coro_ex4` or `rico_ex1` yet. Random search finds
-  `rico_ex1`, not `coro_ex4` ([record](SUNSHINE_SECRET_PURE_RL.md)).
+- Pure PPO with no human route completes 9 of the 10 Sunshine secret courses without FLUDD
+  from the entrance. The `rico_ex1` policy is fragile, and neither a policy nor random search
+  completes `coro_ex4` ([record](SUNSHINE_SECRET_PURE_RL.md)).
 - PPO with RND and no state restores completed Sweet Sweet from the spawn after 400 million
   controls, in one seed. It does not get far in Dolphin
   ([record](SWEET_SWEET_PURE_RL.md)).

@@ -3,6 +3,11 @@
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
 This page keeps the earlier entries below as they were written; the newest results come first.
 
+## 12 December 2026
+
+- [Sunshine](SUNSHINE_SECRET_PURE_RL.md) reaches **9/10**: a policy completes `rico_ex1` from the
+  entrance, 100/100 with the most likely action but only 14/100 with sampled actions. `coro_ex4` is open.
+
 ## 7 to 11 December 2026
 
 All in the simulator.
