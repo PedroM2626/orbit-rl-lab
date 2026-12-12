@@ -241,6 +241,15 @@ class Courses:
             target[i] = value
         self._place(slot, mask)
 
+    def load_rows(self, mask, saved):
+        """`saved` (from `save_row`) in every environment of slot 0 in `mask`."""
+        snapshot, state = saved
+        self.envs[0].restore(snapshot, mask)
+        self.raw[mask] = self.envs[0].observations[mask]
+        for target, value in zip((self.alive, self.triggered, self.history, self.steps, self.won), state):
+            target[torch.from_numpy(mask).to(self.device)] = value
+        self._place(0, mask)
+
     def step(self, controls, active):
         """One control for every environment; remembers it for those in `active`.
         Returns the simulator's reward, terminated and truncated flags."""

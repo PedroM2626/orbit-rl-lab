@@ -11,7 +11,8 @@ All in the simulator.
   blocks, clones and a star, and a go-to-coin agent trained on many of them. On seeds never
   trained on it takes 97% of the coins of the full courses and the star in 55 of 64 episodes. It
   does not complete Purple Coin Chaos or SMG1 and takes fewer coins on Chaos than the agent
-  trained on that stage. [Record](PROCEDURAL.md).
+  trained on that stage. With a search over snapshots it completes SMG1's Purple Coins with the
+  star in 147.2 s of 180 s. [Record](PROCEDURAL.md).
 - **Purple Coin Chaos and SMG1's Purple Coins completed** from the start: 102.47 s of 120 s and
   101.47 s of 180 s, by a go-to-coin policy plus a search over simulator snapshots, not by a
   policy alone. [Record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026).

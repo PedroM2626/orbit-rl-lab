@@ -137,7 +137,7 @@ All in this simulator, on 11 December 2026. A completion here does not show comp
 | Sweet Sweet Galaxy | completed from the spawn after 400 million controls, one seed | PPO + RND without state restores; does not carry over to Dolphin ([record](docs/SWEET_SWEET_PURE_RL.md)) |
 | Luigi's Purple Coin Chaos, 10 clones | 100 coins and the star in 102.47 s of 120 s, 2 damage | go-to-coin policy plus search over simulator snapshots ([record](docs/TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)) |
 | Luigi's Purple Coins (SMG1) | 100 coins and the star in 101.47 s of 180 s, no damage | the same policy, not retrained, plus the search ([record](docs/TWO_TRACK_BENCHMARK.md#the-same-agent-and-search-on-luigis-purple-coins-smg1)) |
-| Procedural coin and star courses | 97% of the coins and the star in 55 of 64 episodes on unseen generated courses with moving platforms, vanishing blocks and clones | one go-to-coin PPO agent, one seed; does not complete Chaos or SMG1 ([record](docs/PROCEDURAL.md)) |
+| Procedural coin and star courses | 97% of the coins and the star in 55 of 64 episodes on unseen generated courses with moving platforms, vanishing blocks and clones | one go-to-coin PPO agent, one seed; with a search over snapshots it completes SMG1 (147.2 s of 180 s), not Chaos ([record](docs/PROCEDURAL.md)) |
 
 Open: policies that complete the long courses by themselves and withstand perturbations, and
 transfer to the original games.

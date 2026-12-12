@@ -9,6 +9,7 @@ Newest first. Each report names its own level, build and limits.
 
 - [Procedural coin and star courses and the agents trained on them](procedural_courses_20261211.json)
   (record: [PROCEDURAL](../docs/PROCEDURAL.md))
+- [Search over snapshots with the new agent: SMG1 completed, Chaos not](procedural_search_20261211.json)
 
 Purple Coin levels (the record is in [TWO_TRACK_BENCHMARK](../docs/TWO_TRACK_BENCHMARK.md)):
 

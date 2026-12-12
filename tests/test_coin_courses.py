@@ -136,6 +136,32 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual(under[0], 1.0)
         np.testing.assert_allclose(under[6:9] * 5.0, velocity[[0, 2, 1]], atol=0.1)
 
+    def test_a_saved_row_restored_in_another_environment_goes_on_the_same(self):
+        courses = self.courses
+        both = np.ones(2, bool)
+        courses.restart(both)
+        run = np.tile(np.array([1.0, 0.0, 0.0, 0.0, 0.0], np.float32), (2, 1))
+        for _ in range(30):
+            courses.step(run, both)
+        saved = courses.save_row(0)
+        other = run.copy()
+        other[1] = [0.0, 1.0, 0.0, 0.0, 0.0]
+        for _ in range(25):
+            courses.step(other, both)
+        courses.load_rows(np.array([False, True]), saved)
+        np.testing.assert_array_equal(courses.raw[1], courses.envs[0].observations[1])
+        self.assertEqual(int(courses.steps[1]), 30)
+        for _ in range(20):
+            courses.step(run, np.array([False, True]))
+        reference = trainer.Courses(1, 1, Path(self.work.name) / "reference", seed=0)
+        self.addCleanup(reference.close)
+        reference.load(0, self.level)
+        reference.restart(np.ones(1, bool))
+        for _ in range(50):
+            reference.step(run[:1], np.ones(1, bool))
+        np.testing.assert_allclose(courses.raw[1, 0:3], reference.raw[0, 0:3], atol=1e-5)
+        self.assertTrue(bool((courses.alive[1] == reference.alive[0]).all()))
+
     def test_the_star_is_a_target_only_once_its_coins_are_taken(self):
         courses = self.courses
         star, coins = courses.star[0], courses.coin_count[0]

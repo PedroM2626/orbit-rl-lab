@@ -1002,8 +1002,9 @@ de hardware ou demonstração de superioridade de um algoritmo.
   fases geradas, com plataformas móveis, blocos que somem, clones e estrela, pega 97% das moedas
   de fases inéditas e a estrela em 55 de 64 episódios, mas não conclui Chaos nem SMG1 (cerca de
   14 de 100 e 5 de 150 moedas). Falta: repetir com mais sementes (há um treino por política),
-  integrar o planejador ao novo agente para pegar a estrela no Chaos e no SMG1, e testar a
-  física variada no Dolphin (não testado).
+  concluir o Chaos com o novo agente (com a busca ele conclui o SMG1, com a estrela, em
+  147,2 s, mas no Chaos fez 93, 98 e 94 de 100 moedas em três buscas) e testar a física variada no Dolphin (não
+  testado).
 - Luigi's Purple Coin Chaos: concluída desde o início em 102,47 s (limite de 120 s, 2 de dano)
   por uma política que anda até uma moeda mais uma busca no simulador que escolhe a ordem.
   Falta uma política que a conclua sem a busca: a rede que imita essa execução faz 1/1 gulosa e

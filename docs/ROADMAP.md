@@ -82,8 +82,10 @@ Results of 7 to 11 December 2026, all in the simulator:
 - Procedural courses ([PROCEDURAL](PROCEDURAL.md)): training one go-to-coin agent on generated
   courses with moving platforms, vanishing blocks, clones and a star raised the held-out share of
   coins from 80% to 97%, but did not help Chaos or SMG1 (about 14 of 100 and 5 of 150 coins).
-  Open: repeats with more seeds, the planner on the new agent so the star can be taken on Chaos
-  and SMG1, and the Dolphin transfer of the physics-jittered agent.
+  With a search over snapshots the new agent completes SMG1 with the star (147.2 s of 180 s) but
+  not Chaos (93, 98 and 94 of 100 coins).
+  Open: repeats with more seeds, completing Chaos with the new agent, and the Dolphin transfer of
+  the physics-jittered agent.
 - Luigi's Purple Coin Chaos is completed in 102.47 s and SMG1's Purple Coins in 101.47 s, by a
   go-to-coin policy plus a search over simulator snapshots
   ([record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)).

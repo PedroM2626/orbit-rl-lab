@@ -11,8 +11,9 @@ measured on seeds it has never seen, on the Purple Coin Chaos stage and on SMG1'
 | Generator, floor maps, variations of an existing level | [`tools/coin_courses.py`](../tools/coin_courses.py) |
 | Multi-course PPO (observation, curriculum, rewards) | [`tools/train_procedural_goto_rl.py`](../tools/train_procedural_goto_rl.py) |
 | Held-out measurement by one rule | [`tools/eval_coin_courses.py`](../tools/eval_coin_courses.py) |
-| Tests | [`tests/test_coin_courses.py`](../tests/test_coin_courses.py) (9 tests; two need CUDA) |
-| Record | [procedural_courses_20261211.json](../benchmarks/procedural_courses_20261211.json) |
+| Search over simulator snapshots with this agent | [`tools/plan_procedural_completion.py`](../tools/plan_procedural_completion.py) |
+| Tests | [`tests/test_coin_courses.py`](../tests/test_coin_courses.py) (10 tests; three need CUDA) |
+| Records | [courses and agents](../benchmarks/procedural_courses_20261211.json), [search](../benchmarks/procedural_search_20261211.json) |
 
 ## The generator
 
@@ -104,13 +105,35 @@ and costs generality.
 differences are smaller than a second run would probably move. The transfer to Dolphin, the reason
 for trying it, was **not tested**.
 
+## The search with the new agent
+
+`plan_procedural_completion.py` chooses the order of the coins for this agent the way
+`plan_chaos_completion.py` does for the chaos-trained one: it keeps many simulator states, tries
+several next coins from each and restores the good ones. It uses snapshots, so its completions are
+**not** a policy playing by itself. It has no walking by stops toward far targets, which the older
+planner has.
+
+```powershell
+.venv\Scripts\python.exe tools\plan_procedural_completion.py runs\procedural\full\last.pt --out runs\plan_smg1 --beam 64 --level levels\luigis_purple_coins_original.json --variant scenario_5
+```
+
+| Level | New agent (`full`) | Chaos-trained agent, older planner |
+| --- | --- | --- |
+| SMG1 Purple Coins (180 s) | **100 coins and the star in 147.2 s**, no damage | 101.47 s, no damage |
+| Purple Coin Chaos (120 s) | not completed: 93, 98 and 94 of 100 coins in three searches | 102.47 s, 2 damage |
+
+- The SMG1 completion was replayed from the start on the unchanged level with seeds `12345`, `0`
+  and `777` (CPU build). The star appears at 100 coins and is taken. GPU build and Dolphin: not
+  checked.
+- The new agent is slower on both levels, and on Chaos the searches ran out of live states near the
+  end, so no run reached the star there. Whether the older planner's stops would change that was
+  not tried.
+
 ## Limits
 
 - One training run per policy: a difference of a few points is not shown to be real.
-- Chaos and SMG1 are not completed by any of these agents; their completions in
-  [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md) remain the earlier agent plus simulator search.
-  The planner is not yet written for the new agents, so taking the star on Chaos and SMG1 is
-  untested.
+- No agent here completes Chaos or SMG1 by itself. With the search, the new agent completes SMG1
+  but not Chaos.
 - Moving platforms in generated courses use only `ping_pong` and `rotate`; `swing` and
   `seesaw` are valid in the simulator but not generated.
 - Of the four Chaos variations, `chaos_varied_2` starts on a small tile among lethal mud with its
