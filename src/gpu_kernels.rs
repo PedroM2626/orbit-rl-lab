@@ -79,7 +79,10 @@ unsafe impl core::alloc::GlobalAlloc for SlabHeap {
             (*slab).next = next;
             return p;
         }
-        let to = self.alloc(core::alloc::Layout::from_size_align_unchecked(size, layout.align()));
+        let to = self.alloc(core::alloc::Layout::from_size_align_unchecked(
+            size,
+            layout.align(),
+        ));
         if !to.is_null() {
             core::ptr::copy_nonoverlapping(p, to, layout.size().min(size));
         }
@@ -175,10 +178,15 @@ pub unsafe extern "gpu-kernel" fn raycast(
 ) {
     let i = index();
     let rays = rays as usize;
-    if i >= envs as usize * rays {
+    // A queued rollout checks for panics once at the end. Never read a state
+    // that an earlier launch on the same stream failed to finish writing.
+    if i >= envs as usize * rays || MRL_PANIC[0].load(Ordering::Relaxed) != 0 {
         return;
     }
-    let s = state(slabs, stride, i / rays);
+    // Rays for one environment read the same state concurrently.
+    let s = &*slabs
+        .add((i / rays) * stride as usize + STATE_OFFSET)
+        .cast::<State>();
     let d = directions.add(i % rays * 3);
     let local = glam::Vec3::new(*d, *d.add(1), *d.add(2));
     let frame = s.body_frame();
@@ -240,7 +248,7 @@ pub unsafe extern "gpu-kernel" fn restore(
 
 /// One decision per environment, as `Batch::step_repeat`.
 #[no_mangle]
-pub unsafe extern "gpu-kernel" fn step_repeat(
+pub unsafe extern "gpu-kernel" fn step_repeat_v2(
     level: *const CompiledLevel,
     slabs: *mut u8,
     stride: u64,
@@ -254,9 +262,12 @@ pub unsafe extern "gpu-kernel" fn step_repeat(
     rewards: *mut f32,
     terminated: *mut u8,
     truncated: *mut u8,
+    terminal_obs: *mut f32,
+    success: *mut u8,
+    reset_seed: u64,
 ) {
     let i = index();
-    if i >= envs as usize {
+    if i >= envs as usize || MRL_PANIC[0].load(Ordering::Relaxed) != 0 {
         return;
     }
     let width = width as usize;
@@ -265,9 +276,26 @@ pub unsafe extern "gpu-kernel" fn step_repeat(
     let held = core::slice::from_raw_parts(held.add(i * width), width);
     *rewards.add(i) = s.decide(&*level, first, held, repeat as usize, ground_crouch != 0);
     let out = core::slice::from_raw_parts_mut(obs.add(i * OBS_DIM), OBS_DIM);
-    s.observe(&*level, out);
     *terminated.add(i) = s.terminated as u8;
     *truncated.add(i) = s.truncated as u8;
+    if terminal_obs.is_null() {
+        s.observe(&*level, out);
+        return;
+    }
+    // Preserve terminal features before reusing the slab. No host-side
+    // done check, second kernel launch or per-episode state download.
+    *success.add(i) = s.success as u8;
+    let reached = core::slice::from_raw_parts_mut(terminal_obs.add(i * OBS_DIM), OBS_DIM);
+    s.observe(&*level, reached);
+    if s.terminated || s.truncated {
+        let slab = slabs.add(i * stride as usize);
+        start_block(slab, stride);
+        let slot = slab.add(STATE_OFFSET) as *mut State;
+        core::ptr::write(slot, State::new(&*level, reset_seed.wrapping_add(i as u64)));
+        (*slot).observe(&*level, out);
+    } else {
+        out.copy_from_slice(reached);
+    }
 }
 
 /// Writes the projected triangles of one environment, counting also those that do not fit.

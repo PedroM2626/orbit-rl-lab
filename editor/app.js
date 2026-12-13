@@ -1,3 +1,4 @@
+import { makeRig, addEnemyFeet, contactShadow } from './rig.mjs';
 import { analyzeRoute } from './analysis.mjs';
 import { setupTraining } from './training.mjs';
 import * as THREE from './vendor/three.module.min.js';
@@ -168,17 +169,9 @@ for (const x of [-.09, .09]) {
   const eye = new THREE.Mesh(new THREE.BoxGeometry(.045, .075, .035), new THREE.MeshBasicMaterial({color: 0x152938}));
   eye.position.set(x, 1.04, .222); face.add(eye);
 }
-const limbs = [];
-for (const x of [-1, 1]) {
-  const pivot = new THREE.Group(); pivot.position.set(x * .18, .35, 0);
-  const leg = new THREE.Mesh(new THREE.BoxGeometry(.18, .25, .2), bodyMaterial); leg.position.y = -.1;
-  const boot = new THREE.Mesh(new THREE.BoxGeometry(.2, .12, .3), new THREE.MeshStandardMaterial({color: 0x634631})); boot.position.set(0, -.25, .04);
-  pivot.add(leg, boot); player.add(pivot); limbs.push(pivot);
-  const shoulder = new THREE.Group(); shoulder.position.set(x * .30, .72, 0);
-  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.075, .22, 4, 8), hat.material);
-  arm.position.y = -.15;
-  shoulder.add(arm); player.add(shoulder); limbs.push(shoulder);
-}
+const poseRig = makeRig(player, bodyMaterial, hat.material);
+const footprint = contactShadow();
+scene.add(footprint);
 function updateAvatarPresentation(now) {
   if (!sim) return;
   const avatar = sim.avatar || {}, character = avatar.character || level.character || 'mario';
@@ -197,19 +190,35 @@ function updateAvatarPresentation(now) {
   const interpolation = replaying || playback.paused ? 0 : Math.min(.033, Math.max(0, now - lastStep) / 1000);
   const pose = avatarPose(sim, avatarAnimation, (sim.time || 0) + interpolation);
   face.position.set(0, pose.bob + .5 * (Math.cos(pose.lean) - 1), .5 * Math.sin(pose.lean));
-  limbs[1].rotation.z = -(pose.spread || 0); limbs[3].rotation.z = pose.spread || 0;
-  for (const joint of [limbs[1], limbs[3]]) {
-    joint.position.y = .47 + pose.bob + .25 * Math.cos(pose.lean);
-    joint.position.z = .25 * Math.sin(pose.lean);
+  const full = resolveStyle(styleId).avatar === 'full';
+  poseRig(sim, pose, (sim.time || 0) + interpolation, avatarAnimation, full, ghost);
+  const view = sim.chase_camera;
+  footprint.visible = full && view?.ground_distance < 5.9 && viewId === 'shaded';
+  if (footprint.visible) {
+    const normal = vec(view.ground_normal).normalize();
+    const scale = avatar.power === 'mega' ? 1.2 : .45;
+    const gap = Math.max(0, view.ground_distance - scale);
+    footprint.position.copy(vec(sim.position)).addScaledVector(vec(sim.up), -view.ground_distance).addScaledVector(normal, .018);
+    footprint.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), normal);
+    footprint.scale.setScalar(scale * 1.52 + gap * .09);
+    footprint.material.uniforms.alpha.value = .46 * Math.max(0, 1 - gap / 5.5);
   }
-  limbs[0].rotation.x = pose.left; limbs[1].rotation.x = -pose.left;
-  limbs[2].rotation.x = pose.right; limbs[3].rotation.x = -pose.right;
-  body.rotation.x = pose.lean; body.position.y = .47 + pose.bob;
+  body.rotation.x = pose.lean; body.position.y = .51 + pose.bob;
+  if (full) body.scale.set(.94, .83, .9);
+  if (avatarAnimation && full && sim.pose_joints?.length === 15) {
+    const hip = vec(sim.pose_joints[0]), neck = vec(sim.pose_joints[2]);
+    body.position.copy(hip).lerp(neck, .27);
+    body.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),neck.clone().sub(hip).normalize());
+    face.position.copy(neck).add(new THREE.Vector3(0,-.90,0));
+  } else {
+    body.position.x = body.position.z = 0;
+    body.rotation.set(pose.lean,0,0);
+  }
   if (avatarAnimation && resolveStyle(styleId).animations === 'full') {
     const vertical = vec(sim.velocity || [0, 0, 0]).dot(vec(sim.up || [0, 1, 0]).normalize());
     const stretch = THREE.MathUtils.clamp(vertical * .018, -.14, .22);
-    body.scale.set(1 - stretch * .5, 1 + stretch, 1 - stretch * .5);
-  } else body.scale.set(1, 1, 1);
+    body.scale.multiply(new THREE.Vector3(1 - stretch * .5, 1 + stretch, 1 - stretch * .5));
+  } else if (!full) body.scale.set(1, 1, 1);
 }
 player.visible = false;
 scene.add(player);
@@ -250,7 +259,7 @@ function compilePath(motion) {
   const lengths = [0];
   for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + points[i].distanceTo(points[i - 1]));
   const total = lengths.at(-1);
-  return total > 1e-6 ? { points, lengths, total, speed: motion.path_speed, phase: motion.path_phase || 0, loop: Boolean(motion.path_loop), once: Boolean(motion.path_once), offset: vec(motion.path_offset) } : null;
+  return total > 1e-6 ? { points, lengths, total, speed: motion.path_speed, phase: motion.path_phase || 0, loop: Boolean(motion.path_loop), ease: Boolean(motion.path_ease), once: Boolean(motion.path_once), offset: vec(motion.path_offset) } : null;
 }
 
 function samplePath(path, time) {
@@ -261,7 +270,8 @@ function samplePath(path, time) {
   let low = 0, high = path.points.length - 1;
   while (high - low > 1) { const middle = (low + high) >> 1; if (path.lengths[middle] <= distance) low = middle; else high = middle; }
   const length = path.lengths[high] - path.lengths[low];
-  return path.points[low].clone().lerp(path.points[high], length > 1e-6 ? (distance - path.lengths[low]) / length : 0).add(path.offset);
+  const t = length > 1e-6 ? (distance - path.lengths[low]) / length : 0;
+  return path.points[low].clone().lerp(path.points[high], path.ease ? t * t * (3 - 2 * t) : t).add(path.offset);
 }
 
 function disposeTree(root) {
@@ -306,9 +316,35 @@ function meshFor({ group, object }) {
       material = new THREE.MeshStandardMaterial({ color: 0xffe57c, emissive: 0x9d6712, emissiveIntensity: .5, roughness: .22, metalness: .55 });
     } else if (Object.values(powerupItems).flat().includes(object.kind) || ['cloud_flower', 'yoshi_egg'].includes(object.kind)) {
       const radius = Math.max(.25, object.radius || .4);
-      const colors = {power_flower:0xff9fc2, feather_flower:0x83ccff, fire_flower:0xff683e, ice_flower:0x6fe8ff, bee_mushroom:0xffd542, boo_mushroom:0xdbe2ff, spring_mushroom:0xdd79fa, rock_mushroom:0x99a6ae, mega_mushroom:0xff9855, cloud_flower:0xf1f7ff, cap_mario:0xeb5c61, cap_luigi:0x49bf64, cap_wario:0xffd64b, metal_cap:0xa9bac9, vanish_cap:0x75a9f5, wing_cap:0xf98583, yoshi_egg:0x73dc8b};
+      const colors = {power_flower:0xff9fc2, feather_flower:0x83ccff, fire_flower:0xff683e, ice_flower:0x6fe8ff, bee_mushroom:0xffd542, boo_mushroom:0xdbe2ff, spring_mushroom:0xdd79fa, rock_mushroom:0x99a6ae, mega_mushroom:0xff9855, cloud_flower:0xf1f7ff, cap_mario:0xeb5c61, cap_luigi:0x49bf64, cap_wario:0xffd64b, metal_cap:0xa9bac9, vanish_cap:0x75a9f5, wing_cap:0xf98583, yoshi_egg:0xfaf8de, dash_pepper:0xf04431, blimp_fruit:0x6bcfff, bulb_berry:0xffca26};
       const color = colors[object.kind] || 0x8ce5b6;
-      if (object.kind.endsWith('_mushroom') || object.kind.includes('cap')) {
+      if (object.kind === 'yoshi_egg') {
+        geometry = new THREE.SphereGeometry(radius, 20, 14);
+        geometry.scale(.78, 1, .78);
+        const spots = new THREE.MeshStandardMaterial({color:0x58c678});
+        for (let i = 0; i < 6; ++i) {
+          const a = i * Math.PI / 3;
+          const spot = new THREE.Mesh(new THREE.SphereGeometry(radius * .24, 10, 8), spots);
+          spot.position.set(.65 * radius * Math.cos(a), radius * (i%2 ? .32 : -.32), .65 * radius * Math.sin(a));
+          root.add(spot);
+        }
+      } else if (['dash_pepper', 'blimp_fruit', 'bulb_berry'].includes(object.kind)) {
+        geometry = new THREE.SphereGeometry(radius, 18, 14);
+        if (object.kind === 'dash_pepper') {
+          const attr = geometry.getAttribute('position');
+          for (let i = 0; i < attr.count; ++i) {
+            const y = attr.getY(i) / radius, taper = .57 + .34 * y;
+            attr.setXYZ(i, attr.getX(i) * taper + radius * .24 * y * y, attr.getY(i), attr.getZ(i) * taper);
+          }
+          geometry.computeVertexNormals();
+        }
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 6),
+          new THREE.MeshStandardMaterial({color:0x46ad58}));
+        leaf.scale.set(.48, .14, .24);
+        leaf.rotation.z = .5;
+        leaf.position.set(radius * .28, radius, 0);
+        root.add(leaf);
+      } else if (object.kind.endsWith('_mushroom') || object.kind.includes('cap')) {
         geometry = new THREE.SphereGeometry(radius, 10, 6, 0, Math.PI*2, 0, Math.PI/2);
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(radius*.3,radius*.35,radius*.6,8),new THREE.MeshStandardMaterial({color:0xffe9d5})); stem.position.y=-radius*.2;root.add(stem);
       } else if (object.kind.includes('flower')) {
@@ -344,6 +380,7 @@ function meshFor({ group, object }) {
     root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xff6f9c, emissive: 0x8a1f45, emissiveIntensity: .4, roughness: .4 })));
   } else if (group === 'enemies') {
     const r = object.radius || .45;
+    if (['goomba', 'bobomb', 'sms_hamukuri'].includes(object.kind)) addEnemyFeet(root, r);
     geometry = object.kind === 'thwomp' ? new THREE.BoxGeometry(r * 1.6, r * 2, r * 1.6) : new THREE.SphereGeometry(r, 12, 8);
     material = new THREE.MeshStandardMaterial({ color: object.kind === 'boss' ? 0xb56ab8 : 0xd47c6c, roughness: .8 });
     root.add(new THREE.Mesh(geometry, material));
@@ -1047,7 +1084,18 @@ function animateObjects(time) {
       else if (group === 'enemies') { node.scale.y *= 1 + Math.sin(time * 5 + seed) * .05; node.scale.x *= 1 - Math.sin(time * 5 + seed) * .025; node.scale.z = node.scale.x; }
       else if (group === 'switches' || group === 'waypoints') node.scale.multiplyScalar(1 + Math.sin(time * 3 + seed) * .04);
     }
-    if (group === 'enemies' && object.kind === 'thwomp' && !editing) node.position.y += Math.max(0, Math.sin(scaled * (object.speed || 0))) * 3;
+    if (group === 'enemies' && !editing) {
+      for (const part of node.children) {
+        if (part.userData.stride) {
+          const swing = motionStyle !== 'none' && object.speed ? Math.sin(scaled * 9 + item.index) * part.userData.stride : 0;
+          part.rotation.x = swing * .5;
+          part.position.z = (object.radius || .45) * (.21 + .22 * swing);
+        }
+      }
+    }
+    if (group === 'enemies' && !editing && sim?.enemy_positions?.[object.id]) {
+      node.position.copy(vec(sim.enemy_positions[object.id]));
+    } else if (group === 'enemies' && object.kind === 'thwomp' && !editing) node.position.y += Math.max(0, Math.sin(scaled * (object.speed || 0))) * 3;
     else if (group === 'enemies' && object.patrol?.length > 1 && object.speed && !editing) {
       const points = object.patrol.map(p => vec(p));
       const total = points.slice(1).reduce((sum, p, i) => sum + p.distanceTo(points[i]), 0);
@@ -1115,6 +1163,7 @@ function updateSimulationView() {
   effects.visible = style.effects;
   for (const node of effectPool.values()) node.visible = false;
   if (style.effects) for (const effect of runtimeEffects(level, sim)) {
+    if (effect.kind === 'yoshi' && style.avatar === 'full') continue;
     let node = effectPool.get(effect.id);
     if (!node) { node = new THREE.Mesh(effectGeometry[effect.kind], effectMaterials[effect.kind]); effectPool.set(effect.id, node); effects.add(node); }
     node.visible = true;
@@ -1132,7 +1181,7 @@ function updateSimulationView() {
   player.position.copy(vec(sim.position));
   // State positions describe the collision center; the model starts at its feet.
   const up = vec(sim.up || [0, 1, 0]).normalize();
-  player.position.addScaledVector(up, sim.avatar?.power === 'mega' ? -1.2 : -.55);
+  player.position.addScaledVector(up, sim.avatar?.power === 'mega' ? -1.2 : sim.riding_yoshi ? .02 : -.45);
   if (Array.isArray(sim.facing)) {
     const forward = vec(sim.facing).normalize();
     const right = new THREE.Vector3().crossVectors(up, forward).normalize();
@@ -1219,6 +1268,8 @@ async function stopSimulation({ restart = false } = {}) {
   reloader.cancel(); pendingEdits = false;
   const discard = !restart && prePlayLevel;
   playback.stop(); sim = null; simPrevious = null; replaying = false; keys.clear(); routePlayer?.pause();
+  footprint.visible = false; cameraSnap = true;
+  camera.fov = 48; camera.updateProjectionMatrix();
   player.visible = false; effects.visible = false; look.clearEffects();
   if (recordActive && recording) $('route-export-button').disabled = false;
   recordActive = false;
@@ -1494,21 +1545,31 @@ async function runFromRoute() {
 }
 
 // ================================================================ camera & overlays
-function updateCameraMode() {
+let cameraSnap = true;
+function updateCameraMode(delta) {
   if (!sim || cameraMode === 'free') return;
   const position = vec(sim.position), up = vec(sim.up || [0, 1, 0]).normalize(), forward = vec(sim.facing || [0, 0, 1]).normalize();
   let desired, target;
-  if (cameraMode === 'follow') { desired = position.clone().addScaledVector(forward, -9).addScaledVector(up, 4.5); target = position.clone().addScaledVector(up, 1); }
+  if (cameraMode === 'follow') {
+    desired = sim.chase_camera ? vec(sim.chase_camera.eye) : position.clone().addScaledVector(forward, -8).addScaledVector(up, 4);
+    target = sim.chase_camera ? vec(sim.chase_camera.target) : position.clone().addScaledVector(up, 1);
+  }
   else if (cameraMode === 'topdown') { desired = position.clone().addScaledVector(up, 38); target = position.clone(); }
   else { desired = position.clone().addScaledVector(up, .35).addScaledVector(forward, .05); target = position.clone().addScaledVector(forward, 12).addScaledVector(up, .35); }
-  camera.position.lerp(desired, cameraMode === 'first' ? 1 : .2);
+  const fov = cameraMode === 'follow' ? sim.chase_camera?.fov ?? 48 : 48;
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const snap = cameraSnap || cameraMode === 'first' || camera.position.distanceToSquared(desired) > 256
+    || (cameraMode === 'follow' && sim.chase_camera?.blocked);
+  camera.position.lerp(desired, snap ? 1 : 1 - Math.exp(-10 * delta));
+  cameraSnap = false;
   camera.up.copy(cameraMode === 'topdown' ? forward : up);
   camera.lookAt(target); controls.target.copy(target);
 }
 function setCameraMode(mode) {
+  cameraSnap = true;
   cameraMode = CAMERA_MODES[mode] ? mode : 'free';
   $('camera-select').value = cameraMode;
-  if (cameraMode === 'free') { camera.up.set(0, 1, 0); if (sim) controls.target.copy(vec(sim.position)); }
+  if (cameraMode === 'free') { camera.fov = 48; camera.updateProjectionMatrix(); camera.up.set(0, 1, 0); if (sim) controls.target.copy(vec(sim.position)); }
   controls.enabled = !sim || cameraMode === 'free';
   if (sim) player.visible = resolveStyle(styleId).avatar !== 'hidden' && cameraMode !== 'first';
   saveSettings();
@@ -1864,7 +1925,7 @@ renderer.domElement.addEventListener('pointerup', event => {
     const hit = hits.find(h => h.object.userData.entry.group === 'meshes' && Number.isInteger(h.faceIndex));
     if (hit) {
       const entry = hit.object.userData.entry, object = entry.object, state = meshToolState(object);
-      state.face = hit.faceIndex;
+      state.face = hit.object.userData.sourceFaces?.[hit.faceIndex] ?? hit.faceIndex;
       const p = hit.object.worldToLocal(hit.point.clone()), face = object.triangles[state.face];
       state.vertex = face.reduce((a, b) => p.distanceToSquared(vec(object.vertices[a])) <= p.distanceToSquared(vec(object.vertices[b])) ? a : b);
       inspectorOpen.add('Mesh modeling'); select(entry); return;
@@ -1913,7 +1974,8 @@ function render(now) {
   if (animate && !sim) elapsed += delta;
   if (level) animateObjects(sim?.time ?? elapsed);
   routeTick(now);
-  if (sim) { pumpSimulation(now); updateAvatarPresentation(now); updateCameraMode(); updateSensors(); }
+  if (sim) { pumpSimulation(now); updateAvatarPresentation(now); updateCameraMode(delta); updateSensors(); }
+  if (style.shadows) look.trackShadows(sim && cameraMode === 'follow' ? vec(sim.position) : null);
   look.update(delta); look.animateSurfaces(world, performance.now() / 1000);
   if (!sim || cameraMode === 'free') controls.update();
   const plan = look.plan();

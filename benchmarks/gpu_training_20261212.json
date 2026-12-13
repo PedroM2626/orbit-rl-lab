@@ -1,0 +1,1067 @@
+{
+  "date": "2026-12-12",
+  "hardware": "Core i9-14900HX, RTX 4070 Laptop 8188 MiB, Windows WDDM, driver 617.14, torch 2.5.1+cu121",
+  "rust_gpu_build": "nightly-2026-12-09-x86_64-pc-windows-gnu",
+  "gpu_library_sha256": "8604e69cd5e432ecda416a28a763409d72e15e31c9c9b4c2b9f00c1c08c3a2a5",
+  "cpu_library_sha256": "d7c1ffae3d43192b65cd56e154d1b38f5e64d807fb6cc47f2106183d549bc406",
+  "trainer_after_sha256": "58c84e48177c4c2b4450bfa271acd724749119fe2b99281d2880e2e70e8b0bf0",
+  "checks": {
+    "gpu_tests": 23,
+    "training_monitor_tests": 12,
+    "parity_variants": 7
+  },
+  "recovery": {
+    "checkpoint_only": true,
+    "cells_rebuilt": 14,
+    "cells_saved": 14,
+    "device": "cpu",
+    "level": "sms_coro_ex4_original.json"
+  },
+  "baseline_trainer_sha256": "9e4e101fa9c7f1a64f589073beb43afcd60d024270f8f7d858a3084d83ec06f3",
+  "notes": [
+    "Controls/s comes from the last training record. Includes training, intermediate evaluation and checkpoint costs before that record. Excludes startup and final evaluation. Process seconds include both.",
+    "base uses the local trainer copied before this optimization. new uses the updated trainer. Same seed per comparison and same GPU build. Trajectories can diverge due to rounding. Samples exclude the first driver compilation (overlapped another Python process).",
+    "The 512-environment failure probes use CPU simulation and CUDA policy plus RND, matching the recorded rollout size. The old commands were not fully recorded. No proof of a specific hardware or software cause.",
+    "repro is a short synchronous diagnostic with CUDA_LAUNCH_BLOCKING=1. Long runs use periodic phase synchronization. python_processes_peak is sampled by nvidia-smi. Device usage includes desktop apps.",
+    "base512 and new512 run for 8 updates. base512b and new512b run for 32. The 4096 trials use 6 updates. All use Coro Ex4, seed 19, RND and warmed driver cache. Baseline uses the same updated Python GPU binding except for reset flag and library guards added later. The concurrent addition of --frontier-run is inactive here.",
+    "The Sirena long trial overlapped a second Python CUDA job and a Windows display driver event 13, and still finished. It is excluded from isolated performance comparisons. A separate cold start coincided with a driver event 153 and a second process exiting, without evidence of the cause.",
+    "PyTorch peak counts allocated tensors. Device memory also holds native allocations and the CUDA context. All trials use 12 Rayon threads and OMP_NUM_THREADS=2 unless specified."
+  ],
+  "historical_incidents": [
+    {
+      "run": "coro_ex4_explore",
+      "completed_updates": 368,
+      "nvlddmkm_event_153_within_1s": true
+    },
+    {
+      "run": "coro_ex4_sticky2",
+      "completed_updates": 330,
+      "nvlddmkm_event_153_within_1s": true
+    },
+    {
+      "run": "sirena_ex1_long",
+      "completed_updates": 810,
+      "nvlddmkm_event_153_within_1s": true
+    }
+  ],
+  "trials": {
+    "base512": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 512,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": false,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 524288,
+        "checkpoint_every": null,
+        "cuda_trace": null
+      },
+      "updates": 8,
+      "last_controls": 524288,
+      "training_controls_per_s": 149651,
+      "process_s": 6.735,
+      "elapsed_through_final_evaluation_s": null,
+      "torch_peak_mib": 141.2,
+      "median_rollout_s": 0.288,
+      "median_optimize_s": 0.108,
+      "samples": 1,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 571,
+      "max_temp_c": 55,
+      "checkpoint_sha256": "9d1fb351d86c8d34c5aa51e47d5b47beda21cd4084a1892be91a4ca69c014cee",
+      "exit": 0
+    },
+    "new512": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 512,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": false,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 524288,
+        "checkpoint_every": 5,
+        "cuda_trace": false
+      },
+      "updates": 8,
+      "last_controls": 524288,
+      "training_controls_per_s": 135216,
+      "process_s": 7.158,
+      "elapsed_through_final_evaluation_s": 4.049814,
+      "torch_peak_mib": 143.3,
+      "median_rollout_s": 0.2825,
+      "median_optimize_s": 0.1094,
+      "samples": 1,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 555,
+      "max_temp_c": 60,
+      "checkpoint_sha256": "ead3047a32481eed5cc9ee016db7244fbfecaa2978045891080181c73d146646",
+      "exit": 0
+    },
+    "base4096b": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 4096,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": true,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 3145728,
+        "checkpoint_every": null,
+        "cuda_trace": null
+      },
+      "updates": 6,
+      "last_controls": 3145728,
+      "training_controls_per_s": 272128,
+      "process_s": 14.98,
+      "elapsed_through_final_evaluation_s": null,
+      "torch_peak_mib": 856.2,
+      "median_rollout_s": 1.1187,
+      "median_optimize_s": 0.8143,
+      "samples": 3,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 2409,
+      "max_temp_c": 74,
+      "checkpoint_sha256": "35f0f0a333be6736e645dc0917d5624e593e5e76313e29b872b0f98d33f91954",
+      "exit": 0
+    },
+    "new4096": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 4096,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": true,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 3145728,
+        "checkpoint_every": 5,
+        "cuda_trace": false
+      },
+      "updates": 6,
+      "last_controls": 3145728,
+      "training_controls_per_s": 304192,
+      "process_s": 13.586,
+      "elapsed_through_final_evaluation_s": 10.606658,
+      "torch_peak_mib": 246.1,
+      "median_rollout_s": 0.8843,
+      "median_optimize_s": 0.7951,
+      "samples": 3,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 1599,
+      "max_temp_c": 75,
+      "checkpoint_sha256": "919aa20499059a79255ca2310785c32bc395784b191e3bc4443c64f8d8cb844d",
+      "exit": 0
+    },
+    "new4096b": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 4096,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": true,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 3145728,
+        "checkpoint_every": 5,
+        "cuda_trace": false
+      },
+      "updates": 6,
+      "last_controls": 3145728,
+      "training_controls_per_s": 308337,
+      "process_s": 13.439,
+      "elapsed_through_final_evaluation_s": 10.442025,
+      "torch_peak_mib": 246.1,
+      "median_rollout_s": 0.8993,
+      "median_optimize_s": 0.793,
+      "samples": 3,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 1599,
+      "max_temp_c": 77,
+      "checkpoint_sha256": "919aa20499059a79255ca2310785c32bc395784b191e3bc4443c64f8d8cb844d",
+      "exit": 0
+    },
+    "base4096e": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 4096,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": true,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 3145728,
+        "checkpoint_every": null,
+        "cuda_trace": null
+      },
+      "updates": 6,
+      "last_controls": 3145728,
+      "training_controls_per_s": 173198,
+      "process_s": 23.862,
+      "elapsed_through_final_evaluation_s": null,
+      "torch_peak_mib": 856.2,
+      "median_rollout_s": 1.7658,
+      "median_optimize_s": 1.2608,
+      "samples": 5,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 2381,
+      "max_temp_c": 62,
+      "checkpoint_sha256": "35f0f0a333be6736e645dc0917d5624e593e5e76313e29b872b0f98d33f91954",
+      "exit": 0
+    },
+    "new4096c": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 4096,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": true,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 3145728,
+        "checkpoint_every": 5,
+        "cuda_trace": false
+      },
+      "updates": 6,
+      "last_controls": 3145728,
+      "training_controls_per_s": 266043,
+      "process_s": 17.094,
+      "elapsed_through_final_evaluation_s": 12.057246,
+      "torch_peak_mib": 246.1,
+      "median_rollout_s": 0.9395,
+      "median_optimize_s": 0.7933,
+      "samples": 4,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 1571,
+      "max_temp_c": 72,
+      "checkpoint_sha256": "919aa20499059a79255ca2310785c32bc395784b191e3bc4443c64f8d8cb844d",
+      "exit": 0
+    },
+    "base4096d": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 4096,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": true,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 3145728,
+        "checkpoint_every": null,
+        "cuda_trace": null
+      },
+      "updates": 6,
+      "last_controls": 3145728,
+      "training_controls_per_s": 263031,
+      "process_s": 15.109,
+      "elapsed_through_final_evaluation_s": null,
+      "torch_peak_mib": 856.2,
+      "median_rollout_s": 1.0932,
+      "median_optimize_s": 0.8077,
+      "samples": 3,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 2381,
+      "max_temp_c": 70,
+      "checkpoint_sha256": "35f0f0a333be6736e645dc0917d5624e593e5e76313e29b872b0f98d33f91954",
+      "exit": 0
+    },
+    "base512b": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 512,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": false,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 2097152,
+        "checkpoint_every": null,
+        "cuda_trace": null
+      },
+      "updates": 32,
+      "last_controls": 2097152,
+      "training_controls_per_s": 157117,
+      "process_s": 16.861,
+      "elapsed_through_final_evaluation_s": null,
+      "torch_peak_mib": 141.2,
+      "median_rollout_s": 0.2964,
+      "median_optimize_s": 0.1023,
+      "samples": 4,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 543,
+      "max_temp_c": 65,
+      "checkpoint_sha256": "e288d151d2eada048b461dd27e04312bba44971ffeea2574f556758b0c022bc6",
+      "exit": 0
+    },
+    "new512b": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 512,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": false,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 2097152,
+        "checkpoint_every": 5,
+        "cuda_trace": false
+      },
+      "updates": 32,
+      "last_controls": 2097152,
+      "training_controls_per_s": 160272,
+      "process_s": 16.508,
+      "elapsed_through_final_evaluation_s": 13.732766,
+      "torch_peak_mib": 143.3,
+      "median_rollout_s": 0.2877,
+      "median_optimize_s": 0.1032,
+      "samples": 4,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 527,
+      "max_temp_c": 61,
+      "checkpoint_sha256": "d78b3e9caf7e13ed709c70c1c7bf66b13fecd21f7f4785b53eeb3a7f59aa5cb0",
+      "exit": 0
+    },
+    "repro": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 512,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": false,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 1000,
+        "eval_episodes": 4,
+        "max_transitions": 655360,
+        "checkpoint_every": 5,
+        "cuda_trace": false
+      },
+      "updates": 10,
+      "last_controls": 655360,
+      "training_controls_per_s": 131765,
+      "process_s": 8.227,
+      "elapsed_through_final_evaluation_s": 5.151951,
+      "torch_peak_mib": 143.3,
+      "median_rollout_s": 0.3018,
+      "median_optimize_s": 0.164,
+      "samples": 2,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 555,
+      "max_temp_c": 57,
+      "checkpoint_sha256": "56eafbc3ff5bde65f3b35026ed4931bfa1ef2190784fd15404beff6097a36062",
+      "exit": 0
+    },
+    "coro_long": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 512,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": false,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 50,
+        "eval_episodes": 4,
+        "max_transitions": 24576000,
+        "checkpoint_every": 5,
+        "cuda_trace": true
+      },
+      "updates": 375,
+      "last_controls": 24576000,
+      "training_controls_per_s": 133455,
+      "process_s": 189.281,
+      "elapsed_through_final_evaluation_s": 185.787625,
+      "torch_peak_mib": 143.3,
+      "median_rollout_s": 0.33,
+      "median_optimize_s": 0.1102,
+      "samples": 60,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 555,
+      "max_temp_c": 74,
+      "checkpoint_sha256": "a01caa5ca8b9dd6b61d85180335c6ec6c97c0d3e47b0ceeac218a5d20373f599",
+      "exit": 0,
+      "trace_complete": true,
+      "intrinsic_passes": 375
+    },
+    "sticky_long": {
+      "level": "sms_coro_ex4_original.json",
+      "settings": {
+        "num_envs": 512,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": false,
+        "device": "cuda",
+        "sticky_explore": 0.3,
+        "goal_bias": 0.0,
+        "rnd": true,
+        "eval_every": 50,
+        "eval_episodes": 4,
+        "max_transitions": 22282240,
+        "checkpoint_every": 5,
+        "cuda_trace": true
+      },
+      "updates": 340,
+      "last_controls": 22282240,
+      "training_controls_per_s": 142055,
+      "process_s": 161.384,
+      "elapsed_through_final_evaluation_s": 157.9684,
+      "torch_peak_mib": 143.4,
+      "median_rollout_s": 0.3216,
+      "median_optimize_s": 0.1015,
+      "samples": 52,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 559,
+      "max_temp_c": 71,
+      "checkpoint_sha256": "95a3286625ceedc65d6d420551a4c36123c0501c70d023894c720939f1002b91",
+      "exit": 0,
+      "trace_complete": true,
+      "intrinsic_passes": 340
+    },
+    "sirena_long": {
+      "level": "sms_sirena_ex1_original.json",
+      "settings": {
+        "num_envs": 512,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": false,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 50,
+        "eval_episodes": 4,
+        "max_transitions": 53739520,
+        "checkpoint_every": 5,
+        "cuda_trace": true
+      },
+      "updates": 820,
+      "last_controls": 53739520,
+      "training_controls_per_s": 57470,
+      "process_s": 948.612,
+      "elapsed_through_final_evaluation_s": 937.544688,
+      "torch_peak_mib": 143.3,
+      "median_rollout_s": 1.0331,
+      "median_optimize_s": 0.2183,
+      "samples": 301,
+      "python_processes_peak": 2,
+      "errors": 0,
+      "driver_peak_mib": 1814,
+      "max_temp_c": 80,
+      "checkpoint_sha256": "e0462c558d6d28a2311baed1d5cb4927b906d5f493af83eb0cbd8461bba38e84",
+      "exit": 0,
+      "trace_complete": true,
+      "intrinsic_passes": 820
+    },
+    "gpu_long": {
+      "level": "sms_sirena_ex1_original.json",
+      "settings": {
+        "num_envs": 4096,
+        "steps": 64,
+        "repeat": 2,
+        "seed": 19,
+        "gpu": true,
+        "device": "cuda",
+        "sticky_explore": 0.0,
+        "goal_bias": 3.0,
+        "rnd": true,
+        "eval_every": 50,
+        "eval_episodes": 4,
+        "max_transitions": 54001664,
+        "checkpoint_every": 5,
+        "cuda_trace": true
+      },
+      "updates": 103,
+      "last_controls": 54001664,
+      "training_controls_per_s": 169742,
+      "process_s": 322.251,
+      "elapsed_through_final_evaluation_s": 319.162839,
+      "torch_peak_mib": 246.1,
+      "median_rollout_s": 2.4327,
+      "median_optimize_s": 0.7938,
+      "samples": 104,
+      "python_processes_peak": 1,
+      "errors": 0,
+      "driver_peak_mib": 1667,
+      "max_temp_c": 80,
+      "checkpoint_sha256": "fb0bd74434d073a2173cd4d9752b632a3b79124888f5e4fb75d001c38a8539a8",
+      "exit": 0,
+      "trace_complete": true,
+      "intrinsic_passes": 103
+    }
+  },
+  "stress_total_controls": 154599424,
+  "stress_single_python_controls": 100859904,
+  "time_to_goal": {
+    "level": "avatar_mario64_lab.json",
+    "variant": "mario",
+    "envs": 512,
+    "updates": 30,
+    "threshold": 0.8,
+    "rayon_threads": 12,
+    "torch": "2.5.1+cu121",
+    "library_sha256": "8604e69cd5e432ecda416a28a763409d72e15e31c9c9b4c2b9f00c1c08c3a2a5",
+    "level_sha256": "e85d6031d28c67284fa2219d80d09292e9a69274dbd66988d85802953925dcdf",
+    "runs": [
+      {
+        "first_goal": {
+          "controls": 1310720,
+          "elapsed_s": 29.539254,
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 50.636767,
+        "controls_per_s": 38827,
+        "peak_torch_mib": null,
+        "peak_board_mib": 162,
+        "peak_python_jobs": 0,
+        "samples": 46,
+        "monitor_errors": 0,
+        "seed": 19,
+        "arm": "cpu",
+        "process_s": 53.771,
+        "before_cpu_gpu_pct": [
+          [
+            3.2,
+            0
+          ],
+          [
+            2.4,
+            0
+          ],
+          [
+            4.0,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 12.955017,
+          "greedy": 1.0,
+          "sampled": 0.8125
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 26.086983,
+        "controls_per_s": 75366,
+        "peak_torch_mib": 47.3,
+        "peak_board_mib": 375,
+        "peak_python_jobs": 1,
+        "samples": 26,
+        "monitor_errors": 0,
+        "seed": 19,
+        "arm": "hybrid",
+        "process_s": 31.022,
+        "before_cpu_gpu_pct": [
+          [
+            0.8,
+            0
+          ],
+          [
+            5.4,
+            0
+          ],
+          [
+            2.0,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 13.222873,
+          "greedy": 1.0,
+          "sampled": 0.8125
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 25.357618,
+        "controls_per_s": 77534,
+        "peak_torch_mib": 47.4,
+        "peak_board_mib": 1009,
+        "peak_python_jobs": 1,
+        "samples": 26,
+        "monitor_errors": 0,
+        "seed": 19,
+        "arm": "gpu",
+        "process_s": 30.412,
+        "before_cpu_gpu_pct": [
+          [
+            2.5,
+            1
+          ],
+          [
+            3.2,
+            0
+          ],
+          [
+            1.8,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 17.878794,
+          "greedy": 1.0,
+          "sampled": 0.875
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 35.516717,
+        "controls_per_s": 55356,
+        "peak_torch_mib": 47.3,
+        "peak_board_mib": 375,
+        "peak_python_jobs": 1,
+        "samples": 34,
+        "monitor_errors": 0,
+        "seed": 20,
+        "arm": "hybrid",
+        "process_s": 40.206,
+        "before_cpu_gpu_pct": [
+          [
+            3.4,
+            0
+          ],
+          [
+            1.2,
+            0
+          ],
+          [
+            1.1,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 15.901308,
+          "greedy": 1.0,
+          "sampled": 0.875
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 27.228903,
+        "controls_per_s": 72206,
+        "peak_torch_mib": 47.4,
+        "peak_board_mib": 1009,
+        "peak_python_jobs": 1,
+        "samples": 27,
+        "monitor_errors": 0,
+        "seed": 20,
+        "arm": "gpu",
+        "process_s": 31.439,
+        "before_cpu_gpu_pct": [
+          [
+            1.0,
+            0
+          ],
+          [
+            1.4,
+            0
+          ],
+          [
+            2.6,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 31.234446,
+          "greedy": 1.0,
+          "sampled": 0.9375
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 60.887715,
+        "controls_per_s": 32290,
+        "peak_torch_mib": null,
+        "peak_board_mib": 162,
+        "peak_python_jobs": 0,
+        "samples": 55,
+        "monitor_errors": 0,
+        "seed": 20,
+        "arm": "cpu",
+        "process_s": 65.354,
+        "before_cpu_gpu_pct": [
+          [
+            1.6,
+            0
+          ],
+          [
+            1.3,
+            0
+          ],
+          [
+            1.0,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 15.535216,
+          "greedy": 1.0,
+          "sampled": 0.9375
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 27.998067,
+        "controls_per_s": 70222,
+        "peak_torch_mib": 47.4,
+        "peak_board_mib": 1009,
+        "peak_python_jobs": 1,
+        "samples": 28,
+        "monitor_errors": 0,
+        "seed": 21,
+        "arm": "gpu",
+        "process_s": 32.943,
+        "before_cpu_gpu_pct": [
+          [
+            4.0,
+            0
+          ],
+          [
+            3.3,
+            0
+          ],
+          [
+            4.7,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 1310720,
+          "elapsed_s": 35.318622,
+          "greedy": 1.0,
+          "sampled": 0.9375
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 40.263001,
+        "controls_per_s": 48831,
+        "peak_torch_mib": null,
+        "peak_board_mib": 162,
+        "peak_python_jobs": 0,
+        "samples": 37,
+        "monitor_errors": 0,
+        "seed": 21,
+        "arm": "cpu",
+        "process_s": 44.392,
+        "before_cpu_gpu_pct": [
+          [
+            2.4,
+            1
+          ],
+          [
+            1.0,
+            0
+          ],
+          [
+            1.2,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 7.216552,
+          "greedy": 1.0,
+          "sampled": 0.9375
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 12.175852,
+        "controls_per_s": 161474,
+        "peak_torch_mib": 47.3,
+        "peak_board_mib": 375,
+        "peak_python_jobs": 1,
+        "samples": 13,
+        "monitor_errors": 0,
+        "seed": 21,
+        "arm": "hybrid",
+        "process_s": 15.064,
+        "before_cpu_gpu_pct": [
+          [
+            3.1,
+            0
+          ],
+          [
+            2.4,
+            0
+          ],
+          [
+            4.0,
+            0
+          ]
+        ]
+      }
+    ],
+    "method": "Strict PPO. Original lab level, CPU evaluation every 5 updates, 16 greedy and 16 sampled episodes. Target met only if both rates >= 0.8. Elapsed excludes startup. Process seconds cover the whole 30-update trial.",
+    "summary": {
+      "cpu": {
+        "completed": 3,
+        "reached": 3,
+        "median_time_on_success": 31.234,
+        "median_process_seconds": 53.771
+      },
+      "hybrid": {
+        "completed": 3,
+        "reached": 3,
+        "median_time_on_success": 12.955,
+        "median_process_seconds": 31.022
+      },
+      "gpu": {
+        "completed": 3,
+        "reached": 3,
+        "median_time_on_success": 15.535,
+        "median_process_seconds": 31.439
+      }
+    }
+  },
+  "parity": [
+    {
+      "envs": 256,
+      "obs": 0.0007502920925617218,
+      "reward": 6.7148357629776e-06,
+      "rays": 0.0024886727333068848,
+      "flags": 0,
+      "ended": 288,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 853744,
+      "block_bytes": 81920,
+      "level": "sms_coro_ex4_original.json",
+      "variant": "main",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.0007502920925617218,
+      "reward": 0.0,
+      "rays": 0.0024886727333068848,
+      "flags": 0,
+      "ended": 282,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 854192,
+      "block_bytes": 81920,
+      "level": "sms_coro_ex4_original.json",
+      "variant": "red_coins",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.0007502920925617218,
+      "reward": 6.7148357629776e-06,
+      "rays": 0.0024886727333068848,
+      "flags": 0,
+      "ended": 282,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 854160,
+      "block_bytes": 81920,
+      "level": "sms_coro_ex4_original.json",
+      "variant": "main_revisit",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.005057483911514282,
+      "reward": 9.393692016601562e-05,
+      "rays": 0.017459869384765625,
+      "flags": 0,
+      "ended": 399,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 1331624,
+      "block_bytes": 102400,
+      "level": "sms_sirena_ex1_original.json",
+      "variant": "main",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.005057483911514282,
+      "reward": 0.0,
+      "rays": 0.017459869384765625,
+      "flags": 0,
+      "ended": 389,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 1332088,
+      "block_bytes": 102400,
+      "level": "sms_sirena_ex1_original.json",
+      "variant": "red_coins",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.005057483911514282,
+      "reward": 9.393692016601562e-05,
+      "rays": 0.017459869384765625,
+      "flags": 0,
+      "ended": 389,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 1332056,
+      "block_bytes": 102400,
+      "level": "sms_sirena_ex1_original.json",
+      "variant": "main_revisit",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.0,
+      "reward": 0.0,
+      "rays": 0.0,
+      "flags": 0,
+      "ended": 4,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 27224,
+      "block_bytes": 65536,
+      "level": "avatar_mario64_lab.json",
+      "variant": "mario",
+      "exact": true
+    }
+  ],
+  "throughput_4096": {
+    "base": {
+      "training_controls_per_s": 263031,
+      "process_s": 15.109,
+      "torch_peak_mib": 856.2
+    },
+    "new": {
+      "training_controls_per_s": 304192,
+      "process_s": 13.586,
+      "torch_peak_mib": 246.1
+    }
+  }
+}

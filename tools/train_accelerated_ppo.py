@@ -1,0 +1,463 @@
+"""Device-resident PPO from spawn, with vector observations or a native camera.
+
+Run tools/build.ps1 -Gpu first. See docs/GPU.md for comparisons and limits.
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+import statistics
+import subprocess
+import sys
+import time
+
+import torch
+from torch import nn
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools"), str(ROOT / "examples")]
+from mario_rl.accelerated import Actor, FrameHistory, GraphCall, advantages, select_trial
+from mario_rl.env import NativeError
+from mario_rl.rollout import NativeRollout, Progress
+from mario_rl.training_state import SETTINGS, read_state, restore_training, save_training
+from mario_rl.gpu import GpuBatchEnv
+from mario_rl.wrappers import action_table
+from train_ppo_pixels import PixelPolicy
+import train_sunshine_secret_pure_rl as sun
+
+
+def arguments(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--level", type=Path, default=ROOT / "levels/avatar_mario64_lab.json")
+    p.add_argument("--variant", default="")
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--num-envs", type=int)
+    p.add_argument("--steps", type=int, default=32)
+    p.add_argument("--updates", type=int, default=20)
+    p.add_argument("--epochs", type=int, default=3)
+    p.add_argument("--minibatch", type=int)
+    p.add_argument("--hidden", type=int, default=512)
+    p.add_argument("--seed", type=int, default=19)
+    p.add_argument("--precision", choices=["fp32", "bf16", "fp16"], default="fp32")
+    p.add_argument("--graphs", action="store_true", help="capture policy, advantage and backward kernels")
+    p.add_argument("--compile", choices=["off", "aot_eager", "inductor"], default="off")
+    p.add_argument("--pixels", action="store_true", help="native camera instead of Sunshine vector features")
+    p.add_argument("--size", type=int, default=64)
+    p.add_argument("--stack", type=int, default=4)
+    p.add_argument("--rgb", action="store_true")
+    p.add_argument("--rnd", action="store_true", help="Sunshine vector novelty and intrinsic critic")
+    p.add_argument("--overlap", action="store_true", help="fit the RND networks during the following rollout")
+    p.add_argument("--hold-jump", action="store_true")
+    p.add_argument("--checkpoint-every", type=int, default=5)
+    p.add_argument("--auto-batch", type=int, nargs="*", metavar="N",
+                   help="probe environment counts, or choose a range for the current observation mode")
+    p.add_argument("--budget-mib", type=int, help="upper limit on estimated working memory of a probe")
+    p.add_argument("--probe", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--native-rollout", action="store_true", help="queue vector decisions in Rust with graph replays")
+    p.add_argument("--curriculum", action="store_true", help="gradually unlock grounded distance milestones")
+    p.add_argument("--idle-steps", type=int, default=300)
+    p.add_argument("--eval-every", type=int, default=0, help="evaluate the vector policy on the original CPU level")
+    p.add_argument("--eval-episodes", type=int, default=16)
+    p.add_argument("--trace", action="store_true", help="synchronize and record GPU phase boundaries")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--resume", type=Path, help="restore optimizer and policy into a fresh output directory")
+    group.add_argument("--init-policy", type=Path, help="import compatible pixel or Sunshine policy weights")
+    pre, _ = p.parse_known_args(argv)
+    if pre.resume:
+        saved = read_state(pre.resume)
+        previous = saved["args"]
+        p.set_defaults(**{k: previous[k] for k in SETTINGS}, level=Path(previous["level"]),
+                       graphs=previous["graphs"], native_rollout=previous["native_rollout"],
+                       overlap=previous["overlap"], compile=previous["compile"])
+    args = p.parse_args(argv)
+    if args.auto_batch == []:
+        args.auto_batch = [64, 128, 256, 512] if args.pixels else [512, 1024, 2048, 4096, 8192]
+    if args.resume and args.auto_batch:
+        p.error("resume uses the saved batch size")
+    if args.eval_every < 0 or args.eval_episodes < 1 or args.idle_steps < 1:
+        p.error("invalid evaluation interval, episode count or idle limit")
+    if args.pixels and (args.native_rollout or args.curriculum or args.eval_every):
+        p.error("native rollouts, milestones and periodic CPU evaluation require vector input")
+    if args.native_rollout:
+        args.graphs = True
+        if args.steps > 4096:
+            p.error("native rollouts are limited to 4096 decisions per update")
+    args.num_envs = args.num_envs if args.num_envs is not None else (128 if args.pixels else 4096)
+    args.minibatch = args.minibatch if args.minibatch is not None else (512 if args.pixels else 8192)
+    if min(args.steps, args.updates, args.epochs, args.num_envs, args.minibatch, args.hidden, args.stack,
+           *(args.auto_batch or [1])) < 1 or args.checkpoint_every < 0:
+        p.error("counts must be positive and checkpoint-every nonnegative")
+    if not args.auto_batch and args.num_envs > 131072:
+        p.error("at most 131072 environments")
+    if args.budget_mib is not None and args.budget_mib <= 0:
+        p.error("use a positive memory budget")
+    if args.overlap and not args.rnd:
+        p.error("--overlap requires --rnd")
+    if args.pixels and (args.rnd or args.hold_jump or args.size < 36):
+        p.error("pixel mode needs size >= 36, compact21 actions and no vector RND")
+    if args.rgb and not args.pixels:
+        p.error("--rgb requires --pixels")
+    if args.auto_batch and len(set(args.auto_batch)) != len(args.auto_batch):
+        p.error("give distinct candidate sizes")
+    args.level = args.level.resolve()
+    args.out = args.out.resolve()
+    args.variant = args.variant or json.loads(args.level.read_text(encoding="utf-8-sig"))["default_variant"]
+    return args
+
+
+def tune(args):
+    # Each candidate gets a fresh CUDA context, allocator, model and RNG.
+    trials = []
+    for count in args.auto_batch:
+        folder = args.out / f"probe_{count}"
+        if count > 131072 or (args.graphs and count * args.steps % min(count * args.steps, args.minibatch)):
+            trials.append(dict(envs=count, ok=False, reason="invalid environment count or graph minibatch"))
+            (args.out / "probes.json").write_text(json.dumps(trials, indent=2))
+            continue
+        command = [sys.executable, __file__, "--probe"]
+        for key, value in {**vars(args), "out": folder, "num_envs": count, "updates": 3}.items():
+            if key in ("auto_batch", "probe", "eval_every", "trace") or value is None or value is False:
+                continue
+            command.append("--" + key.replace("_", "-"))
+            if value is not True:
+                command.append(str(value))
+        with (args.out / f"probe_{count}.txt").open("x", encoding="utf-8") as stream:
+            result = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
+        if result.returncode == 2 and (folder / "capacity.json").exists():
+            trial = json.loads((folder / "capacity.json").read_text())
+        elif result.returncode:
+            raise RuntimeError(f"probe {count} failed, inspect {args.out / f'probe_{count}.txt'}")
+        else:
+            rows = [json.loads(s) for s in (folder / "log.jsonl").read_text().splitlines()]
+            trial = dict(envs=count, ok=True, controls_s=statistics.median(x["update_sps"] for x in rows[1:]),
+                         peak_torch_mib=rows[-1]["cuda_peak_mib"], minibatch=rows[-1]["minibatch"],
+                         native_mib=rows[-1]["native_mib"], free_mib=rows[-1]["free_mib"])
+        trials.append(trial)
+        print(json.dumps(trial), flush=True)
+        (args.out / "probes.json").write_text(json.dumps(trials, indent=2))
+    args.num_envs = select_trial(trials)["envs"]
+
+
+def memory_check(args, level, device):
+    """Reject clearly oversized runs before allocating the full simulator batch."""
+    with GpuBatchEnv(level, 1, args.variant) as single:
+        geometry, stride = single.device_bytes
+    free, _ = torch.cuda.mem_get_info(device)
+    n, t = args.num_envs, args.steps
+    if args.pixels:
+        storage = (t + args.stack) * args.size**2 * (3 if args.rgb else 1)
+    else:
+        storage = t * sun.FEATURE_DIM * 4 * (2 if args.overlap else 1)
+    estimate = (geometry + n * (stride + storage + 64 * t + 1024)) / 2**20
+    budget = min(free * 0.85 / 2**20, args.budget_mib or math.inf)
+    if estimate > budget:
+        raise MemoryError(f"estimated buffers {estimate:.0f} MiB exceed budget {budget:.0f} MiB")
+    return budget, estimate
+
+
+class Intrinsic:
+    """The bonus networks never share trainable parameters with the acting policy."""
+
+    def __init__(self, device, overlap):
+        self.rnd = sun.Rnd(device).to(device)
+        self.critic = nn.Sequential(nn.Linear(sun.FEATURE_DIM, 256), nn.Tanh(), nn.Linear(256, 256),
+                                    nn.Tanh(), nn.Linear(256, 1)).to(device)
+        self.rms = sun.RunningStat((), device)
+        self.optimizer = torch.optim.Adam([*self.rnd.predictor.parameters(), *self.critic.parameters()],
+                                          lr=3e-4, eps=1e-5)
+        self.stream = torch.cuda.Stream() if overlap else torch.cuda.current_stream()
+        self.pending = None
+
+    def value(self, x):
+        return self.critic(((x - self.mean) / self.sigma).clamp(-10, 10)).squeeze(-1)
+
+    def join(self):
+        if self.pending is not None:
+            self.stream.synchronize()
+            self.pending = None
+            if not torch.isfinite(self.last_loss).item():
+                raise FloatingPointError("non-finite intrinsic loss")
+
+    @torch.no_grad()
+    def score(self, model, obs, tail, done):
+        # All previous fits must finish before changing normalization or reading weights.
+        self.join()
+        self.mean = model.mean.clone()
+        self.sigma = (model.var + 1e-6).sqrt()
+        nov, values, last = sun.intrinsic_rollout(self.rnd, self.value, obs, tail, done.float(), chunk=32768)
+        self.rms.update(nov.flatten())
+        return advantages(nov / (self.rms.var.sqrt() + 1e-8), values, last, None, 0.99, 0.95)
+
+    def fit(self, data, target, orders, minibatch):
+        # Keep the previous rollout alive on a second stream while the simulator
+        # fills the other buffer. Only the RND fit can cross an update boundary.
+        self.pending = data, target, orders
+        self.stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(self.stream):
+            losses = []
+            for order in orders:
+                for idx in order.split(minibatch):
+                    batch = data[idx]
+                    loss = self.rnd.novelty(batch).mean() + 0.5 * (self.value(batch) - target[idx]).square().mean()
+                    self.optimizer.zero_grad(set_to_none=True)
+                    loss.backward()
+                    nn.utils.clip_grad_norm_(self.critic.parameters(), 0.5)
+                    self.optimizer.step()
+                    losses.append(loss.detach())
+            self.last_loss = torch.stack(losses).mean()
+
+
+def checkpoint(args, actor, first, hold, update, total, intrinsic, progress):
+    state = dict(model=actor.model.state_dict(), update=update, transitions=total,
+                 args={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()})
+    if args.pixels:
+        state.update(actions="compact21", channels=args.stack * (3 if args.rgb else 1), size=args.size, vector_dim=0)
+    else:
+        state.update(actions=first.tolist(), held_actions=hold.tolist(), repeat=2, mask_obs=False)
+    if intrinsic:
+        intrinsic.join()
+        state.update(rnd=intrinsic.rnd.state_dict(), int_value=intrinsic.critic.state_dict(),
+                     novelty_stats=[(stat.mean, stat.var, stat.count) for stat in (intrinsic.rnd.stat, intrinsic.rms)])
+    for key in ("model", "rnd", "int_value"):
+        weights = state.get(key)
+        if weights and not torch.stack([torch.isfinite(w).all() for w in weights.values()]).all().item():
+            raise FloatingPointError(f"refusing to save non-finite {key} weights")
+    save_training(args, actor, intrinsic, progress, state)
+
+
+def trace(args, update, phase):
+    if args.trace:
+        torch.cuda.synchronize()
+        with (args.out / "cuda_trace.jsonl").open("a", encoding="utf8") as log:
+            print(json.dumps(dict(update=update, next_phase=phase, allocated=torch.cuda.memory_allocated(),
+                                  free=torch.cuda.mem_get_info()[0], time=time.time())), file=log)
+
+
+def evaluate(args, model, first, hold, max_steps, update, total, start):
+    previous = sun.ACTIONS, sun.HOLD
+    sun.ACTIONS, sun.HOLD = first, hold
+    scores = {}
+    try:
+        # Freeze a CPU copy and use separate RNG state so evaluation never changes collection.
+        with torch.random.fork_rng(devices=[]):
+            cpu = sun.Policy(sun.FEATURE_DIM, len(first), args.hidden)
+            cpu.load_state_dict(model.state_dict())
+            cpu.eval()
+            torch.random.default_generator.manual_seed(args.seed + update)
+            for key, greedy in (("greedy", True), ("sampled", False)):
+                scores[key], _ = sun.evaluate(cpu, args.level, args.variant, args.eval_episodes,
+                                              (1000 if greedy else 2000) + update, torch.device("cpu"),
+                                              greedy, max_steps // 2 + 1, 2, max_steps, native_success=True)
+    finally:
+        sun.ACTIONS, sun.HOLD = previous
+    return dict(eval="final" if update == args.updates else "periodic", update=update,
+                transitions=total, elapsed_s=round(time.perf_counter()-start, 6), **scores)
+
+
+def collect_features(env, features, rays):
+    env.sense_body(sun.RAYS, 12.0, out=rays)
+    return features.from_tensors(env.observations, rays)
+
+
+def train(args, env, device, max_steps, goal, budget, estimate):
+    pixels = args.pixels
+    n, t = args.num_envs, args.steps
+    minibatch = min(args.minibatch, n * t)
+    if args.graphs and n * t % minibatch:
+        raise ValueError("CUDA graph mode needs a minibatch dividing the rollout")
+    if pixels:
+        channels = 3 if args.rgb else 1
+        first = hold = action_table("compact21")
+        model = PixelPolicy(channels * args.stack, args.size, len(first)).to(device, memory_format=torch.channels_last)
+        camera = env.render(args.size, args.size, channels)
+        frames = FrameHistory(camera, t, args.stack)
+        repeat, gamma = 1, 0.99
+    else:
+        first, hold = sun.action_tables(hold_jump=args.hold_jump)
+        model = sun.Policy(sun.FEATURE_DIM, len(first), args.hidden).to(device)
+        features = sun.Featurizer(n, max_steps)
+        rays = torch.empty((n, len(sun.RAYS)), device=device)
+        buffers = [torch.empty((t, n, sun.FEATURE_DIM), device=device) for _ in range(2 if args.overlap else 1)]
+        repeat, gamma = 2, 0.995
+    actor = Actor(model, precision=args.precision, compiler=args.compile, graphs=args.graphs,
+                  lr=2.5e-4 if pixels else 3e-4, clip=0.2, entropy=0.01)
+    intrinsic = Intrinsic(device, args.overlap) if args.rnd else None
+    gae = GraphCall(lambda r, v, tail, d: advantages(r, v, tail, d, gamma, 0.95), args.graphs)
+    starts = torch.as_tensor(first, device=device)
+    holds = torch.as_tensor(hold, device=device)
+    actions = torch.empty((t, n), dtype=torch.long, device=device)
+    done = torch.empty((t, n), dtype=torch.bool, device=device)
+    rewards, logps, values = (torch.empty((t, n), device=device) for _ in range(3))
+    wins = torch.empty_like(done)
+    progress = None if pixels else Progress(env.observations, goal, args.curriculum)
+    if args.init_policy:
+        saved = torch.load(args.init_policy, map_location="cpu", weights_only=True)
+        if pixels:
+            if (saved.get("actions") != "compact21" or saved.get("vector_dim") != 0
+                    or saved["args"]["stack"] != args.stack or saved["size"] != args.size):
+                raise ValueError("incompatible pixel policy")
+        else:
+            if saved.get("repeat") != 2 or saved.get("mask_obs") or saved.get("air_crouch_mask"):
+                raise ValueError("incompatible vector policy")
+            for key, table in (("actions", first), ("held_actions", hold)):
+                if key not in saved or not torch.equal(torch.as_tensor(saved[key]), torch.as_tensor(table)):
+                    raise ValueError(f"incompatible {key}")
+        model.load_state_dict(saved["model"])
+    offset = restore_training(args, actor, intrinsic, progress, first, hold)
+    if offset:
+        env.reset(args.seed + offset * n * t)
+        if pixels:
+            env.render(args.size, args.size, channels, out=camera)
+            frames.frames[:args.stack].copy_(camera)
+        else:
+            target = progress.target
+            progress = Progress(env.observations, goal, args.curriculum)
+            progress.target.copy_(target)
+    native = None
+    geometry, stride = env.device_bytes
+    native_mib = (geometry + n * stride) / 2**20
+    torch.cuda.synchronize()
+    start = time.perf_counter()
+    with (args.out / "log.jsonl").open("x", encoding="utf8") as log:
+        for update in range(offset + 1, args.updates + 1):
+            begin = time.perf_counter()
+            trace(args, update, "rollout")
+            if not pixels:
+                slot = (update - 1) % len(buffers)
+                obs = buffers[slot]
+            if args.native_rollout:
+                if native is None:
+                    native = NativeRollout(env, actor, features, sun.RAYS, starts, holds, progress, buffers,
+                                           actions, logps, values, rewards, done, wins)
+                tail = native.collect(slot, args.seed + ((update - 1) * t + 1) * n)
+            for step in range(0 if native is not None else t):
+                if pixels:
+                    x = frames.current()
+                else:
+                    x = collect_features(env, features, rays)
+                    obs[step].copy_(x)
+                action, logp, value = actor.act(x)
+                actions[step].copy_(action)
+                logps[step].copy_(logp)
+                values[step].copy_(value)
+                seed = args.seed + ((update - 1) * t + step + 1) * n
+                controls = starts.index_select(0, action)
+                held = controls if pixels else holds.index_select(0, action)
+                nxt, reward, term, trunc, success, reached = env.step_autoreset(controls, held, repeat, seed)
+                if pixels:
+                    ended = term | trunc
+                    done[step].copy_(ended)
+                    wins[step].copy_(success & term & ~trunc)
+                    rewards[step].copy_(reward)
+                    env.render(args.size, args.size, channels, out=camera)
+                    frames.append(camera, ended)
+                else:
+                    rewards[step], done[step], wins[step] = progress.step(nxt, reward, term, trunc, success, reached)
+            trace(args, update, "advantages")
+            with torch.no_grad():
+                if native is None:
+                    tail = frames.current() if pixels else collect_features(env, features, rays)
+                tail_value = actor.forward(tail)[1]
+                adv, targets = gae(rewards, values, tail_value, done)
+                if intrinsic:
+                    bonus, intrinsic_target = intrinsic.score(model, obs, tail, done)
+                    # Retain exploration early, then let goal rewards dominate.
+                    curiosity = (1 - progress.target) / 0.8 if args.curriculum else 1.0
+                    adv = adv + 0.1 * curiosity * bonus
+            trace(args, update, "optimizer")
+            orders = [torch.randperm(n * t, device=device) for _ in range(args.epochs)]
+            if not pixels:
+                flat = obs.flatten(0, 1)
+            metrics = torch.zeros(3, device=device)
+            for order in orders:
+                for ix in order.split(minibatch):
+                    batch = frames.minibatch(ix) if pixels else flat[ix]
+                    loss, norm = actor.update(batch, actions.flatten()[ix], logps.flatten()[ix],
+                                              adv.flatten()[ix], targets.flatten()[ix])
+                    metrics[0] += loss
+                    metrics[1] += norm
+                    metrics[2] += ~torch.isfinite(norm)
+            if pixels:
+                frames.rollover()
+            else:
+                model.update_stats(flat)
+            # Only per-update metrics and periodic checkpoint writes cross the device boundary.
+            episodes, successes, loss_sum, norm_sum, overflows = torch.stack((done.sum(), wins.sum(), *metrics)).tolist()
+            batches = args.epochs * math.ceil(n*t/minibatch)
+            if not math.isfinite(loss_sum) or (args.precision != "fp16" and not math.isfinite(norm_sum)):
+                raise FloatingPointError("non-finite PPO update")
+            total = update * n * t * repeat
+            save = not args.probe and (update == args.updates or
+                                       (args.checkpoint_every and update % args.checkpoint_every == 0))
+            if intrinsic:
+                intrinsic.fit(flat, intrinsic_target.flatten(), orders, minibatch)
+                if not args.overlap or update == args.updates:
+                    intrinsic.join()
+            if progress is not None:
+                progress.advance()
+            if save:
+                trace(args, update, "save")
+                checkpoint(args, actor, first, hold, update, total, intrinsic, progress)
+            trace(args, update, "metrics")
+            now = time.perf_counter()
+            peak = torch.cuda.max_memory_allocated(device) / 2**20
+            if args.probe:
+                free, capacity = torch.cuda.mem_get_info(device)
+                if peak + native_mib > budget or free < capacity * 0.1:
+                    raise MemoryError("trial exceeds the budget or leaves less than 10% free VRAM")
+            row = dict(phase="pure", update=update, transitions=total, elapsed_s=round(now-start, 5),
+                       sps=round((update-offset)*n*t*repeat/(now-start)), update_sps=round(n*t*repeat/(now-begin)),
+                       episodes=int(episodes), successes=int(successes), minibatch=minibatch,
+                       loss=loss_sum/batches, nonfinite_grad_norms=int(overflows), cuda_peak_mib=round(peak, 2),
+                       native_mib=round(native_mib, 2),
+                       estimated_buffers_mib=round(estimate, 2), scale=actor.scaler.get_scale())
+            if args.probe:
+                row["free_mib"] = round(free / 2**20, 2)
+            if progress is not None:
+                row["closest_landing_m"] = round(progress.closest.min().item(), 3)
+                if args.curriculum:
+                    row["next_milestone"] = round(progress.target.item(), 2)
+            print(json.dumps(row), flush=True)
+            print(json.dumps(row), file=log, flush=True)
+            if args.eval_every and (update % args.eval_every == 0 or update == args.updates):
+                if intrinsic:
+                    intrinsic.join()
+                trace(args, update, "evaluation")
+                scores = evaluate(args, model, first, hold, max_steps, update, total, start)
+                print(json.dumps(scores), flush=True)
+                print(json.dumps(scores), file=log, flush=True)
+        trace(args, args.updates, "finished")
+
+
+def main(argv=None):
+    args = arguments(argv)
+    args.out.mkdir(parents=True)
+    if args.auto_batch:
+        tune(args)
+    if not torch.cuda.is_available():
+        raise SystemExit("Requires PyTorch CUDA and tools/build.ps1 -Gpu")
+    if args.precision == "bf16" and not torch.cuda.is_bf16_supported():
+        raise SystemExit("This GPU does not support BF16")
+    device = torch.device("cuda", 0)
+    torch.manual_seed(args.seed)
+    level = args.level
+    if not args.pixels:
+        level, _ = sun.derived_level(level, args.variant, {**sun.DEFAULT_REWARD, "idle_steps": args.idle_steps}, args.out)
+    goal = torch.zeros(3, device=device) if args.pixels else torch.tensor(
+        sun.goal_position(level, args.variant), dtype=torch.float32, device=device)
+    max_steps = json.loads(level.read_text(encoding="utf-8-sig")).get("max_steps", 18000)
+    (args.out / "training_args.json").write_text(json.dumps(vars(args), default=str, indent=2))
+    try:
+        budget, estimate = memory_check(args, level, device)
+        with GpuBatchEnv(level, args.num_envs, args.variant, args.seed) as env:
+            train(args, env, device, max_steps, goal, budget, estimate)
+    except (torch.cuda.OutOfMemoryError, MemoryError, NativeError) as error:
+        if not args.probe or (isinstance(error, NativeError) and "CUDA_ERROR_OUT_OF_MEMORY" not in str(error)):
+            raise
+        (args.out / "capacity.json").write_text(json.dumps(dict(envs=args.num_envs, ok=False, reason=str(error))))
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

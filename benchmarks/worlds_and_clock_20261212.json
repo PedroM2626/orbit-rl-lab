@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-12",
+  "ds_clock": {
+    "platforms": [
+      "Windows x86_64 GNU",
+      "Ubuntu 24.04 x86_64 GNU under WSL"
+    ],
+    "rust": "1.100.0",
+    "test": "tools/ds_route_audit.py",
+    "kind": "per-seed replay of current files from spawn, no feedback",
+    "before_linux_random_at_recorded_step": 73,
+    "random_routes": 112,
+    "fixed_routes": 24,
+    "success_at_recorded_step_both": 136,
+    "different_traces": 0,
+    "hash_input": "sorted JSON of {sequence#seed: success, steps, exact, digest}, compact separators. Digests cover normalized position and velocity observations as little-endian f32 after every control.",
+    "results_sha256": "d4f225cfc544aa579c1005619914b765a2a1b0843c233ae2d129602b78f76b39"
+  },
+  "playable_worlds": {
+    "test": "tests/playable_worlds.rs",
+    "simulated_neutral_steps_per_variant": 90,
+    "variants": 162,
+    "worlds": 23,
+    "contact_checks": 104,
+    "requirement_checks_with_counters_injected": 57,
+    "switch_checks_with_player_at_switch": 7,
+    "authored_practice_goals": 42,
+    "contact_checks_are_route_proofs": false,
+    "full_start_replays": {
+      "sm64ds_bombhei_map_play_star_7": {
+        "level": "levels/playable/sm64ds_bombhei_map_play.json",
+        "variant": "star_7",
+        "steps": 386,
+        "deaths": 0,
+        "health": 8,
+        "seed": 0,
+        "controls_sha256": "f7cefdafef15aa95b21acfad74374acdbab3e069317f1560c33e12797752b0f8"
+      },
+      "sm64ds_fire_land_play_star_4": {
+        "level": "levels/playable/sm64ds_fire_land_play.json",
+        "variant": "star_4",
+        "steps": 563,
+        "deaths": 0,
+        "health": 2,
+        "seed": 0,
+        "controls_sha256": "eeb915760e7a2e66a7f17b7faf7882223a62e132a8b11dae7380453562d671ab"
+      },
+      "sm64ds_kaizoku_irie_play_star_4": {
+        "level": "levels/playable/sm64ds_kaizoku_irie_play.json",
+        "variant": "star_4",
+        "steps": 360,
+        "deaths": 0,
+        "health": 8,
+        "seed": 0,
+        "controls_sha256": "ba1890502920c229a6f5784c5bc6b99a90c4bc4dc125c078a11b62ef73021cdd"
+      },
+      "sm64ds_snow_land_play_star_3": {
+        "level": "levels/playable/sm64ds_snow_land_play.json",
+        "variant": "star_3",
+        "steps": 942,
+        "deaths": 0,
+        "health": 8,
+        "seed": 0,
+        "controls_sha256": "56ba5e7da3644d118ec5d6a3d8202dfe7527f30f8ed8a9894a9c8ac5fb55c7da"
+      },
+      "sunshine_sirena0_main_play_main": {
+        "level": "levels/playable/sunshine_sirena0_main_play.json",
+        "variant": "main",
+        "steps": 195,
+        "deaths": 0,
+        "health": 8,
+        "seed": 0,
+        "controls_sha256": "f667f672acdf8c464bbb7a6efa50006702df4d8a0b949825d3378ea9b3404bba"
+      }
+    }
+  }
+}

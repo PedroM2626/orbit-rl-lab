@@ -498,3 +498,15 @@ results on both geometries. The report records the input hashes and
 runtime for each comparison, including all trained and untrained models.
 
 [Training and restore pilots, 12 December](training_review_20261212.json) cover the short Sunshine and mixed-course runs, frozen evaluations, and CPU snapshot timing.
+
+[GPU training, 12 December](gpu_training_20261212.json) records the PPO timing comparisons,
+native parity checks and CUDA stress trials. The [method and limits](../docs/GPU.md#measuring-time-to-a-goal)
+explain the goal and the difference between the training clock and full process time.
+
+[Accelerated PPO, 12 December](accelerated_ppo_20261212.json) compares vector and camera
+training, records the CPU evaluation and describes the scope of the measurements.
+See [GPU setup and options](../docs/GPU.md#accelerated-ppo).
+
+[Grouped GPU rollouts, 12 December](native_rollout_20261212.json) compares the Python
+and Rust loops, the distance milestones on three seeds and a Sirena Ex1 restart.
+See [collection and recovery](../docs/GPU.md#grouped-collection-and-recovery).

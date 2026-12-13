@@ -28,6 +28,7 @@ pub struct GalaxyEnemy {
     pub proj_pos: Option<Vec3>,
     pub proj_vel: Vec3,
     pub proj_ttl: f32,
+    pub brain: super::actor_ai::Brain,
 }
 
 impl GalaxyEnemy {
@@ -50,6 +51,7 @@ impl GalaxyEnemy {
             proj_pos: None,
             proj_vel: Vec3::ZERO,
             proj_ttl: 0.0,
+            brain: super::actor_ai::Brain::default(),
         }
     }
 }
@@ -68,7 +70,7 @@ pub fn all(c: &CompiledLevel) -> Vec<GalaxyEnemy> {
 
 pub fn step_all(
     state: &mut State,
-    _c: &CompiledLevel,
+    c: &CompiledLevel,
     spin: bool,
     crouch: bool,
     sub: usize,
@@ -86,6 +88,12 @@ pub fn step_all(
         let enemy_id = state.galaxy_enemies[idx].enemy;
         if state.enemy_health[enemy_id] == 0 {
             state.galaxy_enemies[idx].proj_pos = None;
+            continue;
+        }
+
+        if !super::actor_ai::dedicated(state.galaxy_enemies[idx].behavior.as_str()) {
+            let pound = crouch && state.velocity.dot(state.up) < -10.0;
+            reward += super::actor_ai::tick(state, c, idx, spin && sub == 0, pound);
             continue;
         }
 
@@ -217,7 +225,7 @@ pub fn step_all(
         if hit_body {
             let stomp =
                 offset.dot(player_up) > g_radius * 0.35 && state.velocity.dot(player_up) < -1.0;
-            if state.avatar.invincible() {
+            if state.avatar.contact_attack() {
                 state.enemy_health[enemy_id] = 0;
                 state.enemy_kills += 1;
                 reward += 0.5;

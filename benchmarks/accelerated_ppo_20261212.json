@@ -1,0 +1,466 @@
+{
+  "date": "2026-12-12",
+  "hardware": "Core i9-14900HX, RTX 4070 Laptop 8188 MiB, Windows WDDM, driver 617.14, torch 2.5.1+cu121",
+  "rust_gpu_build": "nightly-2026-12-09-x86_64-pc-windows-gnu",
+  "sha256": {
+    "target/gpu/release/mario_rl.dll": "314ec5eb4dbf262cb81b09a62fd900c4ab35523d8d42c908908b4036f1e1d25b",
+    "target/advanced_cpu/release/mario_rl.dll": "def19336abe6a2fb40bd2aa4d0d0d82be320dedbeae73ff9873fdaf0e20d1986",
+    "tools/train_accelerated_ppo.py": "2ce5ef80eba4e804d6ca37268e5e4d12082be42cf0be99547f21c3d839f25e1a",
+    "python/mario_rl/accelerated.py": "5e9a9fdd3269020efa72efd084264c12f59832a86bc0eb29a5fe2075f783ca06",
+    "tools/train_sunshine_secret_pure_rl.py": "09017085a1cec78b2359699ebc99ea9711b8d7ff61dbf88bfc8e8d0ec438083c",
+    "examples/train_ppo_pixels.py": "1382eaef06592acc1ba399b179fd1d1e1332f3e7ef7eef550b2de874dcdebeb6"
+  },
+  "method": [
+    "Separate processes, sequential profile_cuda_run.py --wait-idle 420 --interval 2, OMP_NUM_THREADS=2 and RAYON_NUM_THREADS=12. All trainers used the same rebuilt GPU library.",
+    "Cumulative training counters from the last update including graph capture. Excludes startup, tuner, model construction and post-training evaluation. The new trainer includes its final checkpoint. Reference logs precede final save.",
+    "Reference and accelerated runs used the same training dimensions and seed. Sampling, reset seeds, episode bookkeeping and numerical precision can change trajectories. Controls are nominal slots times decisions times repeat.",
+    "Short throughput comparisons on one laptop. No thermal or frequency control. No estimate of time to solve a long course. PyTorch allocation peaks exclude native storage and driver overhead."
+  ],
+  "vector": {
+    "level": "sms_coro_ex4_original.json",
+    "variant": "main",
+    "envs": 4096,
+    "steps": 32,
+    "repeat": 2,
+    "hidden": 512,
+    "epochs": 3,
+    "minibatch": 8192,
+    "seed": 19,
+    "rnd": true,
+    "checkpoint_every": 0,
+    "reference": "train_sunshine_secret_pure_rl.py --strict --gpu --device cuda --max-transitions 4194304 --eval-episodes 4 --eval-every 1000",
+    "runs": [
+      {
+        "mode": "reference",
+        "updates": 16,
+        "controls": 4194304,
+        "controls_s": 337590,
+        "max_python_cuda_clients_sampled": 1,
+        "training_s": 12.424266,
+        "peak_torch_mib": 190.4
+      },
+      {
+        "mode": "bf16_graphs_overlap",
+        "updates": 16,
+        "controls": 4194304,
+        "controls_s": 481012,
+        "max_python_cuda_clients_sampled": 1,
+        "training_s": 8.71975,
+        "peak_torch_mib": 258.11,
+        "native_level_and_envs_mib": 320.81,
+        "nonfinite_grad_norms": 0,
+        "training_successes": 0
+      },
+      {
+        "mode": "bf16_graphs",
+        "updates": 16,
+        "controls": 4194304,
+        "controls_s": 485297,
+        "max_python_cuda_clients_sampled": 1,
+        "training_s": 8.64276,
+        "peak_torch_mib": 201.98,
+        "native_level_and_envs_mib": 320.81,
+        "nonfinite_grad_norms": 0,
+        "training_successes": 0
+      },
+      {
+        "mode": "fp32_graphs",
+        "updates": 16,
+        "controls": 4194304,
+        "controls_s": 378872,
+        "max_python_cuda_clients_sampled": 1,
+        "training_s": 11.07051,
+        "peak_torch_mib": 203.26,
+        "native_level_and_envs_mib": 320.81,
+        "nonfinite_grad_norms": 0,
+        "training_successes": 0
+      },
+      {
+        "mode": "bf16_graphs_overlap",
+        "updates": 16,
+        "controls": 4194304,
+        "controls_s": 476088,
+        "max_python_cuda_clients_sampled": 1,
+        "training_s": 8.80993,
+        "peak_torch_mib": 258.11,
+        "native_level_and_envs_mib": 320.81,
+        "nonfinite_grad_norms": 0,
+        "training_successes": 0
+      },
+      {
+        "mode": "reference",
+        "updates": 16,
+        "controls": 4194304,
+        "controls_s": 334819,
+        "max_python_cuda_clients_sampled": 1,
+        "training_s": 12.52709,
+        "peak_torch_mib": 190.4
+      }
+    ],
+    "median_overlap_gain_pct": 42.34,
+    "overlap_vs_sequential": "Policy, RND, intrinsic critic and novelty statistics were bitwise equal after 16 updates."
+  },
+  "camera": {
+    "level": "avatar_mario64_lab.json",
+    "variant": "mario",
+    "envs": 128,
+    "steps": 32,
+    "repeat": 1,
+    "epochs": 3,
+    "minibatch": 512,
+    "seed": 19,
+    "size": 64,
+    "stack": 4,
+    "channels": 1,
+    "reference": "train_ppo_pixels.py --gpu --device cuda",
+    "runs": [
+      {
+        "mode": "reference",
+        "updates": 20,
+        "controls": 81920,
+        "controls_s": 19628,
+        "max_python_cuda_clients_sampled": 1
+      },
+      {
+        "mode": "bf16_graphs",
+        "updates": 20,
+        "controls": 81920,
+        "controls_s": 26663,
+        "max_python_cuda_clients_sampled": 1,
+        "training_s": 3.07245,
+        "peak_torch_mib": 152.19,
+        "native_level_and_envs_mib": 8.03,
+        "nonfinite_grad_norms": 0,
+        "training_successes": 33
+      },
+      {
+        "mode": "fp32",
+        "updates": 20,
+        "controls": 81920,
+        "controls_s": 22407,
+        "max_python_cuda_clients_sampled": 1,
+        "training_s": 3.65607,
+        "peak_torch_mib": 164.21,
+        "native_level_and_envs_mib": 8.03,
+        "nonfinite_grad_norms": 0,
+        "training_successes": 50
+      }
+    ],
+    "bf16_graphs_gain_pct": 35.84,
+    "dense_frame_storage_mib": 64,
+    "compact_frame_storage_mib": 18,
+    "cpu_eval": {
+      "episodes": 16,
+      "cap": 400,
+      "seed": 12345,
+      "successes": {
+        "reference": {
+          "greedy": 16,
+          "sampled": 4
+        },
+        "bf16_graphs": {
+          "greedy": 16,
+          "sampled": 4
+        },
+        "fp32": {
+          "greedy": 16,
+          "sampled": 0
+        }
+      }
+    }
+  },
+  "lab": {
+    "training": {
+      "mode": "bf16_graphs",
+      "updates": 40,
+      "controls": 2621440,
+      "controls_s": 388030,
+      "max_python_cuda_clients_sampled": 1,
+      "training_s": 6.75577,
+      "peak_torch_mib": 59.55,
+      "native_level_and_envs_mib": 32.03,
+      "nonfinite_grad_norms": 0,
+      "training_successes": 8709
+    },
+    "envs": 512,
+    "steps": 64,
+    "hidden": 128,
+    "minibatch": 4096,
+    "seed": 19,
+    "checkpoint_every": 0,
+    "cpu_evaluation": {
+      "level": "levels\\avatar_mario64_lab.json",
+      "variant": "mario",
+      "repeat": 2,
+      "greedy": {
+        "episodes": 16,
+        "success": 16,
+        "died": 0,
+        "timed_out": 0,
+        "unfinished": 0,
+        "mean_controls_on_success": 100.0,
+        "closest_goal_m_best": 1.4,
+        "closest_goal_m_mean": 1.4
+      },
+      "sampled": {
+        "episodes": 16,
+        "success": 16,
+        "died": 0,
+        "timed_out": 0,
+        "unfinished": 0,
+        "mean_controls_on_success": 118.5,
+        "closest_goal_m_best": 1.3,
+        "closest_goal_m_mean": 1.4
+      }
+    }
+  },
+  "smoke_tests": [
+    {
+      "mode": "rgb_fp16_graphs",
+      "updates": 5,
+      "controls": 2560,
+      "controls_s": 3031,
+      "max_python_cuda_clients_sampled": 1,
+      "training_s": 0.84469,
+      "peak_torch_mib": 209.37,
+      "native_level_and_envs_mib": 4.03,
+      "nonfinite_grad_norms": 0,
+      "training_successes": 0
+    },
+    {
+      "mode": "bf16_graphs_aot_eager",
+      "updates": 3,
+      "controls": 6144,
+      "controls_s": 3743,
+      "max_python_cuda_clients_sampled": 1,
+      "training_s": 1.64126,
+      "peak_torch_mib": 35.41,
+      "native_level_and_envs_mib": 8.03,
+      "nonfinite_grad_norms": 0,
+      "training_successes": 0
+    },
+    {
+      "mode": "bf16_graphs_auto_batch",
+      "updates": 3,
+      "controls": 49152,
+      "controls_s": 85285,
+      "max_python_cuda_clients_sampled": 1,
+      "training_s": 0.57632,
+      "peak_torch_mib": 40.88,
+      "native_level_and_envs_mib": 64.03,
+      "nonfinite_grad_norms": 0,
+      "training_successes": 0
+    }
+  ],
+  "auto_batch": {
+    "budget_mib": 120,
+    "steps": 8,
+    "minibatch": 512,
+    "hidden": 128,
+    "candidates": [
+      {
+        "envs": 128,
+        "ok": true,
+        "controls_s": 103964.5,
+        "peak_torch_mib": 35.51,
+        "minibatch": 512
+      },
+      {
+        "envs": 173,
+        "ok": false,
+        "reason": "invalid environment count or graph minibatch"
+      },
+      {
+        "envs": 512,
+        "ok": true,
+        "controls_s": 272187.5,
+        "peak_torch_mib": 37.81,
+        "minibatch": 512
+      },
+      {
+        "envs": 1024,
+        "ok": true,
+        "controls_s": 350978.5,
+        "peak_torch_mib": 40.88,
+        "minibatch": 512
+      },
+      {
+        "envs": 2048,
+        "ok": false,
+        "reason": "estimated buffers 137 MiB exceed budget 120 MiB"
+      }
+    ],
+    "chosen_envs": 1024
+  },
+  "parity": [
+    {
+      "envs": 256,
+      "obs": 0.0007502920925617218,
+      "reward": 6.7148357629776e-06,
+      "rays": 0.0024886727333068848,
+      "flags": 0,
+      "ended": 288,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 853744,
+      "block_bytes": 81920,
+      "level": "sms_coro_ex4_original.json",
+      "variant": "main",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.0007502920925617218,
+      "reward": 0.0,
+      "rays": 0.0024886727333068848,
+      "flags": 0,
+      "ended": 282,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 854192,
+      "block_bytes": 81920,
+      "level": "sms_coro_ex4_original.json",
+      "variant": "red_coins",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.0007502920925617218,
+      "reward": 6.7148357629776e-06,
+      "rays": 0.0024886727333068848,
+      "flags": 0,
+      "ended": 282,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 854160,
+      "block_bytes": 81920,
+      "level": "sms_coro_ex4_original.json",
+      "variant": "main_revisit",
+      "exact": false
+    },
+    {
+      "envs": 256,
+      "obs": 0.0,
+      "reward": 0.0,
+      "rays": 0.0,
+      "flags": 0,
+      "ended": 4,
+      "state": {},
+      "pixels": 458752,
+      "pixels_differing": 0,
+      "pixels_above_2": 0,
+      "features": 0.0,
+      "level_bytes": 27224,
+      "block_bytes": 65536,
+      "level": "avatar_mario64_lab.json",
+      "variant": "mario",
+      "exact": true
+    }
+  ],
+  "cpu_regression": {
+    "seed": 9,
+    "envs": 64,
+    "decisions": 80,
+    "repeat": 4,
+    "previous_library_sha256": "e4fb123a30a789f5d913a046046bb7fdf0f445aa1e4f3d48e3c19d435436f787",
+    "comparisons": "Observations, rewards, episode flags and body rays",
+    "results": [
+      "tutorial main exact",
+      "sweet_sweet_original scenario_1 exact",
+      "sms_coro_ex4_original main exact",
+      "luigis_purple_coin_chaos_smg2_clones scenario_2 exact"
+    ]
+  },
+  "simulator_only": {
+    "command": "tools/benchmark_gpu.py --envs 512 4096 --decisions 35 --image 64",
+    "previous_gpu_sha256": "8604e69cd5e432ecda416a28a763409d72e15e31c9c9b4c2b9f00c1c08c3a2a5",
+    "previous": [
+      "sweet_sweet_original.json/scenario_1: 35 decisions of 4 controls, 20 rays",
+      "envs | side | step controls/s | with rays controls/s | max |obs gpu-cpu| (envs differing)",
+      "512 | cpu | 728,204 | 389,736 | ",
+      "512 | cpu | 21,085 images/s",
+      "512 | gpu | 143,622 | 139,456 | 0 (0)",
+      "512 | gpu | 41,912 images/s",
+      "4096 | cpu | 668,502 | 372,990 | ",
+      "4096 | cpu | 20,917 images/s",
+      "4096 | gpu | 642,005 | 590,577 | 0 (0)",
+      "4096 | gpu | 63,970 images/s"
+    ],
+    "current": [
+      "sweet_sweet_original.json/scenario_1: 35 decisions of 4 controls, 20 rays",
+      "envs | side | step controls/s | with rays controls/s | max |obs gpu-cpu| (envs differing)",
+      "512 | cpu | 660,107 | 356,442 | ",
+      "512 | cpu | 20,799 images/s",
+      "512 | gpu | 140,692 | 136,404 | 0 (0)",
+      "512 | gpu | 41,809 images/s",
+      "4096 | cpu | 613,263 | 360,498 | ",
+      "4096 | cpu | 21,576 images/s",
+      "4096 | gpu | 602,130 | 556,799 | 0 (0)",
+      "4096 | gpu | 63,541 images/s"
+    ],
+    "limits": "Single runs with different system loads. No reliable simulator-only speedup established.",
+    "alternating_builds": {
+      "command": "tools/benchmark_gpu.py --envs 4096 --decisions 80",
+      "final_observations_exact": true,
+      "runs": [
+        {
+          "build": "original",
+          "max_python_cuda_clients_sampled": 1,
+          "cpu": {
+            "controls_s": 653351,
+            "with_rays_s": 379051
+          },
+          "gpu": {
+            "controls_s": 798967,
+            "with_rays_s": 734018
+          }
+        },
+        {
+          "build": "current",
+          "max_python_cuda_clients_sampled": 1,
+          "cpu": {
+            "controls_s": 588552,
+            "with_rays_s": 357153
+          },
+          "gpu": {
+            "controls_s": 793016,
+            "with_rays_s": 727080
+          }
+        },
+        {
+          "build": "current",
+          "max_python_cuda_clients_sampled": 1,
+          "cpu": {
+            "controls_s": 665438,
+            "with_rays_s": 397968
+          },
+          "gpu": {
+            "controls_s": 764405,
+            "with_rays_s": 703541
+          }
+        },
+        {
+          "build": "original",
+          "max_python_cuda_clients_sampled": 1,
+          "cpu": {
+            "controls_s": 683171,
+            "with_rays_s": 400671
+          },
+          "gpu": {
+            "controls_s": 790219,
+            "with_rays_s": 725429
+          }
+        }
+      ]
+    }
+  }
+}

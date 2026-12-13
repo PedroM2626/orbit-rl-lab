@@ -10,7 +10,7 @@ const HELPER_GROUPS = new Set(['gravity_fields', 'waypoints', 'switches']);
 
 const TRIPLANAR_FRAGMENT_HEADER = /* glsl */ `
 uniform sampler2D tAlbedo; uniform sampler2D tNormal; uniform float uTile; uniform float uBump;
-varying vec3 vWPos; varying vec3 vWNor;
+varying vec3 vWPos; varying vec3 vWNor; varying mat3 vToView;
 vec3 triBlend(vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); return w / (w.x + w.y + w.z + 1e-4); }
 float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vnoise(vec3 x) {
@@ -19,7 +19,7 @@ float vnoise(vec3 x) {
              mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z);
 }`;
 
-// A MeshStandardMaterial whose albedo and normal come from world-space triplanar
+// A MeshStandardMaterial whose albedo and normal come from object-space triplanar
 // projection, so imported triangle meshes without UVs tile consistently. Without
 // textures it adds procedural noise and a faint metre grid, so Detailed still reads
 // as textured when the visual pack is not installed.
@@ -34,8 +34,8 @@ export function triplanarMaterial({ color = 0xffffff, roughness = 0.7, metalness
     shader.uniforms.uTile = { value: 1 / tile };
     shader.uniforms.uBump = { value: 1 };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNor;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz; vWNor = normalize(mat3(modelMatrix) * normal);');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNor; varying mat3 vToView;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = position; vWNor = normal; vToView = normalMatrix;');
     const albedo = textures ? /* glsl */ `
       vec3 tw = triBlend(normalize(vWNor));
       vec2 uvx = vWPos.zy * uTile, uvy = vWPos.xz * uTile, uvz = vWPos.xy * uTile;
@@ -44,7 +44,7 @@ export function triplanarMaterial({ color = 0xffffff, roughness = 0.7, metalness
       float grain = 0.55 * vnoise(vWPos * 1.7) + 0.3 * vnoise(vWPos * 5.3) + 0.15 * vnoise(vWPos * 17.0);
       vec3 gp = abs(fract(vWPos + 0.5) - 0.5);
       vec3 gb = triBlend(normalize(vWNor));
-      float line = 1.0 - smoothstep(0.0, 0.025, min(min(gp.x * (1.0 - gb.x), gp.y * (1.0 - gb.y)), gp.z * (1.0 - gb.z)) );
+      float line = 1.0 - smoothstep(0.0, 0.025, min(min(gp.x + gb.x, gp.y + gb.y), gp.z + gb.z) );
       diffuseColor.rgb *= (0.8 + 0.4 * grain) * (1.0 - 0.07 * line);`;
     const normal = textures ? /* glsl */ `
       {
@@ -60,7 +60,7 @@ export function triplanarMaterial({ color = 0xffffff, roughness = 0.7, metalness
         ty = vec3(ty.xy + wn.xz, abs(ty.z) * wn.y);
         tz = vec3(tz.xy + wn.xy, abs(tz.z) * wn.z);
         vec3 worldNormal = normalize(tx.zyx * bw.x + ty.xzy * bw.y + tz.xyz * bw.z);
-        normal = normalize((viewMatrix * vec4(worldNormal, 0.0)).xyz);
+        normal = normalize(vToView * worldNormal);
       }` : '';
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + TRIPLANAR_FRAGMENT_HEADER)
@@ -242,9 +242,28 @@ export class Look {
   }
 
   // Frames the sun's shadow box around the level so shadows stay sharp at any size.
+  trackShadows(position) {
+    if (!position) {
+      if (this.tracking && this.levelShadow) this.setShadowBounds(this.levelShadow.center, this.levelShadow.radius);
+      this.tracking = false;
+      return;
+    }
+    this.tracking = true;
+    // Keep a close, texel-snapped shadow volume on large courses.
+    const radius = 19;
+    const step = 2 * radius / this.sun.shadow.mapSize.x;
+    const center = position.clone().divideScalar(step).round().multiplyScalar(step);
+    this.setShadowBounds(center, radius);
+  }
+
   fitShadows(box) {
     if (!this.style.shadows || box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3()), radius = Math.max(8, box.getSize(new THREE.Vector3()).length() * 0.5);
+    this.levelShadow = {center, radius};
+    this.setShadowBounds(center, radius);
+  }
+
+  setShadowBounds(center, radius) {
     const camera = this.sun.shadow.camera;
     this.sun.target.position.copy(center); this.sun.target.updateMatrixWorld();
     this.sun.position.copy(center).add(new THREE.Vector3(0.45, 1, 0.55).normalize().multiplyScalar(radius * 1.5));
@@ -288,6 +307,34 @@ export class Look {
     if (style.textures && group === 'hazards' && /lava|fire/.test(object.kind || '')) return this.textured('lava', THREE.FrontSide, tint);
     return null;                                            // keep the original lit material
   }
+  // Batch triangles by material, keeping a map for the mesh tool's face picker.
+  terrainMaterials(child, object, base) {
+    const groups = new Map();
+    const triangle = new THREE.Triangle(), normal = new THREE.Vector3();
+    const positions = child.geometry.getAttribute('position');
+    for (let i = 0; i < object.triangles.length; i++) {
+      const [a,b,c] = object.triangles[i];
+      triangle.setFromAttributeAndIndices(positions, a, b, c).getNormal(normal);
+      const label = object.surfaces?.[i] || '';
+      const kind = /BURNING|LAVA/.test(label) ? 'lava' :
+        normal.y > .62 ? materialKind({material:object.floor_material}) : 'stone';
+      if (!groups.has(kind)) groups.set(kind, []);
+      groups.get(kind).push(i);
+    }
+    const materials = [], indices = [], faces = [];
+    for (const [kind, rows] of groups) {
+      child.geometry.addGroup(indices.length, 3 * rows.length, materials.length);
+      materials.push(this.textured(kind, base.side, base.color.getHex()));
+      for (const index of rows) {
+        indices.push(...object.triangles[index]);
+        faces.push(index);
+      }
+    }
+    child.geometry.setIndex(indices);
+    child.userData.sourceFaces = faces;
+    return materials;
+  }
+
   // Applies the current style/view to a freshly built object node.
   decorate(node, entry) {
     const style = this.style, drawsEdges = this.wantsEdges(), collision = this.view.id === 'collision';
@@ -296,7 +343,9 @@ export class Look {
       if (!child.isMesh || !child.material || Array.isArray(child.material)) return;
       const base = child.material;
       if (!base.isMeshStandardMaterial) return;             // helper meshes (regions, markers) keep theirs
-      const next = this.convert(base, entry);
+      const terrain = style.textures && this.view.id === 'shaded' && entry.group === 'meshes'
+        && entry.object.floor_material && entry.object.triangles?.length;
+      const next = terrain ? this.terrainMaterials(child, entry.object, base) : this.convert(base, entry);
       if (next) { child.material = next; base.dispose(); }
       const solid = ['platforms', 'meshes', 'enemies', 'collectibles', 'poles'].includes(entry.group) && !collision && this.view.id !== 'xray';
       child.castShadow = style.shadows && solid;

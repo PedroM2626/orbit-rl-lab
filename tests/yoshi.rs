@@ -146,3 +146,90 @@ fn the_reference_escape_moves_yoshi_and_restores_the_egg_after_timeout() {
         c.level.collectibles[0].position
     );
 }
+
+fn target_course(wall: bool, fruit: bool) -> CompiledLevel {
+    let mut level = serde_json::to_value(course().level).unwrap();
+    level["yoshi"]["measured_tongue"] = json!(true);
+    level["enemies"][0]["position"] = json!([0, 0.5, 2.9]);
+    if fruit {
+        level["collectibles"].as_array_mut().unwrap().push(json!({
+            "id":"pepper", "kind":"dash_pepper", "position":[0,0.5,1.7], "radius":0.25
+        }));
+    }
+    if wall {
+        level["platforms"].as_array_mut().unwrap().push(json!({
+            "id":"gate", "position":[0,1.8,1.15], "size":[6,4,0.1],
+            "motion":{"kind":"ping_pong","axis":[1,0,0],"amplitude":0.1,"speed":1}
+        }));
+    }
+    CompiledLevel::new(serde_json::from_value(level).unwrap(), "").unwrap()
+}
+
+fn shoot(c: &CompiledLevel) -> State {
+    let mut s = State::new(c, 0);
+    let press = [0., 0., 0., 0., 1.];
+    s.step(c, &press);
+    s.step(c, &[0.; 5]);
+    s.step(c, &press);
+    assert_eq!(s.enemy_kills, 0);
+    for _ in 0..3 {
+        s.step(c, &[0.; 5]);
+    }
+    s
+}
+
+#[test]
+fn tongue_hits_once_and_respects_a_moving_gate() {
+    let c = target_course(false, false);
+    let s = shoot(&c);
+    assert_eq!(s.enemy_kills, 1);
+    assert!(s.json(&c)["enemy_positions"]["enemy"].is_null());
+    let blocked = target_course(true, true);
+    let s = shoot(&blocked);
+    assert_eq!(s.enemy_kills, 0);
+    assert!(!s.collected[1]);
+    assert!(s.json(&blocked)["enemy_positions"]["enemy"].is_array());
+}
+
+#[test]
+fn pepper_is_nearest_target_and_expires_on_dismount() {
+    use mario_rl::avatar::PowerUp;
+    let c = target_course(false, true);
+    let mut s = shoot(&c);
+    assert_eq!(s.enemy_kills, 0);
+    assert_eq!(s.avatar.power, PowerUp::Dash);
+    s.step(&c, &[0., 0., 1., 1., 0.]);
+    assert!(!s.riding_yoshi);
+    assert_eq!(s.avatar.power, PowerUp::None);
+}
+
+#[test]
+fn follow_camera_stays_on_the_player_side_of_a_moving_gate() {
+    let c = target_course(true, false);
+    let mut s = State::new(&c, 0);
+    s.facing = -Vec3::Z;
+    let view = &s.json(&c)["chase_camera"];
+    assert_eq!(view["blocked"], true);
+    assert!(view["eye"][2].as_f64().unwrap() < 1.1);
+    assert!((view["ground_distance"].as_f64().unwrap() - 0.45).abs() < 0.001);
+}
+
+#[test]
+fn eased_lift_preserves_rail_timing_in_both_directions() {
+    let mut m: mario_rl::level::Motion = serde_json::from_value(json!({
+        "kind":"ping_pong","axis":[0,1,0],"speed":0,"path":[[0,0,0],[0,4,0]],
+        "path_speed":1,"path_ease":true
+    }))
+    .unwrap();
+    m.prepare();
+    for (t, y) in [
+        (0., 0.),
+        (1., 0.625),
+        (2., 2.),
+        (4., 4.),
+        (7., 0.625),
+        (8., 0.),
+    ] {
+        assert_eq!(m.path_position(Vec3::ZERO, t).y, y);
+    }
+}

@@ -478,7 +478,10 @@ impl Bvh {
     /// Visits every shape whose bounds overlap `bounds`, always in the same order:
     /// contacts push the character one after another, so the order matters.
     pub fn query(&self, bounds: Aabb, mut visit: impl FnMut(&Shape)) {
-        self.walk(bounds, |index| visit(&self.shapes[index]));
+        self.walk(bounds, |index| {
+            visit(&self.shapes[index]);
+            true
+        });
     }
     /// Makes `near` list this tree around `need`, with `margin` to spare, unless it
     /// already covers it.
@@ -491,16 +494,22 @@ impl Bvh {
             min: need.min - Vec3::splat(margin),
             max: need.max + Vec3::splat(margin),
         };
-        near.groups = [Node::EMPTY; NEAR_GROUPS];
         let mut count = 0;
-        self.walk(near.cover, |index| {
-            if count < 4 * NEAR_GROUPS {
-                let around = self.shapes[index].bounds();
-                near.groups[count / 4].set(count % 4, around, index as u32);
+        // A partial list is never used. On overflow stop immediately and
+        // fall back to the tree until the next change of neighbourhood.
+        let complete = self.walk(near.cover, |index| {
+            if count == 4 * NEAR_GROUPS {
+                return false;
             }
+            let group = &mut near.groups[count / 4];
+            if count & 3 == 0 {
+                *group = Node::EMPTY;
+            }
+            group.set(count % 4, self.shapes[index].bounds(), index as u32);
             count += 1;
+            true
         });
-        near.count = (count <= 4 * NEAR_GROUPS).then_some(count);
+        near.count = complete.then_some(count);
     }
     /// `query`, read from `near` where it covers `bounds`.
     #[inline]
@@ -524,9 +533,10 @@ impl Bvh {
             _ => self.query(bounds, visit),
         }
     }
-    fn walk(&self, bounds: Aabb, mut visit: impl FnMut(usize)) {
+    /// Returns false when the visitor requests early termination.
+    fn walk(&self, bounds: Aabb, mut visit: impl FnMut(usize) -> bool) -> bool {
         if self.nodes.is_empty() {
-            return;
+            return true;
         }
         let (low, high) = (spread(bounds.min), spread(bounds.max));
         let mut waiting = [0u32; WAITING];
@@ -534,7 +544,9 @@ impl Bvh {
         let mut branch = 0;
         loop {
             if branch & LEAF != 0 {
-                visit((branch & !LEAF) as usize);
+                if !visit((branch & !LEAF) as usize) {
+                    return false;
+                }
             } else {
                 let node = &self.nodes[branch as usize];
                 let mut hits = node.overlapping(&low, &high);
@@ -553,7 +565,7 @@ impl Bvh {
                 }
             }
             if count == 0 {
-                return;
+                return true;
             }
             count -= 1;
             branch = waiting[count];

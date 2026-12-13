@@ -101,6 +101,13 @@ class Simulation:
             self.path = None
 
     def _write_level(self, document):
+        # Only enrich the simulation copy. Never embed private clips in editor saves.
+        if "game_visuals" not in document and (EDITOR.parent / "local_assets/motion_profiles.json").is_file():
+            from importlib.util import module_from_spec, spec_from_file_location
+            spec = spec_from_file_location("game_visuals", EDITOR.parent / "python/mario_rl/game_visuals.py")
+            module = module_from_spec(spec)
+            spec.loader.exec_module(module)
+            document = module.enable(dict(document), textures=False)
         runtime = EDITOR / ".runtime"
         runtime.mkdir(exist_ok=True)
         with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=runtime, suffix=".json", delete=False) as file:

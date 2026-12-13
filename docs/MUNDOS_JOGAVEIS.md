@@ -1,0 +1,104 @@
+# Mundos jogáveis e câmera do editor
+
+## Como experimentar
+
+Execute `python editor/server.py` e abra o editor no endereço mostrado pelo servidor.
+Em **Level**, procure **DS / … / Playable** ou **Sunshine / … / Playable**.
+Use **Detailed** e **Follow** para ver materiais, sombras, personagens articulados
+e a câmera de perseguição. As alterações visuais são do editor. As imagens de
+treino continuam a usar o rasterizador selecionado pelo experimento.
+
+Em **Avatar lab · galaxy**, selecione **Yoshi / Tongue and fruit**. Pressione
+**E** junto ao ovo, solte e pressione **E** novamente para alcançar o primeiro
+inimigo. A língua usa as fases da captura sem alvo. O alcance de até 3,6 m,
+o cone frontal e a coleta de um alvo visível por ação são aproximações.
+A língua alcança inimigos do tipo `goomba` que aceitam pisão, moedas comuns e
+roxas e as três frutas. Paredes e plataformas móveis podem bloquear a coleta.
+A pimenta concede corrida, a fruta azul permite subir e a amarela revela o
+piso marcado como `BULB`. Desmontar encerra esses poderes. Use **Shift + Espaço**
+para desmontar. O laboratório ativa o salto medido e a fuga após dano.
+
+A câmera usa a gravidade local, antecipa a direção da corrida e testa três raios
+contra a colisão atual. A distância diminui imediatamente diante de obstáculos.
+A sombra de contato usa o piso abaixo do personagem. A projeção de texturas
+acompanha a malha durante o movimento. A opção `path_ease: true` suaviza
+aceleração e frenagem nos pontos de uma trajetória, mantendo os horários de
+chegada. Essa opção exige um caminho com velocidade positiva e sem pausas.
+
+## O que foi verificado em 12 de dezembro de 2026
+
+| Mapas | Variantes | Objetivos de fase | Desafios de treino |
+|---|---:|---:|---:|
+| 14 de DS | 121 | 42 | 23 |
+| 9 de Sunshine | 41 | 20 | 19 |
+
+Os filtros sem objetivo suportado permanecem disponíveis para exploração.
+Os desafios **Practice** exigem coletar itens ou derrotar inimigos e voltar
+ao local do primeiro pouso. Os pontos de retorno são calculados no simulador.
+As metas que usam moedas vermelhas e estrelas prateadas consideram os objetos
+decodificados no mapa. Em mapas com subáreas ausentes, a quantidade pode diferir
+da missão original.
+
+Os testes cobrem 90 passos neutros por variante, 104 contatos finais, 57 eventos
+por contadores e sete interruptores. Para isolar a lógica, o teste de contato
+posiciona o personagem sobre o objetivo ou o interruptor e preenche os
+contadores necessários. As cinco rotas abaixo foram validadas separadamente
+desde a entrada, com semente zero e sem mortes.
+
+| Arquivo em `levels/playable` | Variante | Passos |
+|---|---|---:|
+| `sm64ds_bombhei_map_play.json` | star_7 | 386 |
+| `sm64ds_fire_land_play.json` | star_4 | 563 |
+| `sm64ds_kaizoku_irie_play.json` | star_4 | 360 |
+| `sm64ds_snow_land_play.json` | star_3 | 942 |
+| `sunshine_sirena0_main_play.json` | main | 195 |
+
+Neste computador, os arquivos de reprodução ficam em `runs/playable_routes`.
+Selecione o nível correspondente e use **Load route** com o arquivo JSONL.
+Os controles vieram de uma busca dirigida para cada objetivo. A conclusão por
+uma política de aprendizado continua sem comprovação.
+
+As 116 patrulhas calculadas sobre o terreno usam amostras de altura. Podem
+atravessar obstáculos estreitos. Os movimentos de 37 mecanismos adicionais
+de Sunshine usam eixos e ritmos estimados. As 13 malhas que já tinham movimento
+mantêm a configuração importada. Faltam roteiros de chefes e história,
+transições entre mapas, alguns atores, mudanças do nível da água e verificação
+das demais rotas. Os materiais e modelos do editor são representações próprias.
+Calibração de câmera, rigging e animações quadro a quadro permanece em aberto.
+
+## Reprodução local
+
+Com a biblioteca nativa compilada, os nove arquivos `levels/sunshine_*_main.json`
+e a ROM local de DS, gere as cópias em `levels/playable`. O gerador recusa
+sobrescrever arquivos por padrão. Use `--force` só para recriar cópias
+geradas sem edições que precisem ser mantidas.
+
+```powershell
+python tools/build_playable_worlds.py --ds-rom (Get-ChildItem roms/*.nds).FullName --sunshine-dir levels
+cargo test --test playable_worlds -- --ignored --nocapture
+python tools/visual_pack.py verify
+```
+
+Se o pacote visual estiver ausente, gere-o com `python tools/visual_pack.py build`.
+Os arquivos derivados dos jogos e o pacote gerado ficam locais.
+
+## Paridade do relógio do DS
+
+A multiplicação do ângulo continua em precisão simples. O cálculo do seno e
+cosseno da meia rotação na CPU agora usa precisão dupla antes da conversão
+para a rotação em precisão simples. Isso elimina diferenças de arredondamento
+entre as bibliotecas GNU testadas. A GPU mantém o caminho de precisão simples.
+
+Execute o primeiro comando no Windows e o segundo no Linux com as respectivas
+bibliotecas compiladas. Compartilhe o primeiro JSON com a segunda instalação.
+
+```text
+python tools/ds_route_audit.py runs/windows.json
+python tools/ds_route_audit.py runs/linux.json --library target/release/libmario_rl.so --compare runs/windows.json
+```
+
+O teste deduplica os pares de arquivo e semente e compara o passo terminal e
+o hash de posição e velocidade normalizadas após cada controle. Foram 112
+rotas aleatórias e 24 de relógio fixo em Windows GNU e Ubuntu 24.04 via WSL.
+Esses resultados não estabelecem paridade para MSVC, outras fases ou GPU.
+Veja o [relatório](../benchmarks/worlds_and_clock_20261212.json).

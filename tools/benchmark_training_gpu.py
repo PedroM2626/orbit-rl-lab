@@ -17,7 +17,8 @@ from profile_cuda_run import python_jobs, sample
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
-ARMS = {"cpu": ("cpu", False), "hybrid": ("cuda", False), "gpu": ("cuda", True)}
+ARMS = {"cpu": ("cpu", False), "hybrid": ("cuda", False), "gpu": ("cuda", True),
+        "native": ("cuda", True), "curriculum": ("cuda", True)}
 
 
 def rows(path):
@@ -76,13 +77,22 @@ def run(args, seed, arm, library):
     monitor = folder / "monitor.jsonl"
     controls = args.envs * 64 * 2 * args.updates
     command = [sys.executable, str(TOOLS / "profile_cuda_run.py"), "--require-idle", "--interval", "1",
-               "--log", str(monitor), str(TOOLS / "train_sunshine_secret_pure_rl.py"),
-               "--out", str(folder), "--level", str(args.level), "--variant", args.variant, "--strict",
-               "--device", device, "--steps", "64", "--repeat", "2", "--hidden", "128",
-               "--num-envs", str(args.envs), "--minibatch", "4096", "--max-transitions", str(controls),
-               "--idle-steps", "180", "--eval-original", "--eval-every", "5", "--eval-episodes", "16", "--seed", str(seed)]
-    if gpu:
-        command.append("--gpu")
+               "--log", str(monitor)]
+    training = folder
+    if arm in ("native", "curriculum"):
+        training = folder / "training"
+        command += [str(TOOLS / "train_accelerated_ppo.py"), "--native-rollout", "--precision", "bf16",
+                    "--updates", str(args.updates)]
+        if arm == "curriculum":
+            command.append("--curriculum")
+    else:
+        command += [str(TOOLS / "train_sunshine_secret_pure_rl.py"), "--strict", "--device", device,
+                    "--repeat", "2", "--max-transitions", str(controls), "--eval-original"]
+        if gpu:
+            command.append("--gpu")
+    command += ["--out", str(training), "--level", str(args.level), "--variant", args.variant,
+                "--steps", "64", "--hidden", "128", "--num-envs", str(args.envs), "--minibatch", "4096",
+                "--idle-steps", "180", "--eval-every", "5", "--eval-episodes", "16", "--seed", str(seed)]
     env = dict(os.environ, MARIO_RL_LIBRARY=str(library), MARIO_RL_GPU_LIBRARY=str(library),
                RAYON_NUM_THREADS=str(args.threads), OMP_NUM_THREADS="2")
     if device == "cpu":
@@ -92,7 +102,7 @@ def run(args, seed, arm, library):
     with (folder / "stdout.log").open("x", encoding="utf-8") as log:
         subprocess.run(command, env=env, cwd=ROOT, check=True, stdout=log, stderr=subprocess.STDOUT)
     wall = round(time.perf_counter() - start, 3)
-    result = summarize(rows(folder / "log.jsonl"), rows(monitor), args.target, controls)
+    result = summarize(rows(training / "log.jsonl"), rows(monitor), args.target, controls)
     result.update(seed=seed, arm=arm, process_s=wall, before_cpu_gpu_pct=before)
     if result["monitor_errors"] or not result["samples"] or result["peak_python_jobs"] != int(device == "cuda"):
         raise ValueError(f"Unexpected GPU activity or incomplete monitoring. Inspect {monitor}")
@@ -109,7 +119,7 @@ def main():
     parser.add_argument("--updates", type=int, default=30)
     parser.add_argument("--target", type=float, default=0.8)
     parser.add_argument("--seeds", type=int, nargs="+", default=[19, 20, 21])
-    parser.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS))
+    parser.add_argument("--arms", nargs="+", choices=ARMS, default=["cpu", "hybrid", "gpu"])
     parser.add_argument("--idle-timeout", type=int, default=120)
     args = parser.parse_args()
     if min(args.threads, args.envs, args.updates, args.idle_timeout) < 1 or not 0 < args.target <= 1:

@@ -45,6 +45,14 @@ spawn rules and optional direct-placement `respawn_steps`.
 | Galaxy | `yoshi_egg`, `dash_pepper`, `blimp_fruit`, `bulb_berry` | Mount with E; mounted fruit grants dash, balloon ascent or visibility/solidity of bulb-tagged geometry. |
 | Sunshine | `nozzle_hover`, `nozzle_rocket`, `nozzle_turbo` | Existing FLUDD nozzle switching, water drain and equipment/visit rules. |
 
+In the Galaxy lab, the `mounted` variant starts at an egg. Press E, release and
+press E again to catch the nearest eligible target within the forward cone.
+The measured shot timing drives an approximate 3.6 metre reach. Moving geometry
+can block the shot. Dismounting clears all three fruit transformations.
+Dash and active Rock or Drill attacks damage enemies on contact. These attacks
+do not grant general immunity. The editor uses joint weights and a mounted
+pose driven by the simulation clock. See [local scenarios](MUNDOS_JOGAVEIS.md).
+
 New form movement, attack radii, projectile contact and collision sizes are
 reference approximations. Original wing-flight aerodynamics, bee wall attachment,
 Boo light reactions, ice platform actors/lava freezing, drill exit warps, Yoshi

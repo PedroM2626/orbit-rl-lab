@@ -1,0 +1,605 @@
+{
+  "date": "2026-12-12",
+  "hardware": "Core i9-14900HX, RTX 4070 Laptop 8188 MiB, Windows WDDM, driver 617.14, torch 2.5.1+cu121",
+  "gpu_library_sha256": "0ea0d481dd41b7b79435fbea40972ca62c20b9ead32d1769de8d109c801d5a5e",
+  "stress_library_sha256": "1dafd29f17587af56671900b093fcac8b13c65dc896c014fc44f7fb47e7fc8cd",
+  "method": [
+    "Separate processes, BF16 with FP32 rewards, torch policy weights and physics. Counts use nominal decisions times environments times repeat (two).",
+    "The stress library preceded the equivalent Rust cast cleanup for the CUDA JIT verbose flag. The training clock includes capture and checkpoints. Process and evaluation costs differ by test.",
+    "The stress test ran with phase synchronization and overlapped some host compilation. Its timing is not a performance comparison.",
+    "PyTorch peaks exclude driver memory and the simulator. Sampling can miss brief GPU clients."
+  ],
+  "throughput": {
+    "base": {
+      "level": "sms_coro_ex4_original.json",
+      "variant": "main",
+      "num_envs": 4096,
+      "steps": 32,
+      "updates": 24,
+      "epochs": 3,
+      "minibatch": 8192,
+      "hidden": 512,
+      "seed": 19,
+      "precision": "bf16",
+      "graphs": true,
+      "compile": "off",
+      "rnd": true,
+      "overlap": false,
+      "hold_jump": false,
+      "checkpoint_every": 0,
+      "native_rollout": false,
+      "curriculum": false,
+      "idle_steps": 300,
+      "eval_every": 0,
+      "eval_episodes": 16,
+      "trace": false
+    },
+    "order": "loop, grouped, grouped, loop. Only grouped runs enable native_rollout. No periodic checkpoints or evaluations.",
+    "runs": [
+      {
+        "run": "loop1",
+        "first_update": 1,
+        "last_update": 24,
+        "cumulative_nominal_controls": 6291456,
+        "training_elapsed_s": 14.66797,
+        "nominal_controls_s": 428925,
+        "training_successes": 0,
+        "closest_landing_m": 98.138,
+        "torch_peak_mib": 201.98,
+        "nonfinite_gradient_norms": 0,
+        "monitor": {
+          "returncode": 0,
+          "peak_python_jobs": 1,
+          "monitor_errors": 0,
+          "samples": 8
+        }
+      },
+      {
+        "run": "block1",
+        "first_update": 1,
+        "last_update": 24,
+        "cumulative_nominal_controls": 6291456,
+        "training_elapsed_s": 15.71148,
+        "nominal_controls_s": 400437,
+        "training_successes": 0,
+        "closest_landing_m": 98.138,
+        "torch_peak_mib": 198.79,
+        "nonfinite_gradient_norms": 0,
+        "monitor": {
+          "returncode": 0,
+          "peak_python_jobs": 1,
+          "monitor_errors": 0,
+          "samples": 9
+        }
+      },
+      {
+        "run": "block2",
+        "first_update": 1,
+        "last_update": 24,
+        "cumulative_nominal_controls": 6291456,
+        "training_elapsed_s": 15.9878,
+        "nominal_controls_s": 393516,
+        "training_successes": 0,
+        "closest_landing_m": 98.138,
+        "torch_peak_mib": 198.79,
+        "nonfinite_gradient_norms": 0,
+        "monitor": {
+          "returncode": 0,
+          "peak_python_jobs": 1,
+          "monitor_errors": 0,
+          "samples": 9
+        }
+      },
+      {
+        "run": "loop2",
+        "first_update": 1,
+        "last_update": 24,
+        "cumulative_nominal_controls": 6291456,
+        "training_elapsed_s": 19.75154,
+        "nominal_controls_s": 318530,
+        "training_successes": 0,
+        "closest_landing_m": 98.138,
+        "torch_peak_mib": 201.98,
+        "nonfinite_gradient_norms": 0,
+        "monitor": {
+          "returncode": 0,
+          "peak_python_jobs": 1,
+          "monitor_errors": 0,
+          "samples": 12
+        }
+      }
+    ],
+    "loop_median": 373727.5,
+    "grouped_median": 396976.5,
+    "exact_checkpoint_tensors": [
+      "model",
+      "rnd",
+      "int_value",
+      "novelty_stats",
+      "optimizer",
+      "intrinsic_optimizer",
+      "cuda_rng"
+    ],
+    "limit": "Two repetitions per mode with overlapping ranges. No established speedup."
+  },
+  "recovery": {
+    "base": {
+      "level": "sms_sirena_ex1_original.json",
+      "variant": "main",
+      "num_envs": 4096,
+      "steps": 64,
+      "updates": 104,
+      "epochs": 3,
+      "minibatch": 8192,
+      "hidden": 512,
+      "seed": 19,
+      "precision": "bf16",
+      "graphs": true,
+      "compile": "off",
+      "rnd": true,
+      "overlap": false,
+      "hold_jump": false,
+      "checkpoint_every": 20,
+      "native_rollout": true,
+      "curriculum": false,
+      "idle_steps": 300,
+      "eval_every": 0,
+      "eval_episodes": 16,
+      "trace": true
+    },
+    "runs": [
+      {
+        "run": "sirena",
+        "first_update": 1,
+        "last_update": 104,
+        "cumulative_nominal_controls": 54525952,
+        "training_elapsed_s": 153.86781,
+        "nominal_controls_s": 354369,
+        "training_successes": 0,
+        "closest_landing_m": 163.578,
+        "torch_peak_mib": 259.62,
+        "nonfinite_gradient_norms": 0,
+        "monitor": {
+          "returncode": 0,
+          "peak_python_jobs": 1,
+          "monitor_errors": 0,
+          "samples": 75
+        },
+        "trace_finished": true,
+        "min_free_mib": 5276.0
+      },
+      {
+        "run": "continued",
+        "first_update": 105,
+        "last_update": 108,
+        "cumulative_nominal_controls": 56623104,
+        "training_elapsed_s": 5.49365,
+        "nominal_controls_s": 381741,
+        "training_successes": 0,
+        "closest_landing_m": 173.714,
+        "torch_peak_mib": 258.59,
+        "nonfinite_gradient_norms": 0,
+        "monitor": {
+          "returncode": 0,
+          "peak_python_jobs": 1,
+          "monitor_errors": 0,
+          "samples": 5
+        },
+        "cpu_evaluations": [
+          {
+            "eval": "final",
+            "update": 108,
+            "transitions": 56623104,
+            "elapsed_s": 7.425805,
+            "greedy": {
+              "success_rate": 0.0,
+              "death_rate": 1.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 172.3,
+              "closest_goal_m_mean": 172.3
+            },
+            "sampled": {
+              "success_rate": 0.0,
+              "death_rate": 1.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 172.7,
+              "closest_goal_m_mean": 173.6
+            }
+          }
+        ],
+        "trace_finished": true,
+        "min_free_mib": 5276.0
+      }
+    ],
+    "restart": "Another process loaded update 104 and ran through update 108 with checkpoint_every=5 and eval_every=108. Environments restarted from spawn.",
+    "previous_update": 100,
+    "policy_and_intrinsic_adam_steps": [
+      9984,
+      10368
+    ],
+    "cause_of_historical_cuda_failures": "unconfirmed"
+  },
+  "coro_learning": {
+    "base": {
+      "level": "sms_coro_ex4_original.json",
+      "variant": "main",
+      "num_envs": 2048,
+      "steps": 32,
+      "updates": 80,
+      "epochs": 3,
+      "minibatch": 8192,
+      "hidden": 256,
+      "seed": 19,
+      "precision": "bf16",
+      "graphs": true,
+      "compile": "off",
+      "rnd": true,
+      "overlap": false,
+      "hold_jump": false,
+      "checkpoint_every": 0,
+      "native_rollout": true,
+      "curriculum": false,
+      "idle_steps": 300,
+      "eval_every": 40,
+      "eval_episodes": 16,
+      "trace": false
+    },
+    "note": "milestones enables curriculum. One seed each. Training elapsed includes the first CPU evaluation.",
+    "runs": [
+      {
+        "run": "normal",
+        "first_update": 1,
+        "last_update": 80,
+        "cumulative_nominal_controls": 10485760,
+        "training_elapsed_s": 60.57816,
+        "nominal_controls_s": 173095,
+        "training_successes": 0,
+        "closest_landing_m": 93.424,
+        "torch_peak_mib": 160.83,
+        "nonfinite_gradient_norms": 0,
+        "monitor": {
+          "returncode": 0,
+          "peak_python_jobs": 1,
+          "monitor_errors": 0,
+          "samples": 38
+        },
+        "cpu_evaluations": [
+          {
+            "eval": "periodic",
+            "update": 40,
+            "transitions": 5242880,
+            "elapsed_s": 43.354581,
+            "greedy": {
+              "success_rate": 0.0,
+              "death_rate": 0.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 185.8,
+              "closest_goal_m_mean": 185.8
+            },
+            "sampled": {
+              "success_rate": 0.0,
+              "death_rate": 1.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 84.7,
+              "closest_goal_m_mean": 158.0
+            }
+          },
+          {
+            "eval": "final",
+            "update": 80,
+            "transitions": 10485760,
+            "elapsed_s": 78.228969,
+            "greedy": {
+              "success_rate": 0.0,
+              "death_rate": 0.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 100.1,
+              "closest_goal_m_mean": 100.1
+            },
+            "sampled": {
+              "success_rate": 0.0,
+              "death_rate": 1.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 97.6,
+              "closest_goal_m_mean": 111.0
+            }
+          }
+        ]
+      },
+      {
+        "run": "milestones",
+        "first_update": 1,
+        "last_update": 80,
+        "cumulative_nominal_controls": 10485760,
+        "training_elapsed_s": 38.70575,
+        "nominal_controls_s": 270910,
+        "training_successes": 0,
+        "closest_landing_m": 93.603,
+        "torch_peak_mib": 160.83,
+        "nonfinite_gradient_norms": 0,
+        "monitor": {
+          "returncode": 0,
+          "peak_python_jobs": 1,
+          "monitor_errors": 0,
+          "samples": 28
+        },
+        "next_milestone": 0.4,
+        "cpu_evaluations": [
+          {
+            "eval": "periodic",
+            "update": 40,
+            "transitions": 5242880,
+            "elapsed_s": 20.660506,
+            "greedy": {
+              "success_rate": 0.0,
+              "death_rate": 1.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 248.3,
+              "closest_goal_m_mean": 248.3
+            },
+            "sampled": {
+              "success_rate": 0.0,
+              "death_rate": 1.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 93.3,
+              "closest_goal_m_mean": 188.7
+            }
+          },
+          {
+            "eval": "final",
+            "update": 80,
+            "transitions": 10485760,
+            "elapsed_s": 56.866555,
+            "greedy": {
+              "success_rate": 0.0,
+              "death_rate": 0.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 99.6,
+              "closest_goal_m_mean": 99.6
+            },
+            "sampled": {
+              "success_rate": 0.0,
+              "death_rate": 1.0,
+              "mean_success_decisions": null,
+              "closest_goal_m_best": 98.6,
+              "closest_goal_m_mean": 105.2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "lab": {
+    "level": "avatar_mario64_lab.json",
+    "variant": "mario",
+    "envs": 512,
+    "updates": 30,
+    "threshold": 0.8,
+    "rayon_threads": 12,
+    "torch": "2.5.1+cu121",
+    "library_sha256": "0ea0d481dd41b7b79435fbea40972ca62c20b9ead32d1769de8d109c801d5a5e",
+    "level_sha256": "e85d6031d28c67284fa2219d80d09292e9a69274dbd66988d85802953925dcdf",
+    "runs": [
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 8.315031,
+          "greedy": 1.0,
+          "sampled": 0.8125
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 11.491495,
+        "controls_per_s": 171090,
+        "peak_torch_mib": 59.21,
+        "peak_board_mib": 1303,
+        "peak_python_jobs": 1,
+        "samples": 13,
+        "monitor_errors": 0,
+        "seed": 19,
+        "arm": "native",
+        "process_s": 15.89,
+        "before_cpu_gpu_pct": [
+          [
+            3.8,
+            0
+          ],
+          [
+            1.9,
+            0
+          ],
+          [
+            4.0,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 1310720,
+          "elapsed_s": 14.005562,
+          "greedy": 1.0,
+          "sampled": 0.9375
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 16.815175,
+        "controls_per_s": 116923,
+        "peak_torch_mib": 59.21,
+        "peak_board_mib": 1303,
+        "peak_python_jobs": 1,
+        "samples": 19,
+        "monitor_errors": 0,
+        "seed": 19,
+        "arm": "curriculum",
+        "process_s": 22.978,
+        "before_cpu_gpu_pct": [
+          [
+            6.0,
+            0
+          ],
+          [
+            6.2,
+            0
+          ],
+          [
+            1.4,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 7.600984,
+          "greedy": 1.0,
+          "sampled": 0.875
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 11.538147,
+        "controls_per_s": 170398,
+        "peak_torch_mib": 59.21,
+        "peak_board_mib": 1303,
+        "peak_python_jobs": 1,
+        "samples": 14,
+        "monitor_errors": 0,
+        "seed": 20,
+        "arm": "curriculum",
+        "process_s": 17.313,
+        "before_cpu_gpu_pct": [
+          [
+            5.4,
+            0
+          ],
+          [
+            8.8,
+            0
+          ],
+          [
+            3.2,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 1310720,
+          "elapsed_s": 11.717471,
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 13.616277,
+        "controls_per_s": 144392,
+        "peak_torch_mib": 59.21,
+        "peak_board_mib": 1303,
+        "peak_python_jobs": 1,
+        "samples": 17,
+        "monitor_errors": 0,
+        "seed": 20,
+        "arm": "native",
+        "process_s": 20.879,
+        "before_cpu_gpu_pct": [
+          [
+            1.5,
+            0
+          ],
+          [
+            3.2,
+            0
+          ],
+          [
+            2.6,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 1638400,
+          "elapsed_s": 7.177142,
+          "greedy": 1.0,
+          "sampled": 0.9375
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 8.143914,
+        "controls_per_s": 241417,
+        "peak_torch_mib": 59.21,
+        "peak_board_mib": 1303,
+        "peak_python_jobs": 1,
+        "samples": 10,
+        "monitor_errors": 0,
+        "seed": 21,
+        "arm": "native",
+        "process_s": 12.974,
+        "before_cpu_gpu_pct": [
+          [
+            5.2,
+            0
+          ],
+          [
+            2.8,
+            0
+          ],
+          [
+            1.7,
+            0
+          ]
+        ]
+      },
+      {
+        "first_goal": {
+          "controls": 983040,
+          "elapsed_s": 6.623889,
+          "greedy": 1.0,
+          "sampled": 0.8125
+        },
+        "final": {
+          "greedy": 1.0,
+          "sampled": 1.0
+        },
+        "elapsed_s": 10.074984,
+        "controls_per_s": 195145,
+        "peak_torch_mib": 59.21,
+        "peak_board_mib": 1303,
+        "peak_python_jobs": 1,
+        "samples": 12,
+        "monitor_errors": 0,
+        "seed": 21,
+        "arm": "curriculum",
+        "process_s": 15.063,
+        "before_cpu_gpu_pct": [
+          [
+            2.0,
+            0
+          ],
+          [
+            4.1,
+            0
+          ],
+          [
+            2.6,
+            0
+          ]
+        ]
+      }
+    ],
+    "command": "tools/benchmark_training_gpu.py --arms native curriculum --updates 30 --out NEW_DIRECTORY",
+    "note": "First evaluation with at least 80% success, greedy and sampled, with 16 episodes each. Checked every five updates. Three paired seeds. No RND in either arm.",
+    "native_median_controls": 1310720,
+    "curriculum_median_controls": 983040
+  }
+}

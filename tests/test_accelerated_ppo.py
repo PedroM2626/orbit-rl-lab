@@ -1,0 +1,144 @@
+"""Numerical checks for the optional accelerated path. CPU tests need only torch."""
+import copy
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools"), str(ROOT / "examples")]
+try:
+    import torch
+except ImportError:
+    torch = None
+
+if torch is not None:
+    from mario_rl.accelerated import Actor, FrameHistory, advantages, clipped_loss, select_trial
+    from mario_rl.gpu import GpuBatchEnv, default_library
+    import train_sunshine_secret_pure_rl as sun
+
+
+@unittest.skipUnless(torch is not None, "needs PyTorch")
+class MathTests(unittest.TestCase):
+    def test_frame_rollover_and_resets_match_dense_stacks(self):
+        for steps, depth, channels in [(1, 4, 3), (7, 3, 1), (5, 1, 3)]:
+            frame = torch.arange(4 * 6 * channels, dtype=torch.uint8).reshape(4, 2, 3, channels)
+            history = FrameHistory(frame, steps, depth)
+            stack = frame.permute(0, 3, 1, 2).repeat(1, depth, 1, 1)
+            for update in range(3):
+                dense = []
+                for t in range(steps):
+                    torch.testing.assert_close(history.current(), stack)
+                    dense.append(stack)
+                    frame = frame + 1
+                    done = (torch.arange(4) + t + update) % 3 == 0
+                    fresh = frame.permute(0, 3, 1, 2)
+                    stack = torch.cat([stack[:, channels:], fresh], 1)
+                    stack[done] = fresh[done].repeat(1, depth, 1, 1)
+                    history.append(frame, done)
+                order = torch.randperm(steps * 4)
+                torch.testing.assert_close(history.minibatch(order), torch.cat(dense)[order])
+                torch.testing.assert_close(history.current(), stack)
+                history.rollover()
+
+    def test_gae_resets_only_the_episodic_stream(self):
+        r = torch.tensor([[1., 2.], [2., 5.], [3., 4.]])
+        v = torch.randn_like(r)
+        last = torch.randn(2)
+        for mask in (None, r == 2):
+            a, targets = advantages(r, v, last, mask, 0.95, 0.9)
+            carry = 0
+            for t in reversed(range(len(r))):
+                nxt = last if t == len(r)-1 else v[t+1]
+                discount = 0.95 if mask is None else 0.95 * (~mask[t])
+                carry = r[t] + discount * nxt - v[t] + discount * 0.9 * carry
+                torch.testing.assert_close(a[t], carry)
+            torch.testing.assert_close(targets, a + v)
+
+    def test_policy_loss_and_gradients_match_categorical(self):
+        x = torch.randn((9, 4), requires_grad=True)
+        v = torch.randn(9, requires_grad=True)
+        a, old, adv, target = torch.randint(4, (9,)), torch.randn(9), torch.randn(9), torch.randn(9)
+        got = clipped_loss(x, v, a, old, adv, target, 0.2, 0.01)
+        dist = torch.distributions.Categorical(logits=x)
+        ratio = (dist.log_prob(a) - old).exp()
+        z = (adv - adv.mean()) / (adv.std(unbiased=False) + 1e-8)
+        expected = (-torch.minimum(ratio*z, ratio.clamp(0.8, 1.2)*z).mean()
+                    + 0.25*(v-target).square().mean() - 0.01*dist.entropy().mean())
+        torch.testing.assert_close(got, expected)
+        torch.testing.assert_close(torch.autograd.grad(got, (x, v)), torch.autograd.grad(expected, (x, v)))
+
+    def test_auto_batch_rejects_invalid_trials_and_breaks_ties_by_memory(self):
+        options = [dict(ok=False, envs=4096), dict(ok=True, envs=1024, controls_s=float("nan"))]
+        with self.assertRaises(RuntimeError):
+            select_trial(options)
+        options += [dict(ok=True, envs=n, controls_s=100) for n in [512, 256]]
+        self.assertEqual(select_trial(options)["envs"], 256)
+
+
+@unittest.skipUnless(torch is not None and torch.cuda.is_available(), "needs CUDA")
+class AcceleratorTests(unittest.TestCase):
+    def test_native_success_survives_autoreset(self):
+        if not default_library().exists():
+            self.skipTest("GPU build required")
+        level = json.loads((ROOT / "levels/avatar_mario64_lab.json").read_text())
+        finish = next(item for item in level["collectibles"] if item["id"] == "finish")
+        finish["position"] = level["spawn"]["position"]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "at_goal.json"
+            path.write_text(json.dumps(level))
+            with GpuBatchEnv(path, 8, "mario") as env:
+                if not hasattr(env._lib, "mrl_gpu_step_autoreset"):
+                    self.skipTest("rebuild GPU library for autoreset")
+                first = env.observations.clone()
+                controls = torch.zeros(8, 5, device="cuda")
+                for seed in (77, 87):
+                    obs, _, term, trunc, win, reached = env.step_autoreset(controls, controls, 2, seed)
+                    self.assertTrue((term & win & ~trunc).all())
+                    self.assertFalse(torch.equal(obs, reached))
+                    torch.testing.assert_close(obs, first)
+
+    def test_graph_matches_eager_across_optimizer_steps_and_stats(self):
+        torch.manual_seed(23)
+        model = sun.Policy(sun.FEATURE_DIM, 7, 32).cuda()
+        actors = [Actor(copy.deepcopy(model), precision="fp32", compiler="off", graphs=g,
+                        lr=0.0003, clip=0.2, entropy=0.01) for g in (False, True)]
+        for _ in range(4):
+            data = torch.randn(32, sun.FEATURE_DIM, device="cuda")
+            inputs = (data, torch.randint(7, (32,), device="cuda"),
+                      *(torch.randn(32, device="cuda") for _ in range(3)))
+            for actor in actors:
+                actions, logp, values = actor.act(data)
+                with torch.no_grad():
+                    logits, ref = actor.model(data)
+                    torch.testing.assert_close(values, ref)
+                    torch.testing.assert_close(logp, logits.log_softmax(-1).gather(1, actions[:, None]).squeeze(1))
+                actor.update(*inputs)
+                actor.model.update_stats(data)
+            torch.testing.assert_close(actors[0].model.state_dict(), actors[1].model.state_dict())
+
+    def test_fused_reset_matches_explicit_reset_and_preserves_terminal_obs(self):
+        if not default_library().exists():
+            self.skipTest("GPU build required")
+        level = json.loads((ROOT / "levels/avatar_mario64_lab.json").read_text())
+        level["max_steps"] = 5
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "short.json"
+            path.write_text(json.dumps(level))
+            with GpuBatchEnv(path, 8, "mario") as auto, GpuBatchEnv(path, 8, "mario") as reference:
+                if not hasattr(auto._lib, "mrl_gpu_step_autoreset"):
+                    self.skipTest("rebuild GPU library for autoreset")
+                endings = 0
+                for t in range(12):
+                    action = torch.zeros(8, 5, device="cuda")
+                    action[:, 0] = torch.linspace(-1, 1, 8, device="cuda")
+                    next_obs, r, term, trunc, win, terminal = auto.step_autoreset(action, action, 2, 71+t)
+                    obs, reward, ended, timeout = reference.step_repeat(action, action, 2)
+                    for left, right in zip((r, term, trunc, terminal), (reward, ended, timeout, obs)):
+                        torch.testing.assert_close(left, right, rtol=0, atol=0)
+                    endings += int((term | trunc).sum())
+                    self.assertFalse(win.any())
+                    reference.reset_done(ended | timeout, seed=71+t)
+                    torch.testing.assert_close(next_obs, reference.observations, rtol=0, atol=0)
+                self.assertGreater(endings, 0)

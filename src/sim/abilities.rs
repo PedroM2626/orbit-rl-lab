@@ -66,6 +66,71 @@ impl State {
         }
         true
     }
+    /// One visible target per press. Use the live actor poses and the same
+    /// collision query as the sensors, including rails and rotating meshes.
+    pub(super) fn tongue_contact(
+        &mut self,
+        c: &CompiledLevel,
+        reach: f32,
+        mounted: bool,
+        reward: &mut f32,
+    ) -> bool {
+        let mut best = reach;
+        let mut target = None;
+        let mut consider = |position: Vec3, item: bool, i: usize| {
+            let offset = position - self.position;
+            let distance = offset.length();
+            if distance <= best
+                && offset.dot(self.facing) > 0.65 * distance
+                && self.ray_distance(c, self.position, offset, distance) >= distance - 0.001
+            {
+                best = distance;
+                target = Some((item, i));
+            }
+        };
+        for &i in &c.enemies {
+            let enemy = &c.level.enemies[i];
+            if self.enemy_health[i] > 0
+                && enemy.kind == "goomba"
+                && enemy.galaxy_ai.as_ref().is_none_or(|ai| ai.stompable)
+            {
+                consider(
+                    self.enemy_position(c, i, self.time * c.time_scale),
+                    false,
+                    i,
+                );
+            }
+        }
+        if mounted {
+            for &i in &c.coins {
+                let item = &c.level.collectibles[i];
+                if matches!(
+                    item.kind.as_str(),
+                    "coin" | "purple_coin" | "dash_pepper" | "blimp_fruit" | "bulb_berry"
+                ) && self.collectible_spawned[i]
+                    && !self.collected[i]
+                    && self.requirements_met(item)
+                {
+                    consider(self.collectible_positions[i], true, i);
+                }
+            }
+        }
+        match target {
+            Some((true, i)) => {
+                self.take_item(c, i, reward, true);
+                self.collected[i]
+            }
+            Some((false, i)) => {
+                self.enemy_health[i] = 0;
+                self.enemy_kills += 1;
+                self.avatar.mouthful = !mounted;
+                *reward += 0.5;
+                true
+            }
+            None => false,
+        }
+    }
+
     pub(super) fn ability_begin(&mut self, c: &CompiledLevel, action: &[f32]) -> f32 {
         let pressed = action[4] > 0.5 && !self.avatar.ability_held;
         self.avatar.ability_held = action[4] > 0.5;
@@ -124,40 +189,12 @@ impl State {
                     seconds_left: 1.5,
                 });
                 self.avatar.mouthful = false;
-            } else {
-                for &i in &c.enemies {
-                    let e = &c.level.enemies[i];
-                    let d = e.at(self.time * c.time_scale) - self.position;
-                    let mut blocked = false;
-                    if self.enemy_health[i] > 0 && d.length_squared() < 2.3f32.powi(2) {
-                        let end = self.position + d;
-                        c.bvh.query(
-                            Aabb {
-                                min: self.position.min(end),
-                                max: self.position.max(end),
-                            },
-                            |shape| {
-                                blocked |= sunshine::ray_hit(shape, self.position, d)
-                                    .is_some_and(|t| t > 0.001 && t < 0.999);
-                            },
-                        );
-                    }
-                    if !blocked
-                        && self.enemy_health[i] > 0
-                        && e.kind != "thwomp"
-                        && d.length_squared() < 2.3f32.powi(2)
-                        && d.normalize_or_zero().dot(self.facing) > 0.65
-                    {
-                        self.enemy_health[i] = 0;
-                        self.enemy_kills += 1;
-                        self.avatar.mouthful = true;
-                        reward += 0.5;
-                        break;
-                    }
-                }
+            } else if !self.avatar.mouthful {
+                self.tongue_contact(c, 2.3, false, &mut reward);
             }
         }
-        for projectile in &mut self.avatar.projectiles {
+        for j in 0..self.avatar.projectiles.len() {
+            let mut projectile = self.avatar.projectiles[j].clone();
             projectile.seconds_left -= CONTROL_DT;
             // Subdivide the swept path to avoid tunnelling through thin walls.
             for _ in 0..4 {
@@ -175,8 +212,8 @@ impl State {
                     let enemy = &c.level.enemies[i];
                     if self.enemy_health[i] > 0
                         && enemy.kind != "thwomp"
-                        && enemy
-                            .at(self.time * c.time_scale)
+                        && self
+                            .enemy_position(c, i, self.time * c.time_scale)
                             .distance_squared(projectile.position)
                             < (enemy.radius + 0.2).powi(2)
                     {
@@ -190,6 +227,7 @@ impl State {
                     }
                 }
             }
+            self.avatar.projectiles[j] = projectile;
         }
         self.avatar.projectiles.retain(|p| p.seconds_left > 0.0);
         reward

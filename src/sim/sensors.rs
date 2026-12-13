@@ -17,10 +17,15 @@ fn hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
             let inv = det.recip();
             let start = origin - vertices[0];
             let u = inv * start.dot(h);
+            // A negative first barycentric coordinate rules out the hit
+            // without the remaining cross product and two dot products.
+            if !(0.0..=1.0).contains(&u) {
+                return None;
+            }
             let q = start.cross(a);
             let v = inv * delta.dot(q);
             let t = inv * b.dot(q);
-            (u >= 0. && v >= 0. && u + v <= 1. && (0.0..=1.0).contains(&t)).then_some(t)
+            (v >= 0. && u + v <= 1. && (0.0..=1.0).contains(&t)).then_some(t)
         }
         Shape::Box {
             center,
@@ -137,6 +142,50 @@ impl State {
         }
         Vec3::ZERO
     }
+    /// Presentation-only camera probes. All three rays use the current moving
+    /// collision poses. Never feed presentation state back into the integrator.
+    pub(super) fn chase_frame(&self, c: &CompiledLevel) -> (Vec3, Vec3, Vec3, bool) {
+        let up = self.up.normalize_or(Vec3::Y);
+        let tangent = |v: Vec3| v - up * v.dot(up);
+        let facing = tangent(self.facing).normalize_or(super::tangent(up).1);
+        let side = up.cross(facing);
+        let speed = tangent(self.velocity).length().min(24.0);
+        let height = if self.riding_yoshi {
+            1.15
+        } else {
+            self.body_radius() + 0.35
+        };
+        let anchor = self.position
+            + up * (self.ray_distance(c, self.position, up, height + 0.12) - 0.12).max(0.0);
+        let arm = if let Some(lens) = c.level.game_visuals.as_ref().and_then(|v| v.camera) {
+            (up * lens.pitch.sin() - facing * lens.pitch.cos()) * lens.distance
+        } else {
+            up * (3.0 + speed * 0.04) - facing * (7.0 + speed * 0.13)
+        };
+        let length = arm.length();
+        let mut clearance = length;
+        for offset in [-0.22, 0.0, 0.22] {
+            clearance = clearance.min(self.ray_distance(c, anchor + side * offset, arm, length));
+        }
+        let eye = anchor + arm.normalize() * (clearance - 0.25).max(0.05);
+        (
+            anchor,
+            eye,
+            anchor + facing * (0.45 + speed * 0.055),
+            clearance < length,
+        )
+    }
+    pub(super) fn chase_camera(&self, c: &CompiledLevel) -> serde_json::Value {
+        let (anchor, eye, target, blocked) = self.chase_frame(c);
+        let up = self.up.normalize_or(Vec3::Y);
+        let ground = self.ray_distance(c, self.position, -up, 6.0);
+        serde_json::json!({
+            "anchor": anchor, "eye":eye, "target":target, "blocked":blocked,
+            "fov":c.level.game_visuals.as_ref().and_then(|v|v.camera).map(|l|l.fov),
+            "ground_distance": ground,
+            "ground_normal": if self.grounded {self.floor_normal} else {up},
+        })
+    }
     /// Geometric distance, ignoring player-specific pass-through material rules.
     pub(super) fn ray_distance(
         &self,
@@ -214,7 +263,7 @@ impl State {
         });
         c.near_moving.near(bounds, |j| {
             let m = &c.moving_meshes[j];
-            if !self.mesh_solid(c, j) || !bounds.overlaps(m.bounds) {
+            if !bounds.overlaps(m.bounds) || !self.mesh_solid(c, j) {
                 return;
             }
             let (p, q) = self.mesh_pose(c, j);

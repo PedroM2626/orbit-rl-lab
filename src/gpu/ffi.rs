@@ -166,6 +166,76 @@ pub unsafe extern "C" fn mrl_gpu_step_repeat(
         )
     })
 }
+/// Step, record terminal observations and immediately reset finished slots.
+///
+/// # Safety
+/// Same device buffers as mrl_gpu_step_repeat, plus a separate float32
+/// [envs, OBS_DIM] terminal observation and one success byte per environment.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_gpu_step_autoreset(
+    batch: *mut GpuBatch,
+    first: u64,
+    held: u64,
+    width: usize,
+    repeat: u32,
+    ground_crouch: u8,
+    obs: u64,
+    rewards: u64,
+    terminated: u64,
+    truncated: u64,
+    terminal_obs: u64,
+    success: u64,
+    reset_seed: u64,
+) -> i32 {
+    protect(|| {
+        if terminal_obs == 0 || success == 0 {
+            return Err("missing device outcome buffer".into());
+        }
+        batch.as_mut().ok_or("null batch")?.step_with_reset(
+            first,
+            held,
+            width,
+            repeat,
+            ground_crouch != 0,
+            obs,
+            rewards,
+            terminated,
+            truncated,
+            terminal_obs,
+            success,
+            reset_seed,
+        )
+    })
+}
+/// # Safety
+/// Nine live, contiguous device buffers in the order of step_autoreset
+/// plus the float32 ray output. The synchronous callback only queues tensor
+/// work on the default stream. It must not call any simulator API.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_gpu_rollout(
+    batch: *mut GpuBatch,
+    steps: u32,
+    width: u32,
+    repeat: u32,
+    seed: u64,
+    rays: u32,
+    range: f32,
+    buffers: *const [u64; 9],
+    policy: Option<extern "C" fn(u32) -> i32>,
+) -> i32 {
+    protect(|| {
+        batch.as_mut().ok_or("null batch")?.rollout(
+            steps,
+            width,
+            repeat,
+            seed,
+            rays,
+            range,
+            *buffers.as_ref().ok_or("null buffers")?,
+            policy.ok_or("null policy")?,
+        )
+    })
+}
 /// # Safety
 /// A valid handle, `count*3` host floats and `num_envs*count` device floats.
 #[no_mangle]

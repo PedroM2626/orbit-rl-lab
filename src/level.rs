@@ -558,6 +558,9 @@ pub struct Motion {
     pub path_speed: f32,
     #[serde(default)]
     pub path_loop: bool,
+    /// Smoothstep inside each rail segment, preserving waypoint arrival times.
+    #[serde(default)]
+    pub path_ease: bool,
     #[serde(default)]
     pub path_phase: f32,
     #[serde(default)]
@@ -670,6 +673,23 @@ impl Sm64Motion {
         }
     }
 }
+/// Keep the half angle in f32, then round the trig results only once. GNU
+/// sincosf can differ by one ULP between glibc and MinGW. Rotating platforms
+/// feed this error back into player position on every carried frame.
+pub(crate) fn axis_rotation(axis: Vec3, angle: f32) -> Quat {
+    let half = angle * 0.5;
+    #[cfg(not(target_arch = "nvptx64"))]
+    let (s, c) = (half as f64).sin_cos();
+    #[cfg(target_arch = "nvptx64")]
+    let (s, c) = half.sin_cos();
+    Quat::from_xyzw(
+        axis.x * s as f32,
+        axis.y * s as f32,
+        axis.z * s as f32,
+        c as f32,
+    )
+}
+
 impl Motion {
     pub(crate) fn sunshine_rail(&self) -> Option<&NormalLiftRail> {
         self.normal_lift.as_ref().or(self.rail_block.as_ref())
@@ -840,6 +860,11 @@ impl Motion {
         let fraction = ((d - cumulative[next - 1])
             / (cumulative[next] - cumulative[next - 1]).max(1e-8))
         .clamp(0.0, 1.0);
+        let fraction = if self.path_ease {
+            fraction * fraction * (3.0 - 2.0 * fraction)
+        } else {
+            fraction
+        };
         self.path[next - 1].lerp(self.path[next], fraction) + self.path_offset
     }
     fn validate(&self) -> bool {
@@ -862,6 +887,8 @@ impl Motion {
                     && p.seconds.is_finite()
                     && p.seconds >= 0.0
             })
+            && (!self.path_ease
+                || (self.path.len() >= 2 && self.path_speed > 0.0 && self.path_pauses.is_empty()))
             && (self.path_pauses.is_empty() || !self.path_loop)
             && (!self.path_once || (!self.path_loop && self.path_pauses.is_empty()))
             && self.trigger_delay.is_none_or(|d| d.is_finite() && d >= 0.0)
@@ -1319,7 +1346,7 @@ impl Platform {
         match &self.motion {
             Some(m) if m.kind == "rotate" || m.kind == "swing" => (
                 m.path_position(self.position, time),
-                Quat::from_axis_angle(m.axis.normalize_or_zero(), m.angle(time)) * q,
+                axis_rotation(m.axis.normalize_or_zero(), m.angle(time)) * q,
             ),
             Some(m) => (
                 m.path_position(self.position, time)
@@ -3001,7 +3028,7 @@ impl Mesh {
             self.rotation.y,
             self.rotation.z,
         );
-        let rotation = Quat::from_axis_angle(motion.axis.normalize(), samples.angle(frame));
+        let rotation = axis_rotation(motion.axis.normalize(), samples.angle(frame));
         Some((self.position, rotation * base))
     }
     /// The position `pose` gives, without working out the rotation.
@@ -3032,7 +3059,7 @@ impl Mesh {
             Some(m) if m.kind == "seesaw" => (self.position, q),
             Some(m) if m.kind == "rotate" || m.kind == "swing" => (
                 m.path_position(self.position, time),
-                Quat::from_axis_angle(m.axis.normalize_or_zero(), m.angle(time)) * q,
+                axis_rotation(m.axis.normalize_or_zero(), m.angle(time)) * q,
             ),
             Some(m) => (
                 m.path_position(self.position, time)
@@ -3061,6 +3088,8 @@ pub struct Water {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Level {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game_visuals: Option<Box<crate::sim::pose::Visuals>>,
     #[serde(default)]
     pub character: crate::avatar::Character,
     #[serde(default)]
@@ -3386,6 +3415,10 @@ impl Level {
             "spawn outside bounds",
         )?;
         check(self.max_steps > 0, "max_steps must be positive")?;
+        check(
+            self.game_visuals.as_ref().is_none_or(|v| v.valid()),
+            "invalid camera or animation profile",
+        )?;
         if let Some(y) = self.yoshi {
             check(
                 y.panic.is_none_or(|panic| {

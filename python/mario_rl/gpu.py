@@ -17,6 +17,7 @@ from .env import BatchEnv, NativeError
 
 ROOT = Path(__file__).resolve().parents[2]
 OBS_DIM = 64
+_PolicyReplay = ct.CFUNCTYPE(ct.c_int, ct.c_uint32)
 ACTION_DIM = 5
 FEATURE_DIM, AVATAR_DIM = 12, 32
 # The IDs of `mrl_create_loadout`; `_UNSET` keeps the level's own choice.
@@ -65,6 +66,15 @@ def _bind(path: Path):
         "mrl_gpu_used": ([h, ct.c_size_t, u64], ct.c_int),
         "mrl_last_error": ([], ct.c_char_p),
     }
+    if hasattr(lib, "mrl_gpu_step_autoreset"):
+        signatures["mrl_gpu_step_autoreset"] = (
+            signatures["mrl_gpu_step_repeat"][0] + [address, address, ct.c_uint64], ct.c_int
+        )
+    if hasattr(lib, "mrl_gpu_rollout"):
+        signatures["mrl_gpu_rollout"] = (
+            [h, ct.c_uint32, ct.c_uint32, ct.c_uint32, ct.c_uint64, ct.c_uint32, ct.c_float,
+             ct.POINTER(ct.c_uint64), _PolicyReplay], ct.c_int
+        )
     for name, (arguments, result) in signatures.items():
         function = getattr(lib, name)
         function.argtypes, function.restype = arguments, result
@@ -210,13 +220,35 @@ class GpuBatchEnv:
     def step_repeat(self, first, held, repeat, ground_crouch=False):
         """As `BatchEnv.step_repeat`, on tensors. Returns (observations, rewards,
         terminated, truncated), which are this object's own tensors."""
+        return self._step(first, held, repeat, ground_crouch, None)
+
+    def step_autoreset(self, first, held, repeat, seed, ground_crouch=False):
+        """Step, then reset finished slots using seed + slot in the same kernel.
+
+        Returns next observations, rewards, terminated, truncated, native success
+        and pre-reset observations. The two observation buffers and reward are
+        reusable views. Copy any values needed beyond the next step.
+        """
+        return self._step(first, held, repeat, ground_crouch, int(seed))
+
+    def _step(self, first, held, repeat, ground_crouch, reset_seed):
         self._open()
+        if not 1 <= int(repeat) <= 1024:
+            raise ValueError("repeat must be in 1..1024")
         first, held = self._actions(first), self._actions(held)
         if held.shape != first.shape:
             raise ValueError("first and held actions must have the same shape")
+        step = self._lib.mrl_gpu_step_repeat
+        extra = ()
+        if reset_seed is not None:
+            if not hasattr(self._lib, "mrl_gpu_step_autoreset"):
+                raise NativeError("This GPU library lacks autoreset. Rebuild with tools/build.ps1 -Gpu")
+            self._outcomes()
+            step = self._lib.mrl_gpu_step_autoreset
+            extra = (self._reached.data_ptr(), self._success.data_ptr(), reset_seed)
         self._wait_for_inputs()
         self._check(
-            self._lib.mrl_gpu_step_repeat(
+            step(
                 self._handle,
                 first.data_ptr(),
                 held.data_ptr(),
@@ -227,9 +259,58 @@ class GpuBatchEnv:
                 self.rewards.data_ptr(),
                 self._terminated.data_ptr(),
                 self._truncated.data_ptr(),
+                *extra,
             )
         )
-        return self.observations, self.rewards, self.terminated, self.truncated
+        result = self.observations, self.rewards, self.terminated, self.truncated
+        if reset_seed is not None:
+            return (*result, self._success.bool(), self._reached)
+        return result
+
+    def _outcomes(self):
+        if not hasattr(self, "_reached"):
+            self._reached = torch.empty_like(self.observations)
+            self._success = torch.empty_like(self._terminated)
+        return self._reached, self._success
+
+    def _rollout(self, steps, first, held, repeat, seed, rays, distance, replay):
+        """Drive pre-captured policy replays on the default stream.
+
+        Call sense_body first. The last raycast becomes the next rollout's
+        input. The callback must never re-enter the simulator or change streams.
+        """
+        self._open()
+        if not hasattr(self._lib, "mrl_gpu_rollout"):
+            raise NativeError("Rebuild the GPU library with tools/build.ps1 -Gpu for native rollouts")
+        if torch.cuda.current_stream(self.device).cuda_stream:
+            raise ValueError("native rollouts require the default CUDA stream")
+        if not 1 <= steps <= 4096 or not 1 <= repeat <= 1024:
+            raise ValueError("invalid steps or repeat")
+        for x in (first, held, rays):
+            if (x.ndim != 2 or x.shape[0] != self.num_envs or x.device != self.device
+                    or x.dtype != torch.float32 or not x.is_contiguous()):
+                raise ValueError("expected contiguous CUDA float32 action and ray buffers")
+        if first.shape != held.shape or first.shape[1] not in (5, 8) or not 1 <= rays.shape[1] <= 1024:
+            raise ValueError("invalid action or ray width")
+        buffers = (first, held, self.observations, self.rewards, self._terminated, self._truncated,
+                   *self._outcomes(), rays)
+        pointers = (ct.c_uint64 * len(buffers))(*(x.data_ptr() for x in buffers))
+        failure = []
+
+        @_PolicyReplay
+        def callback(i):
+            try:
+                replay(i)
+                return 0
+            except BaseException as error:
+                failure.append(error)
+                return -1
+
+        code = self._lib.mrl_gpu_rollout(self._handle, steps, first.shape[1], repeat, seed,
+                                         rays.shape[1], distance, pointers, callback)
+        if failure:
+            raise failure[0] from NativeError(self._error())
+        self._check(code)
 
     @property
     def terminated(self):

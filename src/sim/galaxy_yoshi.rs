@@ -10,14 +10,30 @@ pub(super) struct Panic {
 
 /// Phase boundaries for a B press with no target in Double Time.
 #[derive(Clone, Copy)]
-pub(super) struct Tongue(u8);
+pub(super) struct Tongue(u8, bool);
 
 impl Tongue {
-    pub const START: Self = Self(0);
+    pub const START: Self = Self(0, false);
+
+    pub fn reach(self) -> f32 {
+        match self.0 {
+            0..=1 => 0.0,
+            2..=6 => self.0 as f32 * 0.6,
+            frame => (20 - frame) as f32 * (3.6 / 14.0),
+        }
+    }
+
+    pub fn can_catch(self) -> bool {
+        !self.1 && (2..=6).contains(&self.0)
+    }
+
+    pub fn caught(&mut self) {
+        self.1 = true;
+    }
 
     pub fn advance(self) -> Option<Self> {
         let frame = self.0 + 2;
-        (frame < 20).then_some(Self(frame))
+        (frame < 20).then_some(Self(frame, self.1))
     }
 
     pub fn phase(self) -> &'static str {

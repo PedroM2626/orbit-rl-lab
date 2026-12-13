@@ -472,7 +472,9 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   `--measured-yoshi-tongue` reproduz as três fases da ação sem alvo, no chão
   e no ar. A captura confirmou o ovo abrindo após o salto e registrou a
   desmontagem. `--reference-yoshi-panic` implementa a fuga após dano no
-  simulador com duração e velocidade de referência. Faltam calibrar a fuga,
+  simulador com duração e velocidade de referência. A língua já alcança inimigos,
+  frutas e moedas e respeita obstáculos móveis no [laboratório](MUNDOS_JOGAVEIS.md).
+  Faltam calibrar a fuga,
   os tempos de montar e desmontar, a trajetória horizontal e a mira e os
   efeitos da língua sobre alvos. [Capturas](../benchmarks/galaxy_offline_calibration_20261205.json).
 - Comparar a transição para o apoio na nuvem e outras interações de Cloud Mario. A opção
@@ -820,7 +822,7 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   `ds_measured_clock` passou a reproduzir a ordem dos atores no gerador e o
   arredondamento do êmbolo; ela está desligada em todas as fases até as rotas
   serem refeitas. Faltam o corte dos tapetes fora da tela (nenhum foi visto
-  atualizando), a validação no Linux GNU e uma política única entre sementes: em
+  atualizando) e uma política única entre sementes. Em
   5 de dezembro as cinco missões restantes no relógio aleatório (estrelas 1, 2,
   4, 5 e 7, 40 trajetórias por semente com Luigi, vida 8/8 e zero mortes) foram
   buscadas e verificadas 8/8 sem ajuste no Windows GNU e 8/8 com realimentação
@@ -830,10 +832,11 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   [Thwomp](../benchmarks/ttc_ds_random_thwomp_seed_plans_20261205.json),
   [Bars](../benchmarks/ttc_ds_random_bars_seed_plans_20261205.json) e
   [Silver Stars](../benchmarks/ttc_ds_random_silver_seed_plans_20261205.json)),
-  zerando os objetivos terminais sem replay canônico da Seção 1 (126/126). As 72
-  rotas anteriores de Get a Hand, moedas vermelhas e 100 moedas continuam
-  verificadas no Windows; no Linux GNU, nove delas ainda divergem (100 moedas da
-  semente 3, estrela 6 das sementes 0 e 6 e moedas vermelhas da semente 3).
+  zerando os objetivos terminais sem replay canônico da Seção 1 (126/126).
+  Em 12 de dezembro, após corrigir o arredondamento das rotações, as 112 rotas
+  aleatórias e 24 fixas chegaram ao objetivo no passo gravado, sem realimentação,
+  em Windows GNU e Ubuntu via WSL. Os registros normalizados de posição e
+  velocidade coincidiram a cada passo. [Método e limites](MUNDOS_JOGAVEIS.md).
   [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
 - Máquina de movimentação do DS: em 4 de dezembro o parado, andar, meia-volta,
   agachar e deslizar, rastejar, pulos, salto longo, cambalhotas, quedas, pousos,
@@ -1077,10 +1080,18 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   [Tempos sob baixa carga](BENCHMARKS.md#measured-low-load-baseline).
 - Simulação na GPU ([GPU](GPU.md)): o laço de PPO e o Python agora dominam o tempo de treino
   (ganho total de 2,5 a 3 vezes). CPU e GPU arredondam de forma diferente, então uma rota achada
-  na GPU deve ser reproduzida na CPU. Falta medir o tempo até resolver uma tarefa.
+  na GPU deve ser reproduzida na CPU. Em 12 de dezembro, as nove execuções no laboratório
+  plano chegaram à meta de 80% nos dois modos de avaliação. Com 512 ambientes, as medianas
+  foram 31,23 s na CPU, 12,96 s com a rede na GPU e 15,54 s com rede e simulação na GPU.
+  Falta medir esse tempo em fases longas. [Método e limites](GPU.md#measuring-time-to-a-goal).
 - Três treinos de 10 de dezembro caíram com "CUDA illegal memory access", com outro treino na
-  mesma placa em pelo menos dois casos. A causa não foi confirmada. Falta reproduzir
-  a falha com a placa livre e o [monitor externo](GPU.md#diagnosing-a-training-crash).
+  mesma placa em pelo menos dois casos. As duas execuções monitoradas de Coro Ex4
+  passaram dos pontos de falha com apenas um processo Python na GPU. A execução de
+  Sirena Ex1 com 820 atualizações também terminou, mas dividiu a placa. Um teste separado
+  nessa fase, com 4.096 ambientes na GPU, concluiu 54.001.664 controles sem outro processo
+  Python detectado na placa. [Resultados](GPU.md#stress-test-results-on-12-december-2026). A causa histórica
+  continua sem confirmação. Em caso de recorrência, preservar o registro do
+  [monitor externo](GPU.md#diagnosing-a-training-crash) e o arquivo `cuda_trace.jsonl`.
 - A restauração de 256 ambientes em 16 grupos na CPU caiu de 77,84 para 14,31 ms
   na mediana. Falta medir o impacto no tempo total da busca e do treino.
 - Medir o custo restante das malhas móveis em cursos completos e durante treino.
@@ -1142,8 +1153,11 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   (`levels/sunshine_*_main.json`, 9/9 validados e apoiados em colisão original), e
   `tools/import_sm64ds_stages.py` descobre todos os **47 estágios soltos** da ROM DS e
   importou os **14 cursos principais restantes** (`levels/sm64ds_*_static.json`, 14/14
-  validados e apoiados). Atores dinâmicos, chefes, eventos de história e missões completas
-  desses mundos principais permanecem em aberto.
+  validados e apoiados). Em 12 de dezembro o [gerador de mundos jogáveis](MUNDOS_JOGAVEIS.md)
+  acrescentou 23 versões locais, com patrulhas, interruptores, mecanismos móveis,
+  62 objetivos de fase e 42 desafios de treino. Há cinco trajetórias completas
+  desde a entrada. Faltam atores específicos, chefes, eventos de história,
+  transições de área e comprovação das demais trajetórias.
 - A [release privada v0.1.0-preview.1](SDK_PREVIEW_0_1_0.md) foi publicada com
   os SDKs Windows/Linux e checksums, sem alterar o acesso ao repositório. A
   distribuição pública foi excluída por escolha do usuário. O
@@ -1151,11 +1165,18 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   15 jobs; o benefício causal de cache frio/quente não foi medido.
 - Pipeline na GPU: o simulador, os raios, as observações e as imagens já rodam na GPU desde 10
   de dezembro, a partir do mesmo código Rust ([GPU](GPU.md)). A CPU continua como referência.
-  Para ter o laço inteiro na GPU, falta tirar a coleta de rollouts do laço em Python.
+  O [PPO acelerado](GPU.md#accelerated-ppo) mantém os dados de coleta na placa e reinicia
+  episódios no kernel. Com [coleta agrupada](GPU.md#grouped-collection-and-recovery),
+  o Rust controla o laço vetorial e o Python aciona os gráficos CUDA. As metas progressivas
+  reduziram a mediana de controles até o objetivo no laboratório. Em Coro Ex4, os dois modos
+  terminaram sem vitória. A integração direta com o arquivo de exploração e o currículo
+  reverso ainda está pendente.
 - O editor foi refeito em 9 de dezembro (executar, pausar, parar, edição em tempo real, estilos
   de visualização e rotas gravadas no viewport; [EDITOR](EDITOR.md)). Já é possível acompanhar
-  treinos, saltar entre eventos e ver onde o agente passa mais tempo. Modelos, texturas e
-  animações originais continuam pendentes.
+  treinos, saltar entre eventos e ver onde o agente passa mais tempo. Em 12 de dezembro,
+  o editor recebeu personagens articulados com pesos por vértice, montaria, sombras
+  de contato, materiais por superfície e câmera com desvio de obstáculos. As
+  representações ainda precisam de calibração com as capturas dos jogos.
 
 ## 10. Fase composta: desafio supremo
 

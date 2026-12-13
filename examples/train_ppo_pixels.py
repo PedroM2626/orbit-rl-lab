@@ -134,6 +134,8 @@ def main():
     parser.add_argument("--rgb", action="store_true")
     parser.add_argument("--pixel-backend", choices=("native", "cuda", "cuda-reference"), default="native",
                         help="pixel rasterizer backend for frame collection ('native' CPU, 'cuda' mrl_scene GPU, or 'cuda-reference' JSON GPU)")
+    parser.add_argument("--game-visuals", action="store_true",
+                        help="Use the articulated native renderer, contact shadows and local motion profiles")
     parser.add_argument("--avatar-visuals", action="store_true",
                         help="draw Mario's facing-direction marker in rendered pixel frames (opt-in; off by default)")
     parser.add_argument("--visual-randomization", action="store_true",
@@ -186,11 +188,17 @@ def main():
     channels = 3 if args.rgb else 1
     n, t = args.num_envs, args.steps
     level_path = args.level
-    if args.avatar_visuals:
+    if args.game_visuals and args.pixel_backend == "cuda-reference":
+        raise ValueError("--game-visuals needs the native or cuda scene backend")
+    if args.avatar_visuals or args.game_visuals:
         data = json.loads(args.level.read_text(encoding="utf-8-sig"))
-        data["avatar_visuals"] = True
+        if args.game_visuals:
+            from mario_rl.game_visuals import enable
+            enable(data)
+        else:
+            data["avatar_visuals"] = True
         args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
-        level_path = args.checkpoint.parent / f"{args.level.stem}_avatar_visuals.json"
+        level_path = args.checkpoint.parent / f"{args.level.stem}_{'game_visuals' if args.game_visuals else 'avatar_visuals'}.json"
         level_path.write_text(json.dumps(data), encoding="utf-8")
     if args.gpu:
         from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
@@ -331,4 +339,9 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["accelerated"]:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from train_accelerated_ppo import main as fast_main
+
+        raise SystemExit(fast_main(["--pixels", *sys.argv[2:]]))
     main()

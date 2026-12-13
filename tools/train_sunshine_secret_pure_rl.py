@@ -219,16 +219,7 @@ class Featurizer:
         if hasattr(env, "observations_tensor"):
             raw = env.observations_tensor
             rays = env.sense_body_tensor(RAYS, 12.0)
-            seconds = (1.0 - raw[:, 17:18]) * self.max_steps / 30.0
-            if not hasattr(self, "periods") or self.periods.device != raw.device:
-                self.periods = raw.new_tensor(PERIODS)
-            angles = 2 * math.pi * seconds / self.periods
-            phase = torch.stack((angles.sin(), angles.cos()), dim=-1).flatten(1)
-            result = torch.cat((raw, (rays / 12.0).clamp_(0, 1), phase, seconds / 60.0), 1)
-            if MASK:
-                result[:, 14:17] = 0
-                result[:, 24:64] = 0
-            return result
+            return self.from_tensors(raw, rays)
         raw = env.observations
         if MASK:
             raw = raw.copy()
@@ -240,6 +231,18 @@ class Featurizer:
         phase = [f(2 * math.pi * seconds / p) for p in PERIODS for f in (np.sin, np.cos)]
         return np.concatenate([raw, np.clip(self.rays / 12.0, 0, 1), np.stack(phase, 1), (seconds / 60.0)[:, None]],
                               axis=1).astype(np.float32)
+
+    def from_tensors(self, raw, rays):
+        seconds = (1.0 - raw[:, 17:18]) * self.max_steps / 30.0
+        if not hasattr(self, "periods") or self.periods.device != raw.device:
+            self.periods = raw.new_tensor(PERIODS)
+        angles = 2 * math.pi * seconds / self.periods
+        phase = torch.stack((angles.sin(), angles.cos()), dim=-1).flatten(1)
+        result = torch.cat((raw, (rays / 12.0).clamp_(0, 1), phase, seconds / 60.0), 1)
+        if MASK:
+            result[:, 14:17] = 0
+            result[:, 24:64] = 0
+        return result
 
 
 class Policy(nn.Module):
@@ -259,8 +262,9 @@ class Policy(nn.Module):
         bm, bv, n = batch.mean(0), batch.var(0, unbiased=False), batch.shape[0]
         delta, total = bm - self.mean, self.count + n
         self.mean += delta * n / total
-        self.var = (self.var * self.count + bv * n + delta.pow(2) * self.count * n / total) / total
-        self.count = total
+        # Captured CUDA operations retain the addresses of these buffers.
+        self.var.copy_((self.var * self.count + bv * n + delta.pow(2) * self.count * n / total) / total)
+        self.count.copy_(total)
 
     def forward(self, x):
         h = self.body(((x - self.mean) / (self.var + 1e-6).sqrt()).clamp(-10, 10))
@@ -1046,4 +1050,9 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["accelerated"]:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from train_accelerated_ppo import main as fast_main
+
+        raise SystemExit(fast_main([*sys.argv[2:]]))
     main()

@@ -21,6 +21,7 @@ mod ds_thrower;
 mod ds_thwomp;
 mod flip_panel;
 mod float_on_sea;
+mod actor_ai;
 mod fruit_boat;
 mod galaxy_crawl;
 mod galaxy_enemies;
@@ -35,6 +36,7 @@ mod n64_slope;
 mod n64_turnaround;
 mod normal_lift;
 mod npc_throw;
+pub mod pose;
 mod render;
 mod ride_cloud;
 mod sand_block;
@@ -2773,6 +2775,13 @@ impl State {
         pay
     }
     fn leave_yoshi(&mut self) {
+        use crate::avatar::PowerUp;
+        if matches!(
+            self.avatar.power,
+            PowerUp::Dash | PowerUp::Blimp | PowerUp::Bulb
+        ) {
+            self.avatar.clear_power();
+        }
         self.riding_yoshi = false;
         self.yoshi_flight = None;
         self.yoshi_tongue = None;
@@ -2978,6 +2987,9 @@ impl State {
         }
     }
     fn collect_collectible(&mut self, c: &CompiledLevel, i: usize, reward: &mut f32) {
+        self.take_item(c, i, reward, false);
+    }
+    fn take_item(&mut self, c: &CompiledLevel, i: usize, reward: &mut f32, by_tongue: bool) {
         if self.collected[i]
             || !self.collectible_spawned[i]
             || !self.requirements_met(&c.level.collectibles[i])
@@ -2991,10 +3003,11 @@ impl State {
         {
             return;
         }
-        if self
-            .position
-            .distance_squared(self.collectible_positions[i])
-            > (self.body_radius() + item.radius).powi(2)
+        if !by_tongue
+            && self
+                .position
+                .distance_squared(self.collectible_positions[i])
+                > (self.body_radius() + item.radius).powi(2)
         {
             return;
         }
@@ -4209,6 +4222,13 @@ impl State {
             0
         };
         let mut reward = -0.002 + ability_reward;
+        if let Some(shot) = self.yoshi_tongue.filter(|shot| shot.can_catch()) {
+            if self.tongue_contact(c, shot.reach(), true, &mut reward) {
+                if let Some(shot) = &mut self.yoshi_tongue {
+                    shot.caught();
+                }
+            }
+        }
         let mut release_after_control = false;
         let mut turnaround_motion = None;
         let mut flight_landed = false;
@@ -4334,6 +4354,9 @@ impl State {
                 // a grounded rider across that wrap; release support so collision resolves
                 // against whatever floor remains beneath the player.
                 let wrapped = newp.distance(oldp) > 4.0
+                    || matches!(support, Support::Platform(i) if c.level.platforms[i].motion.as_ref().is_some_and(|m|
+                        m.path_loop && m.path.len() >= 2
+                        && newp.distance(oldp) > m.path_speed.abs() * DT * c.time_scale.abs() * 4.0 + 0.5))
                     || matches!(support, Support::Mesh(i) if {
                         let mesh = &c.level.meshes[c.moving_meshes[i].mesh];
                         mesh.motion.as_ref().is_some_and(|m| {
@@ -6263,7 +6286,7 @@ impl State {
                 if d < body_radius + enemy.radius || (spin && sub == 0 && d < enemy.radius + 1.8) {
                     let stomp = offset.dot(self.up) > enemy.radius * 0.45
                         && self.velocity.dot(self.up) < -1.0;
-                    if self.avatar.invincible() && enemy.kind != "thwomp" {
+                    if self.avatar.contact_attack() && enemy.kind != "thwomp" {
                         self.enemy_health[i] = 0;
                         self.enemy_kills += 1;
                         reward += 0.5;
@@ -7080,7 +7103,7 @@ impl State {
                 let (base, axis) = c.ttc_frames[j];
                 return (
                     self.mesh_position(c, j),
-                    Quat::from_axis_angle(
+                    crate::level::axis_rotation(
                         axis,
                         d.ds_clock.angle as f32 * std::f32::consts::TAU / 65536.0,
                     ) * base,
@@ -7932,6 +7955,8 @@ impl State {
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
         if c.level.yoshi.is_some_and(|spec| spec.measured_tongue) {
+            json["yoshi_tongue_reach"] =
+                serde_json::json!(self.yoshi_tongue.map_or(0.0, |shot| shot.reach()));
             json["yoshi_tongue_phase"] =
                 serde_json::json!(self.yoshi_tongue.map(|tongue| tongue.phase()));
         }
@@ -8279,6 +8304,24 @@ impl State {
             .filter(|&&i| self.broken_breakables[i])
             .map(|&i| &c.level.breakables[i].id)
             .collect::<Vec<_>>());
+        if !c.enemies.is_empty() {
+            let poses: std::collections::BTreeMap<_, _> = c
+                .enemies
+                .iter()
+                .filter(|&&i| self.enemy_health[i] != 0)
+                .map(|&i| {
+                    (
+                        &c.level.enemies[i].id,
+                        self.enemy_position(c, i, self.time * c.time_scale),
+                    )
+                })
+                .collect();
+            json["enemy_positions"] = serde_json::json!(poses);
+        }
+        json["chase_camera"] = self.chase_camera(c);
+        if let Some(points) = self.sampled_pose(c) {
+            json["pose_joints"] = serde_json::json!(points);
+        }
         json["defeated"] = serde_json::json!(c
             .enemies
             .iter()

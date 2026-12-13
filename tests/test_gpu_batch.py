@@ -79,6 +79,14 @@ class GpuBatchTest(unittest.TestCase):
                 for index in (0, 31, 95):
                     self.assertEqual(gpu.state(index), cpu.state(index))
 
+    def test_ray_cache_tracks_in_place_changes_and_range(self):
+        gpu, cpu = self.pair(*LEVELS[0], 8)
+        rays = np.array([[0, -1, 0], [0, 1, 0]], dtype=np.float32)
+        for distance in (20.0, 3.0, 20.0):
+            np.testing.assert_array_equal(gpu.sense_body(rays, distance), cpu.sense_body(rays, distance))
+        rays *= -1
+        np.testing.assert_array_equal(gpu.sense_body(rays, 20.0), cpu.sense_body(rays, 20.0))
+
     def test_restored_snapshots_match_the_cpu(self):
         name, variant = LEVELS[0]
         gpu, cpu = self.pair(name, variant, 64)

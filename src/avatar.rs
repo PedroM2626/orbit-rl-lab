@@ -193,6 +193,12 @@ impl AvatarState {
     pub fn invincible(&self) -> bool {
         self.metal() || matches!(self.power, PowerUp::Rainbow | PowerUp::Mega)
     }
+    /// Contact attacks break enemies but do not protect against environmental damage.
+    pub fn contact_attack(&self) -> bool {
+        self.invincible()
+            || self.power == PowerUp::Dash
+            || (matches!(self.power, PowerUp::Rock | PowerUp::Drill) && self.ability_seconds > 0.0)
+    }
     pub fn clear_power(&mut self) {
         self.power = PowerUp::None;
         self.seconds_left = 0.0;

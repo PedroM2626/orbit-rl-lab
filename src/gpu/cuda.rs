@@ -83,7 +83,6 @@ driver! {
     to_device = "cuMemcpyHtoD_v2": fn(to: DevicePtr, from: *const c_void, size: usize);
     to_host = "cuMemcpyDtoH_v2": fn(to: *mut c_void, from: DevicePtr, size: usize);
     launch = "cuLaunchKernel": fn(function: Function, gx: u32, gy: u32, gz: u32, bx: u32, by: u32, bz: u32, shared: u32, stream: Stream, params: *mut *mut c_void, extra: *mut *mut c_void);
-    synchronize = "cuStreamSynchronize": fn(stream: Stream);
     set_limit = "cuCtxSetLimit": fn(limit: i32, value: usize);
     get_limit = "cuCtxGetLimit": fn(value: *mut usize, limit: i32);
     attribute = "cuFuncGetAttribute": fn(value: *mut i32, attribute: i32, function: Function);

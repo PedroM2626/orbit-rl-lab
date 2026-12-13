@@ -21,9 +21,10 @@ const MAX_ENVS: usize = 1 << 17;
 /// Device memory for the triangle lists; environments render in groups that fit it.
 const SCENE_BYTES: usize = 256 << 20;
 /// Stack per GPU thread. Attached meshes are posed recursively, so the driver cannot
-/// size the stack itself and would give 1 KiB; the deepest kernel needs about 4.5 KiB
-/// plus the recursion. The driver reserves this for every resident thread.
-const STACK_BYTES: usize = 12 << 10;
+/// size the stack itself. The step kernel now also constructs the next state
+/// (an additional 2648-byte PTX frame). A 12 KiB limit failed even without
+/// a reset on the RTX 4070 Laptop. Keep headroom for nested mesh poses.
+const STACK_BYTES: usize = 16 << 10;
 
 /// The driver, the shared primary context (PyTorch's) and the compiled module.
 pub(super) struct Gpu {
@@ -31,7 +32,7 @@ pub(super) struct Gpu {
     context: Context,
     module: Module,
     /// Kernels read the heap description from a module global, so launches take turns.
-    turn: Mutex<()>,
+    turn: Mutex<Option<[u64; 3]>>,
     /// The module globals `MRL_HEAP` and `MRL_PANIC`.
     heap: DevicePtr,
     panics: DevicePtr,
@@ -71,7 +72,8 @@ impl Gpu {
                 log.len() as *mut c_void,
                 info.as_mut_ptr().cast::<c_void>(),
                 info.len() as *mut c_void,
-                1 as *mut c_void,
+                // CU_JIT_LOG_VERBOSE encodes a scalar in the pointer slot.
+                std::ptr::without_provenance_mut::<c_void>(1),
             ];
             let mut module = std::ptr::null_mut();
             let status: Status = (driver.load_data)(
@@ -88,7 +90,7 @@ impl Gpu {
             if loaded.is_ok() && std::env::var_os("MARIO_RL_GPU_LOG").is_some() {
                 let end = info.iter().position(|&b| b == 0).unwrap_or(0);
                 eprintln!("{}", String::from_utf8_lossy(&info[..end]));
-                for name in [c"raycast", c"reset", c"restore", c"step_repeat"] {
+                for name in [c"raycast", c"reset", c"restore", c"step_repeat_v2"] {
                     let mut function = std::ptr::null_mut();
                     driver.check(
                         "get_function",
@@ -117,7 +119,7 @@ impl Gpu {
                 driver,
                 context,
                 module,
-                turn: Mutex::new(()),
+                turn: Mutex::new(None),
                 heap: 0,
                 panics: 0,
                 copies: Mutex::new(0),
@@ -152,14 +154,29 @@ impl Gpu {
         block: u32,
         params: &mut [*mut c_void],
     ) -> Result<(), String> {
-        let _turn = self.turn.lock().map_err(|e| e.to_string())?;
-        self.upload(self.heap, &[heap])?;
-        self.launch(self.function(name)?, threads, block, params)?;
-        // SAFETY: the default stream.
-        unsafe { cu!(self, synchronize(std::ptr::null_mut())) }
-            .map_err(|e| format!("kernel {name:?}: {e}"))?;
+        self.run_group(heap, name, || {
+            self.launch(self.function(name)?, threads, block, params)
+        })
+    }
+    /// A blocking default-stream read drains queued launches even on callback
+    /// errors. Keep the shared heap and panic record locked until then.
+    fn run_group(
+        &self,
+        heap: Heap,
+        name: &CStr,
+        enqueue: impl FnOnce() -> Result<(), String>,
+    ) -> Result<(), String> {
+        let mut current = self.turn.lock().map_err(|e| e.to_string())?;
+        let key = [heap.base, heap.stride, heap.table];
+        if *current != Some(key) {
+            *current = None;
+            self.upload(self.heap, &[heap])?;
+            *current = Some(key);
+        }
+        let result = enqueue();
         let mut count = [0u32];
-        self.download(&mut count, self.panics)?;
+        self.download(&mut count, self.panics)
+            .map_err(|e| format!("kernel {name:?}: {e}"))?;
         if count[0] != 0 {
             let mut panics = [0u32; PANIC_WORDS];
             self.download(&mut panics, self.panics)?;
@@ -176,7 +193,7 @@ impl Gpu {
                 panics[1]
             ));
         }
-        Ok(())
+        result
     }
     /// Has the device clone states: `(the state, its new block, the block's size)`.
     fn clone_states(&self, copies: &[(u64, DevicePtr, u64)]) -> Result<(), String> {
@@ -351,6 +368,7 @@ pub struct GpuBatch {
     level: DevicePtr,
     slabs: DevicePtr,
     directions: DevicePtr,
+    cached_directions: Vec<u32>,
     /// Host copies fetched together and not yet asked for, valid until a state changes.
     states: Mutex<HashMap<usize, State>>,
     /// `restore`'s array: per environment, the block of the snapshot to restore.
@@ -419,6 +437,7 @@ impl GpuBatch {
             level: 0,
             slabs: 0,
             directions: 0,
+            cached_directions: Vec::new(),
             states: Mutex::new(HashMap::new()),
             sources: 0,
             geometry: 0,
@@ -579,6 +598,37 @@ impl GpuBatch {
         terminated: DevicePtr,
         truncated: DevicePtr,
     ) -> Result<(), String> {
+        self.step_with_reset(
+            first,
+            held,
+            width,
+            repeat,
+            ground_crouch,
+            obs,
+            rewards,
+            terminated,
+            truncated,
+            0,
+            0,
+            0,
+        )
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn step_with_reset(
+        &mut self,
+        first: DevicePtr,
+        held: DevicePtr,
+        width: usize,
+        repeat: u32,
+        ground_crouch: bool,
+        obs: DevicePtr,
+        rewards: DevicePtr,
+        terminated: DevicePtr,
+        truncated: DevicePtr,
+        terminal_obs: DevicePtr,
+        success: DevicePtr,
+        reset_seed: u64,
+    ) -> Result<(), String> {
         if width != ACTION_DIM && width != EXTENDED_ACTION_DIM {
             return Err("action width must be 5 or 8".into());
         }
@@ -602,10 +652,94 @@ impl GpuBatch {
             param(&rewards),
             param(&terminated),
             param(&truncated),
+            param(&terminal_obs),
+            param(&success),
+            param(&reset_seed),
         ];
         self.gpu.with(|| {
             self.changing()?;
-            self.run(c"step_repeat", self.envs, 32, &mut params)
+            self.run(c"step_repeat_v2", self.envs, 32, &mut params)
+        })
+    }
+    /// One synchronous group of vector decisions. The caller supplied the
+    /// initial rays via body_ray_distances. Each policy replay runs on the
+    /// default stream and writes first/held, without re-entering the simulator.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn rollout(
+        &mut self,
+        steps: u32,
+        width: u32,
+        repeat: u32,
+        seed: u64,
+        rays: u32,
+        range: f32,
+        buffers: [DevicePtr; 9],
+        policy: extern "C" fn(u32) -> i32,
+    ) -> Result<(), String> {
+        if !(1..=4096).contains(&steps)
+            || !(1..=1024).contains(&repeat)
+            || ![ACTION_DIM, EXTENDED_ACTION_DIM].contains(&(width as usize))
+            || rays == 0
+            || self.cached_directions.len() != rays as usize * 3
+            || !(range > 0. && range <= 10000.)
+            || buffers.contains(&0)
+        {
+            return Err("invalid rollout dimensions, directions or buffers".into());
+        }
+        let [first, held, obs, rewards, terminated, truncated, terminal_obs, success, distances] =
+            buffers;
+        let gpu = self.gpu;
+        let (level, slabs, stride, envs) =
+            (self.level, self.slabs, self.stride as u64, self.envs as u32);
+        let heap = Heap {
+            base: slabs,
+            stride,
+            table: 0,
+        };
+        gpu.with(|| {
+            self.changing()?;
+            let step = gpu.function(c"step_repeat_v2")?;
+            let sense = gpu.function(c"raycast")?;
+            let mut sense_args = [
+                param(&level),
+                param(&slabs),
+                param(&stride),
+                param(&envs),
+                param(&self.directions),
+                param(&rays),
+                param(&range),
+                param(&distances),
+            ];
+            let crouch = 0u32;
+            gpu.run_group(heap, c"rollout", || {
+                for i in 0..steps {
+                    if policy(i) != 0 {
+                        return Err(format!("policy callback failed at decision {i}"));
+                    }
+                    let reset_seed = seed.wrapping_add(i as u64 * envs as u64);
+                    let mut args = [
+                        param(&level),
+                        param(&slabs),
+                        param(&stride),
+                        param(&envs),
+                        param(&first),
+                        param(&held),
+                        param(&width),
+                        param(&repeat),
+                        param(&crouch),
+                        param(&obs),
+                        param(&rewards),
+                        param(&terminated),
+                        param(&truncated),
+                        param(&terminal_obs),
+                        param(&success),
+                        param(&reset_seed),
+                    ];
+                    gpu.launch(step, self.envs, 32, &mut args)?;
+                    gpu.launch(sense, self.envs * rays as usize, 256, &mut sense_args)?;
+                }
+                Ok(())
+            })
         })
     }
     /// As `Batch::body_ray_distances`; `out` is `envs * rays` floats on the device.
@@ -625,21 +759,32 @@ impl GpuBatch {
         {
             return Err("Use 1..1024 rays per environment and a finite range in (0,10000]".into());
         }
-        let mut local = Vec::with_capacity(directions.len());
-        for d in directions.as_chunks::<3>().0 {
-            let d = glam::Vec3::from_array(*d);
-            let length = d.length();
-            if !d.is_finite() || !length.is_finite() || length < 1e-6 {
-                return Err("Directions must be finite with nonzero lengths".into());
+        // A policy typically uses the same rays for every decision. Compare
+        // contents, including signed zero, since callers can edit arrays in place.
+        let bits = || directions.iter().map(|d| d.to_bits());
+        let changed = !bits().eq(self.cached_directions.iter().copied());
+        let mut local = Vec::new();
+        if changed {
+            local.reserve(directions.len());
+            for d in directions.as_chunks::<3>().0 {
+                let d = glam::Vec3::from_array(*d);
+                let length = d.length();
+                if !d.is_finite() || !length.is_finite() || length < 1e-6 {
+                    return Err("Directions must be finite with nonzero lengths".into());
+                }
+                local.extend_from_slice(&(d / length).to_array());
             }
-            local.extend_from_slice(&(d / length).to_array());
         }
         let (level, slabs) = (self.level, self.slabs);
         let (stride, envs) = (self.stride as u64, self.envs as u32);
         let rays = count as u32;
         let gpu = self.gpu;
         gpu.with(|| {
-            gpu.upload(self.directions, &local)?;
+            if changed {
+                self.cached_directions.clear();
+                gpu.upload(self.directions, &local)?;
+                self.cached_directions.extend(bits());
+            }
             let mut params = [
                 param(&level),
                 param(&slabs),

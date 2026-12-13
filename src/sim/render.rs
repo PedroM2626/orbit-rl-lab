@@ -5,6 +5,8 @@
 //! The camera, colors, culling and fog follow `python/mario_rl/pixels.py` so that both backends draw the same
 //! scene; the image of a frame is written straight into the caller's buffer.
 use super::{active, CompiledLevel, State};
+#[path = "render_detail.rs"]
+mod detail;
 use crate::collision::Shape;
 use crate::raster;
 use glam::Vec3;
@@ -170,6 +172,69 @@ fn tube(start: Vec3, end: Vec3, radius: f32) -> Vec<[Vec3; 3]> {
     out
 }
 
+// Sample the local albedo tile in the dominant plane. Subdivision is bounded
+// and performed at scene build time, never in the training step.
+fn surface(
+    c: &CompiledLevel,
+    face: [Vec3; 3],
+    base: Vec3,
+    depth: u8,
+    put: &mut impl FnMut([Vec3; 3], Vec3),
+) {
+    let Some(style) = c.level.game_visuals.as_ref() else {
+        put(face, base);
+        return;
+    };
+    let [a, b, d] = face;
+    let ab = a.distance_squared(b);
+    let ad = a.distance_squared(d);
+    let bd = b.distance_squared(d);
+    let largest = ab.max(ad).max(bd);
+    if depth > 0 && largest > 1. {
+        let (p, q, r) = if largest == ab {
+            (a, b, d)
+        } else if largest == ad {
+            (d, a, b)
+        } else {
+            (b, d, a)
+        };
+        let mid = (p + q) * 0.5;
+        surface(c, [p, mid, r], base, depth - 1, put);
+        surface(c, [mid, q, r], base, depth - 1, put);
+        return;
+    }
+    let n = (b - a).cross(d - a).normalize_or_zero().abs();
+    let pos = (a + b + d) / 3.;
+    let (u, v) = if n.y >= n.x && n.y >= n.z {
+        (pos.x, pos.z)
+    } else if n.x >= n.z {
+        (pos.z, pos.y)
+    } else {
+        (pos.x, pos.y)
+    };
+    let kind = if base == DANGER {
+        3
+    } else if base == MOVING {
+        2
+    } else if base == MESH && n.y > 0.7 {
+        1
+    } else {
+        0
+    };
+    let addr = |f: f32| ((f * 4.).floor() as i32).rem_euclid(16) as usize;
+    let color = style.tiles.get(kind).map_or_else(
+        || {
+            base * if (addr(u) + addr(v)) % 2 == 0 {
+                0.87
+            } else {
+                1.0
+            }
+        },
+        |tile| tile[16 * addr(v) + addr(u)].lerp(base, 0.32),
+    );
+    put(face, color);
+}
+
 impl RenderScene {
     pub fn new(c: &CompiledLevel) -> Self {
         let level = &c.level;
@@ -224,16 +289,19 @@ impl RenderScene {
                 let label = mesh.surfaces.get(i).map_or("", |s| s.as_str());
                 let tri =
                     [t[0], t[1], t[2]].map(|k| position + rotation * mesh.vertices[k as usize]);
-                push(
-                    &mut scene,
+                let flags = group
+                    | if label.split('_').any(|s| s == "BULB") {
+                        1 << 31
+                    } else {
+                        0
+                    };
+                let depth = if mesh.triangles.len() <= 512 { 3 } else { 0 };
+                surface(
+                    c,
                     tri,
                     if danger(label) { DANGER } else { MESH },
-                    group
-                        | if label.split('_').any(|s| s == "BULB") {
-                            1 << 31
-                        } else {
-                            0
-                        },
+                    depth,
+                    &mut |t, color| push(&mut scene, t, color, flags),
                 );
             }
         }
@@ -265,8 +333,17 @@ impl RenderScene {
             let mut colors = Vec::new();
             for (i, t) in mesh.triangles.iter().enumerate() {
                 let label = mesh.surfaces.get(i).map_or("", |s| s.as_str());
-                tris.push([t[0], t[1], t[2]].map(|k| mesh.vertices[k as usize]));
-                colors.push(if danger(label) { DANGER } else { MOVING });
+                let tri = [t[0], t[1], t[2]].map(|k| mesh.vertices[k as usize]);
+                surface(
+                    c,
+                    tri,
+                    if danger(label) { DANGER } else { MOVING },
+                    if mesh.triangles.len() < 100 { 2 } else { 0 },
+                    &mut |t, color| {
+                        tris.push(t);
+                        colors.push(color);
+                    },
+                );
             }
             debug_assert_eq!(scene.moving.len(), j);
             scene
@@ -288,7 +365,9 @@ impl RenderScene {
             } else {
                 let (position, rotation) = p.pose(0.0);
                 for t in local {
-                    push(&mut scene, t.map(|v| position + rotation * v), PLATFORM, 0);
+                    surface(c, t, PLATFORM, 5, &mut |face, color| {
+                        push(&mut scene, face.map(|v| position + rotation * v), color, 0)
+                    });
                 }
             }
         }
@@ -377,6 +456,7 @@ struct View<'a, S: Sink> {
     limit: f32,
     tan_x: f32,
     tan_y: f32,
+    zoom: f32,
     sink: &'a mut S,
 }
 impl<S: Sink> View<'_, S> {
@@ -406,7 +486,12 @@ impl<S: Sink> View<'_, S> {
         {
             return;
         }
-        self.sink.triangle(v, color);
+        let projected = if self.zoom == 1.0 {
+            v
+        } else {
+            v.map(|p| Vec3::new(p.x * self.zoom, p.y * self.zoom, p.z))
+        };
+        self.sink.triangle(projected, color);
     }
     fn push_shaded(&mut self, tri: &[Vec3; 3], color: Vec3) {
         self.push(tri, shade(tri, color));
@@ -495,8 +580,16 @@ fn dynamic<S: Sink>(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mu
         let enemy = &c.level.enemies[i];
         let centre = s.enemy_position(c, i, s.time * c.time_scale);
         if view.sees(centre, enemy.radius) {
-            for t in octahedron(centre, enemy.radius) {
-                view.push_shaded(&t, ENEMY);
+            if c.level.game_visuals.is_some() {
+                let kind = enemy
+                    .galaxy_ai
+                    .as_ref()
+                    .map_or(enemy.kind.as_str(), |a| a.behavior.as_str());
+                detail::enemy(view, centre, enemy.radius, s, kind);
+            } else {
+                for t in octahedron(centre, enemy.radius) {
+                    view.push_shaded(&t, ENEMY);
+                }
             }
         }
     }
@@ -585,16 +678,21 @@ fn dynamic<S: Sink>(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mu
             crate::avatar::Character::Yoshi => Vec3::new(0.35, 0.9, 0.5),
         }
     };
-    for t in octahedron(s.position, s.body_radius()) {
-        view.push_shaded(&t, avatar_color);
+    if c.level.game_visuals.is_some() {
+        detail::actor(c, s, view, avatar_color);
+    } else {
+        for t in octahedron(s.position, s.body_radius()) {
+            view.push_shaded(&t, avatar_color);
+        }
     }
     // Opt-in visual detail: the legacy Mario pixel observation remains stable.
     // All pose work happens here, only when an image is explicitly requested.
-    if c.level
-        .metadata
-        .get("avatar_visuals")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
+    if c.level.game_visuals.is_none()
+        && c.level
+            .metadata
+            .get("avatar_visuals")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
     {
         let right = s.up.cross(s.facing).normalize_or_zero();
         // Raised above the body octahedron so the chase camera sees the heading chevron unoccluded.
@@ -712,10 +810,24 @@ pub(crate) fn emit<S: Sink>(
     } else {
         super::tangent(up).1
     };
-    let eye = s.position - facing * camera.distance + up * camera.lift;
-    let forward = (s.position + up * 0.4 - eye).normalize_or_zero();
+    let (eye, target, zoom) = if let Some(style) = &c.level.game_visuals {
+        let (_, eye, target, _) = s.chase_frame(c);
+        let zoom = style.camera.map_or(1., |lens| {
+            1. / ((lens.fov.to_radians() * 0.5).tan() * focal)
+        });
+        (eye, target, zoom)
+    } else {
+        (
+            s.position - facing * camera.distance + up * camera.lift,
+            s.position + up * 0.4,
+            1.,
+        )
+    };
+    let focal = focal * zoom;
+    let forward = (target - eye).normalize_or_zero();
     let right = forward.cross(up).normalize_or_zero();
     let mut view = View {
+        zoom,
         eye,
         right,
         up: right.cross(forward),

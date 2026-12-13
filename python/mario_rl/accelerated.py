@@ -1,0 +1,162 @@
+"""GPU PPO building blocks. Importing the base simulator does not require torch."""
+from __future__ import annotations
+
+import math
+
+import torch
+import torch.nn.functional as F
+
+
+class FrameHistory:
+    """Store T+K actual frames rather than T overlapping stacks of K frames.
+
+    A stack never crosses a reset. The rollout carries the last K frames forward
+    only after PPO has consumed every sample from the old rollout.
+    """
+
+    def __init__(self, frame, steps, stack):
+        if frame.dtype != torch.uint8 or frame.ndim != 4 or min(steps, stack) < 1:
+            raise ValueError("expected uint8 NHWC frames and positive steps and stack")
+        self.steps, self.stack = steps, stack
+        self.n, self.h, self.w, self.c = frame.shape
+        self.frames = frame.new_empty((steps + stack, *frame.shape))
+        self.frames[:stack].copy_(frame)
+        self.first = torch.zeros((steps + 1, self.n), device=frame.device, dtype=torch.long)
+        self.slots = torch.arange(self.n, device=frame.device)
+        self.offsets = torch.arange(stack, device=frame.device)
+        self.cursor = 0
+
+    def append(self, frame, done):
+        i = self.cursor + self.stack
+        self.frames[i].copy_(frame)
+        self.first[self.cursor + 1] = torch.where(done, i, self.first[self.cursor])
+        self.cursor += 1
+
+    def _read(self, t, slot):
+        indices = torch.maximum(t[:, None] + self.offsets, self.first[t, slot, None])
+        frames = self.frames[indices, slot[:, None]]
+        # Single-channel history is already NCHW. Interleave RGB by frame.
+        return frames.permute(0, 1, 4, 2, 3).reshape(-1, self.stack * self.c, self.h, self.w)
+
+    def current(self):
+        return self._read(self.slots.new_full((self.n,), self.cursor), self.slots)
+
+    def minibatch(self, flat):
+        return self._read(flat // self.n, flat % self.n)
+
+    def rollover(self):
+        if self.cursor != self.steps:
+            raise ValueError("cannot roll over a partial history")
+        tail = self.frames[self.steps:]
+        self.frames[:self.stack].copy_(tail.clone() if self.steps < self.stack else tail)
+        self.first[0] = (self.first[-1] - self.steps).clamp_min(0)
+        self.cursor = 0
+
+
+def advantages(rewards, values, tail, done, gamma, lam):
+    """GAE with episode boundaries. A None mask denotes continuing RND returns."""
+    following = torch.cat((values[1:], tail[None]), dim=0)
+    discounts = gamma if done is None else gamma * (~done).float()
+    delta = rewards + discounts * following - values
+    result = torch.empty_like(delta)
+    carry = torch.zeros_like(tail)
+    for t in reversed(range(len(delta))):
+        discount = gamma if done is None else discounts[t]
+        carry = delta[t] + lam * discount * carry
+        result[t] = carry
+    return result, result + values
+
+
+def clipped_loss(logits, value, actions, old_logp, adv, targets, clip, entropy):
+    """FP32 reductions and probability ratios, including under autocast."""
+    logp = F.log_softmax(logits.float(), dim=-1)
+    ratio = (logp.gather(1, actions[:, None]).squeeze(1) - old_logp).exp()
+    normalized = (adv - adv.mean()) / (adv.std(unbiased=False) + 1e-8)
+    policy = -torch.minimum(ratio * normalized, ratio.clamp(1 - clip, 1 + clip) * normalized).mean()
+    bonus = -(logp.exp() * logp).sum(-1).mean()
+    return policy + 0.25 * F.mse_loss(value.float(), targets) - entropy * bonus
+
+
+class GraphCall:
+    """Capture only tensor work. No native driver calls, optimizer steps or host transfers."""
+
+    def __init__(self, function, enabled):
+        self.function, self.enabled = function, enabled
+        self.graph = None
+
+    def __call__(self, *args):
+        if not self.enabled:
+            return self.function(*args)
+        if self.graph is None:
+            self.inputs = tuple(x.detach().clone() for x in args)
+            device = args[0].device
+            current = torch.cuda.current_stream(device)
+            side = torch.cuda.Stream(device=device)
+            side.wait_stream(current)
+            with torch.cuda.stream(side):
+                for _ in range(3):
+                    self.function(*self.inputs)
+            current.wait_stream(side)
+            self.graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(self.graph, stream=side):
+                self.outputs = self.function(*self.inputs)
+        else:
+            if len(args) != len(self.inputs):
+                raise ValueError("graph input count changed")
+            for static, x in zip(self.inputs, args):
+                if (x.shape, x.device, x.dtype) != (static.shape, static.device, static.dtype):
+                    raise ValueError("graph input shape, device or dtype changed")
+                static.copy_(x)
+        self.graph.replay()
+        return self.outputs
+
+
+class Actor:
+    """Autocast only the network. Keep model state, losses and the simulator in float32."""
+
+    def __init__(self, model, *, precision, compiler, graphs, lr, clip, entropy):
+        self.model = model
+        self.optimizer = torch.optim.Adam(model.parameters(), lr=lr, eps=1e-5)
+        self.dtype = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16}[precision]
+        self.scaler = torch.amp.GradScaler("cuda", enabled=precision == "fp16")
+        self.network = model if compiler == "off" else torch.compile(model, backend=compiler, dynamic=False)
+        self.clip, self.entropy = clip, entropy
+        self.act = GraphCall(self._act, graphs)
+        self.backward = GraphCall(self._backward, graphs)
+
+    def forward(self, x):
+        with torch.autocast("cuda", dtype=self.dtype, enabled=self.dtype != torch.float32):
+            logits, values = self.network(x)
+        return logits.float(), values.float()
+
+    @torch.no_grad()
+    def _act(self, x):
+        logits, values = self.forward(x)
+        # Equivalent to categorical sampling, without validation synchronizations.
+        action = (logits - torch.empty_like(logits).exponential_().log()).argmax(1)
+        logp = F.log_softmax(logits, 1).gather(1, action[:, None]).squeeze(1)
+        return action, logp, values
+
+    def _backward(self, x, actions, old_logp, adv, targets):
+        # set_to_none at capture makes the graph overwrite its fixed gradient
+        # buffers every replay. Never replace those buffers outside the graph.
+        self.optimizer.zero_grad(set_to_none=True)
+        loss = clipped_loss(*self.forward(x), actions, old_logp, adv, targets, self.clip, self.entropy)
+        self.scaler.scale(loss).backward()
+        return loss.detach()
+
+    def update(self, *args):
+        loss = self.backward(*args)
+        self.scaler.unscale_(self.optimizer)
+        norm = torch.nn.utils.clip_grad_norm_(self.model.parameters(), 0.5)
+        self.scaler.step(self.optimizer)
+        self.scaler.update()
+        return loss, norm
+
+
+def select_trial(trials):
+    """Choose the highest measured steady-state throughput among safe probes."""
+    valid = [r for r in trials if r.get("ok") and math.isfinite(r["controls_s"]) and r["controls_s"] > 0]
+    if not valid:
+        raise RuntimeError("No viable batch size. See the probe logs and reduce the candidate sizes.")
+    return max(valid, key=lambda r: (r["controls_s"], -r["envs"]))

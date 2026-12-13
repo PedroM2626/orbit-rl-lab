@@ -1,0 +1,460 @@
+//! Deterministic reference behaviours shared by the five game profiles.
+//! Velocities in m/s and clocks in simulation seconds. Source-specific actors
+//! such as the DS Amp and Sunshine HamuKuri keep their dedicated integrators.
+use super::{CompiledLevel, State, DT};
+use glam::Vec3;
+
+#[derive(Debug,Clone,Copy,Default,PartialEq,Eq,serde::Serialize)]
+#[serde(rename_all="snake_case")]
+pub enum Mode {
+    #[default] Idle, Patrol, Chase, Windup, Charge, Return, Stunned, Shell,
+    Sliding, Rise, Drop, Recover, Hidden, Lunge, Flee, Jump, Watch, Guard,
+}
+use Mode::*;
+
+#[derive(Debug,Clone,Copy,Default)]
+pub struct Brain {
+    pub mode:Mode,
+    pub timer:f32,
+    heading:Vec3,
+    anchor:Vec3,
+    pub cycle:u32,
+}
+
+impl Brain {
+    fn enter(&mut self, mode:Mode) {
+        if self.mode!=mode {
+            self.mode=mode;
+            self.timer=0.;
+            self.cycle=self.cycle.wrapping_add(1);
+        }
+    }
+}
+
+pub fn known(name:&str)->bool {
+    matches!(name,"goomba"|"koopa"|"bobomb"|"spiny"|"chuckya"|"whomp"|"thwomp"|
+        "piranha"|"pokey"|"chomp"|"bully"|"swoop"|"fly_guy"|"skeeter"|"spider"|
+        "fish"|"shark"|"eel"|"gesso"|"mole"|"hopper"|"rolling"|"lava_bubble"|"amp"|
+        "wiggler"|"ghost"|"mimic"|"boss"|"turtle_boss"|"king_bobomb"|"eyeball"|
+        "manta"|"penguin"|"urchin"|"karon"|"punching_kinoko"|"lakitu"|"crusher"|
+        "telesa"|"kameck"|"homing_killer"|"magnum_killer")
+}
+
+pub fn dedicated(name:&str)->bool {
+    matches!(name,"telesa"|"kameck"|"homing_killer"|"magnum_killer")
+}
+
+pub fn tick(s:&mut State,c:&CompiledLevel,index:usize,spin:bool,pound:bool)->f32 {
+    let actor=&s.galaxy_enemies[index];
+    let i=actor.enemy;
+    let name=actor.behavior.as_str();
+    let home=actor.home;
+    let old=actor.position;
+    let r=actor.radius;
+    let range=actor.detect_radius;
+    let patrol=actor.patrol_radius;
+    let up=s.up;
+    let (x,z)=super::tangent(up);
+    let planar=|v:Vec3|v-up*v.dot(up);
+    let delta=s.position-old;
+    let flat=planar(delta);
+    let toward=flat.normalize_or(z);
+    let dist=delta.length();
+    let mut b=actor.brain;
+    let mut p=old;
+    let dt=DT;
+    let phase=actor.phase+dt;
+    let mut solid=true;
+    let mut stompable=actor.stompable;
+    let mut grounded=false;
+    let mut push=0.;
+    let mut remove=false;
+    let mut score=0.;
+    let mut hit=false;
+    let close=dist<range;
+    let seen=close && (dist<0.05 || s.ray_distance(c,old,delta,dist)>=dist-0.02);
+    let speed=actor.speed;
+    let time=b.timer;
+    b.timer+=dt;
+    let approach=|to:Vec3,rate:f32|to.clamp_length_max(rate*dt);
+    let turn=|heading:Vec3,v:Vec3| if heading==Vec3::ZERO {v} else {
+        let angle=up.dot(heading.cross(v)).atan2(heading.dot(v));
+        let limit=actor.turn_rate*dt;
+        glam::Quat::from_axis_angle(up,angle.clamp(-limit,limit))*heading
+    };
+    let target=home+x*(phase*0.87).sin()*patrol;
+    let wet=s.enemy_wet[i]>0.;
+    let hazardous=matches!(name,"amp"|"urchin"|"lava_bubble"|"rolling"|"thwomp"|"crusher");
+    if wet && !hazardous {
+        b.enter(Stunned);
+        solid=false;
+    } else if b.mode==Stunned {
+        solid=false;
+        if time>if name=="karon" {3.} else {0.55} { b.enter(Idle); }
+    } else {
+        match name {
+            "thwomp"|"crusher"=>{
+                let lift=patrol.max(2.);
+                match b.mode {
+                    Idle if time>=0.65=>b.enter(Rise),
+                    Rise=>{
+                        p+=approach(home+up*lift-p,speed);
+                        if p.distance(home+up*lift)<0.01 {b.enter(Watch);}
+                    }
+                    Watch if (name=="thwomp" && time>0.83) || (seen && flat.length()<r+1.2)=>b.enter(Drop),
+                    Drop=>{
+                        p=home+up*(lift-18.*time*time).max(0.);
+                        if p==home {b.enter(Recover);}
+                    }
+                    Recover if time>0.95=>b.enter(Rise),
+                    _=>{}
+                }
+            }
+            "amp"|"urchin"|"rolling"|"lava_bubble"=>{
+                b.enter(Patrol);
+                let t=phase*speed/patrol.max(0.1);
+                p=match name {
+                    "amp"=>home+(x*t.cos()+z*t.sin())*patrol,
+                    "urchin"=>home+up*t.sin()*patrol,
+                    "lava_bubble"=>home+up*(4.*t.fract()*(1.-t.fract())*patrol),
+                    _=>home+x*((t.rem_euclid(4.)-2.).abs()-1.)*patrol,
+                };
+            }
+            "ghost"|"fish"|"shark"|"gesso"|"manta"|"lakitu"|"fly_guy"|"swoop"=>{
+                let gaze=s.facing.dot(-delta.normalize_or_zero());
+                let aerial=matches!(name,"swoop"|"fly_guy");
+                let hovering=name=="lakitu";
+                if name=="ghost" && gaze>0.25 && close {b.enter(Watch);}
+                else if aerial && b.mode==Lunge {
+                    p+=approach(b.anchor-p,speed*2.);
+                    if p.distance(b.anchor)<0.08 || time>1.4 {b.enter(Return);}
+                } else if aerial && b.mode==Return {
+                    p+=approach(home-p,speed);
+                    if p.distance(home)<0.15 {b.enter(Idle);}
+                } else if aerial && seen && time>0.55 {
+                    b.anchor=s.position;
+                    b.enter(Lunge);
+                } else if hovering {
+                    b.enter(Patrol);
+                    p+=approach(home+(x*phase.sin()+z*phase.cos())*patrol-p,speed);
+                } else if !aerial && seen && p.distance(home)<range*1.7 {
+                    b.enter(Chase);
+                    let drive=if name=="gesso" {if phase.fract()<0.35 {2.3}else{0.12}} else {1.};
+                    p+=approach(if name=="manta" {flat} else {delta},speed*drive);
+                } else {
+                    b.enter(if name=="swoop" {Idle} else {Patrol});
+                    let path=if matches!(name,"ghost"|"swoop") {home} else {
+                        home+(x*phase.sin()+z*(phase*0.5).sin())*patrol+up*(phase*2.).sin()*0.28
+                    };
+                    p+=approach(path-p,speed);
+                }
+            }
+            "piranha"|"eel"|"mole"|"mimic"|"chomp"=>{
+                let hidden=matches!(name,"mole"|"piranha");
+                let reach=patrol.max(1.);
+                match b.mode {
+                    Idle|Hidden=>{
+                        if hidden {b.enter(Hidden);solid=false;}
+                        if seen && time>0.65 {
+                            b.anchor=home+if name=="mole"{up*r*2.}else{(s.position-home).clamp_length_max(reach)};
+                            b.enter(Windup);
+                        }
+                    }
+                    Windup if time>0.32=>b.enter(Lunge),
+                    Lunge=>{
+                        p+=approach(b.anchor-p,speed*2.2);
+                        if time>0.85 || p.distance(b.anchor)<0.05 {b.enter(Guard);}
+                    }
+                    Guard if time>0.45=>b.enter(Return),
+                    Return=>{
+                        p+=approach(home-p,speed*0.7);
+                        if p.distance(home)<0.02 {b.enter(Idle);}
+                    }
+                    _=>{}
+                }
+            }
+            "hopper"|"spider"|"penguin"=>{
+                if b.mode==Jump {
+                    let t=(time/0.78).min(1.);
+                    p=b.anchor+b.heading*(speed*t*0.78)+up*(4.*t*(1.-t)*patrol);
+                    if t>=1. {b.enter(Recover);}
+                } else if time>0.48 {
+                    b.anchor=p;
+                    b.heading=if seen {toward}else{planar(target-p).normalize_or(x)};
+                    b.enter(Jump);
+                }
+            }
+            "whomp"|"bully"|"chuckya"|"punching_kinoko"|"boss"|"turtle_boss"|"king_bobomb"=>{
+                grounded=true;
+                let boss=matches!(name,"boss"|"turtle_boss"|"king_bobomb");
+                let rage=if boss && s.enemy_health[i]==1 {1.6}else{1.};
+                let slam=name=="whomp";
+                match b.mode {
+                    Windup if time>0.55/rage=>b.enter(Charge),
+                    Windup=>{},
+                    Charge=>{
+                        p+=b.heading*(speed*dt*2.3*rage);
+                        push=if name=="chuckya" {13.} else {8.};
+                        if time>if slam {0.25}else{0.74} {b.enter(Recover);}
+                    }
+                    Recover if time>if slam {1.75} else {0.95}=>b.enter(Idle),
+                    Recover=>{},
+                    _ if seen && flat.length()<if boss {range*0.74}else{3.8}=>{
+                        b.heading=toward;
+                        b.enter(Windup);
+                    }
+                    _=>{
+                        b.enter(if seen {Chase}else{Patrol});
+                        p+=approach(if seen {flat}else{planar(target-p)},speed*0.72);
+                    }
+                }
+                if boss || slam {stompable=b.mode==Recover;}
+            }
+            "eyeball"=>{
+                b.enter(Watch);
+                if seen {
+                    if b.heading!=Vec3::ZERO {
+                        b.anchor.x+=up.dot(b.heading.cross(toward)).atan2(b.heading.dot(toward));
+                        if b.anchor.x.abs()>std::f32::consts::TAU {remove=true;}
+                    }
+                    b.heading=toward;
+                } else {b.anchor.x=0.;}
+            }
+            _=>{
+                grounded=true;
+                if b.mode==Shell {
+                    if time>4. {b.enter(Idle);}
+                } else if b.mode==Sliding {
+                    p+=b.heading*speed*dt*3.;
+                    if time>2.5 {b.enter(Shell);}
+                } else if name=="bobomb" && b.mode==Windup {
+                    if time>1.25 {
+                        hit=seen && dist<2.6;
+                        remove=true;
+                    } else {p+=approach(flat,speed*0.68);}
+                } else if name=="bobomb" && seen && dist<2.5 {b.enter(Windup);}
+                else {
+                    let flee=name=="koopa" && seen;
+                    let seek=seen && p.distance(home)<range*1.5;
+                    b.enter(if flee {Flee} else if seek {Chase} else {Patrol});
+                    let dir=if flee {-toward} else if seek {toward} else {planar(target-p).normalize_or(x)};
+                    b.heading=turn(b.heading,dir);
+                    let factor=match name {
+                        "wiggler" if s.enemy_health[i]<c.level.enemies[i].health=>1.8,
+                        "goomba" if !seek=>1./15.,
+                        "pokey"=>0.38,
+                        "skeeter" if phase.fract()>0.38=>0.12,
+                        _ if !seek=>0.5,
+                        _=>1.,
+                    };
+                    p+=b.heading*(speed*factor*dt);
+                }
+            }
+        }
+    }
+
+    // Keep patrolling enemies on their own floor. Never use the player's
+    // support for this probe. Stop at walls before resolving player contact.
+    let travel=p-old;
+    if grounded && travel.length_squared()>1e-9 {
+        let reach=r+travel.length();
+        let floor=s.source_floor_distance(c,p+up*0.48,r+1.1);
+        if s.ray_distance(c,old,travel,reach)<reach || floor>=r+1.1 {
+            p=old;
+            b.heading= -b.heading;
+            if b.mode==Charge {b.enter(Recover);}
+        } else {p+=up*(0.48+r-floor);}
+    }
+    let offset=s.position-p;
+    if solid && offset.length()<s.body_radius()+r && !remove && s.invulnerable<=0. {
+        let stomp=offset.dot(up)>0.3*r && s.velocity.dot(up)< -1.;
+        if b.mode==Shell {
+            b.heading= -toward;
+            b.enter(Sliding);
+            s.invulnerable=0.22;
+        } else if s.avatar.contact_attack() && !hazardous {remove=true;}
+        else if stompable && (spin || stomp || pound) {
+            if name=="koopa" {b.enter(Shell);}
+            else if name=="karon" {b.enter(Stunned);}
+            else {
+                s.enemy_health[i]=s.enemy_health[i].saturating_sub(1);
+                remove=s.enemy_health[i]==0;
+                b.enter(Stunned);
+            }
+            s.velocity+=up*(9.-s.velocity.dot(up));
+            s.invulnerable=0.25;
+        } else if b.mode!=Recover || !matches!(name,"whomp"|"boss"|"turtle_boss"|"king_bobomb") {
+            hit=true;
+        }
+    }
+    let actor=&mut s.galaxy_enemies[index];
+    actor.brain=b;
+    actor.velocity=(p-old)/dt;
+    actor.position=p;
+    actor.phase=phase;
+    actor.active=solid;
+    if hit {
+        s.damage(offset);
+        s.velocity+=(toward+up*0.6)*push;
+    }
+    if remove {
+        s.enemy_health[i]=0;
+        s.enemy_kills+=1;
+        score+=0.5;
+    }
+    score
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::level::{Enemy, GalaxyEnemySpec, Level};
+
+    const ALL_42: &[&str] = &[
+        "goomba", "koopa", "bobomb", "spiny", "chuckya", "whomp", "thwomp",
+        "piranha", "pokey", "chomp", "bully", "swoop", "fly_guy", "skeeter", "spider",
+        "fish", "shark", "eel", "gesso", "mole", "hopper", "rolling", "lava_bubble", "amp",
+        "wiggler", "ghost", "mimic", "boss", "turtle_boss", "king_bobomb", "eyeball",
+        "manta", "penguin", "urchin", "karon", "punching_kinoko", "lakitu", "crusher",
+        "telesa", "kameck", "homing_killer", "magnum_killer",
+    ];
+
+    fn level_with_ai(behavior: &str, pos: Vec3, health: u32) -> (CompiledLevel, State) {
+        let mut lvl = Level::load(std::path::Path::new("levels/tutorial.json")).unwrap();
+        lvl.enemies.push(Enemy {
+            id: format!("ai_{behavior}"),
+            kind: "goomba".into(),
+            position: pos,
+            radius: 0.65,
+            health,
+            patrol: Vec::new(),
+            speed: 0.0,
+            variants: Vec::new(),
+            ds_amp: None,
+            ds_throw: None,
+            ds_flame: None,
+            sm64_bully: None,
+            sm64_bouncing_fireball: None,
+            sms_hamukuri: None,
+            sms_launcher: None,
+            sms_sambo_head: None,
+            sms_tobi_puku_pad: None,
+            sms_tabe_puku: None,
+            sms_hana_sambo: None,
+            galaxy_ai: Some(GalaxyEnemySpec {
+                behavior: behavior.into(),
+                speed: 4.5,
+                detect_radius: 16.0,
+                patrol_radius: 2.5,
+                turn_rate: 3.0,
+                stompable: !matches!(behavior, "amp" | "urchin" | "lava_bubble" | "rolling" | "thwomp" | "crusher" | "spiny"),
+            }),
+        });
+        let c = CompiledLevel::new(lvl, "").unwrap();
+        let s = State::new(&c, 0);
+        (c, s)
+    }
+
+    #[test]
+    fn all_42_behaviors_are_known_and_step_cleanly() {
+        for &b in ALL_42 {
+            assert!(known(b), "behavior {b} should be known");
+            let (c, mut s) = level_with_ai(b, Vec3::new(4.0, 0.65, 0.0), 2);
+            for _ in 0..20 {
+                s.step(&c, &[0.0; 5]);
+            }
+            let pos = s.galaxy_enemies[0].position;
+            assert!(pos.is_finite(), "behavior {b} produced non-finite position: {pos:?}");
+        }
+        assert!(!known("unknown_xyz"));
+    }
+
+    #[test]
+    fn thwomp_rises_watches_drops_and_recovers() {
+        let (c, mut s) = level_with_ai("thwomp", Vec3::new(6.0, 0.65, 0.0), 1);
+        let mut saw_rise = false;
+        let mut saw_drop = false;
+        let mut saw_recover = false;
+        for _ in 0..180 {
+            s.step(&c, &[0.0; 5]);
+            match s.galaxy_enemies[0].brain.mode {
+                Rise => saw_rise = true,
+                Drop => saw_drop = true,
+                Recover => saw_recover = true,
+                _ => {}
+            }
+        }
+        assert!(saw_rise && saw_drop && saw_recover, "thwomp cycle incomplete: rise={saw_rise} drop={saw_drop} recover={saw_recover}");
+    }
+
+    #[test]
+    fn koopa_flees_then_enters_shell_and_slides_on_kick() {
+        let (c, mut s) = level_with_ai("koopa", Vec3::new(3.0, 0.65, 0.0), 1);
+        s.step(&c, &[0.0; 5]);
+        assert_eq!(s.galaxy_enemies[0].brain.mode, Flee);
+        // Stomp koopa from above
+        let kp = s.galaxy_enemies[0].position;
+        s.position = kp + Vec3::new(0.0, 0.6, 0.0);
+        s.velocity = Vec3::new(0.0, -4.0, 0.0);
+        s.invulnerable = 0.0;
+        s.step(&c, &[0.0; 5]);
+        assert_eq!(s.galaxy_enemies[0].brain.mode, Shell);
+        // Kick shell
+        let kp2 = s.galaxy_enemies[0].position;
+        s.position = kp2 + Vec3::new(-0.5, 0.0, 0.0);
+        s.velocity = Vec3::ZERO;
+        s.invulnerable = 0.0;
+        s.step(&c, &[0.0; 5]);
+        assert_eq!(s.galaxy_enemies[0].brain.mode, Sliding);
+    }
+
+    #[test]
+    fn eyeball_defeated_by_circling_player() {
+        let (c, mut s) = level_with_ai("eyeball", Vec3::new(5.0, 0.65, 0.0), 1);
+        let center = Vec3::new(5.0, 0.65, 0.0);
+        for k in 0..80 {
+            let ang = (k as f32) * 0.14;
+            s.position = center + Vec3::new(ang.cos() * 2.5, 0.0, ang.sin() * 2.5);
+            s.step(&c, &[0.0; 5]);
+            if s.enemy_kills > 0 {
+                break;
+            }
+        }
+        assert_eq!(s.enemy_kills, 1, "eyeball should be defeated after full 2pi circle");
+    }
+
+    #[test]
+    fn ghost_freezes_when_looked_at_and_chases_when_facing_away() {
+        let (c, mut s) = level_with_ai("ghost", Vec3::new(5.0, 1.0, 0.0), 1);
+        s.position = Vec3::new(0.0, 1.0, 0.0);
+        s.facing = Vec3::new(1.0, 0.0, 0.0); // looking right at ghost
+        s.step(&c, &[0.0; 5]);
+        assert_eq!(s.galaxy_enemies[0].brain.mode, Watch);
+        s.facing = Vec3::new(-1.0, 0.0, 0.0); // facing away
+        s.step(&c, &[0.0; 5]);
+        assert_eq!(s.galaxy_enemies[0].brain.mode, Chase);
+    }
+
+    #[test]
+    fn bobomb_winds_up_and_explodes_near_player() {
+        let (c, mut s) = level_with_ai("bobomb", Vec3::new(1.5, 0.65, 0.0), 1);
+        let mut exploded = false;
+        for _ in 0..90 {
+            s.step(&c, &[0.0; 5]);
+            if s.enemy_kills > 0 {
+                exploded = true;
+                break;
+            }
+        }
+        assert!(exploded, "bobomb should wind up and detonate when close to player");
+    }
+
+    #[test]
+    fn wet_fludd_stuns_non_hazardous_enemy() {
+        let (c, mut s) = level_with_ai("goomba", Vec3::new(4.0, 0.65, 0.0), 1);
+        let idx = s.galaxy_enemies[0].enemy;
+        s.enemy_wet[idx] = 1.0;
+        s.step(&c, &[0.0; 5]);
+        assert_eq!(s.galaxy_enemies[0].brain.mode, Stunned);
+    }
+}

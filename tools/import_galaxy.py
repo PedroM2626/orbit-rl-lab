@@ -1072,9 +1072,19 @@ class GalaxyImporter:
             enemy_type = {"Kuribo": "goomba", "KuriboMini": "goomba", "BomHei": "bobomb", "Dossun": "thwomp", "DossunBig": "thwomp", "KoopaVs3": "boss"}.get(name)
             if enemy_type:
                 radius = 2.0 if enemy_type == "boss" else 0.65
-                enemies.append({**base, "kind": enemy_type, "position": add(position, mul(up, radius)), "radius": radius, "health": 3 if enemy_type == "boss" else 1})
+                entry = {**base, "kind": enemy_type, "position": add(position, mul(up, radius)), "radius": radius, "health": 3 if enemy_type == "boss" else 1}
+                if getattr(self, "active_enemies", False):
+                    ai_basic = {
+                        "goomba": {"behavior": "goomba", "speed": 3.2, "detect_radius": 14.0, "patrol_radius": 2.5, "turn_rate": 3.0, "stompable": True},
+                        "bobomb": {"behavior": "bobomb", "speed": 3.5, "detect_radius": 14.0, "patrol_radius": 2.5, "turn_rate": 3.0, "stompable": True},
+                        "thwomp": {"behavior": "thwomp", "speed": 3.5, "detect_radius": 12.0, "patrol_radius": 3.2, "turn_rate": 1.0, "stompable": False},
+                        "boss": {"behavior": "turtle_boss", "speed": 4.2, "detect_radius": 22.0, "patrol_radius": 4.0, "turn_rate": 2.5, "stompable": False},
+                    }[enemy_type]
+                    entry["galaxy_ai"] = ai_basic
+                else:
+                    self.warnings.append(f"{obj['id']}: {name} uses simplified native {enemy_type} behavior")
+                enemies.append(entry)
                 mapped["enemies"] += 1
-                self.warnings.append(f"{obj['id']}: {name} uses simplified native {enemy_type} behavior")
                 continue
             if name == "InstantInferno" and getattr(self, "instant_inferno", False):
                 # SMG2 Cosmic Clone spawner (InfernoMarioGenerator): Obj_arg1 is the max clone cap (10 in MarioOnMarioGalaxy).

@@ -205,6 +205,13 @@
       "name": "Luigi",
       "character": "luigi",
       "goal_star": "finish"
+    },
+    {
+      "id": "mounted",
+      "name": "Yoshi / Tongue and fruit",
+      "character": "mario",
+      "spawn": {"position": [0, 0.45, 25], "yaw": 1.5707963},
+      "goal_star": "finish"
     }
   ],
   "default_variant": "mario",
@@ -219,11 +226,22 @@
       ],
       "radius": 0.6,
       "health": 1
+    },
+    {
+      "id": "tongue_target",
+      "kind": "goomba",
+      "position": [2.7, 0.5, 25],
+      "radius": 0.5,
+      "health": 1,
+      "variants": ["mounted"]
     }
   ],
   "yoshi": {
-    "flutter_seconds": 0.8,
-    "flutter_speed": 4
+    "flutter_seconds": 1,
+    "flutter_speed": 4,
+    "measured_flutter": true,
+    "measured_tongue": true,
+    "panic": {"seconds": 4, "speed": 3.2}
   },
   "cloud": {}
 }

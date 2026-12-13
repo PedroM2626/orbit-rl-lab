@@ -366,6 +366,8 @@ def main():
     parser.add_argument("--rgb", action="store_true")
     parser.add_argument("--pixel-backend", choices=("native", "cuda", "cuda-reference"), default="native",
                         help="pixel rasterizer backend for frame collection ('native' CPU, 'cuda' mrl_scene GPU, or 'cuda-reference' JSON GPU)")
+    parser.add_argument("--game-visuals", action="store_true",
+                        help="Use the articulated native renderer, contact shadows and local motion profiles")
     parser.add_argument("--avatar-visuals", action="store_true",
                         help="draw Mario's facing-direction marker in rendered pixel frames (opt-in; off by default)")
     parser.add_argument("--visual-randomization", action="store_true",
@@ -429,10 +431,16 @@ def main():
     rng = np.random.default_rng(args.seed)
     reward_config = {"idle_steps": args.idle_steps} if args.idle_steps else {}
     level, variant = derived_level(args.level, args.variant, reward_config, args.checkpoint.parent)
-    if args.avatar_visuals:
+    if args.game_visuals and args.pixel_backend == "cuda-reference":
+        raise ValueError("--game-visuals needs the native or cuda scene backend")
+    if args.avatar_visuals or args.game_visuals:
         data = json.loads(Path(level).read_text(encoding="utf-8-sig"))
-        data["avatar_visuals"] = True
-        level = Path(args.checkpoint.parent) / f"{Path(level).stem}_avatar_visuals.json"
+        if args.game_visuals:
+            from mario_rl.game_visuals import enable
+            enable(data)
+        else:
+            data["avatar_visuals"] = True
+        level = Path(args.checkpoint.parent) / f"{Path(level).stem}_{'game_visuals' if args.game_visuals else 'avatar_visuals'}.json"
         level.write_text(json.dumps(data), encoding="utf-8")
     table = action_table("compact21")
     n = args.num_envs
