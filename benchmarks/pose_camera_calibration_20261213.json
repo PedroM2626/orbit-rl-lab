@@ -1,11 +1,12 @@
 {
   "date": "2026-12-13",
   "pose_model": {
-    "air_phase": "frame-accurate air_time * 60.0 / rig.jump.ticks (24 ticks Galaxy 1/2, 60 ticks Sunshine)",
+    "air_clips": "9 genuine Nintendo J3D BCK clips per Galaxy 1/2 character (wait, walk, run, jump, double_jump, triple_jump, backflip, long_jump, spin) and 8 per Sunshine Mario (no spin), extracted directly from MarioAnime.arc and data/mario.szs via tools/calibrate_motion.py",
+    "air_phase": "frame-accurate air_time * 60.0 / air_clip.ticks",
     "ground_walk_phase": "displacement-coupled walk_phase / 3.5 * 60.0 / rig.walk.ticks",
     "ground_run_phase": "displacement-coupled walk_phase / 8.5 * 60.0 / rig.run.ticks",
     "ground_wait_phase": "time * 60.0 / rig.wait.ticks",
-    "remaining_open_limit": "No frame-by-frame joint-angle mocap from Dolphin/N64 emulator for aerial tricks (double/triple/backflip/long-jump); only wait/walk/run/jump clips in local_assets/motion_profiles.json are sampled."
+    "remaining_open_limit": "SM64 N64/DS animation archives are not yet extracted into motion_profiles.json; Galaxy/Sunshine clips cover the 9/8 core locomotion and compound aerial states."
   },
   "camera_calibration": [
     {

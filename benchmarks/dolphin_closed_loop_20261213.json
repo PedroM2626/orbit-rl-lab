@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-13",
+  "course": "BeltConveyerExGalaxy (Sweet Sweet Galaxy, scenario 1)",
+  "checkpoint": "runs/sweet_pure_rl/strict_rnd_b/best.pt",
+  "protocol": "Live closed-loop execution in patched Dolphin (read-only RAM telemetry, no route replay, greedy actions, max 300 decisions)",
+  "arms": {
+    "legacy": {
+      "legacy_adapter": true,
+      "camera_yaw_deg": 0.0,
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "checkpoint_sha256": "6f6c88ef5f6f4123409d6218d37bbd8a2de2ec80376ed28eeb4b9fac6f3441d8",
+      "decisions": 54,
+      "end": {
+        "decision": 53,
+        "reason": "dead"
+      },
+      "start_goal_distance_m": 293.0,
+      "best_goal_distance_m": 281.45,
+      "max_progress_m": 11.55,
+      "sim_vs_game_err_at_d10_m": 0.356,
+      "sim_vs_game_err_at_d25_m": 1.724,
+      "mean_sim_vs_game_err_m": 3.879,
+      "max_sim_vs_game_err_m": 10.783,
+      "wall_seconds": 2.05
+    },
+    "calibrated": {
+      "legacy_adapter": false,
+      "camera_yaw_deg": 0.0,
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "checkpoint_sha256": "6f6c88ef5f6f4123409d6218d37bbd8a2de2ec80376ed28eeb4b9fac6f3441d8",
+      "decisions": 88,
+      "end": {
+        "decision": 87,
+        "reason": "dead"
+      },
+      "start_goal_distance_m": 293.0,
+      "best_goal_distance_m": 281.94,
+      "max_progress_m": 11.06,
+      "sim_vs_game_err_at_d10_m": 0.356,
+      "sim_vs_game_err_at_d25_m": 1.724,
+      "mean_sim_vs_game_err_m": 5.747,
+      "max_sim_vs_game_err_m": 9.93,
+      "wall_seconds": 2.69
+    }
+  },
+  "honest_conclusion": "Both adapters run cleanly in closed loop against live Dolphin RAM telemetry. The calibrated adapter (60 Hz scene_frame dt + velocity-derived facing) extends survival from 54 to 88 decisions (+63%), but the simulator-trained policy still dies within the first meters (~12 m progress) due to residual sim-to-real jump/fall/conveyor drift (sim_vs_game_err grows rapidly after takeoff)."
+}

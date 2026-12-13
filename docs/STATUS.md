@@ -17,12 +17,19 @@ This page keeps the earlier entries below as they were written; the newest resul
   `tools/import_galaxy.py --galaxy-health` implement `3` starting HP, `-1` dmg per hit,
   `6/6` HP on `life_up` (Life Mushroom), and automatic cap return to `3` HP when bonus
   segments are lost, while preserving default `8` HP for legacy recordings.
-- **Frame-accurate pose & chase-camera calibration + bit-exact GPU parity:** `src/sim/pose.rs`
-  synchronizes `jump` with `air_time` / `clip.ticks` and `walk`/`run` with `walk_phase`;
-  `src/sim/sensors.rs` fixes the `-0.25 m` open-space camera bias (`0.0000 m` distance error,
-  `0.0000 rad` pitch error across all 5 binary camera records in `local_assets/motion_profiles.json`),
-  with bit-exact CPU vs GPU parity under `game_visuals` (`max_obs_diff = 0.0`,
-  `max_rew_diff = 0.0`, `max_abs_rgb_diff = 0.0`; [report](../benchmarks/pose_camera_calibration_20261213.json)).
+- **Frame-accurate pose & chase-camera calibration + bit-exact GPU parity:** `tools/calibrate_motion.py`
+  extracts 9 genuine Nintendo J3D `.bck` clips per Galaxy 1/2 character (`wait`, `walk`, `run`,
+  `jump`, `double_jump`, `triple_jump`, `backflip`, `long_jump`, `spin`) and 8 per Sunshine Mario;
+  `src/sim/pose.rs` dispatches each aerial trick to its own calibrated clip with `air_time / clip.ticks`
+  and couples `walk`/`run` to `walk_phase`; `src/sim/sensors.rs` fixes the `-0.25 m` open-space camera
+  bias (`0.0000 m` distance error, `0.0000 rad` pitch error across all 5 binary camera records), with
+  bit-exact CPU vs GPU parity under `game_visuals` (`max_obs_diff = 0.0`, `max_rew_diff = 0.0`,
+  `max_abs_rgb_diff = 0.0`; [report](../benchmarks/pose_camera_calibration_20261213.json)).
+- **Live Dolphin closed-loop transfer diagnostics:** `tools/dolphin_closed_loop.py` was upgraded with
+  60 Hz `scene_frame` `dt`, RAM-velocity-derived `facing`, `--camera-yaw-deg` stick rotation, and
+  per-decision `sim_vs_game_err_m` telemetry. Live runs of `strict_rnd_b/best.pt` on Sweet Sweet
+  extended survival from 54 to 88 decisions (+63%), while exposing residual jump/fall/conveyor drift
+  (`0.356 m` at decision 10 → `1.724 m` at decision 25; [report](../benchmarks/dolphin_closed_loop_20261213.json)).
 - **GPU-native exploration & reverse curriculum in accelerated PPO:** `python/mario_rl/gpu_explore.py`
   couples `--gpu-explore` (`GpuExplorationArchive`) and `--explore-route` (`GpuReverseCurriculum`)
   directly into `tools/train_accelerated_ppo.py` via `GpuSnapshot` / `restore_many`

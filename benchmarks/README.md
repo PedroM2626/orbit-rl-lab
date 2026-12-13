@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Live Dolphin closed-loop Sweet Sweet transfer comparison (13 December, legacy vs calibrated adapter)](dolphin_closed_loop_20261213.json)
+  (record: [STATUS](../docs/STATUS.md#13-december-2026))
 - [GPU-native exploration archive & reverse curriculum PPO benchmark (13 December)](gpu_explore_ppo_20261213.json)
   (record: [GPU](../docs/GPU.md#gpu-native-exploration-archive-and-reverse-curriculum-13-december-2026))
 - [Frame-accurate pose/camera calibration & CPU-vs-GPU parity with game_visuals (13 December)](pose_camera_calibration_20261213.json)

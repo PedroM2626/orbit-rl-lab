@@ -133,8 +133,19 @@ def galaxy(base,game):
     def archive(name):
         return {k.lower():v for k,v in rarc_files((folder/f"{name}.arc").read_bytes()).items()}
     anim=archive("MarioAnime")
+    clips={
+        "run":"run.bck",
+        "walk":"walk.bck",
+        "jump":"jump.bck",
+        "wait":"wait.bck",
+        "double_jump":"jump2.bck",
+        "triple_jump":"jumproll.bck",
+        "backflip":"jumpback.bck",
+        "long_jump":"jumpbroad.bck",
+        "spin":"spin.bck",
+    }
     return {name:motion(archive(name.title())[name+".bdl"],
-                        {k:anim[k+".bck"] for k in ("run","walk","jump","wait")})
+                        {k:anim[src] for k,src in clips.items() if src in anim})
             for name in ("mario","luigi")}
 
 
@@ -168,9 +179,18 @@ def main():
     image=args.sunshine or next((ROOT/"roms").glob("*Sunshine*.rvz"))
     with Image(image) as disc:
         files=rarc_files(FileSystem(disc).read("data/mario.szs"))
+        sms_clips={
+            "run":"bck/ma_run1.bck",
+            "jump":"bck/ma_jump.bck",
+            "walk":"bck/ma_walk.bck",
+            "wait":"bck/ma_wait.bck",
+            "double_jump":"bck/ma_2jmp1.bck",
+            "triple_jump":"bck/ma_tjmp1.bck",
+            "backflip":"bck/ma_roll_jump.bck",
+            "long_jump":"bck/ma_broad_jump.bck",
+        }
         result["sunshine"]={"mario":motion(files["bmd/ma_mdl1.bmd"],{
-            k:files["bck/ma_"+("run1" if k=="run" else k)+".bck"]
-            for k in ("run","jump","walk","wait")},SMS)}
+            k:files[src] for k,src in sms_clips.items() if src in files},SMS)}
     target=base/"motion_profiles.json"
     target.write_text(json.dumps(result,ensure_ascii=False,allow_nan=False,separators=(",",":")),encoding="utf-8")
     print(target, target.stat().st_size)

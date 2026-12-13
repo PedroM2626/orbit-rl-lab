@@ -573,8 +573,15 @@ automatically a gameplay TODO list.
     Coins finished in 101.47 s (0 damage, unverified in Dolphin;
     [record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)).
   - **Sweet Sweet:** state-free PPO + RND solved from spawn in 400M controls (64/64
-    greedy, 95% sampled, 1 seed; [record](SWEET_SWEET_PURE_RL.md)). Does not yet transfer
-    past the first meters in Dolphin.
+    greedy, 95% sampled, 1 seed; [record](SWEET_SWEET_PURE_RL.md)). On 13 December 2026
+    the live closed-loop Dolphin adapter (`tools/dolphin_closed_loop.py`) was upgraded
+    with 60 Hz `scene_frame` `dt`, RAM-velocity-derived `facing`, `--camera-yaw-deg`
+    stick rotation, and per-decision sim-to-real telemetry
+    ([dolphin_closed_loop_20261213.json](../benchmarks/dolphin_closed_loop_20261213.json)):
+    survival of `strict_rnd_b/best.pt` increased from 54 to 88 decisions (+63%), but the
+    policy still dies after ~11 m of progress as `sim_vs_game_err` grows from `0.356 m`
+    (decision 10) to `1.724 m` (decision 25) due to residual jump/fall/conveyor physics
+    drift. Full Dolphin transfer remains open.
   - **Center, N64 TTC, and Sweet Sweet GRU clones:** 16/16 greedy imitation of self-found
     trajectories, 0/16 sampled — not pure RL and not robust
     ([section 12.4](TWO_TRACK_BENCHMARK.md#124-two-phase-go-explore-solver-platformer54--sticky-random-phase-1-on-sweet-sweet--ttc-n64-7-december-2026)).
@@ -657,14 +664,16 @@ automatically a gameplay TODO list.
   [playable_worlds_explore_20261213.json](../benchmarks/playable_worlds_explore_20261213.json)),
   opt-in authentic Galaxy `3/6` HP (`PlayerPhysics.max_health` + `tools/import_galaxy.py --galaxy-health`)
   was added, `Level::validate()` gained `enemy.galaxy_ai.behavior` validation (zero Rust
-  compiler warnings), and `src/sim/pose.rs` + `src/sim/sensors.rs` synchronized
-  `jump`/`walk`/`run` with `clip.ticks`/`walk_phase` and matched exact camera distance and
-  pitch (`error = 0.0`) from `local_assets/motion_profiles.json` with bit-exact CPU vs GPU
-  parity ([pose_camera_calibration_20261213.json](../benchmarks/pose_camera_calibration_20261213.json)).
-  Remaining specific actors, bosses, story events, inter-area transitions, frame-by-frame
-  mocap of compound aerial tricks (`double`/`triple`/`backflip`), single robust RL
-  policies on random TTC clocks, and verification of the remaining 15 playable worlds
-  remain open.
+  compiler warnings), and `tools/calibrate_motion.py` + `src/sim/pose.rs` + `src/sim/sensors.rs`
+  now extract and play 9 genuine Nintendo J3D `.bck` clips per Galaxy 1/2 character
+  (`wait`, `walk`, `run`, `jump`, `double_jump`, `triple_jump`, `backflip`, `long_jump`,
+  `spin`) and 8 per Sunshine Mario synchronized with `clip.ticks`/`walk_phase`, matching
+  exact camera distance and pitch (`error = 0.0`) from `local_assets/motion_profiles.json`
+  with bit-exact CPU vs GPU parity ([pose_camera_calibration_20261213.json](../benchmarks/pose_camera_calibration_20261213.json)).
+  Remaining specific actors, bosses, story events, inter-area transitions, SM64/DS
+  animation archive extraction, live Dolphin sim-to-real transfer beyond ~11 m, single
+  robust RL policies on random TTC clocks, and verification of the remaining 15 playable
+  worlds remain open.
 - Private release `v0.1.0-preview.1` ([SDK_PREVIEW_0_1_0](SDK_PREVIEW_0_1_0.md)) was
   published privately with Windows/Linux SDKs and checksums; public distribution is
   excluded by user choice. Observational cache study ([CI](CI.md#observed-cache-costs))

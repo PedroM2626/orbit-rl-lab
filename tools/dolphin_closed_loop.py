@@ -30,11 +30,27 @@ from mario_rl.sensors import body_rays  # noqa: E402
 CENTER_OFFSET_Y = 0.6  # simulator body centre above the feet position Dolphin reports (spawn 1.05 vs 0.45)
 
 
-def observation_from_game(mirror, rays_buf, game_pos_m, prev_pos_m, facing, sample, goal, dt, max_steps, mask):
+def rotate_stick(row, yaw_rad):
+    if abs(yaw_rad) < 1e-6:
+        return row
+    out = row.copy()
+    c, s = math.cos(yaw_rad), math.sin(yaw_rad)
+    x, z = float(row[0]), float(row[1])
+    out[0] = c * x - s * z
+    out[1] = s * x + c * z
+    return out
+
+
+def observation_from_game(mirror, rays_buf, game_pos_m, prev_pos_m, facing, sample, goal, dt, max_steps, mask,
+                          velocity_facing=True):
     raw = mirror.observations[:1].copy()
     centre = game_pos_m + np.array([0.0, CENTER_OFFSET_Y, 0.0])
-    velocity = (centre - prev_pos_m) / dt if prev_pos_m is not None else np.zeros(3)
-    up = raw[0, 6:9]
+    velocity = (centre - prev_pos_m) / max(dt, 1.0 / 60.0) if prev_pos_m is not None else np.zeros(3)
+    if velocity_facing:
+        horiz = np.array([velocity[0], 0.0, velocity[2]])
+        hspeed = float(np.linalg.norm(horiz))
+        if hspeed > 0.25:
+            facing = horiz / hspeed
     raw[0, 0:3] = centre / 50.0
     raw[0, 3:6] = velocity / 20.0
     raw[0, 9:12] = facing
@@ -50,7 +66,7 @@ def observation_from_game(mirror, rays_buf, game_pos_m, prev_pos_m, facing, samp
     seconds = (1.0 - raw[:, 17]) * max_steps / 30.0
     phase = [f(2 * math.pi * seconds / p) for p in T.PERIODS for f in (np.sin, np.cos)]
     features = np.concatenate([raw, np.clip(rays / 12.0, 0, 1), np.stack(phase, 1), (seconds / 60.0)[:, None]], axis=1)
-    return features.astype(np.float32), centre, facing
+    return features.astype(np.float32), centre, facing, velocity
 
 
 def main():
@@ -65,6 +81,10 @@ def main():
     parser.add_argument("--max-decisions", type=int, default=1800)
     parser.add_argument("--sample", action="store_true", help="sample actions instead of greedy")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--camera-yaw-deg", type=float, default=0.0,
+                        help="camera-relative stick rotation in degrees applied before sending controls to Dolphin")
+    parser.add_argument("--legacy-adapter", action="store_true",
+                        help="use fixed repeat/30 dt and stick-only facing instead of scene_frame dt and velocity-derived facing")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
@@ -102,7 +122,9 @@ def main():
     cfg["variations"][0]["start_slot"] = slot
     result = {"kind": "closed_loop_dolphin", "checkpoint": str(args.checkpoint),
               "checkpoint_sha256": hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
-              "mask_obs": T.MASK, "repeat": repeat, "greedy": not args.sample, "state_sha256": state_hash, "rows": []}
+              "mask_obs": T.MASK, "repeat": repeat, "greedy": not args.sample,
+              "camera_yaw_deg": args.camera_yaw_deg, "legacy_adapter": args.legacy_adapter,
+              "state_sha256": state_hash, "rows": []}
     dolphin = None
     try:
         dolphin = NativeDolphin(cfg)
@@ -111,36 +133,55 @@ def main():
             raise RuntimeError(f"Savestate must use {expected_stage}")
         result["initial"] = initial.to_dict()
         start_game = np.array(initial.position) / 100.0
-        best_goal = 1e9
+        start_dist = float(np.linalg.norm(start_game + [0, CENTER_OFFSET_Y, 0] - goal))
+        best_goal = start_dist
+        yaw_rad = math.radians(args.camera_yaw_deg)
+        sim_errs = []
         begin = time.perf_counter()
         with BatchEnv(level, variant=variant, num_envs=1, seed=0) as mirror:
             mirror.reset(seed=0)
             rays_buf = None
             sample = initial
+            prev_scene_frame = initial.scene_frame
             game_pos, prev, facing = start_game.copy(), None, np.array([0.0, 0.0, -1.0])
-            dt = repeat / 30.0
+            dt_fixed = repeat / 30.0
             ended = None
             for i in range(args.max_decisions):
-                features, centre, facing = observation_from_game(
-                    mirror, rays_buf, game_pos, prev, facing, sample, goal, dt, max_steps, T.MASK)
+                if args.legacy_adapter or i == 0:
+                    dt = dt_fixed
+                else:
+                    df = max(1, int(sample.scene_frame) - int(prev_scene_frame))
+                    dt = df / 60.0
+                prev_scene_frame = sample.scene_frame
+                features, centre, facing, vel = observation_from_game(
+                    mirror, rays_buf, game_pos, prev, facing, sample, goal, dt, max_steps, T.MASK,
+                    velocity_facing=not args.legacy_adapter)
                 with torch.no_grad():
                     logits, _ = model(torch.as_tensor(features))
                     a = int(torch.distributions.Categorical(logits=logits).sample() if args.sample else logits.argmax(-1))
                 prev = centre
-                if abs(T.ACTIONS[a][0]) + abs(T.ACTIONS[a][1]) > 0:  # the body turns to the commanded direction
+                if (args.legacy_adapter or float(np.linalg.norm([vel[0], vel[2]])) <= 0.25) and (abs(T.ACTIONS[a][0]) + abs(T.ACTIONS[a][1]) > 0):
                     h = np.array([T.ACTIONS[a][0], 0.0, T.ACTIONS[a][1]])
                     facing = h / np.linalg.norm(h)
                 for k in range(repeat):
                     row = (T.ACTIONS if k == 0 else T.HOLD)[a].copy()
                     if T.AIR_CROUCH_MASK and not sample.grounded:  # crouch in the air is a ground pound in the game
                         row[3] = 0.0
-                    dolphin.advance(controls(row))
+                    dolphin_row = rotate_stick(row, yaw_rad)
+                    dolphin.advance(controls(dolphin_row))
                     mirror.step(row[None])
                     sample = dolphin.memory.sample()
                 game_pos = np.array(sample.position) / 100.0
+                sim_pos = mirror.observations[0, 0:3] * 50.0
+                sim_err = float(np.linalg.norm(sim_pos - (game_pos + [0, CENTER_OFFSET_Y, 0])))
+                sim_errs.append(sim_err)
                 distance = float(np.linalg.norm(game_pos + [0, CENTER_OFFSET_Y, 0] - goal))
                 best_goal = min(best_goal, distance)
-                result["rows"].append({"i": i, "a": a, "game_cm": [round(v, 1) for v in sample.position],
+                result["rows"].append({"i": i, "a": a, "scene_frame": int(sample.scene_frame),
+                                       "game_cm": [round(v, 1) for v in sample.position],
+                                       "sim_cm": [round(float(v) * 100.0, 1) for v in sim_pos],
+                                       "sim_vs_game_err_m": round(sim_err, 3),
+                                       "vel_m_s": [round(float(v), 2) for v in vel],
                                        "grounded": sample.grounded, "health": sample.health, "dead": sample.dead,
                                        "complete": sample.complete, "goal_m": round(distance, 1)})
                 if sample.complete:
@@ -150,7 +191,11 @@ def main():
                     ended = {"decision": i, "reason": "dead"}
                     break
             result["end"] = ended or {"decision": args.max_decisions, "reason": "decision_limit"}
-            result["best_goal_distance_m"] = round(best_goal, 1)
+            result["start_goal_distance_m"] = round(start_dist, 2)
+            result["best_goal_distance_m"] = round(best_goal, 2)
+            result["max_progress_m"] = round(start_dist - best_goal, 2)
+            result["mean_sim_vs_game_err_m"] = round(float(np.mean(sim_errs)), 3) if sim_errs else 0.0
+            result["max_sim_vs_game_err_m"] = round(float(np.max(sim_errs)), 3) if sim_errs else 0.0
             result["wall_seconds"] = time.perf_counter() - begin
     except Exception as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"

@@ -19,6 +19,16 @@ pub struct Rig {
     walk: Clip,
     run: Clip,
     jump: Clip,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    double_jump: Option<Clip>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    triple_jump: Option<Clip>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    backflip: Option<Clip>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    long_jump: Option<Clip>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    spin: Option<Clip>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -59,6 +69,17 @@ impl Visuals {
                 .all(|rig| {
                     [&rig.wait, &rig.walk, &rig.run, &rig.jump]
                         .into_iter()
+                        .chain(
+                            [
+                                rig.double_jump.as_ref(),
+                                rig.triple_jump.as_ref(),
+                                rig.backflip.as_ref(),
+                                rig.long_jump.as_ref(),
+                                rig.spin.as_ref(),
+                            ]
+                            .into_iter()
+                            .flatten(),
+                        )
                         .all(|clip| {
                             (1..=3600).contains(&clip.ticks)
                                 && (2..=256).contains(&clip.frames.len())
@@ -87,8 +108,21 @@ impl State {
         let vertical = self.velocity.dot(self.up);
         let speed = (self.velocity - self.up * vertical).length();
         let (clip, phase) = if !self.grounded {
-            let phase = (self.air_time * 60.0 / rig.jump.ticks as f32).clamp(0.0, 1.0);
-            (&rig.jump, phase)
+            let air_clip = if self.air_spin_index.is_some() {
+                rig.spin.as_ref().unwrap_or(&rig.jump)
+            } else if self.backflip_air > 0 {
+                rig.backflip.as_ref().unwrap_or(&rig.jump)
+            } else if self.long_jump {
+                rig.long_jump.as_ref().unwrap_or(&rig.jump)
+            } else if self.jump_combo == 3 {
+                rig.triple_jump.as_ref().unwrap_or(&rig.jump)
+            } else if self.jump_combo == 2 {
+                rig.double_jump.as_ref().unwrap_or(&rig.jump)
+            } else {
+                &rig.jump
+            };
+            let phase = (self.air_time * 60.0 / air_clip.ticks as f32).clamp(0.0, 1.0);
+            (air_clip, phase)
         } else if speed < 0.12 {
             (&rig.wait, (self.time * 60.0 / rig.wait.ticks as f32).fract())
         } else if speed < 4.0 {
@@ -147,6 +181,11 @@ mod tests {
             walk: linear_clip(60, 25),
             run: linear_clip(60, 25),
             jump: linear_clip(24, 25), // Authentic Galaxy 24-tick jump clip
+            double_jump: Some(Clip { frames: vec![[Vec3::new(0.2, 1.0, 0.0); 15]; 25], ticks: 11 }),
+            triple_jump: Some(Clip { frames: vec![[Vec3::new(0.3, 2.0, 0.0); 15]; 25], ticks: 69 }),
+            backflip: Some(Clip { frames: vec![[Vec3::new(0.4, 3.0, 0.0); 15]; 25], ticks: 59 }),
+            long_jump: Some(Clip { frames: vec![[Vec3::new(0.5, 4.0, 0.0); 15]; 25], ticks: 49 }),
+            spin: Some(Clip { frames: vec![[Vec3::new(0.6, 5.0, 0.0); 15]; 25], ticks: 54 }),
         };
         level.game_visuals = Some(Box::new(Visuals {
             camera: Some(Lens {
@@ -188,5 +227,19 @@ mod tests {
         assert!((arm.length() - 12.0).abs() < 1e-4, "camera distance mismatch: {}", arm.length());
         let pitch = (arm.dot(s.up) / arm.length()).asin();
         assert!((pitch - 0.30).abs() < 1e-4, "camera pitch mismatch: {pitch}");
+
+        // Compound aerial tricks select their own calibrated clips
+        s.grounded = false;
+        s.air_time = 0.1;
+        s.jump_combo = 2;
+        assert!((s.sampled_pose(&c).unwrap()[0].y - 1.0).abs() < 1e-5, "double_jump clip expected");
+        s.jump_combo = 3;
+        assert!((s.sampled_pose(&c).unwrap()[0].y - 2.0).abs() < 1e-5, "triple_jump clip expected");
+        s.long_jump = true;
+        assert!((s.sampled_pose(&c).unwrap()[0].y - 4.0).abs() < 1e-5, "long_jump clip expected");
+        s.backflip_air = 5;
+        assert!((s.sampled_pose(&c).unwrap()[0].y - 3.0).abs() < 1e-5, "backflip clip expected");
+        s.air_spin_index = Some(1);
+        assert!((s.sampled_pose(&c).unwrap()[0].y - 5.0).abs() < 1e-5, "spin clip expected");
     }
 }
