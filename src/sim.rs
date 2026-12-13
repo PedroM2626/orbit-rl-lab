@@ -406,18 +406,22 @@ struct WaterTriangle {
     b: Vec3,
     c: Vec3,
     depth: f32,
+    level_signal: Option<usize>,
+    level_offset: f32,
     min_x: f32,
     max_x: f32,
     min_z: f32,
     max_z: f32,
 }
 impl WaterTriangle {
-    fn new(a: Vec3, b: Vec3, c: Vec3, depth: f32) -> Self {
+    fn new(a: Vec3, b: Vec3, c: Vec3, depth: f32, level_signal: Option<usize>, level_offset: f32) -> Self {
         Self {
             a,
             b,
             c,
             depth,
+            level_signal,
+            level_offset,
             min_x: a.x.min(b.x).min(c.x),
             max_x: a.x.max(b.x).max(c.x),
             min_z: a.z.min(b.z).min(c.z),
@@ -425,7 +429,7 @@ impl WaterTriangle {
         }
     }
     /// The surface height above `p` when `p` is below this surface and within `depth` of it.
-    fn surface_at(&self, p: Vec3) -> Option<f32> {
+    fn surface_at(&self, p: Vec3, signals: &[bool]) -> Option<f32> {
         if p.x < self.min_x || p.x > self.max_x || p.z < self.min_z || p.z > self.max_z {
             return None;
         }
@@ -444,7 +448,11 @@ impl WaterTriangle {
         if l1.min(l2).min(l3) < -1e-6 {
             return None;
         }
-        let surface = l1 * self.a.y + l2 * self.b.y + l3 * self.c.y;
+        let shift = self
+            .level_signal
+            .filter(|&i| signals.get(i).copied().unwrap_or(false))
+            .map_or(0.0, |_| self.level_offset);
+        let surface = l1 * self.a.y + l2 * self.b.y + l3 * self.c.y + shift;
         (p.y < surface && p.y > surface - self.depth).then_some(surface)
     }
 }
@@ -548,6 +556,8 @@ pub struct CompiledLevel {
     lava_prominences: Vec<lava_prominence::CompiledProminence>,
     lava_prominence_triples: Vec<lava_prominence::CompiledProminenceTriple>,
     /// Indices of the active poles and hearts in the level.
+    warps: Vec<usize>,
+    cannons: Vec<usize>,
     poles: Vec<usize>,
     hearts: Vec<usize>,
     pub moving_bounds: Vec<Aabb>,
@@ -636,6 +646,8 @@ impl CompiledLevel {
             lava_prominence_triples,
             poles,
             hearts,
+            warps,
+            cannons,
             moving_bounds,
             moving_meshes,
             ds_random_order,
@@ -656,9 +668,13 @@ impl CompiledLevel {
     }
     /// The highest water surface above a point that is under water.
     pub fn water_surface(&self, p: Vec3) -> Option<f32> {
+        self.water_surface_with(p, &[])
+    }
+    /// The highest water surface above a point, accounting for dynamic level signals.
+    pub fn water_surface_with(&self, p: Vec3, signals: &[bool]) -> Option<f32> {
         self.water
             .iter()
-            .filter_map(|w| w.surface_at(p))
+            .filter_map(|w| w.surface_at(p, signals))
             .fold(None, |best, s| Some(best.map_or(s, |b: f32| b.max(s))))
     }
     pub fn new(mut level: Level, variant: &str) -> Result<Self, String> {
@@ -1271,20 +1287,38 @@ impl CompiledLevel {
             .filter(|(_, c)| active(&c.variants, &variant))
             .map(|(i, _)| i)
             .collect();
-        let water = level
+        let water: Vec<WaterTriangle> = level
             .water
             .iter()
             .filter(|w| active(&w.variants, &variant))
             .flat_map(|w| {
+                let sig = w.level_signal.as_deref().map(&mut intern);
+                let offset = w.level_offset;
                 w.triangles.iter().map(move |t| {
                     WaterTriangle::new(
                         w.vertices[t[0] as usize],
                         w.vertices[t[1] as usize],
                         w.vertices[t[2] as usize],
                         w.depth,
+                        sig,
+                        offset,
                     )
                 })
             })
+            .collect();
+        let warps: Vec<usize> = level
+            .warps
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| active(&w.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
+        let cannons: Vec<usize> = level
+            .cannons
+            .iter()
+            .enumerate()
+            .filter(|(_, cn)| active(&cn.variants, &variant))
+            .map(|(i, _)| i)
             .collect();
         let launchers = launch::compile(&level, &variant);
         let near_collapsing =
@@ -1313,6 +1347,8 @@ impl CompiledLevel {
             sunshine_pole,
             sunshine_swim,
             refills: level_refills,
+            warps,
+            cannons,
             water,
             variant,
             spawn,
@@ -1758,6 +1794,8 @@ pub struct State {
     pub(crate) air_time: f32,
     #[serde(skip)]
     pub(crate) walk_phase: f32,
+    #[serde(skip)]
+    warp_cooldown: f32,
     pub steps: u32,
     pub terminated: bool,
     pub truncated: bool,
@@ -2415,6 +2453,7 @@ impl State {
             time: 0.0,
             air_time: 0.0,
             walk_phase: 0.0,
+            warp_cooldown: 0.0,
             steps: 0,
             terminated: false,
             truncated: false,
@@ -2615,6 +2654,7 @@ impl State {
         self.health = self.base_max_health;
         self.air_time = 0.0;
         self.walk_phase = 0.0;
+        self.warp_cooldown = 0.0;
         self.sunshine_air = c.sunshine.then(|| sunshine_air::SunshineAir::new(8));
         if self.riding_yoshi {
             self.leave_yoshi();
@@ -4293,7 +4333,7 @@ impl State {
             let water_surface = if c.water.is_empty() {
                 None
             } else {
-                c.water_surface(self.position)
+                c.water_surface_with(self.position, &self.signals)
             };
             let in_water = water_surface.is_some()
                 && !self.avatar.metal()
@@ -5716,7 +5756,19 @@ impl State {
                 // perform_air_step ends at the quarter step that lands.
                 self.position += self.up * (incoming * DT);
             } else {
-                self.position += self.velocity * DT;
+                let delta = self.velocity * DT;
+                let disp = delta.length();
+                if disp > body_radius * 0.45 {
+                    let hit_dist = self.ray_distance(c, self.position, delta, disp + body_radius);
+                    if hit_dist < disp + body_radius {
+                        let stop = (hit_dist - body_radius).max(0.0);
+                        self.position += delta.normalize_or_zero() * stop;
+                    } else {
+                        self.position += delta;
+                    }
+                } else {
+                    self.position += delta;
+                }
             }
             if let (true, Some(surface)) = (c.sunshine && !swim_jumped, water_surface) {
                 // swimMain: the feet are held at least mFloatHeight below the surface.
@@ -5872,7 +5924,7 @@ impl State {
             self.ground_props = SurfaceProps::default();
             if self.avatar.power == crate::avatar::PowerUp::Ice {
                 if let Some(surface) =
-                    c.water_surface(self.position - Vec3::Y * (body_radius + 0.1))
+                    c.water_surface_with(self.position - Vec3::Y * (body_radius + 0.1), &self.signals)
                 {
                     if previous_position.y - body_radius >= surface - 0.05
                         && self.position.y - body_radius < surface
@@ -6280,6 +6332,31 @@ impl State {
             }
             self.update_sunshine_submersion(c);
             self.update_hearts(c);
+            self.warp_cooldown = (self.warp_cooldown - DT).max(0.0);
+            if self.warp_cooldown <= 0.0 {
+                for &wi in &c.warps {
+                    let w = &c.level.warps[wi];
+                    if self.position.distance_squared(w.position) <= (w.radius + body_radius).powi(2) {
+                        self.position = w.destination;
+                        self.velocity = Vec3::ZERO;
+                        let (_, fwd) = tangent(self.up);
+                        self.facing = Quat::from_axis_angle(self.up, w.yaw) * fwd;
+                        self.warp_cooldown = 0.5;
+                        break;
+                    }
+                }
+            }
+            if self.warp_cooldown <= 0.0 {
+                for &ci in &c.cannons {
+                    let cn = &c.level.cannons[ci];
+                    if self.position.distance_squared(cn.position) <= (cn.radius + body_radius).powi(2) {
+                        self.velocity = cn.launch_velocity;
+                        self.grounded = false;
+                        self.warp_cooldown = 0.5;
+                        break;
+                    }
+                }
+            }
             for (index, shape) in c.hazards.iter().enumerate() {
                 if (c.hazard_void[index] || !self.avatar.invincible())
                     && shape.contact(self.position, body_radius).is_some()

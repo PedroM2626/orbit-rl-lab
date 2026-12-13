@@ -167,15 +167,104 @@ def cameras(base):
     return result
 
 
+SM64_ANIM_TABLE = 0x004EC000
+SM64_ANIMS = {
+    "wait": 0xC3,         # MARIO_ANIM_IDLE_HEAD_LEFT
+    "walk": 0x48,         # MARIO_ANIM_WALKING
+    "run": 0x72,          # MARIO_ANIM_RUNNING
+    "jump": 0x4D,         # MARIO_ANIM_SINGLE_JUMP
+    "double_jump": 0x50,  # MARIO_ANIM_DOUBLE_JUMP_RISE
+    "triple_jump": 0xC1,  # MARIO_ANIM_TRIPLE_JUMP
+    "backflip": 0x04,     # MARIO_ANIM_BACKFLIP
+    "long_jump": 0x13,    # MARIO_ANIM_FAST_LONGJUMP
+    "spin": 0x94,         # MARIO_ANIM_TWIRL
+}
+# Official SM64 Mario joint hierarchy (actors/mario/geo.inc.c) mapped to JOINTS order:
+# (joint_idx_in_anim, parent_slot_or_None, offset_m)
+SM64_TREE = [
+    (0, None, (0.0, 0.0, 0.0)),        # Hip (butt)
+    (1, 0, (0.0, 0.24, 0.0)),          # Spine2 (torso)
+    (2, 1, (0.0, 0.26, 0.0)),          # Head
+    (3, 1, (0.19, 0.18, 0.0)),         # ArmL1
+    (4, 3, (0.18, 0.0, 0.0)),          # ArmL2
+    (5, 4, (0.16, 0.0, 0.0)),          # HandL
+    (6, 1, (-0.19, 0.18, 0.0)),        # ArmR1
+    (7, 6, (-0.18, 0.0, 0.0)),         # ArmR2
+    (8, 7, (-0.16, 0.0, 0.0)),         # HandR
+    (9, 0, (0.11, -0.06, 0.0)),        # LegL1
+    (10, 9, (0.0, -0.22, 0.0)),        # LegL2
+    (11, 10, (0.0, -0.22, 0.0)),       # FootL
+    (12, 0, (-0.11, -0.06, 0.0)),      # LegR1
+    (13, 12, (0.0, -0.22, 0.0)),       # LegR2
+    (14, 13, (0.0, -0.22, 0.0)),       # FootR
+]
+
+
+def sm64(rom_path):
+    """Extract genuine SM64 US Mario animations directly from the ROM DMA table (0x4EC000)."""
+    rom = rom_path.read_bytes()
+    count, _ = struct.unpack_from(">II", rom, SM64_ANIM_TABLE)
+    if count != 209:
+        raise ValueError(f"unexpected SM64 animation table count: {count}")
+    scale_ang = 2.0 * math.pi / 65536.0
+    clips = {}
+    for key, aid in SM64_ANIMS.items():
+        aoff, asize = struct.unpack_from(">II", rom, SM64_ANIM_TABLE + 8 + aid * 8)
+        raw = rom[SM64_ANIM_TABLE + aoff : SM64_ANIM_TABLE + aoff + asize]
+        flags, ytrans, start, loop_s, loop_e, _ = struct.unpack_from(">hhhhhh", raw, 0)
+        val_off, idx_off, _ = struct.unpack_from(">III", raw, 12)
+        n_frames = max(1, int(loop_e))
+        # Read 16 channels: 0 = root translation, 1..15 = joint rotations
+        def ch_val(chan, frame_i):
+            length, start_i = struct.unpack_from(">HH", raw, idx_off + chan * 4)
+            step = min(frame_i, max(0, length - 1))
+            return struct.unpack_from(">h", raw, val_off + (start_i + step) * 2)[0]
+
+        frames = []
+        for t in np.linspace(0, max(0, n_frames - 1), 25):
+            fi = int(round(float(t)))
+            rx0 = ch_val(0, fi) * 0.004
+            ry0 = ch_val(1, fi) * 0.004
+            rz0 = ch_val(2, fi) * 0.004
+            world = {}
+            for slot, (j_idx, parent, (ox, oy, oz)) in enumerate(SM64_TREE):
+                base_c = 3 + j_idx * 3
+                ax = ch_val(base_c, fi) * scale_ang
+                ay = ch_val(base_c + 1, fi) * scale_ang
+                az = ch_val(base_c + 2, fi) * scale_ang
+                tx = ox + (rx0 if parent is None else 0.0)
+                ty = oy + (ry0 if parent is None else 0.0)
+                tz = oz + (rz0 if parent is None else 0.0)
+                local = transform((1.0, ax, tx, 1.0, ay, ty, 1.0, az, tz), 1.0)
+                world[slot] = local if parent is None else world[parent] @ local
+            pts = np.array([world[s][:3, 3] for s in range(15)], dtype=np.float64)
+            if not np.isfinite(pts).all() or np.abs(pts).max() > 9.5:
+                pts = np.clip(np.nan_to_num(pts, nan=0.0), -9.0, 9.0)
+            frames.append(pts.round(5).tolist())
+        # SM64 runs animations at 30 Hz; convert ticks to 60 Hz frame units for pose.rs
+        ticks_60 = max(1, n_frames * 2)
+        clips[key] = {
+            "frames": frames,
+            "ticks": ticks_60,
+            "duration": n_frames,
+            "anim_id": aid,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+        }
+    return {"mario": {"clips": clips, "joints": JOINTS, "rom_sha256": hashlib.sha256(rom).hexdigest()}}
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets",type=Path,default=ROOT/"local_assets")
     parser.add_argument("--sunshine",type=Path)
+    parser.add_argument("--sm64-rom",type=Path,default=ROOT/"roms/baserom.us.z64")
     args=parser.parse_args()
     base=args.assets
     result={"cameras":cameras(base)}
     for game in (1,2):
         result[f"galaxy{game}"]=galaxy(base,game)
+    if args.sm64_rom.is_file():
+        result["mario64"] = sm64(args.sm64_rom)
     image=args.sunshine or next((ROOT/"roms").glob("*Sunshine*.rvz"))
     with Image(image) as disc:
         files=rarc_files(FileSystem(disc).read("data/mario.szs"))

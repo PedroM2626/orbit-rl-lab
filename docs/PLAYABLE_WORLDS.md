@@ -153,7 +153,7 @@ establish parity for MSVC, other courses, or GPU. See the
   `sim::actor_ai::known`, eliminating all Rust compiler warnings (`0` warnings across
   `cargo test`, `cargo build --release`, and `.\tools\build.ps1 -Gpu`).
 - **Frame-accurate pose (`src/sim/pose.rs`) and chase-camera (`src/sim/sensors.rs`) calibration:**
-  - `tools/calibrate_motion.py` now extracts **9 genuine Nintendo J3D `.bck` clips per Galaxy 1/2 character** (`wait`, `walk`, `run`, `jump`, `double_jump` `jump2.bck`, `triple_jump` `jumproll.bck`, `backflip` `jumpback.bck`, `long_jump` `jumpbroad.bck`, `spin` `spin.bck`) and **8 genuine clips for Sunshine Mario** (`bck/ma_2jmp1.bck`, `bck/ma_tjmp1.bck`, `bck/ma_roll_jump.bck`, `bck/ma_broad_jump.bck`) directly from `MarioAnime.arc` and `data/mario.szs` into `local_assets/motion_profiles.json` with SHA-256 provenance.
+  - `tools/calibrate_motion.py` now extracts genuine Nintendo animation clips across all four game families into `local_assets/motion_profiles.json` with SHA-256 provenance: **9 J3D `.bck` clips per Galaxy 1/2 character** (`wait`, `walk`, `run`, `jump`, `double_jump`, `triple_jump`, `backflip`, `long_jump`, `spin`), **8 clips for Sunshine Mario**, and **9 SM64 N64 clips** extracted directly from `roms/baserom.us.z64` (`0x004EC000`, also mapped to `mario64_ds` in `python/mario_rl/game_visuals.py`).
   - `State::sampled_pose` dispatches each aerial state (`air_spin_index`, `backflip_air`, `long_jump`, `jump_combo == 3`, `jump_combo == 2`, default `jump`) to its own calibrated clip synchronized frame by frame with `air_time * 60.0 / clip.ticks`, and couples `walk`/`run` to horizontal ground displacement (`walk_phase`) to eliminate foot-sliding.
   - `State::chase_frame` fixed the systematic `-0.25 m` open-space distance bias
     (keeping the `0.25 m` pull-in margin only when one of the 3 rays hits an obstacle),
@@ -166,6 +166,9 @@ establish parity for MSVC, other courses, or GPU. See the
     `120` steps including jumps: `max_obs_diff = 0.0`, `max_rew_diff = 0.0`,
     `mean_abs_rgb_diff = 0.0`, `max_abs_rgb_diff = 0.0`;
     [report](../benchmarks/pose_camera_calibration_20261213.json)).
-  - **Remaining open limit:** SM64 N64/DS animation archives are not yet extracted into
-    `motion_profiles.json`; Galaxy/Sunshine clips cover the 9/8 core locomotion and
-    compound aerial states.
+  - **World mechanics & continuous collision:** `src/level.rs` + `src/sim.rs` now support
+    adaptive continuous collision sweep for high-speed motion (`disp > 0.45 * body_radius`),
+    signal-driven dynamic water levels (`Water.level_signal` + `level_offset`), subarea
+    warps/doors (`Level.warps`), cannons (`Level.cannons`), and **46 cross-game enemy
+    behaviors** in `src/sim/actor_ai.rs` (adding `yumbo`, `surf_geso`, `lamp_trap`, and
+    `super_dreamer`).

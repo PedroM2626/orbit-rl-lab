@@ -5,9 +5,15 @@ This page keeps the earlier entries below as they were written; the newest resul
 
 ## 13 December 2026
 
-- **Cross-game enemy AI (`src/sim/actor_ai.rs`):** 42 deterministic enemy behaviors integrated
-  across CPU and CUDA GPU (`tools/enemy_ai_catalog.py`), with schema validation of
-  `enemy.galaxy_ai.behavior` in `Level::validate()` (`0` Rust compiler warnings).
+- **Cross-game enemy AI (`src/sim/actor_ai.rs`):** 46 deterministic enemy behaviors (including
+  `yumbo`, `surf_geso`, `lamp_trap`, and `super_dreamer`) integrated across CPU and CUDA GPU
+  (`tools/enemy_ai_catalog.py`), with schema validation of `enemy.galaxy_ai.behavior` in
+  `Level::validate()` (`0` Rust compiler warnings).
+- **World mechanics & continuous collision (`src/level.rs`, `src/sim.rs`):** added adaptive
+  continuous collision sweep for high-speed motion (`disp > 0.45 * body_radius`, preventing
+  thin-wall tunneling while keeping normal-speed routes bit-identical), signal-driven dynamic
+  water levels (`Water.level_signal` + `level_offset`), subarea warps/doors (`Level.warps`),
+  and stage cannons (`Level.cannons`).
 - **23 playable worlds (`levels/playable/`):** regenerated with **143/143 active enemies**
   (`124` via `actor_ai` + `19` dedicated integrators) and expanded from 5 to **8 verified
   full-start zero-death routes** via route-free `mario-rl explore` (`sm64ds_desert_land_play`
@@ -18,8 +24,9 @@ This page keeps the earlier entries below as they were written; the newest resul
   `6/6` HP on `life_up` (Life Mushroom), and automatic cap return to `3` HP when bonus
   segments are lost, while preserving default `8` HP for legacy recordings.
 - **Frame-accurate pose & chase-camera calibration + bit-exact GPU parity:** `tools/calibrate_motion.py`
-  extracts 9 genuine Nintendo J3D `.bck` clips per Galaxy 1/2 character (`wait`, `walk`, `run`,
-  `jump`, `double_jump`, `triple_jump`, `backflip`, `long_jump`, `spin`) and 8 per Sunshine Mario;
+  extracts genuine Nintendo animations across all four game families into `local_assets/motion_profiles.json`:
+  9 J3D `.bck` clips per Galaxy 1/2 character, 8 per Sunshine Mario, and 9 SM64 N64 clips
+  extracted directly from the US ROM DMA table (`0x004EC000`, also used by `mario64_ds`).
   `src/sim/pose.rs` dispatches each aerial trick to its own calibrated clip with `air_time / clip.ticks`
   and couples `walk`/`run` to `walk_phase`; `src/sim/sensors.rs` fixes the `-0.25 m` open-space camera
   bias (`0.0000 m` distance error, `0.0000 rad` pitch error across all 5 binary camera records), with
@@ -28,8 +35,10 @@ This page keeps the earlier entries below as they were written; the newest resul
 - **Live Dolphin closed-loop transfer diagnostics:** `tools/dolphin_closed_loop.py` was upgraded with
   60 Hz `scene_frame` `dt`, RAM-velocity-derived `facing`, `--camera-yaw-deg` stick rotation, and
   per-decision `sim_vs_game_err_m` telemetry. Live runs of `strict_rnd_b/best.pt` on Sweet Sweet
-  extended survival from 54 to 88 decisions (+63%), while exposing residual jump/fall/conveyor drift
-  (`0.356 m` at decision 10 → `1.724 m` at decision 25; [report](../benchmarks/dolphin_closed_loop_20261213.json)).
+  extended survival from 54 to 88 decisions (+63%), while diagnosing both residual jump/fall/conveyor
+  drift (`0.356 m` at decision 10 → `1.724 m` at decision 25) and the `-4.63°` real camera yaw
+  offset that cannot be compensated under the current 8-direction digital keyboard bridge
+  ([report](../benchmarks/dolphin_closed_loop_20261213.json)).
 - **GPU-native exploration & reverse curriculum in accelerated PPO:** `python/mario_rl/gpu_explore.py`
   couples `--gpu-explore` (`GpuExplorationArchive`) and `--explore-route` (`GpuReverseCurriculum`)
   directly into `tools/train_accelerated_ppo.py` via `GpuSnapshot` / `restore_many`

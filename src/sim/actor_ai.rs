@@ -37,7 +37,8 @@ pub fn known(name:&str)->bool {
         "fish"|"shark"|"eel"|"gesso"|"mole"|"hopper"|"rolling"|"lava_bubble"|"amp"|
         "wiggler"|"ghost"|"mimic"|"boss"|"turtle_boss"|"king_bobomb"|"eyeball"|
         "manta"|"penguin"|"urchin"|"karon"|"punching_kinoko"|"lakitu"|"crusher"|
-        "telesa"|"kameck"|"homing_killer"|"magnum_killer")
+        "telesa"|"kameck"|"homing_killer"|"magnum_killer"|
+        "yumbo"|"surf_geso"|"lamp_trap"|"super_dreamer")
 }
 
 pub fn dedicated(name:&str)->bool {
@@ -310,13 +311,14 @@ mod tests {
     use super::*;
     use crate::level::{Enemy, GalaxyEnemySpec, Level};
 
-    const ALL_42: &[&str] = &[
+    const ALL_46: &[&str] = &[
         "goomba", "koopa", "bobomb", "spiny", "chuckya", "whomp", "thwomp",
         "piranha", "pokey", "chomp", "bully", "swoop", "fly_guy", "skeeter", "spider",
         "fish", "shark", "eel", "gesso", "mole", "hopper", "rolling", "lava_bubble", "amp",
         "wiggler", "ghost", "mimic", "boss", "turtle_boss", "king_bobomb", "eyeball",
         "manta", "penguin", "urchin", "karon", "punching_kinoko", "lakitu", "crusher",
         "telesa", "kameck", "homing_killer", "magnum_killer",
+        "yumbo", "surf_geso", "lamp_trap", "super_dreamer",
     ];
 
     fn level_with_ai(behavior: &str, pos: Vec3, health: u32) -> (CompiledLevel, State) {
@@ -356,8 +358,8 @@ mod tests {
     }
 
     #[test]
-    fn all_42_behaviors_are_known_and_step_cleanly() {
-        for &b in ALL_42 {
+    fn all_46_behaviors_are_known_and_step_cleanly() {
+        for &b in ALL_46 {
             assert!(known(b), "behavior {b} should be known");
             let (c, mut s) = level_with_ai(b, Vec3::new(4.0, 0.65, 0.0), 2);
             for _ in 0..20 {
@@ -547,5 +549,87 @@ mod tests {
         let level: crate::level::Level = serde_json::from_value(json).unwrap();
         let err = level.validate().unwrap_err();
         assert!(err.contains("galaxy_ai"), "unexpected error: {err}");
+    }
+
+    #[test]
+    fn high_speed_adaptive_substep_prevents_thin_wall_tunneling() {
+        let json = serde_json::json!({
+            "schema_version": 1,
+            "id": "test_ccd",
+            "name": "Test CCD",
+            "physics_profile": "mario64",
+            "spawn": {"position": [0.0, 1.0, 0.0], "yaw": 0.0},
+            "bounds": {"min": [-50.0, -20.0, -50.0], "max": [50.0, 50.0, 50.0]},
+            "platforms": [
+                {"id": "floor", "shape": "box", "position": [0.0, -0.5, 0.0], "size": [40.0, 1.0, 40.0]},
+                {"id": "thin_wall", "shape": "box", "position": [2.0, 2.0, 0.0], "size": [0.06, 6.0, 10.0]}
+            ]
+        });
+        let level: Level = serde_json::from_value(json).unwrap();
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = State::new(&c, 0);
+        s.velocity = Vec3::new(60.0, 0.0, 0.0);
+        for _ in 0..5 {
+            s.step(&c, &[0.0; 5]);
+        }
+        assert!(
+            s.position.x < 2.0,
+            "high-speed body tunneled through 6 cm wall: x={}",
+            s.position.x
+        );
+    }
+
+    #[test]
+    fn dynamic_water_level_warps_and_cannons_work() {
+        let json = serde_json::json!({
+            "schema_version": 1,
+            "id": "test_world_mechanics",
+            "name": "Test World Mechanics",
+            "physics_profile": "mario64",
+            "spawn": {"position": [0.0, 1.0, 0.0], "yaw": 0.0},
+            "bounds": {"min": [-50.0, -20.0, -50.0], "max": [80.0, 50.0, 50.0]},
+            "platforms": [
+                {"id": "floor", "shape": "box", "position": [0.0, -0.5, 0.0], "size": [100.0, 1.0, 40.0]}
+            ],
+            "water": [{
+                "id": "pool",
+                "vertices": [[-10.0, 0.5, -10.0], [10.0, 0.5, -10.0], [10.0, 0.5, 10.0], [-10.0, 0.5, 10.0]],
+                "triangles": [[0, 1, 2], [0, 2, 3]],
+                "depth": 5.0,
+                "level_signal": "raise_water",
+                "level_offset": 3.0
+            }],
+            "warps": [{
+                "id": "door_1",
+                "position": [15.0, 1.0, 0.0],
+                "radius": 1.0,
+                "destination": [30.0, 1.0, 0.0],
+                "yaw": 0.0
+            }],
+            "cannons": [{
+                "id": "cannon_1",
+                "position": [40.0, 1.0, 0.0],
+                "radius": 1.0,
+                "launch_velocity": [12.0, 18.0, 0.0]
+            }]
+        });
+        let level: Level = serde_json::from_value(json).unwrap();
+        assert!(level.validate().is_ok());
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = State::new(&c, 0);
+        // Initially at y=1.0, water surface is 0.5 -> not in water
+        assert!(c.water_surface_with(s.position, &s.signals).is_none());
+        // Activate raise_water signal -> surface rises to 3.5 -> in water!
+        s.signals[0] = true;
+        assert!((c.water_surface_with(s.position, &s.signals).unwrap() - 3.5).abs() < 1e-4);
+        // Touch warp -> teleports to x=30
+        s.position = Vec3::new(15.0, 1.0, 0.0);
+        s.step(&c, &[0.0; 5]);
+        assert!((s.position.x - 30.0).abs() < 1.0, "warp failed: x={}", s.position.x);
+        // Touch cannon after cooldown -> launches with high upward velocity
+        s.warp_cooldown = 0.0;
+        s.position = Vec3::new(40.0, 1.0, 0.0);
+        s.step(&c, &[0.0; 5]);
+        assert!(s.velocity.y > 10.0, "cannon failed: vy={}", s.velocity.y);
     }
 }

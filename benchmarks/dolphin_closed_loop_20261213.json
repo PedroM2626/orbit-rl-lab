@@ -41,7 +41,36 @@
       "mean_sim_vs_game_err_m": 5.747,
       "max_sim_vs_game_err_m": 9.93,
       "wall_seconds": 2.69
+    },
+    "camera_yaw_pos_4_63": {
+      "legacy_adapter": false,
+      "camera_yaw_deg": 4.63,
+      "decisions": 88,
+      "end": {
+        "decision": 87,
+        "reason": "dead"
+      },
+      "best_goal_distance_m": 281.94,
+      "max_progress_m": 11.06,
+      "mean_sim_vs_game_err_m": 5.747,
+      "max_sim_vs_game_err_m": 9.93,
+      "wall_seconds": 2.97
+    },
+    "camera_yaw_neg_4_63": {
+      "legacy_adapter": false,
+      "camera_yaw_deg": -4.63,
+      "decisions": 88,
+      "end": {
+        "decision": 87,
+        "reason": "dead"
+      },
+      "best_goal_distance_m": 281.94,
+      "max_progress_m": 11.06,
+      "mean_sim_vs_game_err_m": 5.747,
+      "max_sim_vs_game_err_m": 9.93,
+      "wall_seconds": 2.73
     }
   },
-  "honest_conclusion": "Both adapters run cleanly in closed loop against live Dolphin RAM telemetry. The calibrated adapter (60 Hz scene_frame dt + velocity-derived facing) extends survival from 54 to 88 decisions (+63%), but the simulator-trained policy still dies within the first meters (~12 m progress) due to residual sim-to-real jump/fall/conveyor drift (sim_vs_game_err grows rapidly after takeoff)."
+  "honest_conclusion": "Both adapters run cleanly in closed loop against live Dolphin RAM telemetry. The calibrated adapter (60 Hz scene_frame dt + velocity-derived facing) extends survival from 54 to 88 decisions (+63%), but the simulator-trained policy still dies within the first meters (~12 m progress) due to residual sim-to-real jump/fall/conveyor drift (sim_vs_game_err grows rapidly after takeoff).",
+  "camera_yaw_diagnosis": "Under a 45.0 deg diagonal stick, Mario in live Dolphin runs at 40.37 deg (-4.63 deg camera yaw offset). Testing --camera-yaw-deg +4.63 and -4.63 produced identical 88-decision trajectories because compare_dolphin.controls() quantizes the stick to 8 digital keyboard directions (+/-22.5 deg sectors). Fine camera-yaw compensation requires continuous analog stick injection in the Dolphin bridge."
 }

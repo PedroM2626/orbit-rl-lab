@@ -3088,6 +3088,33 @@ pub struct Water {
     pub triangles: Vec<[u32; 3]>,
     #[serde(default = "water_depth")]
     pub depth: f32,
+    /// Optional stage signal that raises/lowers the water surface by `level_offset` meters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level_signal: Option<String>,
+    #[serde(default)]
+    pub level_offset: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+/// A subarea warp / door transition that moves the player to `destination` without dying.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Warp {
+    pub id: String,
+    pub position: Vec3,
+    pub radius: f32,
+    pub destination: Vec3,
+    #[serde(default)]
+    pub yaw: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+/// A stage cannon that launches the player with `launch_velocity` upon entry.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Cannon {
+    pub id: String,
+    pub position: Vec3,
+    pub radius: f32,
+    pub launch_velocity: Vec3,
     #[serde(default)]
     pub variants: Vec<String>,
 }
@@ -3147,6 +3174,10 @@ pub struct Level {
     pub hazards: Vec<Hazard>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub water: Vec<Water>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warps: Vec<Warp>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cannons: Vec<Cannon>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub clones: Vec<ReplayClone>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3576,7 +3607,7 @@ impl Level {
         }
         for w in &self.water {
             check(
-                w.depth.is_finite() && w.depth > 0.0 && !w.triangles.is_empty(),
+                w.depth.is_finite() && w.depth > 0.0 && w.level_offset.is_finite() && !w.triangles.is_empty(),
                 "water needs triangles and a positive depth",
             )?;
             check(
@@ -3585,6 +3616,27 @@ impl Level {
                         .iter()
                         .all(|t| t.iter().all(|&i| (i as usize) < w.vertices.len())),
                 "water vertices must be finite and triangle indices in range",
+            )?;
+        }
+        for w in &self.warps {
+            check(
+                !w.id.is_empty()
+                    && w.position.is_finite()
+                    && w.destination.is_finite()
+                    && w.radius.is_finite()
+                    && w.radius > 0.0
+                    && w.yaw.is_finite(),
+                "invalid warp",
+            )?;
+        }
+        for cn in &self.cannons {
+            check(
+                !cn.id.is_empty()
+                    && cn.position.is_finite()
+                    && cn.launch_velocity.is_finite()
+                    && cn.radius.is_finite()
+                    && cn.radius > 0.0,
+                "invalid cannon",
             )?;
         }
         self.reward.validate()?;
