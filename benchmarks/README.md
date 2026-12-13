@@ -7,6 +7,12 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [GPU-native exploration archive & reverse curriculum PPO benchmark (13 December)](gpu_explore_ppo_20261213.json)
+  (record: [GPU](../docs/GPU.md#gpu-native-exploration-archive-and-reverse-curriculum-13-december-2026))
+- [Frame-accurate pose/camera calibration & CPU-vs-GPU parity with game_visuals (13 December)](pose_camera_calibration_20261213.json)
+  (record: [PLAYABLE_WORLDS](../docs/PLAYABLE_WORLDS.md))
+- [Playable worlds route-free explore sweep (13 December, 5 → 8 verified worlds)](playable_worlds_explore_20261213.json)
+  (record: [PLAYABLE_WORLDS](../docs/PLAYABLE_WORLDS.md))
 - [Procedural coin and star courses and the agents trained on them](procedural_courses_20261211.json)
   (record: [PROCEDURAL](../docs/PROCEDURAL.md))
 - [Search over snapshots with the new agent: SMG1 completed, Chaos not](procedural_search_20261211.json)

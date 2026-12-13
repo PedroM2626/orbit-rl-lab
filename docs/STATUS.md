@@ -3,6 +3,34 @@
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
 This page keeps the earlier entries below as they were written; the newest results come first.
 
+## 13 December 2026
+
+- **Cross-game enemy AI (`src/sim/actor_ai.rs`):** 42 deterministic enemy behaviors integrated
+  across CPU and CUDA GPU (`tools/enemy_ai_catalog.py`), with schema validation of
+  `enemy.galaxy_ai.behavior` in `Level::validate()` (`0` Rust compiler warnings).
+- **23 playable worlds (`levels/playable/`):** regenerated with **143/143 active enemies**
+  (`124` via `actor_ai` + `19` dedicated integrators) and expanded from 5 to **8 verified
+  full-start zero-death routes** via route-free `mario-rl explore` (`sm64ds_desert_land_play`
+  `star_2`, `sm64ds_snow_mt_play` `star_6`, `sm64ds_water_city_play` `star_4`;
+  [PLAYABLE_WORLDS](PLAYABLE_WORLDS.md), [report](../benchmarks/playable_worlds_explore_20261213.json)).
+- **Opt-in authentic Galaxy HP (`3/6` HP):** `PlayerPhysics.max_health: Option<u32>` and
+  `tools/import_galaxy.py --galaxy-health` implement `3` starting HP, `-1` dmg per hit,
+  `6/6` HP on `life_up` (Life Mushroom), and automatic cap return to `3` HP when bonus
+  segments are lost, while preserving default `8` HP for legacy recordings.
+- **Frame-accurate pose & chase-camera calibration + bit-exact GPU parity:** `src/sim/pose.rs`
+  synchronizes `jump` with `air_time` / `clip.ticks` and `walk`/`run` with `walk_phase`;
+  `src/sim/sensors.rs` fixes the `-0.25 m` open-space camera bias (`0.0000 m` distance error,
+  `0.0000 rad` pitch error across all 5 binary camera records in `local_assets/motion_profiles.json`),
+  with bit-exact CPU vs GPU parity under `game_visuals` (`max_obs_diff = 0.0`,
+  `max_rew_diff = 0.0`, `max_abs_rgb_diff = 0.0`; [report](../benchmarks/pose_camera_calibration_20261213.json)).
+- **GPU-native exploration & reverse curriculum in accelerated PPO:** `python/mario_rl/gpu_explore.py`
+  couples `--gpu-explore` (`GpuExplorationArchive`) and `--explore-route` (`GpuReverseCurriculum`)
+  directly into `tools/train_accelerated_ppo.py` via `GpuSnapshot` / `restore_many`
+  ([GPU](GPU.md#gpu-native-exploration-archive-and-reverse-curriculum-13-december-2026),
+  [report](../benchmarks/gpu_explore_ppo_20261213.json)).
+- **Full English repository:** all documentation and `tools/pending_work.py` unified in English
+  (`docs/PENDING_WORK.md`, `docs/PLAYABLE_WORLDS.md`).
+
 ## 12 December 2026
 
 - The Sunshine goal was made explicit: the policy has to find the path itself and be robust,
