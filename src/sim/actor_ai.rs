@@ -457,4 +457,95 @@ mod tests {
         s.step(&c, &[0.0; 5]);
         assert_eq!(s.galaxy_enemies[0].brain.mode, Stunned);
     }
+
+    #[test]
+    fn galaxy_health_three_and_life_up_six() {
+        let json = serde_json::json!({
+            "schema_version": 1,
+            "id": "test_galaxy_hp",
+            "name": "Test Galaxy HP",
+            "physics_profile": "galaxy",
+            "spawn": {"position": [0.0, 0.65, 0.0], "yaw": 0.0},
+            "bounds": {"min": [-50.0, -20.0, -50.0], "max": [50.0, 50.0, 50.0]},
+            "player_physics": {"max_health": 3},
+            "platforms": [{
+                "id": "floor",
+                "shape": "box",
+                "position": [0.0, -0.5, 0.0],
+                "size": [40.0, 1.0, 40.0]
+            }],
+            "collectibles": [{
+                "id": "life_mush",
+                "kind": "life_up",
+                "position": [6.0, 0.65, 0.0],
+                "radius": 1.0
+            }]
+        });
+        let level: crate::level::Level = serde_json::from_value(json).unwrap();
+        assert!(level.validate().is_ok());
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = State::new(&c, 0);
+        assert_eq!(s.health, 3);
+        assert_eq!(s.max_health, 3);
+
+        // Single hit deals 1 HP in 3-HP Galaxy mode
+        s.damage(Vec3::X);
+        assert_eq!(s.health, 2);
+        assert_eq!(s.max_health, 3);
+        assert!(!s.terminated);
+
+        // Picking up a Life Mushroom raises meter to 6/6 without counting as a star
+        s.invulnerable = 0.0;
+        s.position = Vec3::new(6.0, 0.65, 0.0);
+        s.velocity = Vec3::ZERO;
+        s.step(&c, &[0.0; 5]);
+        assert_eq!(s.health, 6);
+        assert_eq!(s.max_health, 6);
+        assert_eq!(s.stars, 0);
+        assert!(!s.success);
+
+        // Losing the 3 bonus segments shrinks max_health back to 3 (authentic SMG1/2 behavior)
+        for expected in [5, 4, 3] {
+            s.invulnerable = 0.0;
+            s.damage(Vec3::X);
+            assert_eq!(s.health, expected);
+        }
+        assert_eq!(s.max_health, 3);
+        assert!(!s.terminated);
+
+        // 3 more hits terminate the episode
+        for expected in [2, 1, 0] {
+            s.invulnerable = 0.0;
+            s.damage(Vec3::X);
+            assert_eq!(s.health, expected);
+        }
+        assert!(s.terminated);
+    }
+
+    #[test]
+    fn rejects_unknown_galaxy_ai_behavior() {
+        let json = serde_json::json!({
+            "schema_version": 1,
+            "id": "test_bad_ai",
+            "name": "Test Bad AI",
+            "physics_profile": "galaxy",
+            "spawn": {"position": [0.0, 0.65, 0.0], "yaw": 0.0},
+            "bounds": {"min": [-50.0, -20.0, -50.0], "max": [50.0, 50.0, 50.0]},
+            "platforms": [{
+                "id": "floor",
+                "shape": "box",
+                "position": [0.0, -0.5, 0.0],
+                "size": [40.0, 1.0, 40.0]
+            }],
+            "enemies": [{
+                "id": "bad_enemy",
+                "kind": "goomba",
+                "position": [3.0, 0.65, 0.0],
+                "galaxy_ai": {"behavior": "nonexistent_behavior"}
+            }]
+        });
+        let level: crate::level::Level = serde_json::from_value(json).unwrap();
+        let err = level.validate().unwrap_err();
+        assert!(err.contains("galaxy_ai"), "unexpected error: {err}");
+    }
 }

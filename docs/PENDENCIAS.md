@@ -1156,9 +1156,19 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   importou os **14 cursos principais restantes** (`levels/sm64ds_*_static.json`, 14/14
   validados e apoiados). Em 12 de dezembro o [gerador de mundos jogáveis](MUNDOS_JOGAVEIS.md)
   acrescentou 23 versões locais, com patrulhas, interruptores, mecanismos móveis,
-  62 objetivos de fase e 42 desafios de treino. Há cinco trajetórias completas
-  desde a entrada. Faltam atores específicos, chefes, eventos de história,
-  transições de área e comprovação das demais trajetórias.
+  62 objetivos de fase e 42 desafios de treino. Em 13 de dezembro todos os 23
+  mundos receberam IA ativa de inimigos (`143/143` inimigos: `124` via
+  `src/sim/actor_ai.rs` + `19` integradores dedicados), a verificação full-start
+  sem mortes subiu de 5 para **8 mundos** (novas rotas em `sm64ds_desert_land_play`
+  `star_2`, `sm64ds_snow_mt_play` `star_6` e `sm64ds_water_city_play` `star_4`,
+  registradas em [playable_worlds_explore_20261213.json](../benchmarks/playable_worlds_explore_20261213.json)),
+  foi adicionado o modo opt-in de HP autêntico do Galaxy (`3` HP / `-1` dano / `6` HP
+  com `life_up`, via `PlayerPhysics.max_health` e `tools/import_galaxy.py --galaxy-health`)
+  e a validação de `enemy.galaxy_ai.behavior` em `Level::validate()` zerou os warnings
+  de compilação Rust. Faltam atores específicos restantes, chefes, eventos de história,
+  transições de área, calibração quadro-a-quadro de poses (`src/sim/pose.rs`),
+  políticas únicas robustas de RL nos relógios aleatórios do TTC e comprovação das
+  demais trajetórias.
 - A [release privada v0.1.0-preview.1](SDK_PREVIEW_0_1_0.md) foi publicada com
   os SDKs Windows/Linux e checksums, sem alterar o acesso ao repositório. A
   distribuição pública foi excluída por escolha do usuário. O

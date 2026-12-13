@@ -1534,6 +1534,8 @@ def main(argv=None):
                         help="Enable active mobile/projectile AI for HomingKiller, MagnumKiller, Telesa, Karon, PunchingKinoko, and Kameck")
     parser.add_argument("--instant-inferno", action="store_true",
                         help="Map SMG2 InstantInferno (Obj_arg1 cap) to staggered progressive Cosmic Clones")
+    parser.add_argument("--galaxy-health", action="store_true",
+                        help="Enable authentic Galaxy 3 HP (1 dmg/hit, 6 HP with life_up) instead of legacy 8 HP")
     parser.add_argument("--id", dest="level_id")
     parser.add_argument("--force", action="store_true", help="Replace an existing output file")
     args = parser.parse_args(argv)
@@ -1562,6 +1564,8 @@ def main(argv=None):
                                   source_flip_panels=args.source_flip_panels,
                                   active_enemies=args.active_enemies,
                                   instant_inferno=args.instant_inferno).build(args.level_id)
+        if args.galaxy_health:
+            imported["player_physics"]["max_health"] = 3
         if args.measured_crawl or args.measured_partial_crawl:
             ground = imported["player_physics"]["ground_response"]
             ground["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED

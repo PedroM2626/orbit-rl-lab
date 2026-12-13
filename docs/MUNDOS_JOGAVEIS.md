@@ -111,3 +111,14 @@ Veja o [relatório](../benchmarks/worlds_and_clock_20261212.json).
   - Invariância física exata (`game_visuals` ligado vs desligado): `max_obs_diff = 0`, `max_rew_diff = 0`.
   - Efeito visual ativo (`off` vs `on`): `mean_abs_rgb_diff = 5,66 / 255`.
   - Paridade CPU vs GPU com `game_visuals` ligado: **`mean_abs_rgb_diff = 0,000000 / 255`, `max_abs_rgb_diff = 0,0 / 255`**, e **`16/16` testes** em `tests/test_gpu_batch.py` aprovados.
+- **Expansão de rotas full-start sem mortes (5 → 8 mundos jogáveis):** usando `mario-rl explore` (zero rota humana, `256` envs em paralelo, semente `0`) com verificação independente de replay em `BatchEnv`, foram verificadas **3 novas rotas completas desde a entrada** sem mortes e com continuidade física (`max_step_dp <= 0,91 m`), além das 5 anteriores:
+
+| Arquivo em `levels/playable` | Variante | Passos | Vida final | `max_step_dp` | Tempo de busca |
+|---|---|---:|---:|---:|---:|
+| `sm64ds_desert_land_play.json` | `star_2` | 595 | 8/8 | 0,7502 m | 1,9 s |
+| `sm64ds_snow_mt_play.json` | `star_6` | 825 | 8/8 | 0,9054 m | 3,4 s |
+| `sm64ds_water_city_play.json` | `star_4` | 594 | 8/8 | 0,8067 m | 0,9 s |
+
+  Todas as tentativas (incluindo as que não concluíram no orçamento de 5M–20M transições, como `sm64ds_battan_king_map_play.json` `star_3` a `2,38 m`, `sm64ds_cave_play.json` `star_3` a `3,77 m` e `sunshine_mamma0_main_play.json` `main` a `1,73 m`, bem como a verificação de que `sm64ds_high_mt_play.json` `star_3` e `sm64ds_snow_mt_play.json` `star_4` exigem moedas vermelhas antes do spawn da estrela) estão registradas em [playable_worlds_explore_20261213.json](../benchmarks/playable_worlds_explore_20261213.json). As rotas verificadas ficam localmente em `runs/playable_routes/*_explore.json`; isso representa busca determinística sem rota humana, não políticas de RL aprendidas.
+- **HP autêntico de Super Mario Galaxy (`3/6` HP opt-in) e validação de schema de `actor_ai`:** `PlayerPhysics.max_health: Option<u32>` (opt-in via `tools/import_galaxy.py --galaxy-health`, mantendo o padrão `8` HP / `-2` dano para SM64/DS/Sunshine e gravações legadas) implementa `3` HP iniciais, `-1` de dano por golpe, aumento temporário para `6/6` HP ao coletar `life_up` (Life Mushroom — corrigindo o fallback anterior que o contava como estrela) e retorno automático do teto para `3` HP ao perder os 3 segmentos extras. `Level::validate()` agora também valida `enemy.galaxy_ai.behavior` contra `sim::actor_ai::known`, eliminando todos os warnings de compilação Rust (`0` warnings em `cargo test`, `cargo build --release` e `.\tools\build.ps1 -Gpu`).
+- **Limites honestos de calibração visual (`src/sim/pose.rs`):** a amostragem de pose de salto/queda continua usando uma interpolação linear simples baseada em velocidade vertical (`(0.5 - vertical / 28.0).clamp(0.0, 1.0)`), sem captura quadro-a-quadro de animações/rigging dos jogos originais; o rastreamento de poses reais permanece item de pesquisa aberto.

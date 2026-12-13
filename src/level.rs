@@ -2329,6 +2329,9 @@ pub struct PlayerPhysics {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_slope_sliding: bool,
     pub terminal_speed: f32,
+    /// Optional base health meter size (defaults to 8 for SM64/DS/Sunshine; set to 3 for authentic Galaxy 3/6 HP).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_health: Option<u32>,
 }
 impl Default for PlayerPhysics {
     fn default() -> Self {
@@ -2379,6 +2382,7 @@ impl Default for PlayerPhysics {
             n64_flame_burn: false,
             n64_slope_sliding: false,
             terminal_speed: 65.0,
+            max_health: None,
         }
     }
 }
@@ -2442,6 +2446,7 @@ impl PlayerPhysics {
             && self
                 .air_wall_rebound
                 .is_none_or(|rebound| rebound.validate())
+            && self.max_health.is_none_or(|m| (1..=8).contains(&m))
     }
 }
 /// Gravity as one step per 30 Hz control, as `Super Mario 64 DS` applies it: the step comes
@@ -3767,6 +3772,7 @@ impl Level {
                             | "purple_coin"
                             | "blue_coin"
                             | "one_up"
+                            | "life_up"
                             | "cloud_flower"
                             | "yoshi_egg"
                             | "star"
@@ -3997,6 +4003,12 @@ impl Level {
                 check(
                     hana.yaw.is_finite() && (1e-6..=1.0).contains(&hana.unit_scale),
                     "sms_hana_sambo requires finite yaw and sensible unit_scale",
+                )?;
+            }
+            if let Some(ai) = &e.galaxy_ai {
+                check(
+                    crate::sim::actor_ai::known(&ai.behavior),
+                    "unknown galaxy_ai behavior",
                 )?;
             }
             check(

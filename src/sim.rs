@@ -21,7 +21,7 @@ mod ds_thrower;
 mod ds_thwomp;
 mod flip_panel;
 mod float_on_sea;
-mod actor_ai;
+pub(crate) mod actor_ai;
 mod fruit_boat;
 mod galaxy_crawl;
 mod galaxy_enemies;
@@ -1743,6 +1743,9 @@ pub struct State {
     pub facing: Vec3,
     pub grounded: bool,
     pub health: u32,
+    pub max_health: u32,
+    #[serde(skip)]
+    base_max_health: u32,
     pub coins: u32,
     pub red_coins: u32,
     pub purple_coins: u32,
@@ -2075,7 +2078,7 @@ impl State {
         self.grounded = old.grounded;
         self.time = old.time;
         self.steps = old.steps;
-        self.health = old.health;
+        self.health = old.health.min(self.max_health);
         self.coins = old.coins;
         self.red_coins = old.red_coins;
         self.purple_coins = old.purple_coins;
@@ -2384,7 +2387,21 @@ impl State {
             up,
             facing,
             grounded: false,
-            health: 8,
+            health: c
+                .level
+                .player_physics
+                .and_then(|p| p.max_health)
+                .unwrap_or(8),
+            max_health: c
+                .level
+                .player_physics
+                .and_then(|p| p.max_health)
+                .unwrap_or(8),
+            base_max_health: c
+                .level
+                .player_physics
+                .and_then(|p| p.max_health)
+                .unwrap_or(8),
             coins: 0,
             red_coins: 0,
             purple_coins: 0,
@@ -2588,7 +2605,8 @@ impl State {
         };
         let (_, forward) = tangent(self.up);
         self.facing = Quat::from_axis_angle(self.up, spawn.yaw) * forward;
-        self.health = 8;
+        self.max_health = self.base_max_health;
+        self.health = self.base_max_health;
         self.sunshine_air = c.sunshine.then(|| sunshine_air::SunshineAir::new(8));
         if self.riding_yoshi {
             self.leave_yoshi();
@@ -2828,7 +2846,7 @@ impl State {
         if let Some(air) = self.sunshine_air.as_mut().filter(|air| air.underwater) {
             air.recover(amount);
         } else {
-            self.health = self.health.saturating_add(amount).min(8);
+            self.health = self.health.saturating_add(amount).min(self.max_health);
         }
     }
     fn damage(&mut self, direction: Vec3) {
@@ -2855,7 +2873,11 @@ impl State {
         } else if let Some(air) = self.sunshine_air.as_mut().filter(|air| air.underwater) {
             air.damage(2);
         } else {
-            self.health = self.health.saturating_sub(2);
+            let loss = if self.base_max_health <= 3 { 1 } else { 2 };
+            self.health = self.health.saturating_sub(loss);
+            if self.base_max_health <= 3 && self.health <= self.base_max_health {
+                self.max_health = self.base_max_health;
+            }
         }
         self.cloud_form = false;
         self.cloud_charges = 0;
@@ -3085,6 +3107,13 @@ impl State {
             "one_up" => {
                 self.one_ups += item.value;
                 *reward += 0.1;
+            }
+            "life_up" => {
+                if self.base_max_health <= 3 {
+                    self.max_health = self.max_health.max(6);
+                }
+                self.health = self.max_health;
+                *reward += 0.2;
             }
             _ => {
                 self.stars += 1;
@@ -6813,7 +6842,7 @@ impl State {
         put3(out, 6, self.up);
         put3(out, 9, self.facing);
         out[12] = self.grounded as u8 as f32;
-        out[13] = self.health as f32 / 8.0;
+        out[13] = self.health as f32 / (self.max_health.max(1) as f32);
         out[14] = self.coins as f32 / 100.0;
         out[15] = self.red_coins as f32 / 8.0;
         out[16] = self.stars as f32 / 8.0;
