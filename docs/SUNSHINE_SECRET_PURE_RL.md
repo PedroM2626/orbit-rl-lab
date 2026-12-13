@@ -4,10 +4,9 @@
 human route, planner route or waypoints. `tools/evaluate_sunshine_secret_pure_rl.py` scores a
 checkpoint on the unmodified imported level, from the canonical spawn.
 
-**As of 12 December 2026, the goal is met for 8 of 10 courses: a robust policy that finds the path itself,
-with no separate search.** `sirena_ex1` and `rico_ex1` also have a policy that completes them, but their
-first path came from a random search outside the learner, so they are being trained again. The
-`rico_ex1` policy is also fragile.
+**As of 12 December 2026, the goal is met for 9 of 10 courses: a robust policy that finds the path itself,
+with no separate search.** `sirena_ex1` also has a policy that completes it, but its first path came
+from a random search outside the learner, so it is being trained again.
 
 The [December 12 pilots](../benchmarks/training_review_20261212.json) ran for 460,800 controls
 per course on CPU. Both enabled `--hold-jump`, which keeps tap actions and adds held jumps.
@@ -57,12 +56,12 @@ Independent evaluation, 100 episodes each, success is the native Shine reward.
 | `coro_ex5` | 100/100 | 87/100 | ~85 s |
 | `coro_ex0` | 100/100 | 47/100 | ~176 s |
 | `sirena_ex1` | 100/100 | 94/100 | ~82 s |
-| `rico_ex1` | 100/100 | 14/100 | ~62 s |
+| `rico_ex1` | 100/100 | 68/100 | ~181 s |
 | `coro_ex4` | 100/100 | 92/100 | ~54 s |
 
 The simulator starts from the same state every episode, so the 100 most-likely-action episodes are
 effectively one repeated run. The sampled column says more about how robust the policy is;
-`rico_ex1` most of all, then `coro_ex0` and `sirena_ex0`, are fragile.
+`coro_ex0` most of all, then `sirena_ex0` and `rico_ex1`, are fragile.
 
 `monte_ex0` and `coro_ex5` needed more than the default settings. Both took several resumed runs,
 with `--frontier 8` and `--death-penalty 0` in the last stages. `monte_ex0` also used `--talk` and
@@ -72,14 +71,15 @@ with `--frontier 8` and `--death-penalty 0` in the last stages. `monte_ex0` also
 the reward for the Shine had almost no weight that far back, and the policy stayed close to never
 completing from the spawn.
 
-`sirena_ex1` and `rico_ex1` differ from the other seven in where their start points came from: a sequence found by
-random search (below), not the policy's own actions. For `sirena_ex1`, the policy started from the one of its
+`sirena_ex1` differs from the other nine in where its start points came from: a sequence found by
+random search (below), not the policy's own actions. `rico_ex1` was first completed that way too, before
+the run under its own heading below. For `sirena_ex1`, the policy started from the one of its
 exploration run and was trained by PPO alone from points along that sequence, moving back towards the
 spawn (`--resume`, `--frontier 8`, `--death-penalty 0`, `--idle-steps 0`, `--gamma 0.999`,
 `--entropy 0.005`, seed 3). The curriculum reached the spawn after 53 minutes, and the run stopped by
 itself after 89 minutes, at 95% success from the spawn. One seed.
 
-`rico_ex1` took several runs on one random-search sequence of 970 decisions (seed 14 of the searches
+That first `rico_ex1` policy took several runs on one random-search sequence of 970 decisions (seed 14 of the searches
 below), all PPO moving back along it with `--frontier 8`, `--death-penalty 0`, `--idle-steps 0`,
 `--gamma 0.999`, `--entropy 0.005` and seed 3. The first started from the policy of an earlier rico
 run, and each later one from the policy of the one before.
@@ -96,8 +96,8 @@ run 1 succeeded in 0% of attempts, against 95% from decision 488. The trainer to
 obstacle and moved training there. `--frontier-run 8` counts a point as failing only if eight start
 states in a row do.
 
-The kept checkpoint is run 4's `best.pt` (update 3,640). With sampled actions it falls in 86 of 100
-episodes, so this is not a robust completion. Success from the spawn was not steady between updates:
+The checkpoint kept from those runs is run 4's `best.pt` (update 3,640). With sampled actions it falls in 86
+of 100 episodes. Success from the spawn was not steady between updates:
 the last checkpoint of the run scored 0/100 with the most likely action and 8/100 sampled. The run was
 still moving back when it was stopped.
 
@@ -124,9 +124,24 @@ Runs 1 to 3 changed one obstacle at a time:
   the bridge was incomplete. `--time-cells` keeps a place reached at another moment as another restart point.
 - The evaluation of the final policy starts every episode at the spawn, on the unmodified level.
 
-These are changes to how the learner explores, made after watching this course, and the other courses did not
-use them. A path found by an earlier diagnostic search was replayed to see which move the climb needs. The
+These are changes to how the learner explores, made after watching this course. Of the courses above, only
+`rico_ex1` was later trained with them. A path found by an earlier diagnostic search was replayed to see which move the climb needs. The
 training was not given it. One seed.
+
+### `rico_ex1`
+
+The policy also found this path itself, from nothing, in one 90-minute run with the options of run 3 above
+(`--hold-jump --height-bias 20 --action-noise 0.1 --time-cells 3 --snapshot-stride 2`).
+
+- The first Shine came after 101M controls, about 6 minutes, on a path of 3,594 decisions. The shortest path
+  collected in the next 3 minutes had 3,172.
+- Moving back along that path, the first wins from the spawn came at about 1.08 billion controls. The run ended
+  by its time limit at 1.41 billion, with the start point at 60 of 1,586.
+- The evaluated checkpoint is its `best.pt`: 100/100 with the most likely action and 68/100 sampled.
+
+It takes about three times as long as the policy from the searched sequence (181 s against 62 s), but with
+sampled actions it succeeds far more often (68/100 against 14/100). The long first path made most of the run's
+cost. One seed.
 
 ## Earlier attempts
 

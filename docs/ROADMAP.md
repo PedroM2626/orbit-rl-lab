@@ -61,7 +61,7 @@ Open before it counts as a course:
 3. Check what depends on the original profiles, such as the poles of `rico_ex1`, and the movement
    of the clock mechanisms.
 4. Train on it only after an agent completes each section alone. `rico_ex1` is completed by
-   pure RL only fragilely (see [the Sunshine pure-RL record](SUNSHINE_SECRET_PURE_RL.md)).
+   pure RL in 68 of 100 sampled episodes (see [the Sunshine pure-RL record](SUNSHINE_SECRET_PURE_RL.md)).
 
 ## Known gaps in levels and mechanics
 
@@ -92,8 +92,8 @@ Results of 7 to 11 December 2026, all in the simulator:
   A policy that completes either one by itself is open.
 
 - Pure PPO with no human route completes all 10 Sunshine secret courses without FLUDD from the
-  entrance, 8 of them with a path the policy found itself. `sirena_ex1` and `rico_ex1` started
-  from a searched path and are being redone ([record](SUNSHINE_SECRET_PURE_RL.md)).
+  entrance, 9 of them with a path the policy found itself. `sirena_ex1` started
+  from a searched path and is being redone ([record](SUNSHINE_SECRET_PURE_RL.md)).
 - PPO with RND and no state restores completed Sweet Sweet from the spawn after 400 million
   controls, in one seed. It does not get far in Dolphin
   ([record](SWEET_SWEET_PURE_RL.md)).

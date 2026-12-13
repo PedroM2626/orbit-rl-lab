@@ -133,7 +133,7 @@ All in this simulator, on 11 December 2026. A completion here does not show comp
 | What | Result | How |
 | --- | --- | --- |
 | Core course inventory | 126 of 126 terminal objectives have replay evidence | searched control sequences, not policies ([PENDENCIAS](docs/PENDENCIAS.md), [ledger](docs/LEVEL_COMPLETION_PROGRESS.md)) |
-| Sunshine secret courses without FLUDD | 8 of 10 completed by a policy that found the path itself; `sirena_ex1` and `rico_ex1` (fragile) only from a path found by random search | pure PPO that restores states while training; the two search-started courses are being redone ([record](docs/SUNSHINE_SECRET_PURE_RL.md)) |
+| Sunshine secret courses without FLUDD | 9 of 10 completed by a policy that found the path itself; `sirena_ex1` only from a path found by random search | pure PPO that restores states while training; the search-started course is being redone ([record](docs/SUNSHINE_SECRET_PURE_RL.md)) |
 | Sweet Sweet Galaxy | completed from the spawn after 400 million controls, one seed | PPO + RND without state restores; does not carry over to Dolphin ([record](docs/SWEET_SWEET_PURE_RL.md)) |
 | Luigi's Purple Coin Chaos, 10 clones | 100 coins and the star in 102.47 s of 120 s, 2 damage | go-to-coin policy plus search over simulator snapshots ([record](docs/TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)) |
 | Luigi's Purple Coins (SMG1) | 100 coins and the star in 101.47 s of 180 s, no damage | the same policy, not retrained, plus the search ([record](docs/TWO_TRACK_BENCHMARK.md#the-same-agent-and-search-on-luigis-purple-coins-smg1)) |

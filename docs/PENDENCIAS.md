@@ -982,13 +982,12 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Obter políticas de RL puro que concluam os cursos completos desde o spawn. Já há
   conclusões no simulador (abaixo), mas não em todos os cursos, nem com robustez medida entre
   sementes de treino, nem no jogo original.
-- Fases secretas do Sunshine sem FLUDD: em 12 de dezembro, PPO sem rota humana conclui **9 de
-  10** desde a entrada, em 100 episódios por fase. Falta só a meta de política robusta com o
-  caminho achado por ela mesma em `rico_ex1` e `sirena_ex1`: hoje são **8 de 10** nesse critério,
-  já com `coro_ex4` (100/100 usando a ação mais provável e 92/100 sorteando). A `rico_ex1` tem ressalva: a
-  política chega à estrela em 100/100 usando a ação mais provável e em só 14/100 sorteando.
-  `rico_ex1` e `sirena_ex1` (94/100) foram concluídas a partir de sequências achadas por busca
-  aleatória. `coro_ex0` (47/100 amostrado) e `sirena_ex0` (63/100) também são frágeis. Uma semente por fase. Em 12 de dezembro, o treinador ganhou a opção
+- Fases secretas do Sunshine sem FLUDD: em 12 de dezembro, PPO sem rota humana conclui **as
+  10** desde a entrada, em 100 episódios por fase. Pelo critério de a própria política achar o
+  caminho são **9 de 10**, já com `coro_ex4` (100/100 usando a ação mais provável e 92/100
+  sorteando) e `rico_ex1` (100/100 e 68/100). Falta `sirena_ex1` (94/100 sorteando, mas a partir de
+  uma sequência achada por busca aleatória). `coro_ex0` (47/100 sorteando), `sirena_ex0` (63/100)
+  e `rico_ex1` são frágeis. Uma semente por fase. Em 12 de dezembro, o treinador ganhou a opção
   de manter o botão de pulo pressionado. Após 460.800 controles por fase com essa opção,
   os agentes de `rico_ex1` e `coro_ex4` tiveram zero vitórias em 32 episódios cada desde a entrada.
   [Registro](SUNSHINE_SECRET_PURE_RL.md).
