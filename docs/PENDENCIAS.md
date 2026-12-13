@@ -990,11 +990,16 @@ de hardware ou demonstração de superioridade de um algoritmo.
   (13 de dezembro). Falta tornar robustas `coro_ex0` (47/100 sorteando), `sirena_ex0` (63/100) e
   `rico_ex1` (68/100), repetir com outras sementes e reavaliar com o simulador atual, que ganhou
   comportamento de inimigos depois das avaliações (`coro_ex5` tem inimigos).
-- Chaos (SMG2) e Luigi's Purple Coins (SMG1) com o agente jogando sozinho, sem busca no simulador e
-  sem copiar a partida achada pela busca. É o próximo objetivo pedido. Em 12 de dezembro, o treinador ganhou a opção
+  Em 12 de dezembro, o treinador ganhou a opção
   de manter o botão de pulo pressionado. Após 460.800 controles por fase com essa opção,
   os agentes de `rico_ex1` e `coro_ex4` tiveram zero vitórias em 32 episódios cada desde a entrada.
   [Registro](SUNSHINE_SECRET_PURE_RL.md).
+- Chaos (SMG2) e Luigi's Purple Coins (SMG1) com o agente jogando sozinho, sem busca no simulador e
+  sem copiar a partida achada pela busca. É o próximo objetivo pedido.
+  Em 13 de dezembro, três rodadas de PPO no Chaos (cerca de 450 milhões de steps), sem busca nem
+  demonstração, não completaram a fase. A melhor rede pegou 82 das 100 moedas usando a ação mais
+  provável e 60 em média sorteando (16 episódios, limite de 120 s); no treino, partindo de estados
+  salvos, chegou a 90. Dar mais recompensa às moedas que quase nenhuma partida pega não ajudou.
 - Sweet Sweet: PPO com RND, sem restaurar estados, concluiu desde a entrada com 400 milhões de
   controles (64/64 guloso, que é uma trajetória repetida, e 95% amostrado), em uma semente.
   No Dolphin a política não passa dos primeiros metros: faltam calibrar saltos, queda e
