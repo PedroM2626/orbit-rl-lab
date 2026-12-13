@@ -996,7 +996,7 @@ de hardware ou demonstração de superioridade de um algoritmo.
   [Registro](SUNSHINE_SECRET_PURE_RL.md).
 - Chaos (SMG2) e Luigi's Purple Coins (SMG1) com o agente jogando sozinho, sem busca no simulador e
   sem copiar a partida achada pela busca. É o próximo objetivo pedido.
-  Em 13 de dezembro, três rodadas de PPO no Chaos (cerca de 450 milhões de steps), sem busca nem
+  Em 13 de dezembro, três rodadas de PPO no Chaos (cerca de 350 milhões de steps), sem busca nem
   demonstração, não completaram a fase. A melhor rede pegou 82 das 100 moedas usando a ação mais
   provável e 60 em média sorteando (16 episódios, limite de 120 s); no treino, partindo de estados
   salvos, chegou a 90. Dar mais recompensa às moedas que quase nenhuma partida pega não ajudou.
