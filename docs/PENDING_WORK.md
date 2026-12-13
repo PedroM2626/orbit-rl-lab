@@ -571,8 +571,9 @@ automatically a gameplay TODO list.
     16 episodes, 120 s cap; 90/100 from saved states during training).
     A further single-network campaign on 13 December (about 700M steps) did not complete it
     either. Best network from spawn on the unmodified level: 84/100 greedy (one deterministic
-    episode), 64.5 mean and 83 max sampled (768 episodes); training states reached 100 coins
-    but never the Power Star, which appears above the spawn. Six coins float over a 12 m
+    episode), 64.5 mean and 83 max sampled (768 episodes). From saved states, training reached
+    97 coins on the unmodified level and 100 on bridged training levels, never the Power Star,
+    which appears above the spawn. Six coins float over a 12 m
     death-mud gap, and no from-spawn episode lands with any of them. With a training-only
     bridge over part of the gap, the policy lands with each coin in about 17% of episodes with
     no gap, 4–9% at 4 m, 4.4% at 5 m and 0.9% at 6 m (three attempts), where the ladder
