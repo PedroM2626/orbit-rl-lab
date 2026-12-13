@@ -253,14 +253,14 @@ def markdown(report):
     s = report["summary"]
     lines = [
         START,
-        f"Há **{s['requested_terminal_objectives']} objetivos com término definido** no escopo principal: "
-        f"**{s['fixed_recording_verified_objectives']}** com gravação fixa verificada, "
-        f"**{s['objectives_with_separate_seed_plans_only']}** com planos distintos por semente e "
-        f"**{s['unverified_terminal_objectives']} ainda sem replay canônico verificado**.",
+        f"There are **{s['requested_terminal_objectives']} terminal objectives** in the core scope: "
+        f"**{s['fixed_recording_verified_objectives']}** with a verified fixed recording, "
+        f"**{s['objectives_with_separate_seed_plans_only']}** with separate per-seed plans, and "
+        f"**{s['unverified_terminal_objectives']} still without a verified canonical replay**.",
         "",
-        "### Cada objetivo ainda sem comprovação",
+        "### Objectives still without replay evidence",
         "",
-        "| Arquivo | Variante | Missão |",
+        "| File | Variant | Mission |",
         "| --- | --- | --- |",
     ]
     for row in report["requested_objectives"]:
@@ -271,26 +271,26 @@ def markdown(report):
             )
     if not s["unverified_terminal_objectives"]:
         # An empty table reads like missing data.
-        lines[-2:] = ["Nenhum: cada um tem uma gravação fixa ou planos por semente."]
+        lines[-2:] = ["None: every objective has either a verified fixed recording or per-seed plans."]
     lines += [
         "",
-        "### Variantes sem objetivo terminal",
+        "### Variants without a terminal goal",
         "",
-        "Estas variantes não entram na contagem de missões com estrela. A coleta exige todas as moedas ativas desde a entrada, sem morte, respawn ou sucesso terminal. Itens opcionais ficam fora desse critério.",
+        "These variants are excluded from the star-mission count. Collection requires gathering every active coin from spawn without dying, respawning, or triggering a terminal success. Optional items are excluded from this criterion.",
         "",
-        "| Arquivo | Variante | Tipo | Evidência |",
+        "| File | Variant | Type | Evidence |",
         "| --- | --- | --- | --- |",
     ]
     for row in report["nonterminal_requested_variants"]:
         label = (
-            "Coleta sem Shine"
+            "Collection without Shine"
             if row["scope"] == "collection_without_terminal_goal"
-            else "Inspeção de colisão"
+            else "Collision inspection"
         )
         proof = {
-            "nonterminal_collection_verified": "Coleta verificada em 8 sementes",
-            "nonterminal_inspection_verified": "Inspeção nativa verificada em 8 sementes",
-        }.get(row["evidence_status"], "Pendente")
+            "nonterminal_collection_verified": "Collection verified across 8 seeds",
+            "nonterminal_inspection_verified": "Native inspection verified across 8 seeds",
+        }.get(row["evidence_status"], "Pending")
         lines.append(f"| `{Path(row['level']).name}` | `{row['variant']}` | {label} | {proof} |")
     return "\n".join(lines + [END])
 
@@ -306,7 +306,7 @@ def main():
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     target = root / "benchmarks/pending_work.json"
-    doc = root / "docs/PENDENCIAS.md"
+    doc = root / "docs/PENDING_WORK.md"
     text = doc.read_text(encoding="utf8")
     pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
     retail_present = all((root / "levels" / name).is_file() for name in CORE)
@@ -336,7 +336,7 @@ def main():
     expected = markdown(report)
     if args.write:
         if not pattern.search(text):
-            raise ValueError("PENDENCIAS.md needs inventory markers")
+            raise ValueError("PENDING_WORK.md needs inventory markers")
         doc.write_text(pattern.sub(lambda _: expected, text), encoding="utf8")
         target.write_text(
             json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf8"

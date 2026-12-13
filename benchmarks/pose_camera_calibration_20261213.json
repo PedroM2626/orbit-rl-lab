@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-13",
+  "pose_model": {
+    "air_phase": "frame-accurate air_time * 60.0 / rig.jump.ticks (24 ticks Galaxy 1/2, 60 ticks Sunshine)",
+    "ground_walk_phase": "displacement-coupled walk_phase / 3.5 * 60.0 / rig.walk.ticks",
+    "ground_run_phase": "displacement-coupled walk_phase / 8.5 * 60.0 / rig.run.ticks",
+    "ground_wait_phase": "time * 60.0 / rig.wait.ticks",
+    "remaining_open_limit": "No frame-by-frame joint-angle mocap from Dolphin/N64 emulator for aerial tricks (double/triple/backflip/long-jump); only wait/walk/run/jump clips in local_assets/motion_profiles.json are sampled."
+  },
+  "camera_calibration": [
+    {
+      "record_prefix": "sweet_sweet",
+      "source_record": "o:デフォルトカメラ",
+      "source_sha256": "ec1c8e025a5e05c3863d8daa43feef62dec8e6da95552b18947ea5617faad144",
+      "expected_distance_m": 12.0,
+      "measured_distance_m": 12.0,
+      "distance_err_m": 0.0,
+      "expected_pitch_rad": 0.3,
+      "measured_pitch_rad": 0.3,
+      "pitch_err_rad": 0.0,
+      "expected_fov_deg": 45.0,
+      "measured_fov_deg": 45.0,
+      "blocked": false
+    },
+    {
+      "record_prefix": "center_of_the_universe",
+      "source_record": "g:r00:Model:0",
+      "source_sha256": "29ebdf1db3dc893bf0c9c3e0a1a44803fe4385776b154d3b3966589377717ac1",
+      "expected_distance_m": 12.0,
+      "measured_distance_m": 12.0,
+      "distance_err_m": 0.0,
+      "expected_pitch_rad": 0.3,
+      "measured_pitch_rad": 0.3,
+      "pitch_err_rad": 0.0,
+      "expected_fov_deg": 45.0,
+      "measured_fov_deg": 45.0,
+      "blocked": false
+    },
+    {
+      "record_prefix": "luigis_purple_coins",
+      "source_record": "g:r00:Model:0",
+      "source_sha256": "9b415dd09fa42b3bfe7aa9ddae12c4f7e581ec2438a9d1466f1fbfe0928d1990",
+      "expected_distance_m": 12.0,
+      "measured_distance_m": 12.0,
+      "distance_err_m": 0.0,
+      "expected_pitch_rad": 0.3,
+      "measured_pitch_rad": 0.3,
+      "pitch_err_rad": 0.0,
+      "expected_fov_deg": 45.0,
+      "measured_fov_deg": 45.0,
+      "blocked": false
+    },
+    {
+      "record_prefix": "twisty_trials",
+      "source_record": "s:0000",
+      "source_sha256": "5b8e00414b4b8fe5e7d7b6f2ecaab9afe311657bf9c8dc99eb58494b8c54a555",
+      "expected_distance_m": 12.0,
+      "measured_distance_m": 12.0,
+      "distance_err_m": 0.0,
+      "expected_pitch_rad": 0.3,
+      "measured_pitch_rad": 0.3,
+      "pitch_err_rad": 0.0,
+      "expected_fov_deg": 45.0,
+      "measured_fov_deg": 45.0,
+      "blocked": false
+    },
+    {
+      "record_prefix": "luigis_purple_coin_chaos",
+      "source_record": "g:r00:Model:0",
+      "source_sha256": "92e90e87b51ec4c1243b959912c2e51254904bd02a7d9a568509b39ca20b1ac3",
+      "expected_distance_m": 12.0,
+      "measured_distance_m": 12.0,
+      "distance_err_m": 0.0,
+      "expected_pitch_rad": 0.3,
+      "measured_pitch_rad": 0.3,
+      "pitch_err_rad": 0.0,
+      "expected_fov_deg": 45.0,
+      "measured_fov_deg": 45.0,
+      "blocked": false
+    }
+  ],
+  "cpu_vs_gpu_parity_with_game_visuals": {
+    "num_envs": 8,
+    "steps": 120,
+    "max_obs_diff": 0.0,
+    "max_rew_diff": 0.0,
+    "mean_abs_rgb_diff": 0.0,
+    "max_abs_rgb_diff": 0.0
+  }
+}

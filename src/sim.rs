@@ -1754,6 +1754,10 @@ pub struct State {
     pub blue_coins: u32,
     pub stars: u32,
     pub time: f32,
+    #[serde(skip)]
+    pub(crate) air_time: f32,
+    #[serde(skip)]
+    pub(crate) walk_phase: f32,
     pub steps: u32,
     pub terminated: bool,
     pub truncated: bool,
@@ -2409,6 +2413,8 @@ impl State {
             blue_coins: 0,
             stars: 0,
             time: 0.0,
+            air_time: 0.0,
+            walk_phase: 0.0,
             steps: 0,
             terminated: false,
             truncated: false,
@@ -2607,6 +2613,8 @@ impl State {
         self.facing = Quat::from_axis_angle(self.up, spawn.yaw) * forward;
         self.max_health = self.base_max_health;
         self.health = self.base_max_health;
+        self.air_time = 0.0;
+        self.walk_phase = 0.0;
         self.sunshine_air = c.sunshine.then(|| sunshine_air::SunshineAir::new(8));
         if self.riding_yoshi {
             self.leave_yoshi();
@@ -6254,6 +6262,13 @@ impl State {
             self.invulnerable = (self.invulnerable - DT).max(0.0);
             self.spin_cooldown = (self.spin_cooldown - DT).max(0.0);
             self.time += DT;
+            if self.grounded {
+                self.air_time = 0.0;
+                let horiz = (self.velocity - self.up * self.velocity.dot(self.up)).length();
+                self.walk_phase = (self.walk_phase + horiz * DT).rem_euclid(1000.0);
+            } else {
+                self.air_time += DT;
+            }
             self.update_switch_areas(c, spin && sub == 0);
             self.update_signal_logic(c);
             self.update_fire_bars(c);

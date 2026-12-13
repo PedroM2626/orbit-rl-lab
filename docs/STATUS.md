@@ -112,7 +112,7 @@ The stopped Thwomp uses separate inputs per seed on all three tested builds.
 All 42 fixed-clock objectives and all 14 random-clock objectives of TTC DS now
 have simulator replay evidence (all 126/126 terminal objectives in the main
 scope are verified, with zero unverified objectives remaining in the
-[current inventory](PENDENCIAS.md#1-objetivos-e-evidências-que-ainda-faltam);
+[current inventory](PENDING_WORK.md#1-objectives-and-evidence-still-missing);
 the five DS random-clock star cohorts added on 5 December 2026 use seed-specific
 Luigi plans verified 8/8 on Windows GNU and MSVC, not yet tested on Linux GNU).
 On 5 December 2026 full-start routes for both Lethal Lava Land volcano stars
@@ -257,7 +257,7 @@ the reference player/collision controller, approximate machinery and water
 interactions, missing enemy/character states, cameras, animations and mission
 scripts. Original geometry, placements and decoded parameters do not establish
 matching trajectories or interactions. The detailed family-specific limits are
-listed below and in [PENDENCIAS](PENDENCIAS.md).
+listed below and in [PENDING_WORK](PENDING_WORK.md).
 
 The optional N64 responses now reproduce the sampled flat backflip height
 and reduce the TTC entrance wall-rebound error. The Galaxy ground option
@@ -351,7 +351,7 @@ tables and a report of unmapped actors. Extracted data and ROMs stay local in
 
 `luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 Sunshine secret-course levels use original collision and placement data. See [Galaxy](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [Sunshine](IMPORT_SUNSHINE.md). Toy Time and Chaos have 109 vanishing planes each, with source-based local-X/Z shrinking, and a lethal mud floor. Exact collapse frame/trigger timing, star-pointer interaction and original animations remain unverified. Chaos has an approximated chasing clone; `--instant-inferno` writes a second file with 10 staggered clones, whose delays are assumptions. `SuperDreamer` and `LuigiOnMarioParts` behavior remains unported.
 
-Sunshine's movement adapter uses source parameter tables with an inferred 120 Hz unit conversion. Trajectory calibration against the game remains open. Its 42 variants include 32 with FLUDD and 10 first visits without it. Water, nozzle switching, aimed occluded spray, reference dive/wall slide, nozzle boxes, turbo doors and water-hidden 1-ups are supported. Sunshine air consumption, recovery and drowning run at the native 30 Hz control rate, using the collision sphere top as a head-depth proxy. The original helmet modes, head bone and drowning animation remain absent. Reference motion covers 87 moving NormalLift adapters (35 lifts and 52 wood/Yoshi blocks), 38 RailBlock state machines and 32 TRollBlock rotations. The 32 DummyRail records remain static. Arbitrary rail branches and splines, original culling and animation, other actors, enemy AI and water-particle behavior remain incomplete. [Verified Sunshine visits](LEVEL_COMPLETION_PROGRESS.md) and [open work](PENDENCIAS.md).
+Sunshine's movement adapter uses source parameter tables with an inferred 120 Hz unit conversion. Trajectory calibration against the game remains open. Its 42 variants include 32 with FLUDD and 10 first visits without it. Water, nozzle switching, aimed occluded spray, reference dive/wall slide, nozzle boxes, turbo doors and water-hidden 1-ups are supported. Sunshine air consumption, recovery and drowning run at the native 30 Hz control rate, using the collision sphere top as a head-depth proxy. The original helmet modes, head bone and drowning animation remain absent. Reference motion covers 87 moving NormalLift adapters (35 lifts and 52 wood/Yoshi blocks), 38 RailBlock state machines and 32 TRollBlock rotations. The 32 DummyRail records remain static. Arbitrary rail branches and splines, original culling and animation, other actors, enemy AI and water-particle behavior remain incomplete. [Verified Sunshine visits](LEVEL_COMPLETION_PROGRESS.md) and [open work](PENDING_WORK.md).
 
 The Sunshine cloud adapter covers 25 RideCloud actors, eight moving on linear
 or curved rails. Water growth, cushion, one-way rising collision, snapshots and

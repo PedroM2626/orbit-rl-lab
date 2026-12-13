@@ -48,7 +48,7 @@ without simulator evidence. Evidence files whose names carry
 `20261129` were produced on 28 November 2026; their prose date was corrected
 and the file names were kept.
 All three collection-only variants
-have verified simulator recordings. [Current inventory](PENDENCIAS.md).
+have verified simulator recordings. [Current inventory](PENDING_WORK.md).
 
 The local Linux run exposed a Windows absolute path in the slow TTC DS red-coin
 recording. The canonical input now resolves its level relative to the checkout.
@@ -157,7 +157,7 @@ Focused tests reject stale/failed replay evidence and broken local links.
 
 The initial audit passed **293 Python tests with no skips**, six editor runtime
 tests, Python compilation, formatting and a 31-document audit. The subsequent
-[pending-work inventory](PENDENCIAS.md) raises local Python coverage to **297
+[pending-work inventory](PENDING_WORK.md) raises local Python coverage to **297
 passing tests**, inventories 68 level files and checks 32 Markdown documents.
 At that stage it separated 83 unverified terminal objectives from seven nonterminal variants,
 and rejects report/control metadata mismatches and insufficient fixed replay

@@ -347,7 +347,7 @@ is preserved separately; the owner selected private distribution.
 
 [Pending-work inventory](pending_work.json) enumerates every level file,
 each variant, canonical evidence and raw importer diagnostics. The
-[Portuguese work list](../docs/PENDENCIAS.md) separates required objective
+[pending work list](../docs/PENDING_WORK.md) separates required objective
 verification, fidelity/learning gaps and the newly requested additions. Refresh explicitly
 with `python tools/pending_work.py --write`; CI checks for drift.
 

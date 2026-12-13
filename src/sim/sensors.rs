@@ -167,12 +167,18 @@ impl State {
         for offset in [-0.22, 0.0, 0.22] {
             clearance = clearance.min(self.ray_distance(c, anchor + side * offset, arm, length));
         }
-        let eye = anchor + arm.normalize() * (clearance - 0.25).max(0.05);
+        let blocked = clearance < length;
+        let dist = if blocked {
+            (clearance - 0.25).max(0.05)
+        } else {
+            length
+        };
+        let eye = anchor + arm.normalize() * dist;
         (
             anchor,
             eye,
             anchor + facing * (0.45 + speed * 0.055),
-            clearance < length,
+            blocked,
         )
     }
     pub(super) fn chase_camera(&self, c: &CompiledLevel) -> serde_json::Value {

@@ -51,7 +51,7 @@ The measured shot timing drives an approximate 3.6 metre reach. Moving geometry
 can block the shot. Dismounting clears all three fruit transformations.
 Dash and active Rock or Drill attacks damage enemies on contact. These attacks
 do not grant general immunity. The editor uses joint weights and a mounted
-pose driven by the simulation clock. See [local scenarios](MUNDOS_JOGAVEIS.md).
+pose driven by the simulation clock. See [local scenarios](PLAYABLE_WORLDS.md).
 
 New form movement, attack radii, projectile contact and collision sizes are
 reference approximations. Original wing-flight aerodynamics, bee wall attachment,

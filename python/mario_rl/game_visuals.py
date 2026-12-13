@@ -17,8 +17,10 @@ def game_visuals(level, profiles=PROFILES):
     result = {}
     if camera:
         result["camera"] = {key: camera[key] for key in ("distance", "pitch", "fov")}
-    if game == "mario64":
+    elif game in ("mario64", "mario64_ds"):
         result["camera"] = {"distance": 8.0, "pitch": 0.35, "fov": 45.0}
+    elif game == "sunshine":
+        result["camera"] = {"distance": 11.0, "pitch": 0.32, "fov": 45.0}
     for character, rig in data.get(game, {}).items():
         result[character] = {name: {"frames": clip["frames"], "ticks": clip["ticks"]}
                              for name, clip in rig["clips"].items()}

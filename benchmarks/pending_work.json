@@ -5143,7 +5143,7 @@
   "levels": [
     {
       "level": "levels/avatar_galaxy_lab.json",
-      "level_semantic_sha256": "55cfbaadf3df0f7501e76134eb37ced412fb200b313fe6f61d56503a0b9a7515",
+      "level_semantic_sha256": "c8e4d1f80d696c805ffa9b7eaa8f74de43dabda3d98b0ce66d8e18158859f7f5",
       "variants": [
         {
           "level": "levels/avatar_galaxy_lab.json",
@@ -5158,6 +5158,15 @@
           "level": "levels/avatar_galaxy_lab.json",
           "variant": "luigi",
           "name": "Luigi",
+          "scope": "additional_import_or_authored_level",
+          "goal": "finish",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/avatar_galaxy_lab.json",
+          "variant": "mounted",
+          "name": "Yoshi / Tongue and fruit",
           "scope": "additional_import_or_authored_level",
           "goal": "finish",
           "evidence_status": "no_current_canonical_replay",

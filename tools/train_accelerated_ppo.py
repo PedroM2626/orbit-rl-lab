@@ -21,6 +21,7 @@ from mario_rl.env import NativeError
 from mario_rl.rollout import NativeRollout, Progress
 from mario_rl.training_state import SETTINGS, read_state, restore_training, save_training
 from mario_rl.gpu import GpuBatchEnv
+from mario_rl.gpu_explore import GpuExplorationArchive, GpuReverseCurriculum
 from mario_rl.wrappers import action_table
 from train_ppo_pixels import PixelPolicy
 import train_sunshine_secret_pure_rl as sun
@@ -55,6 +56,11 @@ def arguments(argv=None):
     p.add_argument("--probe", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--native-rollout", action="store_true", help="queue vector decisions in Rust with graph replays")
     p.add_argument("--curriculum", action="store_true", help="gradually unlock grounded distance milestones")
+    p.add_argument("--gpu-explore", action="store_true", help="couple a GPU-resident Go-Explore frontier archive directly into the rollout loop")
+    p.add_argument("--explore-route", type=Path, help="mario-rl explore JSON route used to build GPU reverse-curriculum anchors")
+    p.add_argument("--explore-reset-prob", type=float, default=0.5, help="probability of resetting finished envs to a frontier/reverse-curriculum GPU snapshot")
+    p.add_argument("--explore-cell-m", type=float, default=2.5, help="spatial cell size in meters for --gpu-explore")
+    p.add_argument("--explore-anchors", type=int, default=16, help="number of GPU reverse-curriculum anchors for --explore-route")
     p.add_argument("--idle-steps", type=int, default=300)
     p.add_argument("--eval-every", type=int, default=0, help="evaluate the vector policy on the original CPU level")
     p.add_argument("--eval-episodes", type=int, default=16)
@@ -78,6 +84,10 @@ def arguments(argv=None):
         p.error("invalid evaluation interval, episode count or idle limit")
     if args.pixels and (args.native_rollout or args.curriculum or args.eval_every):
         p.error("native rollouts, milestones and periodic CPU evaluation require vector input")
+    if (args.gpu_explore or args.explore_route) and args.native_rollout:
+        p.error("--gpu-explore and --explore-route cannot be combined with --native-rollout")
+    if not (0.0 <= args.explore_reset_prob <= 1.0) or args.explore_cell_m <= 0.0 or args.explore_anchors < 2:
+        p.error("invalid --explore-reset-prob, --explore-cell-m or --explore-anchors")
     if args.native_rollout:
         args.graphs = True
         if args.steps > 4096:
@@ -290,6 +300,31 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     rewards, logps, values = (torch.empty((t, n), device=device) for _ in range(3))
     wins = torch.empty_like(done)
     progress = None if pixels else Progress(env.observations, goal, args.curriculum)
+    explore_archive = (
+        GpuExplorationArchive(
+            env,
+            goal,
+            cell_m=args.explore_cell_m,
+            reset_prob=args.explore_reset_prob,
+            seed=args.seed,
+        )
+        if args.gpu_explore
+        else None
+    )
+    reverse_curr = (
+        GpuReverseCurriculum(
+            env,
+            args.explore_route,
+            goal,
+            num_anchors=args.explore_anchors,
+            reset_prob=args.explore_reset_prob,
+            seed=args.seed,
+        )
+        if args.explore_route
+        else None
+    )
+    if reverse_curr is not None and not pixels:
+        progress = Progress(env.observations, goal, args.curriculum)
     if args.init_policy:
         saved = torch.load(args.init_policy, map_location="cpu", weights_only=True)
         if pixels:
@@ -318,7 +353,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     native_mib = (geometry + n * stride) / 2**20
     torch.cuda.synchronize()
     start = time.perf_counter()
-    with (args.out / "log.jsonl").open("x", encoding="utf8") as log:
+    try:
+      with (args.out / "log.jsonl").open("x", encoding="utf8") as log:
         for update in range(offset + 1, args.updates + 1):
             begin = time.perf_counter()
             trace(args, update, "rollout")
@@ -346,13 +382,28 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 nxt, reward, term, trunc, success, reached = env.step_autoreset(controls, held, repeat, seed)
                 if pixels:
                     ended = term | trunc
+                    step_wins = success & term & ~trunc
                     done[step].copy_(ended)
-                    wins[step].copy_(success & term & ~trunc)
+                    wins[step].copy_(step_wins)
                     rewards[step].copy_(reward)
-                    env.render(args.size, args.size, channels, out=camera)
-                    frames.append(camera, ended)
                 else:
                     rewards[step], done[step], wins[step] = progress.step(nxt, reward, term, trunc, success, reached)
+                    ended = done[step]
+                    step_wins = wins[step]
+                if explore_archive is not None:
+                    if step % 4 == 0:
+                        explore_archive.observe(env.observations, alive_mask=~ended)
+                    if explore_archive.restore_done(ended) and not pixels:
+                        progress.best.copy_(torch.where(ended, progress.distance(env.observations), progress.best))
+                        progress.health.copy_((env.observations[:, 13] * 8).round())
+                if reverse_curr is not None:
+                    reverse_curr.record_outcomes(ended, step_wins)
+                    if reverse_curr.restore_done(ended) and not pixels:
+                        progress.best.copy_(torch.where(ended, progress.distance(env.observations), progress.best))
+                        progress.health.copy_((env.observations[:, 13] * 8).round())
+                if pixels:
+                    env.render(args.size, args.size, channels, out=camera)
+                    frames.append(camera, ended)
             trace(args, update, "advantages")
             with torch.no_grad():
                 if native is None:
@@ -395,6 +446,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                     intrinsic.join()
             if progress is not None:
                 progress.advance()
+            if reverse_curr is not None:
+                reverse_curr.advance()
             if save:
                 trace(args, update, "save")
                 checkpoint(args, actor, first, hold, update, total, intrinsic, progress)
@@ -417,6 +470,10 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 row["closest_landing_m"] = round(progress.closest.min().item(), 3)
                 if args.curriculum:
                     row["next_milestone"] = round(progress.target.item(), 2)
+            if explore_archive is not None:
+                row.update(explore_archive.metrics())
+            if reverse_curr is not None:
+                row.update(reverse_curr.metrics())
             print(json.dumps(row), flush=True)
             print(json.dumps(row), file=log, flush=True)
             if args.eval_every and (update % args.eval_every == 0 or update == args.updates):
@@ -427,6 +484,11 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 print(json.dumps(scores), flush=True)
                 print(json.dumps(scores), file=log, flush=True)
         trace(args, args.updates, "finished")
+    finally:
+        if explore_archive is not None:
+            explore_archive.close()
+        if reverse_curr is not None:
+            reverse_curr.close()
 
 
 def main(argv=None):

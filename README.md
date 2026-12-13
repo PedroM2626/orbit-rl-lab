@@ -4,7 +4,7 @@ A local reinforcement-learning framework with a **Rust** core, render-free physi
 
 There are two simulation paths: **batched Rust**, with its own physics and local gravity, and an optional **SM64** backend, which runs the controller ported from the decompilation, compiled locally, with the user's US ROM. The original levels were imported from local data, and the authored maps remain as curricula.
 
-**State of this version:** it is a runnable framework with original data and training support. Complete equivalence with the original games has **not** been achieved or demonstrated. Rust player/collision physics and several actor interactions are adaptations; cameras, animations and mission behavior remain incomplete. The original Bowser fight is excluded from the requested scope. See [the content and fidelity matrix](docs/STATUS.md) and [pending work](docs/PENDENCIAS.md). Simulator completions and passing regression tests establish behavior of the recorded simulator builds, not transfer of those completions to the games.
+**State of this version:** it is a runnable framework with original data and training support. Complete equivalence with the original games has **not** been achieved or demonstrated. Rust player/collision physics and several actor interactions are adaptations; cameras, animations and mission behavior remain incomplete. The original Bowser fight is excluded from the requested scope. See [the content and fidelity matrix](docs/STATUS.md) and [pending work](docs/PENDING_WORK.md). Simulator completions and passing regression tests establish behavior of the recorded simulator builds, not transfer of those completions to the games.
 
 The current continuation adds DS Mario/Luigi/Wario/Yoshi and Galaxy Mario/Luigi, reference power-up abilities, optional native avatar features, and browser-only procedural animation with a local-gravity facing marker. See [characters and powers](docs/AVATARS.md). Full-course regression checks use native lookahead feedback across platforms; [CI and SDK delivery](docs/CI.md) describes verification and automatic private SDK artifacts. PPO and BTR examples use reinforcement learning; reported training results and limits are documented in [Sweet Sweet progress](docs/SWEET_SWEET_AGENT.md) and [learning tools](docs/LEARNING.md).
 
@@ -132,7 +132,7 @@ All in this simulator, on 11 December 2026. A completion here does not show comp
 
 | What | Result | How |
 | --- | --- | --- |
-| Core course inventory | 126 of 126 terminal objectives have replay evidence | searched control sequences, not policies ([PENDENCIAS](docs/PENDENCIAS.md), [ledger](docs/LEVEL_COMPLETION_PROGRESS.md)) |
+| Core course inventory | 126 of 126 terminal objectives have replay evidence | searched control sequences, not policies ([PENDING_WORK](docs/PENDING_WORK.md), [ledger](docs/LEVEL_COMPLETION_PROGRESS.md)) |
 | Sunshine secret courses without FLUDD | all 10 completed by a policy that found the path itself; three are fragile with sampled actions | pure PPO that restores states while training; one seed per course ([record](docs/SUNSHINE_SECRET_PURE_RL.md)) |
 | Sweet Sweet Galaxy | completed from the spawn after 400 million controls, one seed | PPO + RND without state restores; does not carry over to Dolphin ([record](docs/SWEET_SWEET_PURE_RL.md)) |
 | Luigi's Purple Coin Chaos, 10 clones | 100 coins and the star in 102.47 s of 120 s, 2 damage | go-to-coin policy plus search over simulator snapshots ([record](docs/TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)) |
@@ -278,7 +278,7 @@ The benchmark includes physics, state observations and resets; it does not inclu
 Measurements from the replacement computer and the separate historical results are in [benchmarks](docs/BENCHMARKS.md). `benchmarks/latest.json` is a preserved historical report, despite its filename. With an isolated `-TargetDir`, the CLI stays in that build directory; pass its full path with `tools/benchmark.py --binary <path>`. Setup publishes the DLL to this checkout, not the CLI. The harness rejects a CLI older than the Rust sources by default and records its hash; file times alone do not prove a source/binary match.
 
 The [documentation audit](docs/DOCUMENTATION_AUDIT.md) records corrected claims, checked evidence and the remaining verification limits. Historical training speeds have not been reproduced on this computer. Selected historical checkpoints were reevaluated separately, and new training studies retain their own source/build context.
-The complete known-work inventory is [PENDENCIAS](docs/PENDENCIAS.md): it names
+The complete known-work inventory is [PENDING_WORK](docs/PENDING_WORK.md): it names
 every unverified objective, separates inspection/collection scenes and lists
 remaining mechanics, learning, transfer and optional additions. Its generated
 coverage is checked in CI; missing replay evidence is not proof of impossibility.
@@ -305,7 +305,7 @@ docs/          contracts, references, format and limits
 
 | Topic | Documents |
 | --- | --- |
-| State of the project | [STATUS](docs/STATUS.md), [ROADMAP](docs/ROADMAP.md), [PENDENCIAS](docs/PENDENCIAS.md) (Portuguese), [completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md), [documentation audit](docs/DOCUMENTATION_AUDIT.md) |
+| State of the project | [STATUS](docs/STATUS.md), [ROADMAP](docs/ROADMAP.md), [PENDING_WORK](docs/PENDING_WORK.md), [completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md), [documentation audit](docs/DOCUMENTATION_AUDIT.md) |
 | Simulator | [SIMULATION](docs/SIMULATION.md), [LEVELS](docs/LEVELS.md), [AVATARS](docs/AVATARS.md), [GPU](docs/GPU.md), [REACHABILITY](docs/REACHABILITY.md), [SM64 reference](docs/SM64_REFERENCE.md), [REFERENCES](docs/REFERENCES.md) |
 | Importing courses | [SM64 static](docs/IMPORT.md), [SM64 dynamic](docs/IMPORT_SM64_DYNAMIC.md), [other N64](docs/IMPORT_COURSES.md), [Rainbow Ride](docs/IMPORT_RAINBOW_RIDE.md), [slides](docs/IMPORT_SLIDES.md), [DS](docs/IMPORT_DS.md), [Galaxy](docs/IMPORT_GALAXY.md), [Sunshine](docs/IMPORT_SUNSHINE.md) |
 | Learning | [LEARNING](docs/LEARNING.md), [Python interface](python/README.md), [learner comparison](docs/LEARNER_COMPARISON.md), [two-track benchmark](docs/TWO_TRACK_BENCHMARK.md), [Sunshine pure RL](docs/SUNSHINE_SECRET_PURE_RL.md), [Sweet Sweet pure RL](docs/SWEET_SWEET_PURE_RL.md), [procedural courses](docs/PROCEDURAL.md), [Sweet Sweet history](docs/SWEET_SWEET_AGENT.md), [independent RL audit](docs/INDEPENDENT_RL_AUDIT.md) |

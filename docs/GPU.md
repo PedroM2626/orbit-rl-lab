@@ -456,3 +456,32 @@ overlap across seeds and show similar full process times. Timing is quantized to
 evaluation interval. These results cannot predict the time to solve a Sunshine course.
 See the [numeric report](../benchmarks/gpu_training_20261212.json) for starting load,
 per-run scores, memory, and the separate large-batch tests.
+
+## GPU-native exploration archive and reverse curriculum (13 December 2026)
+
+`python/mario_rl/gpu_explore.py` couples two device-resident exploration mechanisms directly into
+`tools/train_accelerated_ppo.py` using `GpuBatchEnv.snapshot` and batched `GpuBatchEnv.restore_many`:
+
+- **`--gpu-explore`** (`GpuExplorationArchive`): scans CUDA `env.observations` to index grounded 3D
+  frontier cells (`--explore-cell-m`), captures device-resident `GpuSnapshot` handles for novel or
+  closer cells, and restores a fraction (`--explore-reset-prob`) of finished slots to frontier
+  snapshots in a single GPU launch while keeping the remaining slots starting from spawn.
+- **`--explore-route <PATH>`** (`GpuReverseCurriculum`): replays any JSON route produced by
+  `mario-rl explore --output ...` once on slot 0 of `GpuBatchEnv` to capture `K` device-resident
+  anchor snapshots (`--explore-anchors`) from spawn (`stage = 0`) to near the goal (`stage = K - 1`).
+  Training starts at `stage = K - 1` and backs up toward spawn whenever anchor success rate reaches
+  the threshold, while tracking `spawn_episodes` and `spawn_successes` separately from anchor rollouts.
+
+Short 10-update comparison on `sm64ds_water_city_play.json` (`star_4`, 512 GPU envs, 32 decisions per
+update, 327,680 controls per arm; [numeric report](../benchmarks/gpu_explore_ppo_20261213.json)):
+
+| Arm | Controls/s | Wall time | Successes | Closest landing |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline (`train_accelerated_ppo.py`) | 77,136 | 11.25 s | 0 | 27.132 m |
+| `--gpu-explore` (cell 2.5 m, reset 0.5) | 65,333 | 10.06 s | 0 | 23.074 m |
+| `--explore-route` (12 anchors, reset 0.6) | 72,425 | 10.84 s | 5 | 2.301 m |
+
+Note: `--gpu-explore` and `--explore-route` require the Python-scheduled GPU rollout loop (they cannot
+be combined with `--native-rollout`). These short 10-update measurements verify throughput, GPU
+snapshot restoration, and curriculum mechanics; they do not demonstrate full spawn-to-goal convergence
+of a single learned policy on the whole course.

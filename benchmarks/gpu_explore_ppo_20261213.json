@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-13",
+  "level": "sm64ds_water_city_play.json",
+  "variant": "star_4",
+  "explore_route": "sm64ds_water_city_star_4_explore.json",
+  "num_envs": 512,
+  "steps_per_update": 32,
+  "updates": 10,
+  "runs": {
+    "baseline": {
+      "wall_s": 11.25,
+      "updates": 10,
+      "transitions": 327680,
+      "mean_sps": 77136,
+      "total_episodes": 811,
+      "total_successes": 0,
+      "closest_landing_m": 27.132,
+      "archive_cells": null,
+      "archive_best_dist_m": null,
+      "frontier_restores": null,
+      "curriculum_stage": null,
+      "curriculum_stages": null,
+      "curriculum_restores": null,
+      "spawn_episodes": null,
+      "spawn_successes": null
+    },
+    "gpu_explore": {
+      "wall_s": 10.06,
+      "updates": 10,
+      "transitions": 327680,
+      "mean_sps": 65333,
+      "total_episodes": 815,
+      "total_successes": 0,
+      "closest_landing_m": 23.074,
+      "archive_cells": 229,
+      "archive_best_dist_m": 24.182,
+      "frontier_restores": 418,
+      "curriculum_stage": null,
+      "curriculum_stages": null,
+      "curriculum_restores": null,
+      "spawn_episodes": null,
+      "spawn_successes": null
+    },
+    "reverse_curriculum": {
+      "wall_s": 10.84,
+      "updates": 10,
+      "transitions": 327680,
+      "mean_sps": 72425,
+      "total_episodes": 836,
+      "total_successes": 5,
+      "closest_landing_m": 2.301,
+      "archive_cells": null,
+      "archive_best_dist_m": null,
+      "frontier_restores": null,
+      "curriculum_stage": 11,
+      "curriculum_stages": 12,
+      "curriculum_restores": 533,
+      "spawn_episodes": 609,
+      "spawn_successes": 0
+    }
+  }
+}

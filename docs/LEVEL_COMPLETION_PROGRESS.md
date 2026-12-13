@@ -791,7 +791,7 @@ selection passed all six learner integration tests. The new three-seed matched
 [PPO/BTR comparison](../benchmarks/twisty_matched_20261122.json) has since finished:
 six million transitions, with no greedy full-start completions. The expanded
 [81-cell evaluation](../benchmarks/twisty_robustness_20261122.json) has zero
-completions in 1,296 episodes. See [remaining work](PENDENCIAS.md) and
+completions in 1,296 episodes. See [remaining work](PENDING_WORK.md) and
 [current measurements](BENCHMARKS.md) for limits and unfinished work.
 
 The later `ac4521b1ef7f2fa1` build adds native batched geometric range sensors.
@@ -1767,7 +1767,7 @@ adjustments). All accepted runs keep full health with zero deaths.
 
 The same recording and the return visit also pass eight Windows GNU replays on
 a local candidate level with the named-rail `WoodBlock` motion described in the
-[pending list](PENDENCIAS.md); that candidate level is not committed.
+[pending list](PENDING_WORK.md); that candidate level is not committed.
 
 The core inventory has 97 fixed recordings, nine objectives with separate
 seed plans and six terminal objectives without a verified recording.
