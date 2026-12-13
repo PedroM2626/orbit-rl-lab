@@ -102,3 +102,12 @@ o hash de posição e velocidade normalizadas após cada controle. Foram 112
 rotas aleatórias e 24 de relógio fixo em Windows GNU e Ubuntu 24.04 via WSL.
 Esses resultados não estabelecem paridade para MSVC, outras fases ou GPU.
 Veja o [relatório](../benchmarks/worlds_and_clock_20261212.json).
+
+## Atualização de 13 de dezembro de 2026: IA de inimigos cross-game e visuais de treino na GPU
+
+- **42 comportamentos de inimigos (`src/sim/actor_ai.rs` + `src/sim/galaxy_enemies.rs`):** integrados em CPU e CUDA GPU (`tools/enemy_ai_catalog.py`), cobrindo patrulha/perseguição com detecção de borda e parede, `koopa` (fuga, casco e deslize), `thwomp`/`crusher`, `whomp`/chefes, `bobomb`, `piranha`/`mole`/`chomp`, `ghost` (congela sob olhar), `eyeball` (rotação `2π`), stun por água FLUDD (`enemy_wet`) e os 4 atores dedicados (`telesa`, `kameck`, `homing_killer`, `magnum_killer`), mantendo intactos os integradores específicos de fonte (`ds_amp`, `ds_throw`, `ds_flame`, `sm64_bully`, `sms_hamukuri`, etc.). Validado com **7/7 testes unitários** em `actor_ai` e **55/55** em `cargo test --lib`.
+- **23 mundos jogáveis regenerados com IA ativa:** `tools/build_playable_worlds.py` agora anexa `actor_ai` a todos os inimigos sem integrador dedicado (**143/143 inimigos ativos** nos 23 mundos: `124` via `actor_ai` — `98` goomba, `18` bobomb, `6` pokey, `2` fish — e `19` integradores dedicados — `11` ds_flame, `5` ds_amp, `3` ds_throw). `cargo test --test playable_worlds -- --ignored` passou (`1/1`, `10,9 s`). `tools/import_sm64_courses.py` e `tools/import_galaxy.py` também expõem `--active-enemies`.
+- **Paridade bit-a-bit CPU vs GPU com `game_visuals` ligado:** após recompilar o PTX e a DLL CUDA (`.\tools\build.ps1 -Gpu`), a comparação em `levels/avatar_galaxy_lab.json` (`8` envs × `120` passos, `game_visuals.enable(..., textures=True)`) confirmou:
+  - Invariância física exata (`game_visuals` ligado vs desligado): `max_obs_diff = 0`, `max_rew_diff = 0`.
+  - Efeito visual ativo (`off` vs `on`): `mean_abs_rgb_diff = 5,66 / 255`.
+  - Paridade CPU vs GPU com `game_visuals` ligado: **`mean_abs_rgb_diff = 0,000000 / 255`, `max_abs_rgb_diff = 0,0 / 255`**, e **`16/16` testes** em `tests/test_gpu_batch.py` aprovados.

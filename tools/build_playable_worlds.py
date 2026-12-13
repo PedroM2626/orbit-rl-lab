@@ -14,6 +14,7 @@ from pathlib import Path
 
 import import_sm64ds_stages as stages
 from import_sunshine import write_atomic
+from enemy_ai_catalog import attach_actor_ai
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -255,6 +256,7 @@ def playable_ds(ctx, stage, name):
     elif stage == "teresa_house":
         level["meshes"][0]["floor_material"] = "wood"
     patrols(level["meshes"][0], level["enemies"])
+    attach_actor_ai(level["enemies"])
     add_challenges(level)
     level["metadata"]["import_report"] = {
         "counts": {group: len(level[group]) for group in groups},
@@ -334,6 +336,7 @@ def playable_sunshine(level):
         mesh["source"]["motion_fidelity"] = "reference_timing_and_axis"
         animated[actor] += 1
     level["import_report"]["reference_motions"] = dict(animated)
+    attach_actor_ai(level["enemies"])
     add_challenges(level)
     return level
 

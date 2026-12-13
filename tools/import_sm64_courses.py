@@ -55,12 +55,17 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, default=Path("levels"))
     parser.add_argument("--only", nargs="+", choices=sorted(COURSES))
     parser.add_argument("--version", default="us", choices=sorted(static.VERSIONS))
+    parser.add_argument("--active-enemies", action="store_true", help="Attach cross-game actor_ai behaviors to imported enemies")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
+    if args.active_enemies:
+        from enemy_ai_catalog import attach_actor_ai
     failures = 0
     for folder in args.only or sorted(COURSES):
         try:
             document = import_course(args.source, folder, version=args.version)
+            if args.active_enemies:
+                attach_actor_ai(document.get("enemies", []))
             target = args.output_dir / f"sm64_{folder}_static.json"
             static.write_atomic(target, document, force=args.force)
             stars = sum(1 for c in document["collectibles"] if c["kind"] == "star")
