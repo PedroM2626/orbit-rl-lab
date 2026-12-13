@@ -4,10 +4,10 @@
 human route, planner route or waypoints. `tools/evaluate_sunshine_secret_pure_rl.py` scores a
 checkpoint on the unmodified imported level, from the canonical spawn.
 
-**As of 12 December 2026, the goal is met for 7 of 10 courses: a robust policy that finds the path itself,
+**As of 12 December 2026, the goal is met for 8 of 10 courses: a robust policy that finds the path itself,
 with no separate search.** `sirena_ex1` and `rico_ex1` also have a policy that completes them, but their
-first path came from a random search outside the learner, so they are to be trained again. `coro_ex4` is
-open. The `rico_ex1` policy is also fragile.
+first path came from a random search outside the learner, so they are being trained again. The
+`rico_ex1` policy is also fragile.
 
 The [December 12 pilots](../benchmarks/training_review_20261212.json) ran for 460,800 controls
 per course on CPU. Both enabled `--hold-jump`, which keeps tap actions and adds held jumps.
@@ -58,6 +58,7 @@ Independent evaluation, 100 episodes each, success is the native Shine reward.
 | `coro_ex0` | 100/100 | 47/100 | ~176 s |
 | `sirena_ex1` | 100/100 | 94/100 | ~82 s |
 | `rico_ex1` | 100/100 | 14/100 | ~62 s |
+| `coro_ex4` | 100/100 | 92/100 | ~54 s |
 
 The simulator starts from the same state every episode, so the 100 most-likely-action episodes are
 effectively one repeated run. The sampled column says more about how robust the policy is;
@@ -100,14 +101,36 @@ episodes, so this is not a robust completion. Success from the spawn was not ste
 the last checkpoint of the run scored 0/100 with the most likely action and 8/100 sampled. The run was
 still moving back when it was stopped.
 
-## Courses not completed
+### `coro_ex4`
 
-Closest distance to the Shine that the exploration of the PPO runs reached. No episode reached it.
+The policy found this path itself, with no search outside the learner. It was trained on 4,096 environments
+simulated on the GPU, at about 300,000 controls a second, with `--hold-jump --rnd --climb-bonus 0.35
+--death-penalty 0 --idle-steps 0 --gamma 0.999 --goal-bias 0 --segment 900 --seed 3`, each run going on from
+what the earlier ones had reached where noted.
 
-| Course | Closest |
-| --- | ---: |
-| `coro_ex4` | 92.5 m |
+| Run | Added | Controls | Time | Outcome |
+| --- | --- | ---: | ---: | --- |
+| 1 | from nothing | 534M | 32 min | stayed at 53.7 m, below the lifts |
+| 2 | from nothing, `--height-bias 20 --action-noise 0.1` | 203M | 11 min | climbed every lift; stopped at the bridge |
+| 3 | run 2's places and policy, `--time-cells 3` | 324M | 18 min | first Shine after 29M; backward phase stalled |
+| 4 | run 3's path, `--snapshot-stride 2`, no random actions | 634M | 35 min | reached the spawn |
+| 5 | run 4's policy, `--entropy 0.005` | 99M | 6 min | the evaluated policy |
 
+Runs 1 to 3 changed one obstacle at a time:
+
+- The climb needs two chained jumps and a kick off a wall. `--height-bias` restarts exploration more often
+  from the highest places the run has reached.
+- The wooden blocks of the bridge vanish and come back. Every restart near them began at the same moment, when
+  the bridge was incomplete. `--time-cells` keeps a place reached at another moment as another restart point.
+- The evaluation of the final policy starts every episode at the spawn, on the unmodified level.
+
+These are changes to how the learner explores, made after watching this course, and the other courses did not
+use them. A path found by an earlier diagnostic search was replayed to see which move the climb needs. The
+training was not given it. One seed.
+
+## Earlier attempts
+
+Before the runs above, the exploration of the PPO runs on `coro_ex4` had not passed 92.5 m from the Shine.
 The paragraphs below also cover the runs on `sirena_ex1` and `rico_ex1` from before they were completed.
 
 The extra runs used `--rnd --death-penalty 0 --gamma 0.999`, without the idle cut

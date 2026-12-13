@@ -47,9 +47,10 @@ DIRS = [(0.0, -1.0), (DIAG, -DIAG), (1.0, 0.0), (DIAG, DIAG), (0.0, 1.0), (-DIAG
 class CountArchive(Archive):
     """The shared archive with an adjustable pull towards cells near the goal in a straight line."""
 
-    def __init__(self, rng, goal_bias):
+    def __init__(self, rng, goal_bias, height_bias=0.0):
         super().__init__(rng)
         self.goal_bias = goal_bias
+        self.height_bias = height_bias
 
     def choose(self):
         return self.choose_many(1)[0]
@@ -65,6 +66,9 @@ class CountArchive(Archive):
         rank = distance.argsort().argsort() / max(len(entries) - 1, 1)
         bonus = np.zeros_like(seen) if self.solved else 0.5 / np.sqrt(seen)
         bias = np.ones_like(rank) if self.solved else 1.0 + self.goal_bias * (1.0 - rank) ** 4
+        if self.height_bias and not self.solved:
+            y = np.array([e.get("key", (0, 0, 0))[1] for e in entries], dtype=np.float64)
+            bias = bias * (1.0 + self.height_bias * ((y - y.min()) / max(y.max() - y.min(), 1.0)) ** 8)
         weight = (1.0 / np.sqrt(1 + chosen) + bonus) * bias
         picks = []
         for _ in range(count):
@@ -107,7 +111,7 @@ def restore_archive(env, archive, cells, goal, repeat, cell_size, seed=0):
             for i in np.flatnonzero(alive & (lengths == step)):
                 c, position = group[i], env.observations[i, :3] * 50.0
                 key = tuple(c["cell"])
-                if (tuple(np.floor(position / cell_size).astype(int).tolist()) == key
+                if (tuple(np.floor(position / cell_size).astype(int).tolist()) == key[:3]  # a fourth entry is a time slot
                         and abs(float(np.linalg.norm(position - goal)) - c["distance"]) < 0.05):
                     archive.cells[key] = {"snapshot": env.snapshot(int(i)), "key": key,
                                           **{k: c[k] for k in ("elapsed", "distance", "health", "chosen", "seen")}}
@@ -479,7 +483,7 @@ def main():
     P.add_argument("--init-policy", type=Path, help="checkpoint whose weights initialise the policy (weights only)")
     P.add_argument("--crouch-tap", action="store_true", help="crouch only on the first control of a decision")
     P.add_argument("--mask-obs", action="store_true", help="zero the observation slots a real game cannot supply")
-    P.add_argument("--action-noise", type=float, default=0.0, help="probability a decision is replaced by a random one")
+    P.add_argument("--action-noise", type=float, default=0.0, help="exploration: probability a decision is replaced by a random one")
     P.add_argument("--max-transitions", type=int, default=0, help="stop after this many simulator controls (0 = time limit only)")
     P.add_argument("--rnd", action="store_true", help="add a Random Network Distillation intrinsic reward (non-episodic stream)")
     P.add_argument("--rnd-coef", type=float, default=0.1, help="weight of the intrinsic advantage")
@@ -493,6 +497,11 @@ def main():
     P.add_argument("--sticky-keep", type=float, default=0.85, help="with --sticky-explore: probability of repeating the last action")
     P.add_argument("--idle-steps", type=int, default=300, help="controls without a new closest distance (or item) before an "
                    "episode is cut; 0 never cuts (secret courses can lead away from the Shine for longer)")
+    P.add_argument("--height-bias", type=float, default=0.0,
+                   help="exploration: restart more often from the highest places the run reached")
+    P.add_argument("--time-cells", type=float, default=0.0,
+                   help="exploration: keep a place reached in another time slot of this many seconds as another "
+                        "restart point, for things that appear and vanish (0: off)")
     P.add_argument("--goal-bias", type=float, default=3.0, help="exploration phase: extra weight (up to 1+this) of archive "
                    "cells near the Shine in a straight line; 0 chooses by visit counts alone, for courses with dead ends")
     P.add_argument("--grounded-progress", type=float, default=0.1)
@@ -575,7 +584,7 @@ def main():
     done_buf = torch.zeros((T, n), device=device)
     val_buf = torch.zeros((T, n), device=device)
 
-    archive = CountArchive(rng, args.goal_bias)
+    archive = CountArchive(rng, args.goal_bias, args.height_bias)
     archive_meta = {"level": args.level.name, "variant": args.variant, "repeat": R, "actions": len(ACTIONS),
                     "cell_size": args.archive_cell, "crouch_tap": args.crouch_tap,
                     "air_crouch_mask": AIR_CROUCH_MASK}
@@ -820,7 +829,7 @@ def main():
                 action = dist.sample()
             obs_buf[step], act_buf[step], logp_buf[step], val_buf[step] = x, action, dist.log_prob(action), value
             idx = action.cpu().numpy()
-            if args.action_noise > 0:
+            if args.action_noise > 0 and phase == "explore":  # random actions only while looking for the path
                 flip = rng.random(n) < args.action_noise
                 idx = np.where(flip, rng.integers(0, len(ACTIONS), n), idx)
             if phase == "explore" and sticky.any():
@@ -860,8 +869,9 @@ def main():
                 keys = np.floor(pos / args.archive_cell).astype(int)
                 elapsed = (1.0 - env.observations[:, 17]) * max_steps
                 calm = (env.observations[:, 12] > 0.5) & (env.observations[:, 63] <= 0)
+                moment = (elapsed // (30 * args.time_cells)).astype(int) % 16 if args.time_cells else None
                 for i in np.flatnonzero(alive & calm):
-                    key = tuple(keys[i])
+                    key = tuple(keys[i]) + ((int(moment[i]),) if args.time_cells else ())
                     before = archive.cells.get(key)
                     old_snapshot = before["snapshot"] if before is not None else None
                     created = archive.offer(env, int(i), key, float(elapsed[i]), float(d[i]), int(health[i]))

@@ -983,8 +983,9 @@ de hardware ou demonstração de superioridade de um algoritmo.
   conclusões no simulador (abaixo), mas não em todos os cursos, nem com robustez medida entre
   sementes de treino, nem no jogo original.
 - Fases secretas do Sunshine sem FLUDD: em 12 de dezembro, PPO sem rota humana conclui **9 de
-  10** desde a entrada, em 100 episódios por fase. Falta `coro_ex4` (não saiu nem por uma busca
-  aleatória sem política, que passou a primeira subida). A `rico_ex1` conta com ressalva: a
+  10** desde a entrada, em 100 episódios por fase. Falta só a meta de política robusta com o
+  caminho achado por ela mesma em `rico_ex1` e `sirena_ex1`: hoje são **8 de 10** nesse critério,
+  já com `coro_ex4` (100/100 usando a ação mais provável e 92/100 sorteando). A `rico_ex1` tem ressalva: a
   política chega à estrela em 100/100 usando a ação mais provável e em só 14/100 sorteando.
   `rico_ex1` e `sirena_ex1` (94/100) foram concluídas a partir de sequências achadas por busca
   aleatória. `coro_ex0` (47/100 amostrado) e `sirena_ex0` (63/100) também são frágeis. Uma semente por fase. Em 12 de dezembro, o treinador ganhou a opção

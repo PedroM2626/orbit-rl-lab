@@ -91,9 +91,9 @@ Results of 7 to 11 December 2026, all in the simulator:
   ([record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)).
   A policy that completes either one by itself is open.
 
-- Pure PPO with no human route completes 9 of the 10 Sunshine secret courses without FLUDD
-  from the entrance. The `rico_ex1` policy is fragile, and neither a policy nor random search
-  completes `coro_ex4` ([record](SUNSHINE_SECRET_PURE_RL.md)).
+- Pure PPO with no human route completes all 10 Sunshine secret courses without FLUDD from the
+  entrance, 8 of them with a path the policy found itself. `sirena_ex1` and `rico_ex1` started
+  from a searched path and are being redone ([record](SUNSHINE_SECRET_PURE_RL.md)).
 - PPO with RND and no state restores completed Sweet Sweet from the spawn after 400 million
   controls, in one seed. It does not get far in Dolphin
   ([record](SWEET_SWEET_PURE_RL.md)).
