@@ -568,8 +568,16 @@ automatically a gameplay TODO list.
   - **Luigi's Purple Coin Chaos (SMG2) & Luigi's Purple Coins (SMG1):** pure-RL without
     search or demonstrations has not yet completed 100/100 + star under the 10 Cosmic
     Clones. Three PPO runs (~350M steps) peaked at 82/100 greedy (60 mean sampled over
-    16 episodes, 120 s cap; 90/100 from saved states during training). With a go-to-coin
-    policy plus simulator search, Chaos finished in 102.47 s (2 damage) and SMG1 Purple
+    16 episodes, 120 s cap; 90/100 from saved states during training).
+    A further single-network campaign on 13 December (about 700M steps) did not complete it
+    either. Best network from spawn on the unmodified level: 84/100 greedy (one deterministic
+    episode), 64.5 mean and 83 max sampled (768 episodes); training states reached 100 coins
+    but never the Power Star, which appears above the spawn. Six coins float over a 12 m
+    death-mud gap, and no from-spawn episode lands with any of them. With a training-only
+    bridge over part of the gap, the policy lands with each coin in about 17% of episodes with
+    no gap, 4–9% at 4 m, 4.4% at 5 m and 0.9% at 6 m (three attempts), where the ladder
+    stopped. The searched route crosses with held jumps and a mid-air spin.
+    With a go-to-coin policy plus simulator search, Chaos finished in 102.47 s (2 damage) and SMG1 Purple
     Coins finished in 101.47 s (0 damage, unverified in Dolphin;
     [record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)).
   - **Sweet Sweet:** state-free PPO + RND solved from spawn in 400M controls (64/64
