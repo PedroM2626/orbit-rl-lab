@@ -506,6 +506,9 @@ def main():
     P.add_argument("--time-cells", type=float, default=0.0,
                    help="exploration: keep a place reached in another time slot of this many seconds as another "
                         "restart point, for things that appear and vanish (0: off)")
+    P.add_argument("--wall-cells", action="store_true",
+                   help="count wall slides like landings for the climb bonus, and restart exploration from them: "
+                        "a chain of wall kicks climbs without ever landing")
     P.add_argument("--goal-bias", type=float, default=3.0, help="exploration phase: extra weight (up to 1+this) of archive "
                    "cells near the Shine in a straight line; 0 chooses by visit counts alone, for courses with dead ends")
     P.add_argument("--grounded-progress", type=float, default=0.1)
@@ -858,11 +861,14 @@ def main():
             reward[trunc & ~term & ~success] -= args.idle_penalty
             reward[success] += args.success_bonus
             grounded = alive & (env.observations[:, 12] > 0.5)
-            if grounded.any():
+            wall = alive & (np.asarray(env.state_features())[:, 5] > 0.5) if args.wall_cells else np.zeros_like(alive)
+            footing = grounded | wall
+            if footing.any():
                 height = np.minimum(pos[:, 1], goal[1])
                 if args.climb_bonus:
-                    reward[grounded] += args.climb_bonus * np.maximum(height[grounded] - landing_y[grounded], 0.0)
-                landing_y[grounded] = np.maximum(landing_y[grounded], height[grounded])
+                    reward[footing] += args.climb_bonus * np.maximum(height[footing] - landing_y[footing], 0.0)
+                landing_y[footing] = np.maximum(landing_y[footing], height[footing])
+            if grounded.any():
                 highest_y = max(highest_y, float(pos[grounded, 1].max()))
             gain = np.where(grounded, np.maximum(grounded_best - d, 0.0), 0.0)
             reward += args.grounded_progress * np.minimum(gain, 4.0)
@@ -872,7 +878,7 @@ def main():
             if phase == "explore":
                 keys = np.floor(pos / args.archive_cell).astype(int)
                 elapsed = (1.0 - env.observations[:, 17]) * max_steps
-                calm = (env.observations[:, 12] > 0.5) & (env.observations[:, 63] <= 0)
+                calm = ((env.observations[:, 12] > 0.5) | wall) & (env.observations[:, 63] <= 0)
                 moment = (elapsed // (30 * args.time_cells)).astype(int) % 16 if args.time_cells else None
                 for i in np.flatnonzero(alive & calm):
                     key = tuple(keys[i]) + ((int(moment[i]),) if args.time_cells else ())

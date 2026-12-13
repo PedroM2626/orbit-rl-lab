@@ -6,8 +6,10 @@ This page keeps the earlier entries below as they were written; the newest resul
 ## 12 December 2026
 
 - The Sunshine goal was made explicit: the policy has to find the path itself and be robust,
-  with no separate search. By that rule **9/10** courses are done. `sirena_ex1`, whose first
-  path came from random search, is being trained again.
+  with no separate search. By that rule all **10/10** courses are done since 13 December;
+  three are fragile with sampled actions.
+- `sirena_ex1` was the last: 100/100 wins using the most likely action and 84/100 with sampled
+  actions. [How](SUNSHINE_SECRET_PURE_RL.md#sirena_ex1).
 - `rico_ex1` was completed that way: 100/100 wins using the most likely action and 68/100 with sampled
   actions. [How](SUNSHINE_SECRET_PURE_RL.md#rico_ex1).
 - `coro_ex4` was completed that way, with 100/100 wins using the most likely action and 92/100 with
@@ -40,8 +42,8 @@ All in the simulator.
 - **Purple Coin Chaos and SMG1's Purple Coins completed** from the start: 102.47 s of 120 s and
   101.47 s of 180 s, by a go-to-coin policy plus a search over simulator snapshots, not by a
   policy alone. [Record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026).
-- **Sunshine secret courses without FLUDD:** pure PPO completes all 10, 9 of them with a path the
-  policy found itself; `sirena_ex1` still starts from a searched path. [Record](SUNSHINE_SECRET_PURE_RL.md).
+- **Sunshine secret courses without FLUDD:** pure PPO completes all 10, each with a path the
+  policy found itself. [Record](SUNSHINE_SECRET_PURE_RL.md).
 - **Sweet Sweet:** PPO with RND and no state restores completes it from the spawn after 400 million
   controls, in one seed; it does not carry over to Dolphin. [Record](SWEET_SWEET_PURE_RL.md).
 - **Routes by the native explorer** (searches, not policies): both Twisty Trials courses, the six

@@ -4,9 +4,11 @@
 human route, planner route or waypoints. `tools/evaluate_sunshine_secret_pure_rl.py` scores a
 checkpoint on the unmodified imported level, from the canonical spawn.
 
-**As of 12 December 2026, the goal is met for 9 of 10 courses: a robust policy that finds the path itself,
-with no separate search.** `sirena_ex1` also has a policy that completes it, but its first path came
-from a random search outside the learner, so it is being trained again.
+**As of 13 December 2026, all 10 courses are completed from the spawn by a policy that found the path
+itself, with no separate search.** Not all are equally robust: with sampled actions `coro_ex0` succeeds in
+47/100 episodes, `sirena_ex0` in 63/100 and `rico_ex1` in 68/100. The results were measured with the
+12 December build of the simulator. A later change that turns on enemy behaviour in more worlds came
+after, and the policies were not evaluated again with it (`coro_ex5` is the course here with enemies).
 
 The [December 12 pilots](../benchmarks/training_review_20261212.json) ran for 460,800 controls
 per course on CPU. Both enabled `--hold-jump`, which keeps tap actions and adds held jumps.
@@ -55,7 +57,7 @@ Independent evaluation, 100 episodes each, success is the native Shine reward.
 | `monte_ex0` | 100/100 | 88/100 | ~32 s |
 | `coro_ex5` | 100/100 | 87/100 | ~85 s |
 | `coro_ex0` | 100/100 | 47/100 | ~176 s |
-| `sirena_ex1` | 100/100 | 94/100 | ~82 s |
+| `sirena_ex1` | 100/100 | 84/100 | ~87 s |
 | `rico_ex1` | 100/100 | 68/100 | ~181 s |
 | `coro_ex4` | 100/100 | 92/100 | ~54 s |
 
@@ -71,9 +73,9 @@ with `--frontier 8` and `--death-penalty 0` in the last stages. `monte_ex0` also
 the reward for the Shine had almost no weight that far back, and the policy stayed close to never
 completing from the spawn.
 
-`sirena_ex1` differs from the other nine in where its start points came from: a sequence found by
-random search (below), not the policy's own actions. `rico_ex1` was first completed that way too, before
-the run under its own heading below. For `sirena_ex1`, the policy started from the one of its
+`sirena_ex1` and `rico_ex1` were first completed from sequences found by random search (below), not from the
+policy's own actions. Those policies are superseded by the runs under their own headings below. For the
+first `sirena_ex1` one (94/100 sampled, ~82 s), the policy started from the one of its
 exploration run and was trained by PPO alone from points along that sequence, moving back towards the
 spawn (`--resume`, `--frontier 8`, `--death-penalty 0`, `--idle-steps 0`, `--gamma 0.999`,
 `--entropy 0.005`, seed 3). The curriculum reached the spawn after 53 minutes, and the run stopped by
@@ -142,6 +144,26 @@ The policy also found this path itself, from nothing, in one 90-minute run with 
 It takes about three times as long as the policy from the searched sequence (181 s against 62 s), but with
 sampled actions it succeeds far more often (68/100 against 14/100). The long first path made most of the run's
 cost. One seed.
+
+### `sirena_ex1`
+
+The policy found this path itself. The last climb is a shaft where Mario kicks from wall to wall, from 31 m
+to 44 m, without landing. The runs used the options of `rico_ex1`, each going on from what the one before had
+reached.
+
+| Run | Change | Controls | Time | Closest to the Shine |
+| --- | --- | ---: | ---: | ---: |
+| 1 | from nothing | 212M | 27 min | 18.6 m, below the shaft |
+| 2 | exploration also restarts from wall slides | 97M | 26 min | 13.2 m |
+| 3 | one restart point per place (`--time-cells 0`) | 87M | 12 min | 13.1 m |
+| 4 | the climb bonus also counts heights reached on a wall (`--wall-cells`) | 551M | 57 min | reached it |
+
+In run 4 the first Shine came after 70M controls, the shortest path collected had 1,343 decisions and the first
+wins from the spawn came at 359M. It was stopped after an evaluation with 100% of most-likely-action episodes
+and 87.5% of sampled ones winning. Its `best.pt` then scored 100/100 and 84/100 on the unmodified level.
+
+The wall-slide changes were made after watching this course. The random-search path was replayed to see which
+move the climb needs; the training was not given it. One seed.
 
 ## Earlier attempts
 

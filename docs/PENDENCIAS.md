@@ -986,11 +986,12 @@ de hardware ou demonstração de superioridade de um algoritmo.
   conclusões no simulador (abaixo), mas não em todos os cursos, nem com robustez medida entre
   sementes de treino, nem no jogo original.
 - Fases secretas do Sunshine sem FLUDD: em 12 de dezembro, PPO sem rota humana conclui **as
-  10** desde a entrada, em 100 episódios por fase. Pelo critério de a própria política achar o
-  caminho são **9 de 10**, já com `coro_ex4` (100/100 usando a ação mais provável e 92/100
-  sorteando) e `rico_ex1` (100/100 e 68/100). Falta `sirena_ex1` (94/100 sorteando, mas a partir de
-  uma sequência achada por busca aleatória). `coro_ex0` (47/100 sorteando), `sirena_ex0` (63/100)
-  e `rico_ex1` são frágeis. Uma semente por fase. Em 12 de dezembro, o treinador ganhou a opção
+  10** desde a entrada, em 100 episódios por fase, todas com o caminho achado pela própria política
+  (13 de dezembro). Falta tornar robustas `coro_ex0` (47/100 sorteando), `sirena_ex0` (63/100) e
+  `rico_ex1` (68/100), repetir com outras sementes e reavaliar com o simulador atual, que ganhou
+  comportamento de inimigos depois das avaliações (`coro_ex5` tem inimigos).
+- Chaos (SMG2) e Luigi's Purple Coins (SMG1) com o agente jogando sozinho, sem busca no simulador e
+  sem copiar a partida achada pela busca. É o próximo objetivo pedido. Em 12 de dezembro, o treinador ganhou a opção
   de manter o botão de pulo pressionado. Após 460.800 controles por fase com essa opção,
   os agentes de `rico_ex1` e `coro_ex4` tiveram zero vitórias em 32 episódios cada desde a entrada.
   [Registro](SUNSHINE_SECRET_PURE_RL.md).

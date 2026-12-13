@@ -92,8 +92,8 @@ Results of 7 to 11 December 2026, all in the simulator:
   A policy that completes either one by itself is open.
 
 - Pure PPO with no human route completes all 10 Sunshine secret courses without FLUDD from the
-  entrance, 9 of them with a path the policy found itself. `sirena_ex1` started
-  from a searched path and is being redone ([record](SUNSHINE_SECRET_PURE_RL.md)).
+  entrance, each with a path the policy found itself. Three are
+  fragile with sampled actions ([record](SUNSHINE_SECRET_PURE_RL.md)).
 - PPO with RND and no state restores completed Sweet Sweet from the spawn after 400 million
   controls, in one seed. It does not get far in Dolphin
   ([record](SWEET_SWEET_PURE_RL.md)).
