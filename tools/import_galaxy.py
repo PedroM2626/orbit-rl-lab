@@ -823,6 +823,8 @@ class GalaxyImporter:
             number = int(row["ScenarioNo"])
             name = "Spinning and Spinning and Spinning" if self.galaxy == "SecretAthleticGalaxy" and number == 1 else "Turning Turning Double Time" if self.galaxy == "SecretAthleticGalaxy" and number == 2 else str(row.get("ScenarioName", f"Scenario {number}"))
             variants.append({"id": variant_id(self.galaxy, number), "name": name, "time_scale": 1.0})
+        if getattr(self, "active_enemies", False):
+            from enemy_ai_catalog import GALAXY_ACTORS, reference_enemy
         meshes, collectibles, enemies, hazards, gravity_fields = [], [], [], [], []
         switch_areas, fire_bars, logic_nodes, clones, hearts = [], [], [], [], []
         breakables = []
@@ -1048,6 +1050,12 @@ class GalaxyImporter:
                                 "source": {"class": name, "classification": "reference_approximation",
                                            "notice": "Timings from Petari (waits, 90-frame sign, hold); the 10 m height and the 0.5 s rise/fall are assumptions."}})
                 mapped["lava_geysers"] += 1
+                continue
+            if getattr(self, "active_enemies", False) and name in GALAXY_ACTORS:
+                radius = 1.2 if name == "OnimasuPivot" else 0.65
+                enemies.append({**base, **reference_enemy(base["id"], add(position, mul(up,radius)),
+                    GALAXY_ACTORS[name], {"class": name}, radius=radius, variants=base.get("variants"))})
+                mapped["enemies"] += 1
                 continue
             if name in ("PunchingKinoko", "Karon", "HomingKiller", "MagnumKiller", "Kameck", "Telesa"):
                 if getattr(self, "active_enemies", False):

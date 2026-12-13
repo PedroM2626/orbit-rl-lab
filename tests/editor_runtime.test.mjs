@@ -68,3 +68,10 @@ test('Sunshine recordings retain all eight controls', () => {
   recording.append(action, { position: [0, 0, 1] });
   assert.deepEqual(JSON.parse(recording.jsonl().trim().split('\n')[1]).action, action);
 });
+
+test('a live actor shot follows native state and disappears on impact', () => {
+  const state = { enemy_ai: { guard: { projectile: [1, 2, 3] } } };
+  assert.deepEqual(runtimeEffects({}, state), [{id:'enemy:guard',kind:'prominence',position:[1,2,3],radius:.24}]);
+  state.enemy_ai.guard.projectile = null;
+  assert.deepEqual(runtimeEffects({}, state), []);
+});

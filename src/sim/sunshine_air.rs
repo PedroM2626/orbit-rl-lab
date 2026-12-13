@@ -59,7 +59,7 @@ impl State {
         }
         let head = self.position + self.up * self.body_radius();
         let underwater = c
-            .water_surface(self.position)
+            .water_surface_with(self.position, &self.signals)
             .is_some_and(|surface| head.y < surface - CAN_BREATHE_DEPTH);
         self.sunshine_air.as_mut().unwrap().underwater = underwater;
     }

@@ -13,11 +13,11 @@ import shutil
 import tempfile
 
 
-def publish(library, root):
+def publish(library, root, *, gpu=False):
     library = Path(library).resolve()
     root = Path(root).resolve()
     payload_hash = hashlib.sha256(library.read_bytes()).hexdigest()
-    directory = root / "target" / "release"
+    directory = root / "target" / ("gpu/release" if gpu else "release")
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / f"{library.stem}-native-{payload_hash[:16]}{library.suffix}"
     if target.exists():
@@ -41,8 +41,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--library", type=Path, required=True)
     p.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    p.add_argument("--gpu", action="store_true", help="Install an already built CUDA library for new GPU jobs")
     a = p.parse_args()
-    print(publish(a.library, a.root))
+    print(publish(a.library, a.root, gpu=a.gpu))
 
 
 if __name__ == "__main__":

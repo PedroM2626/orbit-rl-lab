@@ -441,10 +441,15 @@ impl State {
                 continue;
             }
             let enemy = &c.level.enemies[i];
-            if matches!(enemy.kind.as_str(), "thwomp" | "boss") {
+            if matches!(enemy.kind.as_str(), "thwomp" | "boss")
+                && !enemy
+                    .galaxy_ai
+                    .as_ref()
+                    .is_some_and(|ai| ai.behavior == "manta")
+            {
                 continue;
             }
-            let p = enemy.at(self.time * c.time_scale);
+            let p = self.enemy_position(c, i, self.time * c.time_scale);
             let t =
                 ((p - origin).dot(delta) / delta.length_squared().max(1e-8)).clamp(0.0, fraction);
             if p.distance_squared(origin + delta * t) < (enemy.radius + 0.25).powi(2) {

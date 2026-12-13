@@ -68,13 +68,7 @@ pub fn all(c: &CompiledLevel) -> Vec<GalaxyEnemy> {
         .collect()
 }
 
-pub fn step_all(
-    state: &mut State,
-    c: &CompiledLevel,
-    spin: bool,
-    crouch: bool,
-    sub: usize,
-) -> f32 {
+pub fn step_all(state: &mut State, c: &CompiledLevel, spin: bool, crouch: bool, sub: usize) -> f32 {
     if state.galaxy_enemies.is_empty() {
         return 0.0;
     }
@@ -91,34 +85,33 @@ pub fn step_all(
             continue;
         }
 
-        if !super::actor_ai::dedicated(state.galaxy_enemies[idx].behavior.as_str()) {
+        let g = &state.galaxy_enemies[idx];
+        if let Some(start) = g.proj_pos {
+            let step = g.proj_vel * DT;
+            let t =
+                ((player_pos - start).dot(step) / step.length_squared().max(1e-9)).clamp(0., 1.);
+            let off = player_pos - (start + step * t);
+            let hit = off.length() < body_r + 0.24;
+            let reach = step.length() * if hit { t } else { 1. };
+            let blocked = state.ray_distance(c, start, step, reach) < reach;
+            let g = &mut state.galaxy_enemies[idx];
+            g.proj_ttl -= DT;
+            g.proj_pos = (!blocked && !hit && g.proj_ttl > 0.).then_some(start + step);
+            if hit && !blocked {
+                state.damage(off);
+            }
+        }
+        let g = &mut state.galaxy_enemies[idx];
+        g.cooldown = (g.cooldown - DT).max(0.);
+        if !super::actor_ai::dedicated(&g.behavior) {
             let pound = crouch && state.velocity.dot(state.up) < -10.0;
             reward += super::actor_ai::tick(state, c, idx, spin && sub == 0, pound);
             continue;
         }
-
+        let old = g.position;
+        let up = (-state.gravity_here(c, old)).normalize_or(player_up);
         let g = &mut state.galaxy_enemies[idx];
         g.phase += DT;
-        if g.cooldown > 0.0 {
-            g.cooldown = (g.cooldown - DT).max(0.0);
-        }
-
-        // Update active ranged projectile (Kameck)
-        let mut proj_hit_offset: Option<Vec3> = None;
-        if let Some(ppos) = g.proj_pos {
-            let next_p = ppos + g.proj_vel * DT;
-            g.proj_ttl -= DT;
-            let off = player_pos - next_p;
-            if off.length() < body_r + 0.45 {
-                proj_hit_offset = Some(off);
-                g.proj_pos = None;
-            } else if g.proj_ttl <= 0.0 {
-                g.proj_pos = None;
-            } else {
-                g.proj_pos = Some(next_p);
-            }
-        }
-
         let to_player = player_pos - g.position;
         let dist_player = to_player.length();
 
@@ -170,7 +163,7 @@ pub fn step_all(
             }
             "kameck" => {
                 // Magikoopa: hovers in a small local orbit and fires aimed magic bolts.
-                let (t1, t2) = super::tangent(player_up);
+                let (t1, t2) = super::tangent(up);
                 let target = g.home
                     + t1 * (g.phase * 1.4).cos() * g.patrol_radius
                     + t2 * (g.phase * 1.4).sin() * g.patrol_radius;
@@ -189,39 +182,34 @@ pub fn step_all(
                     g.cooldown = 3.5;
                 }
             }
-            _ => {
-                // "karon" / "punching_kinoko": tangent-plane patrol + close-range chase.
-                let (t1, t2) = super::tangent(player_up);
-                if dist_player < g.detect_radius
-                    && g.position.distance(g.home) < g.detect_radius * 1.25
-                {
-                    let planar = to_player - player_up * to_player.dot(player_up);
-                    if planar.length() > 0.1 {
-                        g.velocity = planar.normalize() * g.speed;
-                        g.position += g.velocity * DT;
-                    }
-                } else {
-                    let target = g.home
-                        + t1 * (g.phase * 1.2).cos() * g.patrol_radius
-                        + t2 * (g.phase * 1.2).sin() * g.patrol_radius;
-                    let diff = target - g.position;
-                    if diff.length() > 0.05 {
-                        g.velocity = diff.normalize() * (g.speed * 0.65);
-                        g.position += g.velocity * DT;
-                    }
-                }
-            }
+            _ => unreachable!("unknown dedicated actor"),
         }
-
+        let is_killer = matches!(g.behavior.as_str(), "homing_killer" | "magnum_killer");
+        if !is_killer {
+            g.velocity = (g.position - old) / DT;
+        }
+        use super::actor_ai::Mode;
+        g.brain.timer += DT;
+        g.brain.enter(if is_killer {
+            if g.active {
+                Mode::Charge
+            } else {
+                Mode::Idle
+            }
+        } else if g.behavior == "kameck" {
+            Mode::Patrol
+        } else if g.velocity.length_squared() > 0. {
+            Mode::Chase
+        } else {
+            Mode::Watch
+        });
+        if is_killer && !g.active {
+            continue;
+        }
         let g_radius = g.radius;
         let offset = player_pos - g.position;
         let hit_body = offset.length() < body_r + g_radius;
         let stompable = g.stompable;
-        let is_killer = matches!(g.behavior.as_str(), "homing_killer" | "magnum_killer");
-
-        if let Some(poff) = proj_hit_offset {
-            state.damage(poff);
-        }
         if hit_body {
             let stomp =
                 offset.dot(player_up) > g_radius * 0.35 && state.velocity.dot(player_up) < -1.0;

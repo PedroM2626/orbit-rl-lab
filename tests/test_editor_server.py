@@ -45,6 +45,14 @@ class Served:
 
 
 class EditorServerTests(unittest.TestCase):
+    def test_editor_actor_catalog_includes_tunings(self):
+        with Served(load_server()) as server:
+            status, actors = server.call("/api/actors")
+            self.assertEqual(status, 200)
+            self.assertFalse(actors["thwomp"]["stompable"])
+            self.assertEqual(actors["yumbo"]["behavior"], "yumbo")
+            self.assertGreater(actors["snowman"]["detect_radius"], 0)
+
     def test_training_metrics_require_an_explicit_log_and_hide_training_paths(self):
         module = load_server()
         with tempfile.TemporaryDirectory() as temp, Served(module) as server:

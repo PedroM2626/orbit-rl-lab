@@ -29,7 +29,14 @@ def default_library() -> Path:
     if override := os.environ.get("MARIO_RL_GPU_LIBRARY"):
         return Path(override)
     name = "mario_rl.dll" if os.name == "nt" else "libmario_rl.so"
-    return ROOT / "target" / "gpu" / "release" / name
+    directory = ROOT / "target" / "gpu" / "release"
+    regular = directory / name
+    published = directory.glob(f"{regular.stem}-native-*{regular.suffix}")
+    return max(
+        (p for p in [regular, *published] if p.is_file()),
+        key=lambda p: p.stat().st_mtime_ns,
+        default=regular,
+    )
 
 
 def _bind(path: Path):

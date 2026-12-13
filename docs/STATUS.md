@@ -5,10 +5,14 @@ This page keeps the earlier entries below as they were written; the newest resul
 
 ## 13 December 2026
 
-- **Cross-game enemy AI (`src/sim/actor_ai.rs`):** 46 deterministic enemy behaviors (including
-  `yumbo`, `surf_geso`, `lamp_trap`, and `super_dreamer`) integrated across CPU and CUDA GPU
-  (`tools/enemy_ai_catalog.py`), with schema validation of `enemy.galaxy_ai.behavior` in
-  `Level::validate()` (`0` Rust compiler warnings).
+- **Cross-game enemy AI (`src/sim/actor_ai.rs`):** expanded to **59 deterministic enemy
+  behaviors** (`909` enemy placements across `69` imported stages, `18` boss practice
+  challenges, `32` DS animation clips for Mario/Luigi/Wario/Yoshi, live AI editor controls
+  and per-state visual animations in `editor/app.js`;
+  [active actors report](../benchmarks/active_actors_20261213.json)). Route-free
+  `mario-rl explore` + `BatchEnv` replay verified **59/59 `levels/actor_lab.json` variants**
+  and **8/18 boss practice challenges** across SM64 N64, SM64DS, and Sunshine with zero deaths
+  ([actor challenges report](../benchmarks/actor_challenges_20261213.json)).
 - **World mechanics & continuous collision (`src/level.rs`, `src/sim.rs`):** added adaptive
   continuous collision sweep for high-speed motion (`disp > 0.45 * body_radius`, preventing
   thin-wall tunneling while keeping normal-speed routes bit-identical), signal-driven dynamic

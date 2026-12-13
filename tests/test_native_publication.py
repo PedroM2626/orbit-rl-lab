@@ -14,6 +14,26 @@ from publish_native import publish
 
 
 class NativePublication(unittest.TestCase):
+    def test_gpu_publication_respects_explicit_override_and_regular_rebuild(self):
+        try:
+            from mario_rl import gpu
+        except ImportError:
+            self.skipTest("PyTorch is optional")
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {}, clear=False):
+            root = Path(folder)
+            os.environ.pop("MARIO_RL_GPU_LIBRARY", None)
+            with patch.object(gpu, "ROOT", root):
+                regular = gpu.default_library()
+                source = root / regular.name
+                source.write_bytes(b"test binary")
+                published = publish(source, root, gpu=True)
+                self.assertEqual(gpu.default_library(), published)
+                regular.write_bytes(b"new build")
+                os.utime(published, ns=(10_000, 10_000))
+                self.assertEqual(gpu.default_library(), regular)
+                os.environ["MARIO_RL_GPU_LIBRARY"] = str(source)
+                self.assertEqual(gpu.default_library(), source)
+
     def test_publishing_preserves_the_regular_binary_and_normal_rebuilds_take_precedence(
         self,
     ):

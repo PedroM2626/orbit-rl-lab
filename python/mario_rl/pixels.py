@@ -166,7 +166,8 @@ class PixelRenderer:
             )
         self.variant = variant
         self.width, self.height_px = int(size[1]), int(size[0])
-        self.focal = 1.0 / math.tan(math.radians(fov) / 2)
+        lens = (self.level.get("game_visuals") or {}).get("camera") or {}
+        self.focal = 1.0 / math.tan(math.radians(lens.get("fov", fov)) / 2)
         self.distance, self.height, self.far = distance, height, far
         if backend not in ("auto", "native", "numpy", "cuda"):
             raise ValueError("Unknown pixel backend")
@@ -361,6 +362,8 @@ class PixelRenderer:
             static.append(
                 {
                     "id": water.get("id", "water"),
+                    "level_signal": water.get("level_signal"),
+                    "level_offset": water.get("level_offset", 0),
                     "tri": body,
                     "colors": np.tile(COLORS["water"], (len(body), 1)),
                     "require": None,
@@ -410,8 +413,13 @@ class PixelRenderer:
             ):
                 continue
             keep = near[a:b]
+            points = s["tri"]
+            if s.get("level_signal") in signals:
+                shift = np.array([0, s["level_offset"], 0])
+                points = points + shift
+                keep = np.linalg.norm(self.static_centres[a:b] + shift - centre, axis=1) < self.far
             if keep.any():
-                tris.append(s["tri"][keep])
+                tris.append(points[keep])
                 colors.append(s["colors"][keep])
         for body in self.dynamic:
             if (
@@ -462,6 +470,13 @@ class PixelRenderer:
             )
         for item in self.enemies:
             if item["id"] in defeated:
+                continue
+            ai = state.get("enemy_ai", {}).get(item["id"], {})
+            if ai.get("projectile") is not None:
+                shot = octahedron(ai["projectile"], 0.24)
+                tris.append(shot)
+                colors.append(np.tile(COLORS["hazard"], (len(shot), 1)))
+            if ai.get("mode") == "hidden":
                 continue
             position = state.get("enemy_positions", {}).get(
                 item["id"], item["position"]
@@ -535,6 +550,10 @@ class PixelRenderer:
         facing = facing / (np.linalg.norm(facing) or 1.0)
         eye = position - facing * self.distance + up * self.height
         forward = position + up * 0.4 - eye
+        if self.level.get("game_visuals") is not None and state.get("chase_camera"):
+            camera = state["chase_camera"]
+            eye = np.asarray(camera["eye"], dtype=float)
+            forward = np.asarray(camera["target"], dtype=float) - eye
         forward /= np.linalg.norm(forward)
         right = np.cross(forward, up)
         right /= np.linalg.norm(right) or 1.0

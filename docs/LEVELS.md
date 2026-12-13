@@ -916,3 +916,16 @@ The legacy action ABI remains five columns. Optional eight-column actions are
 `[move_x, move_z, jump, crouch, spin_or_spray, dive, nozzle_switch, spray_pitch]`.
 Only Sunshine uses the last three controls. Both layouts keep 64 base observation
 values; `BatchEnv.state_features()` adds twelve mechanics values without JSON.
+
+### Named enemy events
+
+A collectible can specify `"spawn": {"trigger":"enemy_defeated","source":"guard","at":"source"}`.
+The named enemy must be active in every variant containing this collectible. The
+item appears once when that enemy has zero health. Use `at: authored` for a fixed
+position or `at: source` for the last enemy position. Offsets are in world space.
+Lifetime must be zero. Other collectible requirements still apply.
+
+Use `galaxy_ai` or its input alias `actor_ai` for active reference behaviors on
+generic enemy kinds. Dedicated actor physics cannot be combined with these presets.
+The runtime reports per-actor mode, timer, health, velocity and projectile in
+`enemy_ai`. See [active profiles](PLAYABLE_WORLDS.md#expanded-actor-profiles-13-december).

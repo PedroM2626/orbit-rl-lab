@@ -167,7 +167,9 @@ impl State {
     pub(super) fn advance_ds_throwers(&mut self, c: &CompiledLevel) {
         for i in 0..self.ds_throwers.len() {
             let mut actor = self.ds_throwers[i];
-            if c.in_water(actor.position) {
+            if c.water_surface_with(actor.position, &self.signals)
+                .is_some()
+            {
                 actor.position = actor.home;
                 actor.contact = false;
                 self.ds_throwers[i] = actor;

@@ -59,13 +59,13 @@ def main(argv=None):
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     if args.active_enemies:
-        from enemy_ai_catalog import attach_actor_ai
+        from enemy_ai_catalog import add_n64_actors
     failures = 0
     for folder in args.only or sorted(COURSES):
         try:
             document = import_course(args.source, folder, version=args.version)
             if args.active_enemies:
-                attach_actor_ai(document.get("enemies", []))
+                add_n64_actors(document)
             target = args.output_dir / f"sm64_{folder}_static.json"
             static.write_atomic(target, document, force=args.force)
             stars = sum(1 for c in document["collectibles"] if c["kind"] == "star")

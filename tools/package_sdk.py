@@ -83,6 +83,8 @@ def package(root, library, output, with_visual_pack=False):
         "examples/smoke.py",
     ):
         files[name] = root / name
+    if (root / "tools/enemy_ai_catalog.py").is_file():
+        files["tools/enemy_ai_catalog.py"] = root / "tools/enemy_ai_catalog.py"
     if (root / "tools/visual_pack.py").is_file():
         files["tools/visual_pack.py"] = root / "tools/visual_pack.py"
     payload = {name: source.read_bytes() for name, source in files.items()}

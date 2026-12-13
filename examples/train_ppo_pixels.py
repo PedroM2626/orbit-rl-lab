@@ -20,6 +20,9 @@ drops. There is no separate death penalty: dying only costs whatever health it t
 from __future__ import annotations
 
 import argparse
+import hashlib
+import tempfile
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import sys
@@ -63,6 +66,33 @@ class PixelPolicy(nn.Module):
         return self.policy(h), self.value(h).squeeze(-1)
 
 
+@contextmanager
+def evaluation_level(level, saved):
+    """Restore visual settings without mutating the evaluation course or embedding assets."""
+    level = Path(level)
+    args = saved.get("args", {})
+    game = str(args.get("game_visuals", False)).lower() == "true"
+    avatar = str(args.get("avatar_visuals", False)).lower() == "true"
+    if not game and not avatar:
+        yield level
+        return
+    data = json.loads(level.read_text(encoding="utf-8-sig"))
+    if game and data.get("game_visuals") is None:
+        from mario_rl.game_visuals import enable
+
+        enable(data)
+    elif avatar and not game:
+        data["avatar_visuals"] = True
+    payload = json.dumps(data).encode()
+    if saved.get("source_sha256") == hashlib.sha256(level.read_bytes()).hexdigest():
+        if saved.get("level_sha256") != hashlib.sha256(payload).hexdigest():
+            raise ValueError("Training visual profile changed. Evaluate using the prepared training JSON.")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / level.name
+        path.write_bytes(payload)
+        yield path
+
+
 def evaluate(
     checkpoint,
     level,
@@ -86,7 +116,7 @@ def evaluate(
     model = PixelPolicy(channels_total, size, len(table), vector_dim).to(device)
     model.load_state_dict(saved["model"])
     model.eval()
-    with BatchEnv(level, variant=variant, num_envs=episodes, seed=seed) as env:
+    with evaluation_level(level, saved) as level, BatchEnv(level, variant=variant, num_envs=episodes, seed=seed) as env:
         env.reset(seed=seed)
         source = BatchPixelSource(
             env,
@@ -188,6 +218,7 @@ def main():
     channels = 3 if args.rgb else 1
     n, t = args.num_envs, args.steps
     level_path = args.level
+    source_sha256 = hashlib.sha256(level_path.read_bytes()).hexdigest()
     if args.game_visuals and args.pixel_backend == "cuda-reference":
         raise ValueError("--game-visuals needs the native or cuda scene backend")
     if args.avatar_visuals or args.game_visuals:
@@ -200,6 +231,7 @@ def main():
         args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
         level_path = args.checkpoint.parent / f"{args.level.stem}_{'game_visuals' if args.game_visuals else 'avatar_visuals'}.json"
         level_path.write_text(json.dumps(data), encoding="utf-8")
+    level_sha256 = hashlib.sha256(level_path.read_bytes()).hexdigest()
     if args.gpu:
         from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
         env = batch_env(level_path, args.variant, n, args.seed, gpu=True)
@@ -333,7 +365,7 @@ def main():
             log.write(json.dumps(record) + "\n")
             log.flush()
     args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "args": {**{k: str(v) for k, v in vars(args).items()}, "stack": args.stack}, "actions": "compact21",
+    torch.save({"model": model.state_dict(), "source_sha256": source_sha256, "level_sha256": level_sha256, "args": {**{k: str(v) for k, v in vars(args).items()}, "stack": args.stack}, "actions": "compact21",
                 "channels": channels * args.stack, "size": args.size, "vector_dim": vector_dim}, args.checkpoint)
     env.close()
 

@@ -21,6 +21,13 @@ rustup toolchain install nightly-2026-12-09-x86_64-pc-windows-gnu --profile mini
 .\tools\build.ps1 -Gpu
 ```
 
+To use an isolated, already compiled CUDA build without replacing a loaded library,
+run `python tools/publish_native.py --gpu --library PATH`. New GPU jobs select the
+newest regular or content-addressed library under `target/gpu/release`.
+`MARIO_RL_GPU_LIBRARY` takes precedence. See the
+[active actor comparison](PLAYABLE_WORLDS.md#expanded-actor-profiles-13-december)
+for the five-profile pixel and simulation test.
+
 The library is written to `target\gpu\release`; the normal build in
 `target\release` is not touched. The first batch created after the kernels
 change takes several minutes while the driver compiles them. The driver caches

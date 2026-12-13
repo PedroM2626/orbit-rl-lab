@@ -380,13 +380,41 @@ function meshFor({ group, object }) {
     root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xff6f9c, emissive: 0x8a1f45, emissiveIntensity: .4, roughness: .4 })));
   } else if (group === 'enemies') {
     const r = object.radius || .45;
-    if (['goomba', 'bobomb', 'sms_hamukuri'].includes(object.kind)) addEnemyFeet(root, r);
-    geometry = object.kind === 'thwomp' ? new THREE.BoxGeometry(r * 1.6, r * 2, r * 1.6) : new THREE.SphereGeometry(r, 12, 8);
-    material = new THREE.MeshStandardMaterial({ color: object.kind === 'boss' ? 0xb56ab8 : 0xd47c6c, roughness: .8 });
+    const behavior = (object.galaxy_ai || object.actor_ai)?.behavior || object.kind;
+    const stone = ['thwomp','whomp','crusher','tox_box','lamp_trap'].includes(behavior);
+    const ghost = ['ghost','big_boo','telesa'].includes(behavior);
+    const flying = ['swoop','fly_guy','klepto','book'].includes(behavior);
+    const aquatic = ['fish','shark','gesso','eel','manta','surf_geso'].includes(behavior);
+    const spiked = ['spiny','urchin','pokey','amp'].includes(behavior);
+    const rolling = ['rolling','bobomb','chomp','lava_bubble','homing_killer','magnum_killer'].includes(behavior);
+    if (!stone && !ghost && !flying && !aquatic && !rolling && !spiked) addEnemyFeet(root, r);
+    const tint = stone ? 0x72788e : ghost ? 0xdce7ff : aquatic ? 0x46abc5 : spiked ? 0xe39a24 :
+      flying ? 0x8764bf : rolling ? 0x47485c : object.kind === 'boss' ? 0xb56ab8 : 0xd47c6c;
+    geometry = stone ? new THREE.BoxGeometry(r * 1.6, r * 2, r * (behavior === 'whomp' ? .8 : 1.6)) : new THREE.SphereGeometry(r, 14, 10);
+    material = new THREE.MeshStandardMaterial({color: tint, roughness: .76, transparent: ghost, opacity: ghost ? .76 : 1});
+    if (flying || aquatic) {
+      for (const sign of [-1,1]) {
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 7), material);
+        wing.scale.set(r * .84, r * .12, r * .48);
+        wing.position.x = sign * r;
+        wing.userData.flap = sign * (flying ? 1 : .4);
+        root.add(wing);
+      }
+    }
+    if (spiked) {
+      const spikes = new THREE.MeshStandardMaterial({color: 0xffe986, roughness:.65});
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(r * .17, r * .5, 5), spikes);
+        spike.position.set(-Math.sin(angle) * r, Math.cos(angle) * r, 0);
+        spike.rotation.z = angle;
+        root.add(spike);
+      }
+    }
     root.add(new THREE.Mesh(geometry, material));
     for (const x of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .13, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffe6cd }));
-      eye.position.set(x * r * .3, r * .18, r * .82);
+      eye.position.set(x * r * .3, r * .18, r * (behavior === 'whomp' ? .42 : stone ? .82 : .93));
       root.add(eye);
     }
   } else if (group === 'hazards') {
@@ -505,6 +533,7 @@ function rebuildScene(keepSelection = true) {
     geometry.setIndex(body.triangles.flat());
     const surface = look.waterSurface(geometry);
     surface.userData.water = true;
+    surface.userData.waterBody = body;
     world.add(surface);
   }
   if (!keepSelection) selected = null;
@@ -814,6 +843,57 @@ function environmentTools(panel) {
   } else action(rewards,'Add novelty reward',()=>{target.reward||={};target.reward.novelty={cell:2,bonus:.02,budget:1,revisit_decay:0};});
 }
 
+let actorCatalog = {};
+
+function actorInspector(panel, object) {
+  const spec = object.galaxy_ai || object.actor_ai;
+  const label = document.createElement('label');
+  label.className = 'field';
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', 'Enemy behavior');
+  select.append(new Option('Level patrol', ''));
+  for (const key of Object.keys(actorCatalog).sort()) {
+    select.append(new Option(key.replaceAll('_', ' '), key));
+  }
+  select.value = spec?.behavior || '';
+  select.addEventListener('change', () => {
+    delete object.actor_ai;
+    if (select.value) object.galaxy_ai = {...actorCatalog[select.value]};
+    else delete object.galaxy_ai;
+    markDirty();
+    rebuildScene();
+  });
+  const title = document.createElement('span');
+  title.textContent = 'Enemy behavior';
+  label.append(title, select);
+  panel.append(label);
+  if (!spec) return;
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.checked = spec.stompable ?? true;
+  checkbox.addEventListener('change', () => { spec.stompable = checkbox.checked; markDirty(); });
+  const stomp = document.createElement('label');
+  stomp.className = 'field';
+  stomp.append('Stompable', checkbox);
+  panel.append(stomp);
+  for (const [key, caption] of [['speed','Speed · m/s'], ['detect_radius','Sight · m'], ['patrol_radius','Patrol · m'], ['turn_rate','Turn · rad/s']]) {
+    panel.append(makeField(caption, spec[key] ?? actorCatalog[spec.behavior]?.[key] ?? 0, value => {
+      if (value < 0 || (key === 'detect_radius' && !value)) {
+        notify('Check the range of the actor parameter.', true);
+        updateInspector();
+        return;
+      }
+      spec[key] = value;
+      markDirty();
+    }));
+  }
+  const status = document.createElement('p');
+  status.className = 'empty';
+  status.id = 'actor-status';
+  status.textContent = 'Play to inspect this actor.';
+  panel.append(status);
+}
+
 function updateInspector() {
   const panel = $('inspector-content');
   for(const details of panel.querySelectorAll('details[data-tool]')) {
@@ -907,6 +987,7 @@ function updateInspector() {
     const change = (key, next) => { object[key] = next; markDirty(); rebuildScene(); };
     panel.append(makeField('Identifier', object.id, next => change('id', next)));
     if (object.kind) panel.append(makeField('Type', object.kind, next => change('kind', next)));
+    if (selected.group === 'enemies' && ['goomba','boss','bobomb','thwomp'].includes(object.kind) && Object.keys(actorCatalog).length) actorInspector(panel, object);
     if (object.shape) panel.append(makeField('Geometry', object.shape, next => change('shape', next)));
     const positionKey = selected.group === 'gravity_fields' ? 'center' : 'position';
     if (['platforms', 'meshes'].includes(selected.group) && compilePath(object.motion)) panel.append(makeField('Rail offset · meters', object.motion.path_offset || [0, 0, 0], next => { object.motion.path_offset = next; markDirty(); rebuildScene(); }));
@@ -1044,6 +1125,10 @@ function focusSelection() {
 }
 
 function animateObjects(time) {
+  for (const node of world.children) {
+    const water = node.userData.waterBody;
+    if (water?.level_signal) node.position.y = sim?.active_signals?.includes(water.level_signal) ? (water.level_offset || 0) : 0;
+  }
   world.children.filter(node => node.userData.spawn).forEach(node => { node.visible = !sim; });
   const scaled = time * (currentVariant()?.time_scale ?? 1);
   const collected = new Set(sim?.collected || []), defeated = new Set(sim?.defeated || []), visited = new Set(sim?.waypoints || []);
@@ -1085,9 +1170,25 @@ function animateObjects(time) {
       else if (group === 'switches' || group === 'waypoints') node.scale.multiplyScalar(1 + Math.sin(time * 3 + seed) * .04);
     }
     if (group === 'enemies' && !editing) {
+      const ai = sim?.enemy_ai?.[object.id];
+      if ((sim?.enemy_positions && !sim.enemy_positions[object.id]) || ai?.mode === 'hidden') node.visible = false;
+      if (ai && dragging !== item) {
+        if (ai.mode === 'shell' || ai.mode === 'sliding') node.scale.y *= .52;
+        if (ai.mode === 'stunned') node.rotation.z += Math.PI * .5;
+        if (ai.mode === 'windup') node.scale.y *= .84 + Math.cos(ai.timer * 27) * .06;
+        if (ai.mode === 'charge' || ai.mode === 'lunge') { node.rotation.x += .22; node.scale.z *= 1.12; }
+        if (ai.mode === 'drop') node.scale.y *= 1.14;
+        if (ai.mode === 'watch' && (ai.behavior === 'ghost' || ai.behavior === 'big_boo')) node.scale.setScalar(.86);
+        if (ai.mode === 'flee') node.rotation.z += Math.sin(ai.timer * 22) * .16;
+        if (ai.mode === 'recover' && ai.behavior === 'whomp') node.rotation.x += Math.PI * .5;
+        const [vx,,vz] = ai.velocity;
+        if (Math.hypot(vx,vz) > .05) node.rotation.y = Math.atan2(vx,vz);
+      }
+      const walking = ai ? Math.hypot(...ai.velocity) > .05 : object.speed;
       for (const part of node.children) {
+        if (part.userData.flap) part.rotation.z = motionStyle === 'none' ? 0 : Math.sin(scaled * 11 + item.index) * part.userData.flap * .55;
         if (part.userData.stride) {
-          const swing = motionStyle !== 'none' && object.speed ? Math.sin(scaled * 9 + item.index) * part.userData.stride : 0;
+          const swing = motionStyle !== 'none' && walking ? Math.sin(scaled * 9 + item.index) * part.userData.stride : 0;
           part.rotation.x = swing * .5;
           part.position.z = (object.radius || .45) * (.21 + .22 * swing);
         }
@@ -1160,6 +1261,11 @@ function exportLevel() {
 function updateSimulationView() {
   if (!sim) return;
   const style = resolveStyle(styleId);
+  const status = $('actor-status');
+  if (status && selected?.group === 'enemies') {
+    const ai = sim.enemy_ai?.[level.enemies[selected.index]?.id];
+    status.textContent = ai ? `${ai.mode} · ${ai.timer.toFixed(2)} s · HP ${ai.health} · ${Math.hypot(...ai.velocity).toFixed(2)} m/s` : 'Inactive';
+  }
   effects.visible = style.effects;
   for (const node of effectPool.values()) node.visible = false;
   if (style.effects) for (const effect of runtimeEffects(level, sim)) {
@@ -2015,8 +2121,9 @@ renderVisuals(); updateModeUI(); updateHistoryButtons();
 requestAnimationFrame(render);
 
 try {
-  const data = await api('/api/levels');
-  for (const item of data.levels) { const option = document.createElement('option'); option.value = item.file; option.textContent = item.name; $('level-select').append(option); }
+  const [data, catalog] = await Promise.all([api('/api/levels'), api('/api/actors').catch(() => ({}))]);
+  actorCatalog = catalog;
+  for (const item of data.levels) { const option = document.createElement('option'); option.value = item.file; option.textContent = item.file.startsWith('active/') ? 'Active / ' + item.name : item.name; $('level-select').append(option); }
   if (data.levels.length) {
     const requested = new URLSearchParams(location.search).get('level');
     await loadLevel(data.levels.find(item => item.file === requested)?.file || data.levels[0].file);

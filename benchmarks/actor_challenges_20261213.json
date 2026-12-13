@@ -1,0 +1,1319 @@
+{
+  "date": "2026-12-13",
+  "method": "Native Rust mario-rl explore (zero human route, seed=0) + independent BatchEnv replay verification",
+  "actor_lab_total": 59,
+  "actor_lab_verified_zero_death": 59,
+  "boss_challenges_total": 18,
+  "boss_challenges_verified_zero_death": 8,
+  "total_elapsed_s": 253.97,
+  "actor_lab": [
+    {
+      "level": "actor_lab.json",
+      "variant": "amp",
+      "returncode": 0,
+      "elapsed_s": 0.87,
+      "discovered": true,
+      "sps": 291241.4,
+      "min_dist_m": 2.33,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "big_boo",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 159790.8,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.6089
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "bobomb",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 271097.5,
+      "min_dist_m": 2.3,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 46,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "book",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 357161.6,
+      "min_dist_m": 5.7,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 1,
+        "steps": 42,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "boss",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 913273.8,
+      "min_dist_m": 3.32,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 78,
+        "max_step_dp": 0.6094
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "bully",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 706474.8,
+      "min_dist_m": 1.67,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 51,
+        "max_step_dp": 0.9078
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "chomp",
+      "returncode": 0,
+      "elapsed_s": 0.05,
+      "discovered": true,
+      "sps": 272185.6,
+      "min_dist_m": 2.31,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 61,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "chuckya",
+      "returncode": 0,
+      "elapsed_s": 0.05,
+      "discovered": true,
+      "sps": 299989.5,
+      "min_dist_m": 1.67,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 75,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "clam",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 136240.3,
+      "min_dist_m": 2.42,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "crusher",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 126016.7,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "eel",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 861454.1,
+      "min_dist_m": 2.31,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 51,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "eyeball",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 978237.2,
+      "min_dist_m": 2.31,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 68,
+        "max_step_dp": 0.6182
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "fire_plant",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 208435.8,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "fire_spitter",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 250837.6,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 50,
+        "max_step_dp": 0.6089
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "fish",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 237763.5,
+      "min_dist_m": 2.37,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 48,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "fly_guy",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 172752.3,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "gesso",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 317672.1,
+      "min_dist_m": 1.91,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 48,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "ghost",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 193328.2,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "goomba",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 269394.8,
+      "min_dist_m": 2.35,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 46,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "heave_ho",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 611339.5,
+      "min_dist_m": 1.67,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 62,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "homing_killer",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 216617.7,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 50,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "hopper",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 182453.7,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "kameck",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 188521.6,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "karon",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 272643.7,
+      "min_dist_m": 3.08,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 46,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "king_bobomb",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 166601.2,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 50,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "klepto",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 211204.9,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "koopa",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 232671.7,
+      "min_dist_m": 1.88,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "lakitu",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 141427.4,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "lamp_trap",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 163156.3,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "lava_bubble",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 148364.2,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "magnum_killer",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 282603.6,
+      "min_dist_m": 1.66,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 48,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "manta",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 194737.2,
+      "min_dist_m": 2.23,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 47,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "mimic",
+      "returncode": 0,
+      "elapsed_s": 0.04,
+      "discovered": true,
+      "sps": 707441.7,
+      "min_dist_m": 2.31,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 56,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "mole",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 144066.4,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "moneybag",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 225135.1,
+      "min_dist_m": 2.16,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "penguin",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 160596.0,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "piranha",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 175459.7,
+      "min_dist_m": 5.68,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 1,
+        "steps": 42,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "pokey",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 544092.0,
+      "min_dist_m": 1.68,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 46,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "punching_kinoko",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 218942.1,
+      "min_dist_m": 1.67,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 1,
+        "steps": 41,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "rolling",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 177229.9,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "shark",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 226621.4,
+      "min_dist_m": 2.24,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 48,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "skeeter",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 169036.9,
+      "min_dist_m": 2.06,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 1,
+        "steps": 42,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "snowman",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 189687.0,
+      "min_dist_m": 5.7,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 1,
+        "steps": 42,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "snufit",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 167399.2,
+      "min_dist_m": 2.42,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "spider",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 141729.7,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "spiny",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 322891.2,
+      "min_dist_m": 2.74,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 46,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "super_dreamer",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 138439.5,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "surf_geso",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 245658.4,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "swoop",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 159163.6,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "telesa",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 156020.0,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "thwomp",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 166935.1,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "tornado",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 191683.4,
+      "min_dist_m": 3.28,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 37,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "tox_box",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 155419.1,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 50,
+        "max_step_dp": 0.609
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "turtle_boss",
+      "returncode": 0,
+      "elapsed_s": 0.03,
+      "discovered": true,
+      "sps": 884470.5,
+      "min_dist_m": 2.67,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 87,
+        "max_step_dp": 0.8659
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "urchin",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 292982.2,
+      "min_dist_m": 5.68,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "whomp",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 193669.8,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 50,
+        "max_step_dp": 0.6089
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "wiggler",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 262358.1,
+      "min_dist_m": 2.27,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 0,
+        "steps": 46,
+        "max_step_dp": 0.6095
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "wind",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 202391.6,
+      "min_dist_m": 6.77,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 48,
+        "max_step_dp": 0.6046
+      }
+    },
+    {
+      "level": "actor_lab.json",
+      "variant": "yumbo",
+      "returncode": 0,
+      "elapsed_s": 0.02,
+      "discovered": true,
+      "sps": 181568.1,
+      "min_dist_m": 6.72,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 0,
+        "steps": 49,
+        "max_step_dp": 0.609
+      }
+    }
+  ],
+  "boss_challenges": [
+    {
+      "level": "sm64_bbh_static.json",
+      "variant": "practice_boss_6",
+      "returncode": 0,
+      "elapsed_s": 0.77,
+      "discovered": true,
+      "sps": 593075.7,
+      "min_dist_m": 1.63,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 1,
+        "steps": 357,
+        "max_step_dp": 0.7
+      }
+    },
+    {
+      "level": "sm64_bbh_static.json",
+      "variant": "practice_boss_17",
+      "returncode": 0,
+      "elapsed_s": 8.83,
+      "discovered": true,
+      "sps": 535326.0,
+      "min_dist_m": 1.76,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 1,
+        "steps": 1213,
+        "max_step_dp": 2.3968
+      }
+    },
+    {
+      "level": "sm64_bob_static.json",
+      "variant": "practice_boss_25",
+      "returncode": 0,
+      "elapsed_s": 18.98,
+      "discovered": false,
+      "sps": 265861.0,
+      "min_dist_m": 0.31,
+      "replay": null
+    },
+    {
+      "level": "sm64_lll_static.json",
+      "variant": "practice_boss_2",
+      "returncode": 0,
+      "elapsed_s": 2.41,
+      "discovered": true,
+      "sps": 424052.1,
+      "min_dist_m": 1.71,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 1,
+        "enemy_kills": 1,
+        "steps": 893,
+        "max_step_dp": 1.1474
+      }
+    },
+    {
+      "level": "sm64_lll_static.json",
+      "variant": "practice_boss_3",
+      "returncode": 0,
+      "elapsed_s": 13.05,
+      "discovered": false,
+      "sps": 388581.9,
+      "min_dist_m": 15.28,
+      "replay": null
+    },
+    {
+      "level": "sm64_sl_static.json",
+      "variant": "practice_boss_14",
+      "returncode": 0,
+      "elapsed_s": 0.84,
+      "discovered": true,
+      "sps": 485855.2,
+      "min_dist_m": 2.18,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 2,
+        "enemy_kills": 1,
+        "steps": 761,
+        "max_step_dp": 1.0661
+      }
+    },
+    {
+      "level": "sm64_wf_static.json",
+      "variant": "practice_boss_8",
+      "returncode": 0,
+      "elapsed_s": 10.65,
+      "discovered": false,
+      "sps": 477727.9,
+      "min_dist_m": 13.16,
+      "replay": null
+    },
+    {
+      "level": "sm64ds_battan_king_map_play.json",
+      "variant": "practice_boss_20",
+      "returncode": 0,
+      "elapsed_s": 16.92,
+      "discovered": false,
+      "sps": 298605.3,
+      "min_dist_m": 0.85,
+      "replay": null
+    },
+    {
+      "level": "sm64ds_bombhei_map_play.json",
+      "variant": "practice_boss_44",
+      "returncode": 0,
+      "elapsed_s": 33.15,
+      "discovered": false,
+      "sps": 151555.0,
+      "min_dist_m": 22.84,
+      "replay": null
+    },
+    {
+      "level": "sm64ds_bombhei_map_play.json",
+      "variant": "practice_boss_50",
+      "returncode": 0,
+      "elapsed_s": 35.23,
+      "discovered": false,
+      "sps": 142705.5,
+      "min_dist_m": 20.44,
+      "replay": null
+    },
+    {
+      "level": "sm64ds_fire_land_play.json",
+      "variant": "practice_boss_8",
+      "returncode": 0,
+      "elapsed_s": 3.96,
+      "discovered": true,
+      "sps": 323724.9,
+      "min_dist_m": 0.75,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 2,
+        "enemy_kills": 1,
+        "steps": 1024,
+        "max_step_dp": 0.8154
+      }
+    },
+    {
+      "level": "sm64ds_fire_land_play.json",
+      "variant": "practice_boss_14",
+      "returncode": 0,
+      "elapsed_s": 15.4,
+      "discovered": false,
+      "sps": 328445.0,
+      "min_dist_m": 2.98,
+      "replay": null
+    },
+    {
+      "level": "sm64ds_snow_land_play.json",
+      "variant": "practice_boss_12",
+      "returncode": 0,
+      "elapsed_s": 0.93,
+      "discovered": true,
+      "sps": 300162.8,
+      "min_dist_m": 1.18,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 1,
+        "steps": 510,
+        "max_step_dp": 0.8067
+      }
+    },
+    {
+      "level": "sm64ds_teresa_house_play.json",
+      "variant": "practice_boss_0",
+      "returncode": 0,
+      "elapsed_s": 10.94,
+      "discovered": false,
+      "sps": 461516.1,
+      "min_dist_m": 12.53,
+      "replay": null
+    },
+    {
+      "level": "sunshine_bianco0_main_play.json",
+      "variant": "practice_boss_0",
+      "returncode": 0,
+      "elapsed_s": 54.52,
+      "discovered": false,
+      "sps": 92251.8,
+      "min_dist_m": 89.88,
+      "replay": null
+    },
+    {
+      "level": "sunshine_pinnaParco0_main_play.json",
+      "variant": "practice_boss_0",
+      "returncode": 0,
+      "elapsed_s": 1.84,
+      "discovered": true,
+      "sps": 355688.5,
+      "min_dist_m": 0.05,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 8,
+        "enemy_kills": 1,
+        "steps": 976,
+        "max_step_dp": 0.8352
+      }
+    },
+    {
+      "level": "sunshine_ricco0_main_play.json",
+      "variant": "practice_boss_0",
+      "returncode": 0,
+      "elapsed_s": 19.46,
+      "discovered": false,
+      "sps": 260092.4,
+      "min_dist_m": 28.25,
+      "replay": null
+    },
+    {
+      "level": "sunshine_sirena0_main_play.json",
+      "variant": "practice_boss_0",
+      "returncode": 0,
+      "elapsed_s": 0.15,
+      "discovered": true,
+      "sps": 882125.4,
+      "min_dist_m": 0.82,
+      "replay": {
+        "verified": true,
+        "success": true,
+        "deaths": 0,
+        "health": 6,
+        "enemy_kills": 1,
+        "steps": 268,
+        "max_step_dp": 0.8119
+      }
+    }
+  ]
+}

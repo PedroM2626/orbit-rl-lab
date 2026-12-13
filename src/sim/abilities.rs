@@ -90,7 +90,7 @@ impl State {
         };
         for &i in &c.enemies {
             let enemy = &c.level.enemies[i];
-            if self.enemy_health[i] > 0
+            if self.enemy_visible(i)
                 && enemy.kind == "goomba"
                 && enemy.galaxy_ai.as_ref().is_none_or(|ai| ai.stompable)
             {

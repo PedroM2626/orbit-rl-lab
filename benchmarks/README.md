@@ -7,6 +7,10 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Actor lab (59/59) and boss practice challenges (8/18) zero-death verification (13 December)](actor_challenges_20261213.json)
+  (record: [PLAYABLE_WORLDS](../docs/PLAYABLE_WORLDS.md))
+- [Active actors audit across 5 games: 59 behaviors, 909 placements, 423 variants, 0 CPU/GPU image diff (13 December)](active_actors_20261213.json)
+  (record: [PLAYABLE_WORLDS](../docs/PLAYABLE_WORLDS.md))
 - [Live Dolphin closed-loop Sweet Sweet transfer comparison (13 December, legacy vs calibrated adapter)](dolphin_closed_loop_20261213.json)
   (record: [STATUS](../docs/STATUS.md#13-december-2026))
 - [GPU-native exploration archive & reverse curriculum PPO benchmark (13 December)](gpu_explore_ppo_20261213.json)

@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import ctypes
 import json
+import importlib.util
+from functools import lru_cache
 import math
 import os
 import platform
@@ -24,6 +26,24 @@ MAX_STEPS_PER_REQUEST = 64
 MAX_RAYS = 1024
 MAX_REPLAY_STEPS = 200_000
 VISUAL_PACK = EDITOR / "visual_pack"
+
+
+@lru_cache(maxsize=1)
+def actor_catalog():
+    path = EDITOR.parent / "tools" / "enemy_ai_catalog.py"
+    if not path.is_file():
+        return {}
+    spec = importlib.util.spec_from_file_location("enemy_ai_catalog", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.BEHAVIOR_SPECS
+
+
+@lru_cache(maxsize=1024)
+def level_label(path, mtime_ns, size):
+    """Only cache small labels. Edits invalidate the key without retaining meshes."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return doc.get("id", path.stem), doc.get("name", path.stem)
 
 
 class Simulation:
@@ -423,12 +443,15 @@ class EditorHandler(SimpleHTTPRequestHandler):
                 return self.json_response(200, training_summary(self.training_log))
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 return self.json_response(400, {"error": "Waiting for a readable training log."})
+        if route == "/api/actors":
+            return self.json_response(200, actor_catalog())
         if route == "/api/levels":
             levels = []
             for path in sorted(self.levels_dir.rglob("*.json")):
                 try:
-                    doc = json.loads(path.read_text(encoding="utf-8"))
-                    levels.append({"file": path.relative_to(self.levels_dir).as_posix(), "id": doc.get("id", path.stem), "name": doc.get("name", path.stem)})
+                    stat = path.stat()
+                    identifier, name = level_label(path, stat.st_mtime_ns, stat.st_size)
+                    levels.append({"file": path.relative_to(self.levels_dir).as_posix(), "id": identifier, "name": name})
                 except (ValueError, OSError):
                     continue
             return self.json_response(200, {"levels": levels})

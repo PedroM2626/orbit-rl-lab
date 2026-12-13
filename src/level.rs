@@ -1688,6 +1688,7 @@ pub struct Enemy {
     pub sms_hana_sambo: Option<SmsHanaSamboSpec>,
     /// Optional active Galaxy enemy AI (`HomingKiller`, `MagnumKiller`, `Telesa`, `Karon`, `PunchingKinoko`, `Kameck`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(alias = "actor_ai")]
     pub galaxy_ai: Option<GalaxyEnemySpec>,
 }
 
@@ -3607,7 +3608,10 @@ impl Level {
         }
         for w in &self.water {
             check(
-                w.depth.is_finite() && w.depth > 0.0 && w.level_offset.is_finite() && !w.triangles.is_empty(),
+                w.depth.is_finite()
+                    && w.depth > 0.0
+                    && w.level_offset.is_finite()
+                    && !w.triangles.is_empty(),
                 "water needs triangles and a positive depth",
             )?;
             check(
@@ -3681,6 +3685,15 @@ impl Level {
             }
             Ok(())
         };
+        for w in &self.warps {
+            entity(&w.id, w.position, &w.variants)?;
+        }
+        for obj in &self.cannons {
+            entity(&obj.id, obj.position, &obj.variants)?;
+        }
+        for w in &self.water {
+            entity(&w.id, Vec3::ZERO, &w.variants)?;
+        }
         for p in &self.platforms {
             entity(&p.id, p.position, &p.variants)?;
             check(
@@ -3910,6 +3923,20 @@ impl Level {
                             "breakable spawn uses authored/source and forbids lifetime",
                         )?;
                     }
+                    "enemy_defeated" => {
+                        let source = spawn.source.as_deref().unwrap_or("");
+                        check(
+                            self.enemies
+                                .iter()
+                                .any(|e| e.id == source && shares_variants(&e.variants)),
+                            "enemy_defeated needs a named enemy active in every applicable variant",
+                        )?;
+                        check(
+                            matches!(spawn.at.as_str(), "source" | "authored")
+                                && spawn.lifetime_steps == 0,
+                            "enemy_defeated uses source/authored and forbids lifetime",
+                        )?;
+                    }
                     _ => return Err("unknown collectible spawn trigger".into()),
                 }
             }
@@ -4062,6 +4089,21 @@ impl Level {
                     crate::sim::actor_ai::known(&ai.behavior),
                     "unknown galaxy_ai behavior",
                 )?;
+                check(
+                    matches!(e.kind.as_str(), "goomba" | "thwomp" | "bobomb" | "boss"),
+                    "galaxy_ai conflicts with dedicated enemy physics",
+                )?;
+                check(
+                    ai.speed.is_finite()
+                        && ai.speed >= 0.
+                        && ai.detect_radius.is_finite()
+                        && ai.detect_radius > 0.
+                        && ai.turn_rate.is_finite()
+                        && ai.turn_rate >= 0.
+                        && ai.patrol_radius.is_finite()
+                        && ai.patrol_radius >= 0.,
+                    "invalid galaxy_ai speed, detection, turn rate or patrol radius",
+                )?;
             }
             check(
                 e.radius > 0.0
@@ -4148,6 +4190,12 @@ impl Level {
                     .iter()
                     .any(|b| b.break_signal.as_deref() == Some(name))
         };
+        for water in &self.water {
+            check(
+                water.level_signal.as_deref().is_none_or(written),
+                "water level_signal is never written",
+            )?;
+        }
         for a in &self.switch_areas {
             check(
                 a.enable_signal.as_deref().is_none_or(written),

@@ -151,7 +151,11 @@ impl State {
             true
         });
         for emitter in &mut self.ds_flames {
-            if let Some(fire) = emitter.advance(player, c.in_water(emitter.position)) {
+            if let Some(fire) = emitter.advance(
+                player,
+                c.water_surface_with(emitter.position, &self.signals)
+                    .is_some(),
+            ) {
                 fires.push(fire);
             }
         }

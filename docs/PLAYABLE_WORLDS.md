@@ -1,5 +1,86 @@
 # Playable Worlds and Editor Camera
 
+## Expanded actor profiles, 13 December
+
+For a quick test, run `python tools/build_actor_lab.py`, open **Active / Actor lab**
+and select a behavior under **Variant**. The lab is an original test arena using the
+Galaxy control profile. Use the wall for cover and the far marker to end an episode.
+The lab presets share one test environment. Some interactions, such as FLUDD, need
+the appropriate game's physics profile in an imported world.
+
+The editor lists private imports from `levels/active/` under **Active**. Open
+**Active / DS / Bob-omb Battlefield / Playable**, select a practice boss in
+**Variant**, then select a live enemy in the hierarchy. The inspector shows the
+behavior, sight and patrol radii, speed, turn rate, current state, timer and HP.
+A behavior change loads that preset's defaults. Select **Level patrol** to remove
+the preset. Dedicated integrators retain their own controls.
+
+The [active actor audit](../benchmarks/active_actors_20261213.json) covers 69 files
+and 423 variants. Each variant ran 30 controls, saved a snapshot, ran one more
+control, restored and repeated it. Each platform reproduced its own state. Comparing
+Windows GNU and Linux GNU at the last frame gave matching player positions, health,
+actor sets and modes. The maximum enemy position difference was 2.39e-7 m.
+Long playthroughs, original-game traces and full mission solutions require separate tests.
+
+| Profile | Files | Enemy placements | Boss practice | Coverage |
+|---|---:|---:|---:|---|
+| N64 | 21 | 299 | 7 | Course scripts, macros and Rainbow Ride |
+| DS | 14 | 410 | 7 | Matched object and actor IDs, with star filters |
+| Sunshine | 29 | 143 | 4 | Main and secret scenes |
+| Galaxy | 3 | 57 | 0 | Selected scenarios, with local gravity |
+| Galaxy 2 | 2 | 0 | 0 | 11 replay clone tracks counted separately |
+
+Of 909 placements, 75 use dedicated integrators and 834 use 51 of the 59 available
+reference behaviors. Shared movement and contact rules are approximations.
+Placements can repeat across filters or represent a spawner. Unmapped records,
+additional scenarios, original boss scripts, loot tables, camera cuts, precise
+timing and enemy animation remain open. The 18 named-target challenges are authored
+practice tasks. Their completion and reachability have not been established.
+
+### Rebuilding private imports
+
+Run these commands at the repository root with the game files available locally
+and a current native build. Use a fresh destination or explicitly add `--force`
+to replace generated files. The DS label table comes from
+[SM64DSe object metadata](https://github.com/Gota7/SM64DSe-Ultimate/blob/master/assets/objectdb.xml).
+The importer checks each actor ID against the local ROM before adding it.
+
+```powershell
+$dst = 'levels/active'
+$nds = (Get-ChildItem roms/*.nds).FullName
+$sms = (Get-ChildItem roms/*Sunshine*.rvz).FullName
+python tools/import_sm64_courses.py --source local_assets/sm64_source --active-enemies --output-dir $dst
+python tools/import_sm64_rr.py --source local_assets/sm64_source --active-enemies --output "$dst/sm64_rainbow_ride_active.json"
+python tools/import_sunshine.py --image $sms --main-courses --expanded-actors --output-dir runs/act_main
+python tools/import_sunshine.py --image $sms --all-secret --expanded-actors --output-dir $dst
+python tools/build_playable_worlds.py --ds-rom $nds --sunshine-dir runs/act_main --expanded-actors --output $dst
+python tools/import_galaxy.py --root local_assets/smg1 --galaxy BeltConveyerExGalaxy --active-enemies --galaxy-health --output "$dst/sweet_sweet.json"
+python tools/import_galaxy.py --root local_assets/smg1 --galaxy KoopaBattleVs3Galaxy --active-enemies --galaxy-health --output "$dst/center_of_the_universe.json"
+python tools/import_galaxy.py --root local_assets/smg1 --galaxy FactoryGalaxy --active-enemies --galaxy-health --output "$dst/luigis_purple_coins.json"
+python tools/import_galaxy.py --root local_assets/smg2 --galaxy SecretAthleticGalaxy --active-enemies --galaxy-health --output "$dst/twisty_trials.json"
+python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGalaxy --active-enemies --galaxy-health --instant-inferno --output "$dst/luigis_purple_coin_chaos.json"
+python tools/calibrate_motion.py
+python tools/audit_active_actors.py --out runs/actors.json --trace runs/actors_trace.json
+```
+
+On a second platform replace `--trace` with `--compare runs/actors_trace.json`.
+Add `--visual-comparison` on a CUDA host to compare observations, rewards, terminal
+flags and RGB pixels. The recorded run used two environments and 90 controls per
+profile on five imports. CPU and GPU matched across all 40 sampled frames at
+96 × 80. This checks consistency between the two implementations. It makes no
+claim about pixel similarity to the source games.
+
+Keep all exported data, traces, prepared levels and extracted profiles private.
+Only the aggregate audit is versioned.
+
+When `local_assets/sm64ds/ARCHIVE/arc0.narc` is present, calibration reads the
+four BMD hierarchies and BCA tracks for Mario, Luigi, Wario and Yoshi. Each rig
+uses its own idle, walk and run and the five shared aerial clips. The neutral
+height is fitted to the procedural rig. DS frame times assume 30 Hz. Older
+profiles fall back to the N64 rig. Camera distance, pitch and field of view for
+DS are still estimates. Pixel PPO evaluation restores the visual selection,
+checks the prepared level hash on the same source and keeps the source intact.
+
 ## How to try it
 
 Run `python editor/server.py` and open the editor at the address printed by the server.
@@ -166,9 +247,16 @@ establish parity for MSVC, other courses, or GPU. See the
     `120` steps including jumps: `max_obs_diff = 0.0`, `max_rew_diff = 0.0`,
     `mean_abs_rgb_diff = 0.0`, `max_abs_rgb_diff = 0.0`;
     [report](../benchmarks/pose_camera_calibration_20261213.json)).
-  - **World mechanics & continuous collision:** `src/level.rs` + `src/sim.rs` now support
-    adaptive continuous collision sweep for high-speed motion (`disp > 0.45 * body_radius`),
+  - **World mechanics, 59-behavior actor AI & verified actor/boss challenges:** `src/level.rs` +
+    `src/sim.rs` support adaptive continuous collision sweep (`disp > 0.45 * body_radius`),
     signal-driven dynamic water levels (`Water.level_signal` + `level_offset`), subarea
-    warps/doors (`Level.warps`), cannons (`Level.cannons`), and **46 cross-game enemy
-    behaviors** in `src/sim/actor_ai.rs` (adding `yumbo`, `surf_geso`, `lamp_trap`, and
-    `super_dreamer`).
+    warps/doors (`Level.warps`), cannons (`Level.cannons`), **59 cross-game enemy behaviors**
+    in `src/sim/actor_ai.rs` (`909` enemy placements across `69` imported stages, `32` genuine
+    DS animation clips for Mario/Luigi/Wario/Yoshi in `tools/ds_motion_clips.py`, `18` boss
+    practice challenges, and live AI state animations in `editor/app.js`;
+    [active actors audit](../benchmarks/active_actors_20261213.json)). Route-free
+    `mario-rl explore` + independent `BatchEnv` replay verified **59/59 `levels/actor_lab.json`
+    variants** (`100%`, zero deaths) and **8/18 boss practice challenges** (`practice_boss_*`
+    across SM64 N64, SM64DS, and Sunshine: Ghost Hunt Big Boo, Balcony Big Boo, Big Bully,
+    Big Chill Bully, DS Big Bully, DS Big Chill Bully, Boss Dango HamuKuri, and Boss Manta;
+    [actor & boss challenges report](../benchmarks/actor_challenges_20261213.json)).

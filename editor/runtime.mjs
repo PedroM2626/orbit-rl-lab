@@ -48,6 +48,9 @@ export function collectibleVisible(id, state) {
 export function runtimeEffects(level, state) {
   if (!state) return [];
   const effects = [];
+  for (const [id, ai] of Object.entries(state.enemy_ai || {})) {
+    if (ai.projectile) effects.push({id: `enemy:${id}`, kind: 'prominence', position: ai.projectile, radius: .24});
+  }
   if (state.spraying && state.spray_origin && state.spray_end) effects.push({ id: 'water:spray', kind: 'water', start: state.spray_origin, end: state.spray_end, radius: .05 });
   if (state.riding_yoshi && state.position) effects.push({ id: 'yoshi:mount', kind: 'yoshi', position: state.position.map((x, i) => x - (state.up || [0, 1, 0])[i] * .35), radius: .45 });
   for (const [id, position] of Object.entries(state.clone_positions || {})) {

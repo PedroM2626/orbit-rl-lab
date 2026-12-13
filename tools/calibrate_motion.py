@@ -265,6 +265,10 @@ def main():
         result[f"galaxy{game}"]=galaxy(base,game)
     if args.sm64_rom.is_file():
         result["mario64"] = sm64(args.sm64_rom)
+    ds_archive = base/"sm64ds/ARCHIVE/arc0.narc"
+    if ds_archive.is_file():
+        from ds_motion_clips import profiles
+        result["mario64_ds"] = profiles(ds_archive, transform)
     image=args.sunshine or next((ROOT/"roms").glob("*Sunshine*.rvz"))
     with Image(image) as disc:
         files=rarc_files(FileSystem(disc).read("data/mario.szs"))

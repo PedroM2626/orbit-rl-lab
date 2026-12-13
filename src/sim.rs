@@ -9,6 +9,7 @@ use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 
 mod abilities;
+pub(crate) mod actor_ai;
 mod ds_amp;
 mod ds_clock;
 mod ds_drive;
@@ -21,7 +22,6 @@ mod ds_thrower;
 mod ds_thwomp;
 mod flip_panel;
 mod float_on_sea;
-pub(crate) mod actor_ai;
 mod fruit_boat;
 mod galaxy_crawl;
 mod galaxy_enemies;
@@ -251,6 +251,7 @@ enum Support {
 #[derive(Clone, Copy)]
 enum SpawnTrigger {
     Requirements,
+    EnemyDefeated(usize),
     Switch(usize),
     Breakable(usize),
 }
@@ -414,7 +415,14 @@ struct WaterTriangle {
     max_z: f32,
 }
 impl WaterTriangle {
-    fn new(a: Vec3, b: Vec3, c: Vec3, depth: f32, level_signal: Option<usize>, level_offset: f32) -> Self {
+    fn new(
+        a: Vec3,
+        b: Vec3,
+        c: Vec3,
+        depth: f32,
+        level_signal: Option<usize>,
+        level_offset: f32,
+    ) -> Self {
         Self {
             a,
             b,
@@ -427,6 +435,11 @@ impl WaterTriangle {
             min_z: a.z.min(b.z).min(c.z),
             max_z: a.z.max(b.z).max(c.z),
         }
+    }
+    fn displacement(&self, signals: &[bool]) -> f32 {
+        self.level_signal
+            .filter(|&i| signals.get(i).copied().unwrap_or(false))
+            .map_or(0., |_| self.level_offset)
     }
     /// The surface height above `p` when `p` is below this surface and within `depth` of it.
     fn surface_at(&self, p: Vec3, signals: &[bool]) -> Option<f32> {
@@ -448,10 +461,7 @@ impl WaterTriangle {
         if l1.min(l2).min(l3) < -1e-6 {
             return None;
         }
-        let shift = self
-            .level_signal
-            .filter(|&i| signals.get(i).copied().unwrap_or(false))
-            .map_or(0.0, |_| self.level_offset);
+        let shift = self.displacement(signals);
         let surface = l1 * self.a.y + l2 * self.b.y + l3 * self.c.y + shift;
         (p.y < surface && p.y > surface - self.depth).then_some(surface)
     }
@@ -906,6 +916,13 @@ impl CompiledLevel {
                 };
                 let trigger = match spawn.trigger.as_str() {
                     "requirements" => SpawnTrigger::Requirements,
+                    "enemy_defeated" => SpawnTrigger::EnemyDefeated(
+                        level
+                            .enemies
+                            .iter()
+                            .position(|e| Some(&e.id) == spawn.source.as_ref())
+                            .unwrap(),
+                    ),
                     "switch" => SpawnTrigger::Switch(
                         level
                             .switches
@@ -940,7 +957,11 @@ impl CompiledLevel {
             }
             let rule = collectible_rules[i];
             match rule.trigger {
-                SpawnTrigger::Requirements if item.spawn.is_some() => requirement_spawns.push(i),
+                SpawnTrigger::Requirements | SpawnTrigger::EnemyDefeated(_)
+                    if item.spawn.is_some() =>
+                {
+                    requirement_spawns.push(i)
+                }
                 SpawnTrigger::Switch(source) => switch_collectibles[source].push(i),
                 SpawnTrigger::Breakable(source) => breakable_collectibles[source].push(i),
                 _ => {}
@@ -2733,7 +2754,19 @@ impl State {
         self.spin_cooldown = 0.0;
         true
     }
-    /// Where an enemy is: an Amp keeps its own state, the others follow the clock.
+    fn actor(&self, i: usize) -> Option<&galaxy_enemies::GalaxyEnemy> {
+        self.galaxy_enemies
+            .binary_search_by_key(&i, |g| g.enemy)
+            .ok()
+            .map(|k| &self.galaxy_enemies[k])
+    }
+    fn enemy_visible(&self, i: usize) -> bool {
+        self.enemy_health[i] > 0
+            && self
+                .actor(i)
+                .is_none_or(|a| a.brain.mode != actor_ai::Mode::Hidden)
+    }
+    /// All consumers should use the same live position.
     #[inline(always)]
     pub(super) fn enemy_position(&self, c: &CompiledLevel, i: usize, phase: f32) -> Vec3 {
         if let Some(amp) = self.ds_amps.iter().find(|amp| amp.enemy == i) {
@@ -2750,7 +2783,7 @@ impl State {
             tabe.position
         } else if let Some(hana) = self.sms_hana_sambos.iter().find(|h| h.enemy == i) {
             hana.position
-        } else if let Some(gal) = self.galaxy_enemies.iter().find(|g| g.enemy == i) {
+        } else if let Some(gal) = self.actor(i) {
             gal.position
         } else {
             c.level.enemies[i].at(phase)
@@ -2962,7 +2995,14 @@ impl State {
     fn spawn_requirement_collectibles(&mut self, c: &CompiledLevel) {
         for &i in &c.requirement_spawns {
             if !self.collectible_spawned[i] && self.requirements_met(&c.level.collectibles[i]) {
-                self.spawn_collectible(c, i, Vec3::ZERO);
+                let source = match c.collectible_rules[i].trigger {
+                    SpawnTrigger::EnemyDefeated(enemy) if self.enemy_health[enemy] != 0 => continue,
+                    SpawnTrigger::EnemyDefeated(enemy) => {
+                        self.enemy_position(c, enemy, self.time * c.time_scale)
+                    }
+                    _ => Vec3::ZERO,
+                };
+                self.spawn_collectible(c, i, source);
             }
         }
     }
@@ -2975,7 +3015,7 @@ impl State {
         let items = match trigger {
             SpawnTrigger::Switch(source) => &c.switch_collectibles[source],
             SpawnTrigger::Breakable(source) => &c.breakable_collectibles[source],
-            SpawnTrigger::Requirements => return,
+            SpawnTrigger::Requirements | SpawnTrigger::EnemyDefeated(_) => return,
         };
         for &i in items {
             self.spawn_collectible(c, i, source_position);
@@ -5923,9 +5963,10 @@ impl State {
             self.ground_velocity = Vec3::ZERO;
             self.ground_props = SurfaceProps::default();
             if self.avatar.power == crate::avatar::PowerUp::Ice {
-                if let Some(surface) =
-                    c.water_surface_with(self.position - Vec3::Y * (body_radius + 0.1), &self.signals)
-                {
+                if let Some(surface) = c.water_surface_with(
+                    self.position - Vec3::Y * (body_radius + 0.1),
+                    &self.signals,
+                ) {
                     if previous_position.y - body_radius >= surface - 0.05
                         && self.position.y - body_radius < surface
                         && self.velocity.y <= 0.0
@@ -6336,8 +6377,13 @@ impl State {
             if self.warp_cooldown <= 0.0 {
                 for &wi in &c.warps {
                     let w = &c.level.warps[wi];
-                    if self.position.distance_squared(w.position) <= (w.radius + body_radius).powi(2) {
+                    if self.position.distance_squared(w.position)
+                        <= (w.radius + body_radius).powi(2)
+                    {
                         self.position = w.destination;
+                        self.support = None;
+                        self.grounded = false;
+                        self.up = (-self.gravity_here(c, self.position)).normalize_or(self.up);
                         self.velocity = Vec3::ZERO;
                         let (_, fwd) = tangent(self.up);
                         self.facing = Quat::from_axis_angle(self.up, w.yaw) * fwd;
@@ -6349,7 +6395,10 @@ impl State {
             if self.warp_cooldown <= 0.0 {
                 for &ci in &c.cannons {
                     let cn = &c.level.cannons[ci];
-                    if self.position.distance_squared(cn.position) <= (cn.radius + body_radius).powi(2) {
+                    if self.position.distance_squared(cn.position)
+                        <= (cn.radius + body_radius).powi(2)
+                    {
+                        self.support = None;
                         self.velocity = cn.launch_velocity;
                         self.grounded = false;
                         self.warp_cooldown = 0.5;
@@ -6994,7 +7043,7 @@ impl State {
         }
         let mut near = [(f32::INFINITY, usize::MAX); 2];
         for &i in &c.enemies {
-            if self.enemy_health[i] > 0 {
+            if self.enemy_visible(i) {
                 insert_near(
                     &mut near,
                     (
@@ -8438,6 +8487,19 @@ impl State {
                 })
                 .collect();
             json["enemy_positions"] = serde_json::json!(poses);
+            if !self.galaxy_enemies.is_empty() {
+                let mut states = serde_json::Map::new();
+                for a in &self.galaxy_enemies {
+                    let i = a.enemy;
+                    if self.enemy_health[i] > 0 {
+                        states.insert(c.level.enemies[i].id.clone(),serde_json::json!({
+                            "behavior":a.behavior, "mode":a.brain.mode,"timer":a.brain.timer,
+                            "velocity":a.velocity,"health":self.enemy_health[i],"projectile":a.proj_pos
+                        }));
+                    }
+                }
+                json["enemy_ai"] = states.into();
+            }
         }
         json["chase_camera"] = self.chase_camera(c);
         if let Some(points) = self.sampled_pose(c) {

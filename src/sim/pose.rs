@@ -124,7 +124,10 @@ impl State {
             let phase = (self.air_time * 60.0 / air_clip.ticks as f32).clamp(0.0, 1.0);
             (air_clip, phase)
         } else if speed < 0.12 {
-            (&rig.wait, (self.time * 60.0 / rig.wait.ticks as f32).fract())
+            (
+                &rig.wait,
+                (self.time * 60.0 / rig.wait.ticks as f32).fract(),
+            )
         } else if speed < 4.0 {
             (
                 &rig.walk,
@@ -181,11 +184,26 @@ mod tests {
             walk: linear_clip(60, 25),
             run: linear_clip(60, 25),
             jump: linear_clip(24, 25), // Authentic Galaxy 24-tick jump clip
-            double_jump: Some(Clip { frames: vec![[Vec3::new(0.2, 1.0, 0.0); 15]; 25], ticks: 11 }),
-            triple_jump: Some(Clip { frames: vec![[Vec3::new(0.3, 2.0, 0.0); 15]; 25], ticks: 69 }),
-            backflip: Some(Clip { frames: vec![[Vec3::new(0.4, 3.0, 0.0); 15]; 25], ticks: 59 }),
-            long_jump: Some(Clip { frames: vec![[Vec3::new(0.5, 4.0, 0.0); 15]; 25], ticks: 49 }),
-            spin: Some(Clip { frames: vec![[Vec3::new(0.6, 5.0, 0.0); 15]; 25], ticks: 54 }),
+            double_jump: Some(Clip {
+                frames: vec![[Vec3::new(0.2, 1.0, 0.0); 15]; 25],
+                ticks: 11,
+            }),
+            triple_jump: Some(Clip {
+                frames: vec![[Vec3::new(0.3, 2.0, 0.0); 15]; 25],
+                ticks: 69,
+            }),
+            backflip: Some(Clip {
+                frames: vec![[Vec3::new(0.4, 3.0, 0.0); 15]; 25],
+                ticks: 59,
+            }),
+            long_jump: Some(Clip {
+                frames: vec![[Vec3::new(0.5, 4.0, 0.0); 15]; 25],
+                ticks: 49,
+            }),
+            spin: Some(Clip {
+                frames: vec![[Vec3::new(0.6, 5.0, 0.0); 15]; 25],
+                ticks: 54,
+            }),
         };
         level.game_visuals = Some(Box::new(Visuals {
             camera: Some(Lens {
@@ -207,39 +225,70 @@ mod tests {
         // Tick 0 -> phase 0.0
         s.air_time = 0.0;
         let p0 = s.sampled_pose(&c).unwrap()[0].x;
-        assert!(p0.abs() < 1e-5, "expected phase 0.0 at air_time=0, got {p0}");
+        assert!(
+            p0.abs() < 1e-5,
+            "expected phase 0.0 at air_time=0, got {p0}"
+        );
 
         // Tick 12 of 24 (0.20 s at 60 Hz) -> phase 0.5
         s.air_time = 12.0 / 60.0;
         let p_mid = s.sampled_pose(&c).unwrap()[0].x;
-        assert!((p_mid - 0.5).abs() < 1e-5, "expected phase 0.5 at 12/24 ticks, got {p_mid}");
+        assert!(
+            (p_mid - 0.5).abs() < 1e-5,
+            "expected phase 0.5 at 12/24 ticks, got {p_mid}"
+        );
 
         // Tick 24 of 24 (0.40 s at 60 Hz) -> phase 1.0
         s.air_time = 24.0 / 60.0;
         let p_end = s.sampled_pose(&c).unwrap()[0].x;
-        assert!((p_end - 1.0).abs() < 1e-5, "expected phase 1.0 at 24/24 ticks, got {p_end}");
+        assert!(
+            (p_end - 1.0).abs() < 1e-5,
+            "expected phase 1.0 at 24/24 ticks, got {p_end}"
+        );
 
         // Open-space chase camera reproduces exact Lens distance & pitch
         s.position = Vec3::new(0.0, 2.0, 0.0);
         let (anchor, eye, _target, blocked) = s.chase_frame(&c);
         assert!(!blocked);
         let arm = eye - anchor;
-        assert!((arm.length() - 12.0).abs() < 1e-4, "camera distance mismatch: {}", arm.length());
+        assert!(
+            (arm.length() - 12.0).abs() < 1e-4,
+            "camera distance mismatch: {}",
+            arm.length()
+        );
         let pitch = (arm.dot(s.up) / arm.length()).asin();
-        assert!((pitch - 0.30).abs() < 1e-4, "camera pitch mismatch: {pitch}");
+        assert!(
+            (pitch - 0.30).abs() < 1e-4,
+            "camera pitch mismatch: {pitch}"
+        );
 
         // Compound aerial tricks select their own calibrated clips
         s.grounded = false;
         s.air_time = 0.1;
         s.jump_combo = 2;
-        assert!((s.sampled_pose(&c).unwrap()[0].y - 1.0).abs() < 1e-5, "double_jump clip expected");
+        assert!(
+            (s.sampled_pose(&c).unwrap()[0].y - 1.0).abs() < 1e-5,
+            "double_jump clip expected"
+        );
         s.jump_combo = 3;
-        assert!((s.sampled_pose(&c).unwrap()[0].y - 2.0).abs() < 1e-5, "triple_jump clip expected");
+        assert!(
+            (s.sampled_pose(&c).unwrap()[0].y - 2.0).abs() < 1e-5,
+            "triple_jump clip expected"
+        );
         s.long_jump = true;
-        assert!((s.sampled_pose(&c).unwrap()[0].y - 4.0).abs() < 1e-5, "long_jump clip expected");
+        assert!(
+            (s.sampled_pose(&c).unwrap()[0].y - 4.0).abs() < 1e-5,
+            "long_jump clip expected"
+        );
         s.backflip_air = 5;
-        assert!((s.sampled_pose(&c).unwrap()[0].y - 3.0).abs() < 1e-5, "backflip clip expected");
+        assert!(
+            (s.sampled_pose(&c).unwrap()[0].y - 3.0).abs() < 1e-5,
+            "backflip clip expected"
+        );
         s.air_spin_index = Some(1);
-        assert!((s.sampled_pose(&c).unwrap()[0].y - 5.0).abs() < 1e-5, "spin clip expected");
+        assert!(
+            (s.sampled_pose(&c).unwrap()[0].y - 5.0).abs() < 1e-5,
+            "spin clip expected"
+        );
     }
 }

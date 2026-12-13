@@ -94,7 +94,10 @@ def add_challenges(level):
                 {kind + "s": count},
             )
     targets = sum(
-        e["kind"] in ("goomba", "bobomb", "sms_hamukuri") and not e.get("variants")
+        e["kind"] in ("goomba", "bobomb", "sms_hamukuri")
+        and not e.get("variants")
+        and e.get("galaxy_ai", {}).get("stompable", True)
+        and e.get("galaxy_ai", {}).get("behavior") not in {"koopa","karon"}
         for e in level["enemies"]
     )
     if targets:
@@ -139,7 +142,7 @@ def patrols(mesh, enemies):
         return min(hits, key=lambda h: abs(h - y), default=None)
 
     for e in enemies:
-        if e["kind"] not in {"goomba", "bobomb"}:
+        if e["kind"] not in {"goomba", "bobomb"} or e.get("galaxy_ai"):
             continue
         x, y, z = e["position"]
         floor = ground(x, y, z)
@@ -169,7 +172,7 @@ def patrols(mesh, enemies):
             )
 
 
-def playable_ds(ctx, stage, name):
+def playable_ds(ctx, stage, name, *, expanded=False):
     ds = stages.ds
     level = stages.build_stage(ctx, stage, display_name=name)
     parsed, *_ = stages.read_stage_overlay(ctx, stage)
@@ -183,6 +186,9 @@ def playable_ds(ctx, stage, name):
         source_switches=True,
         enemy_spawners=True,
     )
+    if expanded:
+        from enemy_ai_catalog import add_ds_actors
+        add_ds_actors(ds, parsed, stages.SCALE, entities)
     entities["ds_enemy_spawners"] = spawners
     entities = stages._rename_prefix(entities, "ds_ttc_", f"ds_{stage}_")
     level.update(
@@ -343,6 +349,7 @@ def playable_sunshine(level):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expanded-actors", action="store_true", help="Include additional verified ROM object/actor pairs with reference AI")
     parser.add_argument("--ds-rom", type=Path)
     parser.add_argument("--sunshine-dir", type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "levels/playable")
@@ -355,6 +362,9 @@ def main():
 
     def save(level):
         anchor_returns(level)
+        if args.expanded_actors:
+            from enemy_ai_catalog import boss_practice
+            boss_practice(level)
         target = args.output / (level["id"] + ".json")
         write_atomic(target, level, force=args.force)
         print(
@@ -368,7 +378,7 @@ def main():
     if args.ds_rom:
         ctx = stages.load_rom_context(args.ds_rom)
         for stage, name in stages.MAIN_COURSES:
-            save(playable_ds(ctx, stage, name))
+            save(playable_ds(ctx, stage, name, expanded=args.expanded_actors))
     if args.sunshine_dir:
         paths = sorted(args.sunshine_dir.glob("sunshine_*_main.json"))
         if not paths:

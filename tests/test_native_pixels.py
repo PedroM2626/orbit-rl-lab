@@ -11,6 +11,24 @@ from mario_rl.pixels import PixelRenderer
 
 
 class NativePixelsTests(unittest.TestCase):
+    def test_actor_shot_and_signal_water_follow_native_state(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "level.json"
+            path.write_text(json.dumps({
+                "enemies":[{"id":"plant","position":[1,1,1]}],
+                "water":[{"id":"pool","vertices":[[0,0,0],[0,0,2],[2,0,2]],"triangles":[[0,1,2]],
+                    "level_signal":"rise","level_offset":3}],
+            }),encoding="utf8")
+            renderer=PixelRenderer(path,backend="numpy")
+            state={"position":[0,1,0],"enemy_ai":{"plant":{"mode":"hidden","projectile":[1,2,3]}}}
+            low,_=renderer._frame_triangles(state,np.zeros(3))
+            state["active_signals"]=["rise"]
+            state["enemy_ai"]["plant"]["projectile"]=None
+            high,_=renderer._frame_triangles(state,np.zeros(3))
+            self.assertEqual(len(low)-len(high),8)
+            self.assertEqual(high[0,:,1].tolist(),[3,3,3])
+            self.assertEqual(low[0,:,1].tolist(),[0,0,0])
+
     def test_cached_hazards_update_when_the_segment_moves_or_disappears(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "level.json"

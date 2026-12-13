@@ -171,6 +171,15 @@ robust RL policies open.
   remaining courses robustly and from raw pixels.
 - **Performance measurements:** require an idle host under controlled conditions.
 
+### Expanded actors and fidelity checks on 13 December
+
+The [active profiles](PLAYABLE_WORLDS.md#expanded-actor-profiles-13-december)
+extend the earlier 23-world experiment to 69 imports. The 59 behavior presets,
+909 placements, 11 clone tracks and 18 boss practice challenges are separate
+counts. The short Windows/Linux comparison and local snapshot tests cover 423
+variants. Full-game actor coverage, source-equivalent encounters and completion
+proofs remain open. DS profiles now use the local BMD and BCA data when present.
+
 ## 2. Physics, collision, and reproduction of the original games
 
 - Compare running, single/double/triple jumps, long jump, backflip, wall jump, falling,

@@ -573,8 +573,27 @@ fn dynamic<S: Sink>(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mu
             }
         }
     }
+    if c.level.game_visuals.is_some() {
+        for water in &c.water {
+            // Keep submerged actors visible in the opaque rasterizer.
+            let shift = Vec3::Y * water.displacement(&s.signals);
+            if s.position.y > water.a.y + shift.y && view.eye.y > water.a.y + shift.y {
+                view.push_shaded(
+                    &[water.a + shift, water.b + shift, water.c + shift],
+                    Vec3::new(0.14, 0.61, 0.85),
+                );
+            }
+        }
+    }
+    for a in &s.galaxy_enemies {
+        if let Some(p) = a.proj_pos.filter(|_| s.enemy_health[a.enemy] > 0) {
+            for t in octahedron(p, 0.24) {
+                view.push_shaded(&t, HAZARD);
+            }
+        }
+    }
     for &i in &c.enemies {
-        if s.enemy_health[i] == 0 {
+        if !s.enemy_visible(i) {
             continue;
         }
         let enemy = &c.level.enemies[i];

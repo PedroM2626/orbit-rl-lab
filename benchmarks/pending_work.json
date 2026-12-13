@@ -32,7 +32,7 @@
     "benchmarks/nonterminal_inspections.json": "5ddfbcab44ac4ea61f355ff5e7ad1a9f67ecf7d2268eb3f2bb3f6f681f0daefb"
   },
   "summary": {
-    "level_files_inventoried": 61,
+    "level_files_inventoried": 62,
     "requested_terminal_objectives": 126,
     "fixed_recording_verified_objectives": 102,
     "objectives_with_separate_seed_plans_only": 24,
@@ -5141,6 +5141,544 @@
     }
   ],
   "levels": [
+    {
+      "level": "levels/actor_lab.json",
+      "level_semantic_sha256": "2669654802c4d6f39a01acce7daf155b065121038976b7d90783dd56eddd50f6",
+      "variants": [
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "amp",
+          "name": "Amp",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "big_boo",
+          "name": "Big Boo",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "bobomb",
+          "name": "Bobomb",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "book",
+          "name": "Book",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "boss",
+          "name": "Boss",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "bully",
+          "name": "Bully",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "chomp",
+          "name": "Chomp",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "chuckya",
+          "name": "Chuckya",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "clam",
+          "name": "Clam",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "crusher",
+          "name": "Crusher",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "eel",
+          "name": "Eel",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "eyeball",
+          "name": "Eyeball",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "fire_plant",
+          "name": "Fire Plant",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "fire_spitter",
+          "name": "Fire Spitter",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "fish",
+          "name": "Fish",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "fly_guy",
+          "name": "Fly Guy",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "gesso",
+          "name": "Gesso",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "ghost",
+          "name": "Ghost",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "goomba",
+          "name": "Goomba",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "heave_ho",
+          "name": "Heave Ho",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "homing_killer",
+          "name": "Homing Killer",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "hopper",
+          "name": "Hopper",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "kameck",
+          "name": "Kameck",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "karon",
+          "name": "Karon",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "king_bobomb",
+          "name": "King Bobomb",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "klepto",
+          "name": "Klepto",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "koopa",
+          "name": "Koopa",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "lakitu",
+          "name": "Lakitu",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "lamp_trap",
+          "name": "Lamp Trap",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "lava_bubble",
+          "name": "Lava Bubble",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "magnum_killer",
+          "name": "Magnum Killer",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "manta",
+          "name": "Manta",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "mimic",
+          "name": "Mimic",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "mole",
+          "name": "Mole",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "moneybag",
+          "name": "Moneybag",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "penguin",
+          "name": "Penguin",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "piranha",
+          "name": "Piranha",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "pokey",
+          "name": "Pokey",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "punching_kinoko",
+          "name": "Punching Kinoko",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "rolling",
+          "name": "Rolling",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "shark",
+          "name": "Shark",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "skeeter",
+          "name": "Skeeter",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "snowman",
+          "name": "Snowman",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "snufit",
+          "name": "Snufit",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "spider",
+          "name": "Spider",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "spiny",
+          "name": "Spiny",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "super_dreamer",
+          "name": "Super Dreamer",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "surf_geso",
+          "name": "Surf Geso",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "swoop",
+          "name": "Swoop",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "telesa",
+          "name": "Telesa",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "thwomp",
+          "name": "Thwomp",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "tornado",
+          "name": "Tornado",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "tox_box",
+          "name": "Tox Box",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "turtle_boss",
+          "name": "Turtle Boss",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "urchin",
+          "name": "Urchin",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "whomp",
+          "name": "Whomp",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "wiggler",
+          "name": "Wiggler",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "wind",
+          "name": "Wind",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/actor_lab.json",
+          "variant": "yumbo",
+          "name": "Yumbo",
+          "scope": "additional_import_or_authored_level",
+          "goal": "exit",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {}
+    },
     {
       "level": "levels/avatar_galaxy_lab.json",
       "level_semantic_sha256": "c8e4d1f80d696c805ffa9b7eaa8f74de43dabda3d98b0ce66d8e18158859f7f5",

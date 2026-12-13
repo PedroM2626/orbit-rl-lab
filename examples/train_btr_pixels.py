@@ -442,6 +442,7 @@ def main():
             data["avatar_visuals"] = True
         level = Path(args.checkpoint.parent) / f"{Path(level).stem}_{'game_visuals' if args.game_visuals else 'avatar_visuals'}.json"
         level.write_text(json.dumps(data), encoding="utf-8")
+    level_sha256 = hashlib.sha256(Path(level).read_bytes()).hexdigest()
     table = action_table("compact21")
     n = args.num_envs
     channels = 3 if args.rgb else 1
@@ -599,9 +600,10 @@ def main():
                 "hidden": args.hidden,
                 "pixel_backend": args.pixel_backend,
                 "avatar_visuals": args.avatar_visuals,
+                "game_visuals": args.game_visuals,
                 "visual_randomization": args.visual_randomization,
             }
-            torch.save({"model": online.state_dict(), "args": saved_args, "level": str(level), "variant": variant,
+            torch.save({"model": online.state_dict(), "level_sha256": level_sha256, "args": saved_args, "level": str(level), "variant": variant,
                         "transitions": (resumed_from or 0) + total,
                         "novelty_visits": dict(novelty.visits) if novelty is not None else None}, args.checkpoint)
         if done_run:

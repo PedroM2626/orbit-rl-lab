@@ -541,7 +541,10 @@ def timer_frames(obj):
     return 0
 
 
-def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_course=False):
+def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_course=False, expanded_actors=False):
+    if expanded_actors:
+        from enemy_ai_catalog import SUNSHINE_ACTORS, reference_enemy
+        extra_actors = True
     files = rarc_files(decompress(szs_bytes))
     if "map/map.col" not in files or "map/scene.bin" not in files:
         raise ImportFailure(f"{scene_name}: archive has no map/map.col or map/scene.bin")
@@ -772,6 +775,15 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
                                        "reference": "doldecomp/sms src/Enemy/hanasambo.cpp",
                                        "notice": "30 Hz THanaSambo hide/appear (8 m / 10 m), 2 m lunge attack (30 frames / 200-frame interval), FLUDD freeze and stomp defeat."}})
             report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
+            continue
+        if path is None and expanded_actors and obj["type"] in SUNSHINE_ACTORS:
+            cls = obj["type"]
+            boss = "Boss" in cls
+            radius = 1.3 if boss else 0.7 if cls == "Yumbo" else 0.55
+            x, y, z = scaled(obj["position"])
+            enemies.append(reference_enemy(obj["id"], [x,y+radius,z], SUNSHINE_ACTORS[cls],
+                            {"class": cls, "offset": obj["offset"]}, radius=radius,boss=boss))
+            report["expanded_enemies"] = report.get("expanded_enemies", 0) + 1
             continue
         if path is None and extra_actors and obj["type"] in EXTRA_ENEMY_TYPES:
             kind, radius, hp, notice = EXTRA_ENEMY_TYPES[obj["type"]]
@@ -1009,6 +1021,7 @@ def main(argv=None):
     parser.add_argument("--scene", help="scene name such as dolpic_ex0")
     parser.add_argument("--all-secret", action="store_true", help="import every *_ex* scene")
     parser.add_argument("--main-courses", action="store_true", help="import the 9 main hub/course worlds (dolpic0, bianco0, ricco0, mamma0, pinnaBeach0, pinnaParco0, sirena0, mare0, monte0)")
+    parser.add_argument("--expanded-actors", action="store_true", help="Use extra actors and decoded enemy placements with reference AI")
     parser.add_argument("--extra-actors", action="store_true", help="include opt-in reference adapters for MapObjFloatOnSea, HamukuriLauncher, SamboHead, Yumbo, TabePuku, and Puku launch pads")
     parser.add_argument("--source-sunshine-pole", action="store_true", help="enable TMario::barWait/barClimb pole climbing rules from doldecomp/sms MarioSpecial.cpp")
     parser.add_argument("--source-sunshine-swim", action="store_true", help="enable TMario::checkSwimJump/swimPaddleStart swim stroke rules from doldecomp/sms MarioSwim.cpp")
@@ -1049,7 +1062,7 @@ def main(argv=None):
                         "stage_contexts": contexts.get(name, []), "stage_archive_sha256": hashlib.sha256(archive_data).hexdigest(),
                         "source_file": {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}}
                 is_main = args.main_courses or ("_ex" not in name)
-                document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main)
+                document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main, expanded_actors=args.expanded_actors)
                 if args.source_sunshine_pole:
                     document["sunshine_pole"] = True
                 if args.source_sunshine_swim:
