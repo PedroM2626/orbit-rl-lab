@@ -1,0 +1,686 @@
+{
+  "generated_at_utc": "2026-12-16T17:56:08.483724+00:00",
+  "body_collision": true,
+  "collision_radius": 0.45,
+  "collision_restitution": 0.35,
+  "num_arenas": 64,
+  "num_agents": 4,
+  "updates": 50,
+  "steps": 32,
+  "studies": {
+    "tutorial_race_collision_flat_vs_factorized": {
+      "runs": {
+        "ippo_flat": {
+          "mode": "race",
+          "algo": "ippo",
+          "seed": 42,
+          "device": "cuda:0",
+          "num_arenas": 64,
+          "num_agents": 4,
+          "updates": 50,
+          "steps_per_update": 32,
+          "total_agent_decisions": 409600,
+          "total_controls": 819200,
+          "elapsed_s": 11.627,
+          "controls_per_sec": 70454.0,
+          "episodes_completed": 870,
+          "team_or_race_wins": 752,
+          "pursuer_wins": 0,
+          "runner_wins": 0,
+          "final_mean_step_reward": 0.1201,
+          "history": [
+            {
+              "update": 1,
+              "mean_step_reward": 0.0006,
+              "agent0_mean_step_reward": 0.0007,
+              "update_episodes": 0,
+              "update_wins": 0,
+              "loss": -0.047
+            },
+            {
+              "update": 25,
+              "mean_step_reward": 0.0019,
+              "agent0_mean_step_reward": 0.0019,
+              "update_episodes": 0,
+              "update_wins": 0,
+              "loss": -0.0382
+            },
+            {
+              "update": 50,
+              "mean_step_reward": 0.1201,
+              "agent0_mean_step_reward": 0.0607,
+              "update_episodes": 39,
+              "update_wins": 39,
+              "loss": 1.5107
+            }
+          ]
+        },
+        "comm_mappo_flat": {
+          "mode": "race",
+          "algo": "comm_mappo",
+          "seed": 42,
+          "device": "cuda:0",
+          "num_arenas": 64,
+          "num_agents": 4,
+          "updates": 50,
+          "steps_per_update": 32,
+          "total_agent_decisions": 409600,
+          "total_controls": 819200,
+          "elapsed_s": 12.668,
+          "controls_per_sec": 64666.5,
+          "episodes_completed": 513,
+          "team_or_race_wins": 351,
+          "pursuer_wins": 0,
+          "runner_wins": 0,
+          "final_mean_step_reward": 0.0883,
+          "history": [
+            {
+              "update": 1,
+              "mean_step_reward": 0.0006,
+              "agent0_mean_step_reward": 0.0006,
+              "update_episodes": 0,
+              "update_wins": 0,
+              "loss": -0.0436
+            },
+            {
+              "update": 25,
+              "mean_step_reward": 0.0013,
+              "agent0_mean_step_reward": 0.0013,
+              "update_episodes": 0,
+              "update_wins": 0,
+              "loss": -0.0487
+            },
+            {
+              "update": 50,
+              "mean_step_reward": 0.0883,
+              "agent0_mean_step_reward": 0.133,
+              "update_episodes": 33,
+              "update_wins": 33,
+              "loss": 1.3386
+            }
+          ]
+        },
+        "ippo_factorized": {
+          "mode": "race",
+          "algo": "ippo",
+          "seed": 42,
+          "device": "cuda:0",
+          "num_arenas": 64,
+          "num_agents": 4,
+          "updates": 50,
+          "steps_per_update": 32,
+          "total_agent_decisions": 409600,
+          "total_controls": 819200,
+          "elapsed_s": 15.324,
+          "controls_per_sec": 53458.8,
+          "episodes_completed": 1328,
+          "team_or_race_wins": 1246,
+          "pursuer_wins": 0,
+          "runner_wins": 0,
+          "final_mean_step_reward": 0.1356,
+          "history": [
+            {
+              "update": 1,
+              "mean_step_reward": 0.0012,
+              "agent0_mean_step_reward": 0.0012,
+              "update_episodes": 0,
+              "update_wins": 0,
+              "loss": -0.0657
+            },
+            {
+              "update": 25,
+              "mean_step_reward": 0.0412,
+              "agent0_mean_step_reward": 0.0511,
+              "update_episodes": 16,
+              "update_wins": 16,
+              "loss": 0.5831
+            },
+            {
+              "update": 50,
+              "mean_step_reward": 0.1356,
+              "agent0_mean_step_reward": 0.122,
+              "update_episodes": 52,
+              "update_wins": 52,
+              "loss": 2.0847
+            }
+          ]
+        },
+        "comm_mappo_factorized": {
+          "mode": "race",
+          "algo": "comm_mappo",
+          "seed": 42,
+          "device": "cuda:0",
+          "num_arenas": 64,
+          "num_agents": 4,
+          "updates": 50,
+          "steps_per_update": 32,
+          "total_agent_decisions": 409600,
+          "total_controls": 819200,
+          "elapsed_s": 16.626,
+          "controls_per_sec": 49273.0,
+          "episodes_completed": 964,
+          "team_or_race_wins": 892,
+          "pursuer_wins": 0,
+          "runner_wins": 0,
+          "final_mean_step_reward": 0.1246,
+          "history": [
+            {
+              "update": 1,
+              "mean_step_reward": 0.0012,
+              "agent0_mean_step_reward": 0.0012,
+              "update_episodes": 0,
+              "update_wins": 0,
+              "loss": -0.0625
+            },
+            {
+              "update": 25,
+              "mean_step_reward": 0.0279,
+              "agent0_mean_step_reward": 0.0007,
+              "update_episodes": 11,
+              "update_wins": 11,
+              "loss": 0.6002
+            },
+            {
+              "update": 50,
+              "mean_step_reward": 0.1246,
+              "agent0_mean_step_reward": 0.0339,
+              "update_episodes": 47,
+              "update_wins": 47,
+              "loss": 2.0841
+            }
+          ]
+        }
+      },
+      "tournament": {
+        "mode": "race",
+        "level": "tutorial.json",
+        "matches_per_pair": 32,
+        "bradley_terry_elo": {
+          "Random": -25.37,
+          "ippo_flat": 1002.76,
+          "comm_mappo_flat": 591.02,
+          "ippo_factorized": 1849.69,
+          "comm_mappo_factorized": 1581.9
+        },
+        "matches": [
+          {
+            "agent_a": "Random",
+            "agent_b": "ippo_flat",
+            "wins_a": 0,
+            "wins_b": 32,
+            "draws": 0,
+            "total": 32
+          },
+          {
+            "agent_a": "Random",
+            "agent_b": "comm_mappo_flat",
+            "wins_a": 0,
+            "wins_b": 32,
+            "draws": 0,
+            "total": 32
+          },
+          {
+            "agent_a": "Random",
+            "agent_b": "ippo_factorized",
+            "wins_a": 0,
+            "wins_b": 32,
+            "draws": 0,
+            "total": 32
+          },
+          {
+            "agent_a": "Random",
+            "agent_b": "comm_mappo_factorized",
+            "wins_a": 0,
+            "wins_b": 32,
+            "draws": 0,
+            "total": 32
+          },
+          {
+            "agent_a": "ippo_flat",
+            "agent_b": "comm_mappo_flat",
+            "wins_a": 30,
+            "wins_b": 1,
+            "draws": 1,
+            "total": 32
+          },
+          {
+            "agent_a": "ippo_flat",
+            "agent_b": "ippo_factorized",
+            "wins_a": 0,
+            "wins_b": 32,
+            "draws": 0,
+            "total": 32
+          },
+          {
+            "agent_a": "ippo_flat",
+            "agent_b": "comm_mappo_factorized",
+            "wins_a": 0,
+            "wins_b": 32,
+            "draws": 0,
+            "total": 32
+          },
+          {
+            "agent_a": "comm_mappo_flat",
+            "agent_b": "ippo_factorized",
+            "wins_a": 0,
+            "wins_b": 32,
+            "draws": 0,
+            "total": 32
+          },
+          {
+            "agent_a": "comm_mappo_flat",
+            "agent_b": "comm_mappo_factorized",
+            "wins_a": 0,
+            "wins_b": 32,
+            "draws": 0,
+            "total": 32
+          },
+          {
+            "agent_a": "ippo_factorized",
+            "agent_b": "comm_mappo_factorized",
+            "wins_a": 27,
+            "wins_b": 5,
+            "draws": 0,
+            "total": 32
+          }
+        ],
+        "payoff_matrix": {
+          "Random": {
+            "ippo_flat": {
+              "wins": 0.0,
+              "losses": 32.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.1071791982550706,
+              "p_value": 4.656612873077396e-10
+            },
+            "comm_mappo_flat": {
+              "wins": 0.0,
+              "losses": 32.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.1071791982550706,
+              "p_value": 4.656612873077396e-10
+            },
+            "ippo_factorized": {
+              "wins": 0.0,
+              "losses": 32.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.1071791982550706,
+              "p_value": 4.656612873077396e-10
+            },
+            "comm_mappo_factorized": {
+              "wins": 0.0,
+              "losses": 32.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.1071791982550706,
+              "p_value": 4.656612873077396e-10
+            }
+          },
+          "ippo_flat": {
+            "Random": {
+              "wins": 32.0,
+              "losses": 0.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 1.0,
+              "ci_low": 0.8928208017449293,
+              "ci_high": 1.0,
+              "p_value": 4.656612873077396e-10
+            },
+            "comm_mappo_flat": {
+              "wins": 30.0,
+              "losses": 1.0,
+              "draws": 1.0,
+              "total": 32,
+              "rate": 0.953125,
+              "ci_low": 0.8200186737923162,
+              "ci_high": 0.9891001777890259,
+              "p_value": 2.9802322387694952e-08
+            },
+            "ippo_factorized": {
+              "wins": 0.0,
+              "losses": 32.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.1071791982550706,
+              "p_value": 4.656612873077396e-10
+            },
+            "comm_mappo_factorized": {
+              "wins": 0.0,
+              "losses": 32.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.1071791982550706,
+              "p_value": 4.656612873077396e-10
+            }
+          },
+          "comm_mappo_flat": {
+            "Random": {
+              "wins": 32.0,
+              "losses": 0.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 1.0,
+              "ci_low": 0.8928208017449293,
+              "ci_high": 1.0,
+              "p_value": 4.656612873077396e-10
+            },
+            "ippo_flat": {
+              "wins": 1.0,
+              "losses": 30.0,
+              "draws": 1.0,
+              "total": 32,
+              "rate": 0.046875,
+              "ci_low": 0.010899822210974033,
+              "ci_high": 0.1799813262076837,
+              "p_value": 2.9802322387694952e-08
+            },
+            "ippo_factorized": {
+              "wins": 0.0,
+              "losses": 32.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.1071791982550706,
+              "p_value": 4.656612873077396e-10
+            },
+            "comm_mappo_factorized": {
+              "wins": 0.0,
+              "losses": 32.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.1071791982550706,
+              "p_value": 4.656612873077396e-10
+            }
+          },
+          "ippo_factorized": {
+            "Random": {
+              "wins": 32.0,
+              "losses": 0.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 1.0,
+              "ci_low": 0.8928208017449293,
+              "ci_high": 1.0,
+              "p_value": 4.656612873077396e-10
+            },
+            "ippo_flat": {
+              "wins": 32.0,
+              "losses": 0.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 1.0,
+              "ci_low": 0.8928208017449293,
+              "ci_high": 1.0,
+              "p_value": 4.656612873077396e-10
+            },
+            "comm_mappo_flat": {
+              "wins": 32.0,
+              "losses": 0.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 1.0,
+              "ci_low": 0.8928208017449293,
+              "ci_high": 1.0,
+              "p_value": 4.656612873077396e-10
+            },
+            "comm_mappo_factorized": {
+              "wins": 27.0,
+              "losses": 5.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.84375,
+              "ci_low": 0.682458504024696,
+              "ci_high": 0.9313557971749429,
+              "p_value": 0.00011307420209049987
+            }
+          },
+          "comm_mappo_factorized": {
+            "Random": {
+              "wins": 32.0,
+              "losses": 0.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 1.0,
+              "ci_low": 0.8928208017449293,
+              "ci_high": 1.0,
+              "p_value": 4.656612873077396e-10
+            },
+            "ippo_flat": {
+              "wins": 32.0,
+              "losses": 0.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 1.0,
+              "ci_low": 0.8928208017449293,
+              "ci_high": 1.0,
+              "p_value": 4.656612873077396e-10
+            },
+            "comm_mappo_flat": {
+              "wins": 32.0,
+              "losses": 0.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 1.0,
+              "ci_low": 0.8928208017449293,
+              "ci_high": 1.0,
+              "p_value": 4.656612873077396e-10
+            },
+            "ippo_factorized": {
+              "wins": 5.0,
+              "losses": 27.0,
+              "draws": 0.0,
+              "total": 32,
+              "rate": 0.15625,
+              "ci_low": 0.0686442028250571,
+              "ci_high": 0.3175414959753039,
+              "p_value": 0.00011307420209049987
+            }
+          }
+        }
+      }
+    },
+    "tick_tock_clock.json": {
+      "ippo_flat": {
+        "mode": "race",
+        "algo": "ippo",
+        "seed": 42,
+        "device": "cuda:0",
+        "num_arenas": 64,
+        "num_agents": 4,
+        "updates": 50,
+        "steps_per_update": 32,
+        "total_agent_decisions": 409600,
+        "total_controls": 819200,
+        "elapsed_s": 21.016,
+        "controls_per_sec": 38979.4,
+        "episodes_completed": 256,
+        "team_or_race_wins": 0,
+        "pursuer_wins": 0,
+        "runner_wins": 0,
+        "final_mean_step_reward": -0.0002,
+        "history": [
+          {
+            "update": 1,
+            "mean_step_reward": -0.0027,
+            "agent0_mean_step_reward": -0.0046,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0452
+          },
+          {
+            "update": 25,
+            "mean_step_reward": 0.0001,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0481
+          },
+          {
+            "update": 50,
+            "mean_step_reward": -0.0002,
+            "agent0_mean_step_reward": 0.0,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0483
+          }
+        ]
+      },
+      "ippo_factorized": {
+        "mode": "race",
+        "algo": "ippo",
+        "seed": 42,
+        "device": "cuda:0",
+        "num_arenas": 64,
+        "num_agents": 4,
+        "updates": 50,
+        "steps_per_update": 32,
+        "total_agent_decisions": 409600,
+        "total_controls": 819200,
+        "elapsed_s": 25.245,
+        "controls_per_sec": 32449.7,
+        "episodes_completed": 256,
+        "team_or_race_wins": 0,
+        "pursuer_wins": 0,
+        "runner_wins": 0,
+        "final_mean_step_reward": 0.0,
+        "history": [
+          {
+            "update": 1,
+            "mean_step_reward": -0.015,
+            "agent0_mean_step_reward": -0.0172,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0357
+          },
+          {
+            "update": 25,
+            "mean_step_reward": -0.0017,
+            "agent0_mean_step_reward": -0.0035,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0585
+          },
+          {
+            "update": 50,
+            "mean_step_reward": 0.0,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0595
+          }
+        ]
+      }
+    },
+    "twisty_trials.json": {
+      "ippo_flat": {
+        "mode": "race",
+        "algo": "ippo",
+        "seed": 42,
+        "device": "cuda:0",
+        "num_arenas": 64,
+        "num_agents": 4,
+        "updates": 50,
+        "steps_per_update": 32,
+        "total_agent_decisions": 409600,
+        "total_controls": 819200,
+        "elapsed_s": 12.808,
+        "controls_per_sec": 63959.3,
+        "episodes_completed": 256,
+        "team_or_race_wins": 0,
+        "pursuer_wins": 0,
+        "runner_wins": 0,
+        "final_mean_step_reward": 0.0002,
+        "history": [
+          {
+            "update": 1,
+            "mean_step_reward": -0.0033,
+            "agent0_mean_step_reward": -0.0052,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0334
+          },
+          {
+            "update": 25,
+            "mean_step_reward": 0.0001,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0456
+          },
+          {
+            "update": 50,
+            "mean_step_reward": 0.0002,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0447
+          }
+        ]
+      },
+      "ippo_factorized": {
+        "mode": "race",
+        "algo": "ippo",
+        "seed": 42,
+        "device": "cuda:0",
+        "num_arenas": 64,
+        "num_agents": 4,
+        "updates": 50,
+        "steps_per_update": 32,
+        "total_agent_decisions": 409600,
+        "total_controls": 819200,
+        "elapsed_s": 15.686,
+        "controls_per_sec": 52224.5,
+        "episodes_completed": 256,
+        "team_or_race_wins": 0,
+        "pursuer_wins": 0,
+        "runner_wins": 0,
+        "final_mean_step_reward": -0.0002,
+        "history": [
+          {
+            "update": 1,
+            "mean_step_reward": -0.0244,
+            "agent0_mean_step_reward": -0.0254,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.015
+          },
+          {
+            "update": 25,
+            "mean_step_reward": -0.0009,
+            "agent0_mean_step_reward": -0.0017,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0599
+          },
+          {
+            "update": 50,
+            "mean_step_reward": -0.0002,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0598
+          }
+        ]
+      }
+    }
+  }
+}

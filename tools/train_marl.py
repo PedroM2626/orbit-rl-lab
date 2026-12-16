@@ -53,7 +53,11 @@ def _ppo_update_slice(
     t_steps, k_arenas, m_agents, _ = flat_obs.shape
     obs_tk = flat_obs.reshape(t_steps * k_arenas, m_agents, -1)
     g_tk = flat_g.reshape(t_steps * k_arenas, -1)
-    act_tk = flat_act.reshape(t_steps * k_arenas, m_agents)
+    act_tk = (
+        flat_act.reshape(t_steps * k_arenas, m_agents, -1)
+        if flat_act.ndim == 4
+        else flat_act.reshape(t_steps * k_arenas, m_agents)
+    )
     oldlp_tk = flat_old_logp.reshape(t_steps * k_arenas, m_agents)
     adv_tk = flat_adv.reshape(t_steps * k_arenas, m_agents)
     ret_tk = flat_ret.reshape(t_steps * k_arenas, m_agents)
@@ -111,19 +115,26 @@ def train_marl_run(
         role_split = (cfg.mode == "tag")
 
         if role_split:
-            pursuer = make_marl_policy(algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden).to(device)
-            runner = make_marl_policy(algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden).to(device)
+            pursuer = make_marl_policy(
+                algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
+            ).to(device)
+            runner = make_marl_policy(
+                algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
+            ).to(device)
             opt_p = torch.optim.Adam(pursuer.parameters(), lr=lr, eps=1e-5)
             opt_r = torch.optim.Adam(runner.parameters(), lr=lr, eps=1e-5)
             policies = {"pursuer": pursuer, "runner": runner}
         else:
-            shared = make_marl_policy(algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden).to(device)
+            shared = make_marl_policy(
+                algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
+            ).to(device)
             opt_s = torch.optim.Adam(shared.parameters(), lr=lr, eps=1e-5)
             policies = {"shared": shared}
 
         obs_buf = torch.empty((steps, k, m, env.local_obs_dim), dtype=torch.float32, device=device)
         g_buf = torch.empty((steps, k, env.global_state_dim), dtype=torch.float32, device=device)
-        act_buf = torch.empty((steps, k, m), dtype=torch.long, device=device)
+        act_shape = (steps, k, m, 4) if cfg.action_head == "factorized" else (steps, k, m)
+        act_buf = torch.empty(act_shape, dtype=torch.long, device=device)
         logp_buf = torch.empty((steps, k, m), dtype=torch.float32, device=device)
         val_buf = torch.empty((steps, k, m), dtype=torch.float32, device=device)
         next_val_buf = torch.empty((steps, k, m), dtype=torch.float32, device=device)
@@ -381,6 +392,8 @@ def parse_args(argv=None):
     p.add_argument("--mode", choices=["race", "coin_hoard", "tag", "coop_switch"], default="race")
     p.add_argument("--algo", choices=["ippo", "mappo", "comm_mappo"], default="comm_mappo")
     p.add_argument("--preset", default="compact21")
+    p.add_argument("--action-head", choices=["flat", "factorized"], default="flat")
+    p.add_argument("--body-collision", action="store_true", help="enable native 3D agent-vs-agent elastic body collision")
     p.add_argument("--num-arenas", type=int, default=64)
     p.add_argument("--num-agents", type=int, default=4)
     p.add_argument("--max-steps", type=int, default=350)

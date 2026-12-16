@@ -25,13 +25,14 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .action_heads import compute_gae_truncated, controls_to_held
+from .action_heads import compute_gae_truncated, controls_to_held, decode_controls
 from .cross_project_protocol import bradley_terry_elo, payoff_matrix_summary
 from .env import BatchEnv
 from .wrappers import action_table
 
 MarlMode = Literal["race", "coin_hoard", "tag", "coop_switch"]
 MarlAlgo = Literal["ippo", "mappo", "comm_mappo"]
+MarlActionHead = Literal["flat", "factorized"]
 
 
 def _ortho(layer: nn.Linear, gain: float = math.sqrt(2.0)) -> nn.Linear:
@@ -66,6 +67,10 @@ class MarlConfig:
     max_steps: int = 450
     step_repeat: int = 2
     action_preset: str = "compact21"
+    action_head: MarlActionHead = "flat"
+    body_collision: bool = False
+    collision_radius: float = 0.45
+    collision_restitution: float = 0.35
     use_gpu: bool = True
     seed: int = 0
     coin_radius: float = 1.6
@@ -408,17 +413,27 @@ class MarlBatchEnv:
             flat_idx = act_t.reshape(-1).long()
             first = self.first_table.index_select(0, flat_idx)
             held = self.held_table.index_select(0, flat_idx)
+        elif act_t.ndim == 3 and act_t.shape == (self.k, self.m, 4):
+            first = decode_controls(act_t.reshape(-1, 4).long(), "factorized", control_width=5)
+            held = controls_to_held(first)
         elif act_t.ndim == 3 and act_t.shape[:2] == (self.k, self.m) and act_t.shape[2] in (5, 8):
             first = act_t[..., :5].reshape(-1, 5).float()
             held = controls_to_held(first)
         else:
-            raise ValueError(f"actions must have shape ({self.k}, {self.m}) or ({self.k}, {self.m}, 5)")
+            raise ValueError(
+                f"actions must have shape ({self.k}, {self.m}), ({self.k}, {self.m}, 4), or ({self.k}, {self.m}, 5)"
+            )
 
         seed_base = self.cfg.seed + self._step_counter * self.total_slots
         if self._is_gpu:
             nxt, _, term, trunc, success, reached = self._env.step_autoreset(
                 first, held, self.cfg.step_repeat, seed_base
             )
+            if self.cfg.body_collision:
+                self._env.collide_groups(
+                    self.m, self.cfg.collision_radius, self.cfg.collision_restitution
+                )
+                nxt = self._env.observations
             pre_raw = torch.where((term | trunc).unsqueeze(-1), reached, nxt)
             term_km = term.reshape(self.k, self.m)
             trunc_km = trunc.reshape(self.k, self.m)
@@ -430,6 +445,11 @@ class MarlBatchEnv:
             nxt_np, _, term_np, trunc_np, _ = self._env.step_repeat(
                 first.cpu().numpy(), held.cpu().numpy(), self.cfg.step_repeat
             )
+            if self.cfg.body_collision:
+                self._env.collide_groups(
+                    self.m, self.cfg.collision_radius, self.cfg.collision_restitution
+                )
+                nxt_np = self._env.observations
             pre_raw = torch.from_numpy(nxt_np.copy())
             term_km = torch.from_numpy(term_np).reshape(self.k, self.m)
             trunc_km = torch.from_numpy(trunc_np).reshape(self.k, self.m)
@@ -607,18 +627,42 @@ class MarlBatchEnv:
 class _MarlBasePolicy(nn.Module):
     """Shared normalization and sampling utilities for IPPO / MAPPO / CommMAPPO."""
 
-    def __init__(self, local_dim: int, global_dim: int, num_agents: int, num_actions: int):
+    def __init__(
+        self,
+        local_dim: int,
+        global_dim: int,
+        num_agents: int,
+        num_actions: int,
+        action_head: MarlActionHead = "flat",
+    ):
         super().__init__()
+        if action_head not in ("flat", "factorized"):
+            raise ValueError(f"Unsupported MARL action_head {action_head!r}")
         self.local_dim = int(local_dim)
         self.global_dim = int(global_dim)
         self.num_agents = int(num_agents)
         self.num_actions = int(num_actions)
+        self.action_head: MarlActionHead = action_head
         self.register_buffer("obs_mean", torch.zeros(local_dim))
         self.register_buffer("obs_var", torch.ones(local_dim))
         self.register_buffer("obs_count", torch.tensor(1e-4))
         self.register_buffer("g_mean", torch.zeros(global_dim))
         self.register_buffer("g_var", torch.ones(global_dim))
         self.register_buffer("g_count", torch.tensor(1e-4))
+
+    def _build_actor_head(self, in_dim: int) -> None:
+        if self.action_head == "flat":
+            self.policy_head = _ortho(nn.Linear(in_dim, self.num_actions), gain=0.01)
+        else:
+            self.dir_head = _ortho(nn.Linear(in_dim, 9), gain=0.01)
+            self.jump_head = _ortho(nn.Linear(in_dim, 2), gain=0.01)
+            self.crouch_head = _ortho(nn.Linear(in_dim, 2), gain=0.01)
+            self.spin_head = _ortho(nn.Linear(in_dim, 2), gain=0.01)
+
+    def _logits_from_latent(self, h: torch.Tensor):
+        if self.action_head == "flat":
+            return self.policy_head(h)
+        return (self.dir_head(h), self.jump_head(h), self.crouch_head(h), self.spin_head(h))
 
     @torch.no_grad()
     def update_stats(self, local_obs: torch.Tensor, global_state: torch.Tensor) -> None:
@@ -660,18 +704,35 @@ class _MarlBasePolicy(nn.Module):
         self, local_obs: torch.Tensor, global_state: torch.Tensor, deterministic: bool = False
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         logits, values = self.forward(local_obs, global_state)
-        act, logp, _ = self._sample(logits, deterministic)
-        return act, logp, values
+        if self.action_head == "flat":
+            act, logp, _ = self._sample(logits, deterministic)
+            return act, logp, values
+        d_a, d_lp, _ = self._sample(logits[0], deterministic)
+        j_a, j_lp, _ = self._sample(logits[1], deterministic)
+        c_a, c_lp, _ = self._sample(logits[2], deterministic)
+        s_a, s_lp, _ = self._sample(logits[3], deterministic)
+        return torch.stack((d_a, j_a, c_a, s_a), dim=-1), d_lp + j_lp + c_lp + s_lp, values
 
     def evaluate_actions(
         self, local_obs: torch.Tensor, global_state: torch.Tensor, actions: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         logits, values = self.forward(local_obs, global_state)
-        lp = F.log_softmax(logits.float(), dim=-1)
-        probs = lp.exp()
-        ent = -(probs * lp).sum(dim=-1)
-        chosen_lp = lp.gather(-1, actions.long().unsqueeze(-1)).squeeze(-1)
-        return chosen_lp, ent, values
+        if self.action_head == "flat":
+            lp = F.log_softmax(logits.float(), dim=-1)
+            probs = lp.exp()
+            ent = -(probs * lp).sum(dim=-1)
+            chosen_lp = lp.gather(-1, actions.long().unsqueeze(-1)).squeeze(-1)
+            return chosen_lp, ent, values
+        total_lp = None
+        total_ent = None
+        for head_i in range(4):
+            lp = F.log_softmax(logits[head_i].float(), dim=-1)
+            probs = lp.exp()
+            ent = -(probs * lp).sum(dim=-1)
+            c_lp = lp.gather(-1, actions[..., head_i].long().unsqueeze(-1)).squeeze(-1)
+            total_lp = c_lp if total_lp is None else (total_lp + c_lp)
+            total_ent = ent if total_ent is None else (total_ent + ent)
+        return total_lp, total_ent, values
 
 
 class IPPOPolicy(_MarlBasePolicy):
@@ -679,22 +740,30 @@ class IPPOPolicy(_MarlBasePolicy):
 
     algo = "ippo"
 
-    def __init__(self, local_dim: int, global_dim: int, num_agents: int, num_actions: int, hidden: int = 192):
-        super().__init__(local_dim, global_dim, num_agents, num_actions)
+    def __init__(
+        self,
+        local_dim: int,
+        global_dim: int,
+        num_agents: int,
+        num_actions: int,
+        hidden: int = 192,
+        action_head: MarlActionHead = "flat",
+    ):
+        super().__init__(local_dim, global_dim, num_agents, num_actions, action_head=action_head)
         self.actor_net = nn.Sequential(
             _ortho(nn.Linear(local_dim, hidden)), nn.Tanh(),
             _ortho(nn.Linear(hidden, hidden)), nn.Tanh(),
         )
-        self.policy_head = _ortho(nn.Linear(hidden, num_actions), gain=0.01)
+        self._build_actor_head(hidden)
         self.critic_net = nn.Sequential(
             _ortho(nn.Linear(local_dim, hidden)), nn.Tanh(),
             _ortho(nn.Linear(hidden, hidden)), nn.Tanh(),
             _ortho(nn.Linear(hidden, 1), gain=1.0),
         )
 
-    def forward(self, local_obs: torch.Tensor, global_state: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, local_obs: torch.Tensor, global_state: torch.Tensor):
         x = self._norm_obs(local_obs)
-        logits = self.policy_head(self.actor_net(x))
+        logits = self._logits_from_latent(self.actor_net(x))
         values = self.critic_net(x).squeeze(-1)
         return logits, values
 
@@ -704,13 +773,21 @@ class MAPPOPolicy(_MarlBasePolicy):
 
     algo = "mappo"
 
-    def __init__(self, local_dim: int, global_dim: int, num_agents: int, num_actions: int, hidden: int = 192):
-        super().__init__(local_dim, global_dim, num_agents, num_actions)
+    def __init__(
+        self,
+        local_dim: int,
+        global_dim: int,
+        num_agents: int,
+        num_actions: int,
+        hidden: int = 192,
+        action_head: MarlActionHead = "flat",
+    ):
+        super().__init__(local_dim, global_dim, num_agents, num_actions, action_head=action_head)
         self.actor_net = nn.Sequential(
             _ortho(nn.Linear(local_dim, hidden)), nn.Tanh(),
             _ortho(nn.Linear(hidden, hidden)), nn.Tanh(),
         )
-        self.policy_head = _ortho(nn.Linear(hidden, num_actions), gain=0.01)
+        self._build_actor_head(hidden)
         self.critic_net = nn.Sequential(
             _ortho(nn.Linear(global_dim + num_agents, hidden)), nn.Tanh(),
             _ortho(nn.Linear(hidden, hidden)), nn.Tanh(),
@@ -723,9 +800,9 @@ class MAPPOPolicy(_MarlBasePolicy):
         ids = torch.eye(m, dtype=torch.float32, device=local_obs.device).unsqueeze(0).expand(k, m, m)
         return torch.cat((g, ids), dim=-1)
 
-    def forward(self, local_obs: torch.Tensor, global_state: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, local_obs: torch.Tensor, global_state: torch.Tensor):
         x = self._norm_obs(local_obs)
-        logits = self.policy_head(self.actor_net(x))
+        logits = self._logits_from_latent(self.actor_net(x))
         values = self.critic_net(self._critic_input(local_obs, global_state)).squeeze(-1)
         return logits, values
 
@@ -743,34 +820,41 @@ class CommMAPPOPolicy(MAPPOPolicy):
         num_actions: int,
         hidden: int = 192,
         msg_dim: int = 48,
+        action_head: MarlActionHead = "flat",
     ):
-        super().__init__(local_dim, global_dim, num_agents, num_actions, hidden=hidden)
+        super().__init__(local_dim, global_dim, num_agents, num_actions, hidden=hidden, action_head=action_head)
         self.msg_encoder = nn.Sequential(
             _ortho(nn.Linear(hidden, msg_dim)), nn.Tanh(),
         )
-        self.policy_head = _ortho(nn.Linear(hidden + msg_dim, num_actions), gain=0.01)
+        self._build_actor_head(hidden + msg_dim)
 
-    def forward(self, local_obs: torch.Tensor, global_state: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, local_obs: torch.Tensor, global_state: torch.Tensor):
         # local_obs: [K, M, D_local]
         x = self._norm_obs(local_obs)
         h = self.actor_net(x)
         msgs = self.msg_encoder(h)  # [K, M, msg_dim]
         sum_msgs = msgs.sum(dim=1, keepdim=True)
         other_mean = (sum_msgs - msgs) / float(max(self.num_agents - 1, 1))
-        logits = self.policy_head(torch.cat((h, other_mean), dim=-1))
+        logits = self._logits_from_latent(torch.cat((h, other_mean), dim=-1))
         values = self.critic_net(self._critic_input(local_obs, global_state)).squeeze(-1)
         return logits, values
 
 
 def make_marl_policy(
-    algo: MarlAlgo, local_dim: int, global_dim: int, num_agents: int, num_actions: int, hidden: int = 192
+    algo: MarlAlgo,
+    local_dim: int,
+    global_dim: int,
+    num_agents: int,
+    num_actions: int,
+    hidden: int = 192,
+    action_head: MarlActionHead = "flat",
 ) -> _MarlBasePolicy:
     if algo == "ippo":
-        return IPPOPolicy(local_dim, global_dim, num_agents, num_actions, hidden=hidden)
+        return IPPOPolicy(local_dim, global_dim, num_agents, num_actions, hidden=hidden, action_head=action_head)
     if algo == "mappo":
-        return MAPPOPolicy(local_dim, global_dim, num_agents, num_actions, hidden=hidden)
+        return MAPPOPolicy(local_dim, global_dim, num_agents, num_actions, hidden=hidden, action_head=action_head)
     if algo == "comm_mappo":
-        return CommMAPPOPolicy(local_dim, global_dim, num_agents, num_actions, hidden=hidden)
+        return CommMAPPOPolicy(local_dim, global_dim, num_agents, num_actions, hidden=hidden, action_head=action_head)
     raise ValueError(f"Unknown MARL algo {algo!r}")
 
 
@@ -802,6 +886,10 @@ def evaluate_marl_tournament(
         max_steps=env_cfg.max_steps,
         step_repeat=env_cfg.step_repeat,
         action_preset=env_cfg.action_preset,
+        action_head=env_cfg.action_head,
+        body_collision=env_cfg.body_collision,
+        collision_radius=env_cfg.collision_radius,
+        collision_restitution=env_cfg.collision_restitution,
         use_gpu=env_cfg.use_gpu,
         seed=seed,
     )
@@ -831,16 +919,23 @@ def evaluate_marl_tournament(
                     completed = 0
 
                     while completed < needed:
-                        acts = torch.empty((k, m), dtype=torch.long, device=device)
+                        acts_ctrl = torch.zeros((k, m, 5), dtype=torch.float32, device=device)
                         for slot_group, pol in ((slot_is_a, pa), (~slot_is_a, pb)):
                             if pol is None:
-                                acts[:, slot_group] = torch.randint(
+                                r_idx = torch.randint(
                                     0, env.num_actions, (k, int(slot_group.sum().item())), device=device
                                 )
+                                acts_ctrl[:, slot_group] = env.first_table[r_idx]
                             else:
                                 a_all, _, _ = pol.act(obs, g_state, deterministic=deterministic)
-                                acts[:, slot_group] = a_all[:, slot_group]
-                        out = env.step(acts)
+                                if pol.action_head == "factorized":
+                                    ctrl_all = decode_controls(
+                                        a_all.reshape(-1, 4), "factorized", control_width=5
+                                    ).reshape(k, m, 5)
+                                else:
+                                    ctrl_all = env.first_table[a_all]
+                                acts_ctrl[:, slot_group] = ctrl_all[:, slot_group]
+                        out = env.step(acts_ctrl)
                         obs, g_state = out["obs"], out["global_state"]
                         done_idx = out["done"].nonzero(as_tuple=False).squeeze(-1)
                         for idx in done_idx.tolist():

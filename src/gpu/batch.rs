@@ -742,6 +742,51 @@ impl GpuBatch {
             })
         })
     }
+    /// Pairwise 3D elastic body-to-body collision inside contiguous `group_size` MARL arenas.
+    pub fn collide_groups(
+        &mut self,
+        group_size: usize,
+        radius: f32,
+        restitution: f32,
+        obs: DevicePtr,
+    ) -> Result<(), String> {
+        if group_size < 2 || !self.envs.is_multiple_of(group_size) {
+            return Err("group_size must be >= 2 and divide num_envs".into());
+        }
+        if !radius.is_finite()
+            || radius <= 0.0
+            || !restitution.is_finite()
+            || !(0.0..=1.0).contains(&restitution)
+        {
+            return Err("radius must be > 0 and restitution in [0, 1]".into());
+        }
+        let arenas = (self.envs / group_size) as u32;
+        let gsize = group_size as u32;
+        let stride = self.stride as u64;
+        let level = self.level;
+        let slabs = self.slabs;
+        let gpu = self.gpu;
+        let heap = Heap {
+            base: slabs,
+            stride,
+            table: 0,
+        };
+        gpu.with(|| {
+            self.changing()?;
+            let mut args = [
+                param(&level),
+                param(&slabs),
+                param(&stride),
+                param(&arenas),
+                param(&gsize),
+                param(&radius),
+                param(&restitution),
+                param(&obs),
+            ];
+            gpu.run(heap, c"collide_groups", arenas as usize, 64, &mut args)
+        })
+    }
+
     /// As `Batch::body_ray_distances`; `out` is `envs * rays` floats on the device.
     pub fn body_ray_distances(
         &mut self,

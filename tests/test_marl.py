@@ -169,6 +169,44 @@ class MarlTests(unittest.TestCase):
         self.assertEqual(set(report["bradley_terry_elo"].keys()), {"IPPO", "MAPPO", "Random"})
         self.assertEqual(len(report["matches"]), 3)
 
+    def test_marl_factorized_head_and_native_body_collision(self):
+        from mario_rl.marl import MarlBatchEnv, MarlConfig, make_marl_policy
+
+        cfg = MarlConfig(
+            level=ROOT / "levels" / "tutorial.json",
+            mode="race",
+            num_arenas=2,
+            num_agents=3,
+            max_steps=20,
+            action_head="factorized",
+            body_collision=True,
+            use_gpu=False,
+            seed=17,
+        )
+        with MarlBatchEnv(cfg) as env:
+            obs, g_state = env.reset(17)
+            for algo in ("ippo", "mappo", "comm_mappo"):
+                with self.subTest(algo=algo):
+                    pol = make_marl_policy(
+                        algo,
+                        env.local_obs_dim,
+                        env.global_state_dim,
+                        env.m,
+                        env.num_actions,
+                        hidden=64,
+                        action_head="factorized",
+                    )
+                    acts, lp, _ = pol.act(obs, g_state)
+                    self.assertEqual(tuple(acts.shape), (2, 3, 4))
+                    eval_lp, ent, v = pol.evaluate_actions(obs, g_state, acts)
+                    self.assertTrue(torch.allclose(lp, eval_lp, atol=1e-5))
+                    out = env.step(acts)
+                    self.assertEqual(tuple(out["obs"].shape), tuple(obs.shape))
+                    # After stepping with body_collision=True from identical spawn, agents separate cleanly
+                    pos = out["next_obs"][0, :, :3] * 50.0
+                    d01 = float(torch.linalg.vector_norm(pos[1] - pos[0]).item())
+                    self.assertGreater(d01, 0.1)
+
 
 if __name__ == "__main__":
     unittest.main()

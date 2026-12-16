@@ -237,6 +237,24 @@ pub unsafe extern "C" fn mrl_gpu_rollout(
     })
 }
 /// # Safety
+/// A valid handle and `num_envs * OBS_DIM` device floats in `obs`.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_gpu_collide_groups(
+    batch: *mut GpuBatch,
+    group_size: usize,
+    radius: f32,
+    restitution: f32,
+    obs: u64,
+) -> i32 {
+    protect(|| {
+        batch
+            .as_mut()
+            .ok_or("null batch")?
+            .collide_groups(group_size, radius, restitution, obs)
+    })
+}
+
+/// # Safety
 /// A valid handle, `count*3` host floats and `num_envs*count` device floats.
 #[no_mangle]
 pub unsafe extern "C" fn mrl_gpu_body_raycast(

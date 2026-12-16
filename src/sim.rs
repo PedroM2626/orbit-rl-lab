@@ -8784,4 +8784,77 @@ impl Batch {
                 .for_each(|((((pair, out), r), t), tr)| run(pair, out, r, t, tr));
         }
     }
+    /// Pairwise 3D elastic body-to-body collision inside contiguous `group_size` MARL arenas.
+    /// Separates overlapping live agents symmetrically and exchanges velocity impulse along the
+    /// contact normal, then refreshes observations for affected slots.
+    pub fn collide_groups(
+        &mut self,
+        group_size: usize,
+        radius: f32,
+        restitution: f32,
+        obs: &mut [f32],
+    ) -> Result<usize, String> {
+        if group_size < 2 || !self.states.len().is_multiple_of(group_size) {
+            return Err("group_size must be >= 2 and divide num_envs".into());
+        }
+        if !radius.is_finite()
+            || radius <= 0.0
+            || !restitution.is_finite()
+            || !(0.0..=1.0).contains(&restitution)
+        {
+            return Err("radius must be > 0 and restitution in [0, 1]".into());
+        }
+        let c = &self.compiled;
+        let min_dist = 2.0 * radius;
+        let mut contacts = 0usize;
+        for (g_idx, group) in self.states.chunks_exact_mut(group_size).enumerate() {
+            let base = g_idx * group_size;
+            let mut touched = [false; 32];
+            for a in 0..group_size {
+                if group[a].done() {
+                    continue;
+                }
+                for b in (a + 1)..group_size {
+                    if group[b].done() {
+                        continue;
+                    }
+                    let delta = group[b].position - group[a].position;
+                    let dist = delta.length();
+                    if dist < min_dist {
+                        let normal = if dist > 1e-5 {
+                            delta / dist
+                        } else {
+                            let angle = ((a * 7 + b * 13) as f32) * 1.1;
+                            Vec3::new(angle.cos(), 0.0, angle.sin())
+                        };
+                        let half_pen = 0.5 * (min_dist - dist);
+                        group[a].position -= normal * half_pen;
+                        group[b].position += normal * half_pen;
+                        let rel_vn = (group[b].velocity - group[a].velocity).dot(normal);
+                        if rel_vn < 0.0 {
+                            let imp = -0.5 * (1.0 + restitution) * rel_vn;
+                            group[a].velocity =
+                                (group[a].velocity - normal * imp).clamp_length_max(65.0);
+                            group[b].velocity =
+                                (group[b].velocity + normal * imp).clamp_length_max(65.0);
+                        }
+                        if a < touched.len() {
+                            touched[a] = true;
+                        }
+                        if b < touched.len() {
+                            touched[b] = true;
+                        }
+                        contacts += 1;
+                    }
+                }
+            }
+            for (slot, s) in group.iter().enumerate() {
+                if slot >= touched.len() || touched[slot] {
+                    let i = base + slot;
+                    s.observe(c, &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM]);
+                }
+            }
+        }
+        Ok(contacts)
+    }
 }

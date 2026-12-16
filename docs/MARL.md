@@ -1,8 +1,8 @@
 # Multi-Agent Reinforcement Learning (MARL)
 
-**Module:** [`python/mario_rl/marl.py`](../python/mario_rl/marl.py) · **Trainer:** [`tools/train_marl.py`](../tools/train_marl.py) · **Tests:** [`tests/test_marl.py`](../tests/test_marl.py) · **Report:** [`benchmarks/marl_benchmark_20261216.json`](../benchmarks/marl_benchmark_20261216.json)
+**Module:** [`python/mario_rl/marl.py`](../python/mario_rl/marl.py) · **Trainer:** [`tools/train_marl.py`](../tools/train_marl.py) · **3D Renderer:** [`tools/render_marl_video.py`](../tools/render_marl_video.py) · **Tests:** [`tests/test_marl.py`](../tests/test_marl.py) · **Reports:** [`benchmarks/marl_benchmark_20261216.json`](../benchmarks/marl_benchmark_20261216.json), [`benchmarks/marl_ctde_modes_20261216.json`](../benchmarks/marl_ctde_modes_20261216.json), [`benchmarks/marl_3d_factorized_collision_20261216.json`](../benchmarks/marl_3d_factorized_collision_20261216.json)
 
-Orbit provides a batched Markov Game / Dec-POMDP runtime (`MarlBatchEnv`) that runs `K` independent physical arenas of `M` concurrent bodies (`K × M` total slots) on either CPU Rayon (`BatchEnv`) or CUDA (`GpuBatchEnv`).
+Orbit provides a batched Markov Game / Dec-POMDP runtime (`MarlBatchEnv`) that runs `K` independent physical arenas of `M` concurrent bodies (`K × M` total slots) on either CPU Rayon (`BatchEnv`) or CUDA (`GpuBatchEnv`), with optional **native 3D agent-to-agent physical body collision** (`mrl_collide_groups` / `mrl_gpu_collide_groups`) and **flat (`Discrete(21)`) or factorized (`MultiDiscrete([9,2,2,2])`) policy heads**.
 
 ---
 
@@ -27,6 +27,17 @@ Orbit provides a batched Markov Game / Dec-POMDP runtime (`MarlBatchEnv`) that r
   Concatenation of all $M$ agents' kinematics, health, goal displacements, roles, alive flags, and scores (`16 × M` floats) plus `10` arena-wide summary scalars (time fraction, goal unlock, coins/switches remaining, alive fraction, max/mean scores, min/max goal distances).
 
 Pre-reset terminal/truncated states (`next_obs`, `next_global_state`) are captured *before* synchronous arena reset so truncated episodes bootstrap $V(s_{t+1})$ accurately via [`compute_gae_truncated`](../python/mario_rl/action_heads.py).
+
+### Native 3D Agent-to-Agent Physical Body Collision (`collide_groups`)
+
+When `MarlConfig.body_collision = True` (CLI `--body-collision`), `MarlBatchEnv.step()` invokes the native Rust/CUDA pairwise collision kernel (`Batch::collide_groups` in [`src/sim.rs`](../src/sim.rs), C ABI `mrl_collide_groups` in [`src/lib.rs`](../src/lib.rs), CUDA kernel `collide_groups` in [`src/gpu_kernels.rs`](../src/gpu_kernels.rs)) after each physics substep:
+- For every arena of $M$ concurrent agents, overlapping bodies within sphere distance $2 r$ (default $r = 0.45\,\text{m}$) receive symmetric positional separation along the 3D contact normal plus an elastic velocity impulse with configurable restitution $e$ (default $e = 0.35$).
+- Dead/inactive bodies are excluded; all affected slots refresh their native 64-float observation buffers immediately.
+- Verified directly by the Rust physics invariant test `group_body_collision_separates_overlapping_marl_agents_and_exchanges_impulse` in [`tests/physics_invariants.rs`](../tests/physics_invariants.rs) and Python integration test `test_marl_factorized_head_and_native_body_collision` in [`tests/test_marl.py`](../tests/test_marl.py).
+
+### Factorized MARL Action Heads (`--action-head factorized`)
+
+All three MARL architectures (`IPPOPolicy`, `MAPPOPolicy`, `CommMAPPOPolicy`) support both monolithic `flat` (`Discrete(21)`) and factorized `MultiDiscrete([9, 2, 2, 2])` (`dir_9 × jump_2 × crouch_2 × spin_2`, 15 logits instead of 21) action heads, with mixed-head head-to-head evaluation supported directly in `evaluate_marl_tournament`.
 
 ---
 
@@ -93,10 +104,29 @@ Recorded in [`benchmarks/marl_ctde_modes_20261216.json`](../benchmarks/marl_ctde
 
 Adding permutation-invariant mean-field communication (`CommMAPPO`) boosted CTDE team completion on `coop_switch` by **+7.4 percentage points** over plain `MAPPO` (`72.0% → 79.4%`) and enabled coordinated Runner evasion on `tag`, while `IPPO` remained fastest to converge under a 60-update budget.
 
-### 3.5 Live-Simulated Multi-Agent Visuals (`tools/render_marl_video.py`)
+### 3.5 Native 3D Body Collision, Factorized MARL Heads, and Vertical 3D Stages (`marl_3d_factorized_collision_20261216.json`)
 
-* [4-Agent Competitive Race (`IPPO`, `WINNER: A1`) — GIF](media/marl_race_4agents.gif) | [Final Snapshot](screenshots/marl_race_4agents.png)
-* [4-Agent Cooperative Switch Unlock (`CommMAPPO`, `WINNER: A0,A1,A2,A3`) — GIF](media/marl_coop_switch.gif) | [Final Snapshot](screenshots/marl_coop_switch.png)
+Measured with `body_collision = True` (`r = 0.45 m`, `e = 0.35`), `64` arenas × `4` agents, `50` updates × `32` steps = `819,200` controls per run on RTX 4070 Laptop GPU:
+
+| Stage | Policy (`action_head`) | Controls/s | Episodes | Race Wins | Bradley-Terry Elo (`32` matches/pair) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `tutorial.json` | **`ippo_factorized`** (`[9,2,2,2]`) | 53,459 | 1,328 | **1,246 (93.8%)** | **1849.69** (`32-0` vs `ippo_flat`, `27-5` vs `comm_mappo_factorized`) |
+| `tutorial.json` | **`comm_mappo_factorized`** (`[9,2,2,2]`) | 49,273 | 964 | **892 (92.5%)** | **1581.90** (`32-0` vs `ippo_flat`, `32-0` vs `comm_mappo_flat`) |
+| `tutorial.json` | `ippo_flat` (`compact21`) | **70,454** | 870 | 752 (86.4%) | 1002.76 (`30-1-1` vs `comm_mappo_flat`, `32-0` vs `Random`) |
+| `tutorial.json` | `comm_mappo_flat` (`compact21`) | 64,667 | 513 | 351 (68.4%) | 591.02 (`32-0` vs `Random`) |
+| `tutorial.json` | `Random` | — | — | — | -25.37 |
+| `tick_tock_clock.json` (vertical 3D) | `ippo_flat` / `ippo_factorized` | 38,979 / 32,450 | 256 / 256 | 0 / 0 | — (pure scratch 819k budget; requires curriculum/exploration seeding) |
+| `twisty_trials.json` (vertical 3D) | `ippo_flat` / `ippo_factorized` | 63,959 / 52,225 | 256 / 256 | 0 / 0 | — (pure scratch 819k budget; requires curriculum/exploration seeding) |
+
+**Key empirical takeaway:** Under native 3D agent-to-agent physical body collisions, replacing the monolithic `Discrete(21)` head with a factorized `MultiDiscrete([9,2,2,2])` head produced a **32–0 sweep** (`p = 4.66 × 10^-10`) for both `IPPO` (**+847 Elo**) and `CommMAPPO` (**+991 Elo**) over their flat counterparts at identical physical budgets. Full vertical 3D stages (`tick_tock_clock.json`, `twisty_trials.json`) execute cleanly at `32k–64k ctrl/s` with 4 colliding agents, but remain unsolved from pure scratch at `819k` controls without reverse-curriculum or exploration seeding.
+
+### 3.6 True 3D Native Rust Z-Buffer Multi-Agent Visuals (`tools/render_marl_video.py`)
+
+All MARL animations are rendered in **true 3D perspective RGB (`512×320`)** through Orbit's native Rust z-buffer rasterizer (`mrl_rasterize` via `PixelRenderer(backend="native")`), showing full 3D platform geometry, vertical elevation (`maxY`), color-coded 3D agents, coins, cooperative switches, and live HUD overlays:
+
+* [4-Agent Competitive 3D Race (`IPPO` factorized + body collision, `WINNER: A0`) — GIF](media/marl_race_4agents.gif) | [Final Snapshot](screenshots/marl_race_4agents.png)
+* [4-Agent Cooperative 3D Switch Unlock (`CommMAPPO` factorized + body collision, `WINNER: A0,A1,A2,A3`) — GIF](media/marl_coop_switch.gif) | [Final Snapshot](screenshots/marl_coop_switch.png)
+* [4-Agent Vertical 3D Tick Tock Clock Race (`IPPO` factorized + body collision) — GIF](media/marl_ttc_3d_race.gif) | [Final Snapshot](screenshots/marl_ttc_3d_race.png)
 
 ---
 
@@ -106,10 +136,10 @@ Adding permutation-invariant mean-field communication (`CommMAPPO`) boosted CTDE
 # Full multi-seed comparative benchmark + round-robin Elo tournament + 4-mode validation
 .\.venv\Scripts\python.exe tools\train_marl.py --benchmark-suite --level levels\tutorial.json --out benchmarks\marl_benchmark_20261216.json
 
-# Single mode training (e.g., asymmetric tag or cooperative switch unlocking)
-.\.venv\Scripts\python.exe tools\train_marl.py --mode coop_switch --algo comm_mappo --num-arenas 64 --num-agents 4 --updates 60 --out runs\marl_coop.json
-.\.venv\Scripts\python.exe tools\train_marl.py --mode tag --algo mappo --num-arenas 64 --num-agents 4 --updates 60 --out runs\marl_tag.json
+# Factorized MARL with native 3D agent-to-agent physical body collision
+.\.venv\Scripts\python.exe tools\train_marl.py --mode race --algo ippo --action-head factorized --body-collision --num-arenas 64 --num-agents 4 --updates 60 --out runs\marl_3d_race.json
+.\.venv\Scripts\python.exe tools\train_marl.py --mode coop_switch --algo comm_mappo --action-head factorized --body-collision --num-arenas 64 --num-agents 4 --updates 60 --out runs\marl_coop.json
 
-# Render a live multi-agent GIF + final snapshot
-.\.venv\Scripts\python.exe tools\render_marl_video.py --level levels\tutorial.json --mode coop_switch --algo comm_mappo --out docs\media\marl_coop_switch.gif
+# Render a true 3D native Rust z-buffer multi-agent GIF + final snapshot
+.\.venv\Scripts\python.exe tools\render_marl_video.py --level levels\tick_tock_clock.json --mode race --algo ippo --action-head factorized --body-collision --out docs\media\marl_ttc_3d_race.gif
 ```

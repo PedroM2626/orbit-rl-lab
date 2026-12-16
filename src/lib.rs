@@ -245,6 +245,36 @@ pub unsafe extern "C" fn mrl_raycast(
 }
 
 /// # Safety
+/// Valid handle, `n * OBS_DIM` writable floats in `obs`, optional non-null `contacts_out`.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_collide_groups(
+    batch: *mut Batch,
+    group_size: usize,
+    radius: f32,
+    restitution: f32,
+    obs: *mut f32,
+    contacts_out: *mut usize,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_mut().ok_or("null batch")?;
+        if obs.is_null() {
+            return Err("null obs buffer".into());
+        }
+        let n = b.states.len();
+        let contacts = b.collide_groups(
+            group_size,
+            radius,
+            restitution,
+            std::slice::from_raw_parts_mut(obs, n * OBS_DIM),
+        )?;
+        if !contacts_out.is_null() {
+            *contacts_out = contacts;
+        }
+        Ok(())
+    })
+}
+
+/// # Safety
 /// UTF-8 NUL-terminated strings. The returned unique handle must not be used concurrently.
 #[no_mangle]
 pub unsafe extern "C" fn mrl_create(

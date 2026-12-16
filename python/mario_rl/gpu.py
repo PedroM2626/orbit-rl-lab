@@ -85,6 +85,15 @@ def _bind(path: Path):
     for name, (arguments, result) in signatures.items():
         function = getattr(lib, name)
         function.argtypes, function.restype = arguments, result
+    if hasattr(lib, "mrl_gpu_collide_groups"):
+        lib.mrl_gpu_collide_groups.argtypes = [
+            ct.c_void_p,
+            ct.c_size_t,
+            ct.c_float,
+            ct.c_float,
+            ct.c_uint64,
+        ]
+        lib.mrl_gpu_collide_groups.restype = ct.c_int
     return lib
 
 
@@ -410,6 +419,23 @@ class GpuBatchEnv:
         self._check(self._lib.mrl_gpu_features(self._handle, avatar, out.data_ptr()))
         return out
 
+    def collide_groups(self, group_size: int, radius: float = 0.45, restitution: float = 0.35):
+        """Resolve 3D pairwise elastic body-to-body collisions within `group_size` MARL arenas on GPU."""
+        self._open()
+        if not hasattr(self._lib, "mrl_gpu_collide_groups"):
+            raise NativeError("Rebuild the GPU library with tools/build.ps1 -Gpu for mrl_gpu_collide_groups")
+        self._wait_for_inputs()
+        self._check(
+            self._lib.mrl_gpu_collide_groups(
+                self._handle,
+                int(group_size),
+                float(radius),
+                float(restitution),
+                self.observations.data_ptr(),
+            )
+        )
+        return self.observations
+
     def state_features(self, out=None):
         """`BatchEnv.state_features` as a tensor."""
         return self._features(False, FEATURE_DIM, out)
@@ -654,6 +680,12 @@ class HostGpuBatchEnv:
             frames = None
         self._frames = self._gpu.render(width, height, channels, out=frames, **camera)
         return self._frames
+
+    def collide_groups(self, group_size: int, radius: float = 0.45, restitution: float = 0.35):
+        self._flush()
+        self._gpu.collide_groups(group_size, radius, restitution)
+        self._fetch()
+        return self._observations
 
     def state_features(self, out=None):
         self._flush()

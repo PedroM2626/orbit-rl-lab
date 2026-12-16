@@ -164,6 +164,16 @@ def _bind(path: Path):
     if hasattr(lib, "mrl_raycast"):
         lib.mrl_raycast.argtypes = [ct.c_void_p, f32, ct.c_size_t, ct.c_float, f32]
         lib.mrl_raycast.restype = ct.c_int
+    if hasattr(lib, "mrl_collide_groups"):
+        lib.mrl_collide_groups.argtypes = [
+            ct.c_void_p,
+            ct.c_size_t,
+            ct.c_float,
+            ct.c_float,
+            f32,
+            ct.POINTER(ct.c_size_t),
+        ]
+        lib.mrl_collide_groups.restype = ct.c_int
     return lib
 
 
@@ -606,6 +616,24 @@ class BatchEnv:
             )
         )
         return out
+
+    def collide_groups(self, group_size: int, radius: float = 0.45, restitution: float = 0.35) -> int:
+        """Resolve 3D pairwise elastic body-to-body collisions within `group_size` MARL arenas."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_collide_groups"):
+            raise NativeError("Rebuild the native library for mrl_collide_groups")
+        contacts = ct.c_size_t(0)
+        self._check(
+            self._lib.mrl_collide_groups(
+                self._handle,
+                int(group_size),
+                float(radius),
+                float(restitution),
+                self.observations,
+                ct.byref(contacts),
+            )
+        )
+        return int(contacts.value)
 
     def state(self, index: int = 0) -> dict:
         """Debug snapshot; not part of the fast training path."""

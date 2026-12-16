@@ -484,3 +484,64 @@ pub unsafe extern "gpu-kernel" fn features(
     }
     (*header).next = mark;
 }
+
+/// Pairwise 3D elastic body-to-body collision inside contiguous `group_size` MARL arenas on GPU.
+#[no_mangle]
+pub unsafe extern "gpu-kernel" fn collide_groups(
+    level: *const CompiledLevel,
+    slabs: *mut u8,
+    stride: u64,
+    arenas: u32,
+    group_size: u32,
+    radius: f32,
+    restitution: f32,
+    obs: *mut f32,
+) {
+    let k = index();
+    if k >= arenas as usize {
+        return;
+    }
+    let m = group_size as usize;
+    let base = k * m;
+    let min_dist = 2.0 * radius;
+    let mut any_hit = false;
+    for a in 0..m {
+        let sa = state(slabs, stride, base + a);
+        if sa.done() {
+            continue;
+        }
+        for b in (a + 1)..m {
+            let sb = state(slabs, stride, base + b);
+            if sb.done() {
+                continue;
+            }
+            let delta = sb.position - sa.position;
+            let dist = delta.length();
+            if dist < min_dist {
+                let normal = if dist > 1e-5 {
+                    delta / dist
+                } else {
+                    glam::Vec3::X
+                };
+                let half_pen = 0.5 * (min_dist - dist);
+                sa.position -= normal * half_pen;
+                sb.position += normal * half_pen;
+                let rel_vn = (sb.velocity - sa.velocity).dot(normal);
+                if rel_vn < 0.0 {
+                    let imp = -0.5 * (1.0 + restitution) * rel_vn;
+                    sa.velocity = (sa.velocity - normal * imp).clamp_length_max(65.0);
+                    sb.velocity = (sb.velocity + normal * imp).clamp_length_max(65.0);
+                }
+                any_hit = true;
+            }
+        }
+    }
+    if any_hit {
+        for slot in 0..m {
+            let idx = base + slot;
+            let s = state(slabs, stride, idx);
+            let out = core::slice::from_raw_parts_mut(obs.add(idx * OBS_DIM), OBS_DIM);
+            s.observe(&*level, out);
+        }
+    }
+}

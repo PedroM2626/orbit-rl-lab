@@ -175,3 +175,35 @@ fn radial_gravity_keeps_unit_up_and_bounded_speed() {
         );
     }
 }
+
+#[test]
+fn group_body_collision_separates_overlapping_marl_agents_and_exchanges_impulse() {
+    use mario_rl::sim::{Batch, OBS_DIM};
+
+    let level: Level = serde_json::from_value(flat_arena("galaxy")).unwrap();
+    let mut batch = Batch::new(level, "", 4, 0).unwrap();
+    // Two overlapping agents approaching head-on inside arena 0; arena 1 stays separated.
+    batch.states[0].position = Vec3::new(0.0, 0.55, 0.0);
+    batch.states[0].velocity = Vec3::new(5.0, 0.0, 0.0);
+    batch.states[1].position = Vec3::new(0.4, 0.55, 0.0);
+    batch.states[1].velocity = Vec3::new(-5.0, 0.0, 0.0);
+    batch.states[2].position = Vec3::new(0.0, 0.55, 0.0);
+    batch.states[3].position = Vec3::new(5.0, 0.55, 0.0);
+
+    let mut obs = vec![0.0_f32; 4 * OBS_DIM];
+    let contacts = batch.collide_groups(2, 0.45, 0.5, &mut obs).unwrap();
+    assert_eq!(contacts, 1);
+    let sep = (batch.states[1].position - batch.states[0].position).length();
+    assert!(
+        sep >= 0.899,
+        "agents still overlapping after collide_groups: {sep}"
+    );
+    assert!(
+        batch.states[0].velocity.x < 0.0,
+        "agent 0 should bounce left"
+    );
+    assert!(
+        batch.states[1].velocity.x > 0.0,
+        "agent 1 should bounce right"
+    );
+}

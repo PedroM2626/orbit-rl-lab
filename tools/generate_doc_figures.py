@@ -412,6 +412,90 @@ def make_fig5_action_heads_and_marl() -> Path | None:
     return out
 
 
+def make_fig6_ppo_vs_btr_and_3d_marl() -> Path | None:
+    pvb = _load("benchmarks/ppo_vs_btr_fair_20261216.json")
+    m3d = _load("benchmarks/marl_3d_factorized_collision_20261216.json")
+    if not (pvb and m3d):
+        return None
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.3))
+
+    # Panel A: Fair Matched-Budget PPO vs BTR Sample Efficiency (1,048,576 controls/seed, 3 seeds)
+    ax1 = axes[0]
+    arm_keys = ["ppo:compact21", "ppo:factorized", "btr:compact21"]
+    arm_labels = ["PPO\ncompact21\n(on-policy)", "PPO\nfactorized\n(on-policy)", "BTR (CUDA)\ncompact21\n(off-policy)"]
+    det_sr = [pvb["arms"][k]["dual_eval"]["deterministic"]["success_rate_mean"] * 100.0 for k in arm_keys]
+    stoch_sr = [pvb["arms"][k]["dual_eval"]["stochastic"]["success_rate_mean"] * 100.0 for k in arm_keys]
+    x = np.arange(len(arm_keys))
+    w = 0.35
+    b1 = ax1.bar(x - w / 2, det_sr, w, label="Det eval (%)", color="#2563eb", edgecolor="#1e3a8a", linewidth=0.7)
+    b2 = ax1.bar(x + w / 2, stoch_sr, w, label="Stoch eval (%)", color="#10b981", edgecolor="#065f46", linewidth=0.7)
+    for bars in (b1, b2):
+        for bar in bars:
+            h = bar.get_height()
+            ax1.text(bar.get_x() + bar.get_width() / 2, h + 2.0, f"{h:.1f}%", ha="center", va="bottom", fontsize=8, fontweight="bold")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(arm_labels, fontsize=8.5)
+    ax1.set_ylim(0, 118)
+    ax1.set_ylabel("Unseen-seed star completion (%)")
+    ax1.set_title("A. Fair PPO vs BTR (1.05M ctrl/seed, 3 seeds)")
+    ax1.legend(loc="upper left", fontsize=7.5)
+
+    # Panel B: Sample Efficiency vs Wall-Clock Throughput Frontier
+    ax2 = axes[1]
+    cps = [pvb["arms"][k]["controls_per_sec_mean"] for k in arm_keys]
+    wall = [pvb["arms"][k]["wall_seconds_mean"] for k in arm_keys]
+    cols = ["#64748b", "#0ea5e9", "#f59e0b"]
+    bars2 = ax2.bar(x, cps, color=cols, edgecolor="#1e293b", linewidth=0.7)
+    ax2.set_yscale("log")
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(arm_labels, fontsize=8.5)
+    ax2.set_ylabel("Throughput (controls/s, log scale)")
+    ax2.set_title("B. Wall-Clock Throughput vs Compute Cost")
+    for bar, v, wt in zip(bars2, cps, wall):
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            v * 1.18,
+            f"{v:,.0f} ctrl/s\n({wt:.1f}s/seed)",
+            ha="center",
+            va="bottom",
+            fontsize=7.5,
+            fontweight="bold",
+        )
+    ax2.set_ylim(1_000, max(cps) * 4.2)
+
+    # Panel C: 3D MARL Body Collision — Flat vs Factorized Bradley-Terry Elo
+    ax3 = axes[2]
+    elos = m3d["studies"]["tutorial_race_collision_flat_vs_factorized"]["tournament"]["bradley_terry_elo"]
+    order = sorted(elos.keys(), key=lambda k: elos[k], reverse=True)
+    vals = [elos[k] for k in order]
+    c_map = {
+        "ippo_factorized": "#10b981",
+        "comm_mappo_factorized": "#14b8a6",
+        "ippo_flat": "#3b82f6",
+        "comm_mappo_flat": "#6366f1",
+        "Random": "#94a3b8",
+    }
+    e_cols = [c_map.get(k, "#64748b") for k in order]
+    y = np.arange(len(order))
+    bars3 = ax3.barh(y, vals, color=e_cols, edgecolor="#1e293b", linewidth=0.7)
+    ax3.axvline(1000.0, color="#64748b", linestyle="--", linewidth=1.0, alpha=0.7)
+    ax3.set_yticks(y)
+    ax3.set_yticklabels(order, fontsize=8, fontweight="bold")
+    ax3.invert_yaxis()
+    ax3.set_xlabel("Bradley-Terry MLE Elo (body_collision=True)")
+    ax3.set_title("C. 3D MARL Collision: Factorized vs Flat")
+    for bar, v in zip(bars3, vals):
+        ax3.text(max(v, 0) + 30, bar.get_y() + bar.get_height() / 2, f"{v:.1f}", va="center", ha="left", fontsize=8, fontweight="bold")
+    ax3.set_xlim(min(min(vals) - 100, -100), max(vals) + 320)
+
+    fig.tight_layout()
+    out = MEDIA_DIR / "fig_ppo_vs_btr_fair_20261216.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     outputs = []
     for fn in (
@@ -420,6 +504,7 @@ def main() -> None:
         make_fig3_3d_trajectories,
         make_fig4_throughput,
         make_fig5_action_heads_and_marl,
+        make_fig6_ppo_vs_btr_and_3d_marl,
     ):
         res = fn()
         if res is not None:

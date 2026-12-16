@@ -1,0 +1,696 @@
+{
+  "generated_at_utc": "2026-12-16T17:58:42.989304+00:00",
+  "gpu_name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "level": "tutorial.json",
+  "variant": "main",
+  "exact_budget_controls_per_seed": 1048576,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "eval_episodes_per_mode": 32,
+  "arms": {
+    "ppo:compact21": {
+      "family": "on_policy_ppo",
+      "controls_per_seed": 1048576,
+      "gradient_updates_mean": 768.0,
+      "wall_seconds_mean": 9.15,
+      "controls_per_sec_mean": 114618.7,
+      "train_native_wins_total": 0,
+      "closest_train_m_best": 9.653,
+      "dual_eval": {
+        "stochastic": {
+          "n_seeds": 3,
+          "success_rate_mean": 0.0,
+          "success_rate_std": 0.0,
+          "success_rate_iqm": 0.0,
+          "success_rate_ci95": {
+            "estimate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0
+          },
+          "mean_return_mean": -15.583575199172628,
+          "mean_return_std": 7.787119181379479,
+          "mean_return_iqm": -14.563026029418324,
+          "mean_return_ci95": {
+            "estimate": -15.583575199172628,
+            "ci_low": -25.97611860141842,
+            "ci_high": -7.232130136435444
+          },
+          "mean_length_mean": 1200.0
+        },
+        "deterministic": {
+          "n_seeds": 3,
+          "success_rate_mean": 0.0,
+          "success_rate_std": 0.0,
+          "success_rate_iqm": 0.0,
+          "success_rate_ci95": {
+            "estimate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0
+          },
+          "mean_return_mean": -12.86122486088425,
+          "mean_return_std": 8.75972444128629,
+          "mean_return_iqm": -11.187121191469487,
+          "mean_return_ci95": {
+            "estimate": -12.86122486088425,
+            "ci_low": -24.8644760819152,
+            "ci_high": -4.2061809786828235
+          },
+          "mean_length_mean": 1200.0
+        }
+      },
+      "runs": [
+        {
+          "arm": "ppo:compact21",
+          "head_type": "flat",
+          "seed": 42,
+          "unseen_eval_seed": 1042,
+          "total_logits": 21,
+          "joint_cardinality": 21,
+          "decisions": 524288,
+          "controls": 1048576,
+          "elapsed_s": 9.121,
+          "controls_per_sec": 114968.2,
+          "decisions_per_sec": 57484.1,
+          "train_episodes": 1349,
+          "train_native_wins": 0,
+          "closest_train_m": 9.653,
+          "trunc_bootstraps": 1349,
+          "train_action_diagnostics": {
+            "top1_action_share": 0.087890625,
+            "empirical_entropy": 2.9867641925811768,
+            "normalized_entropy": 0.9810287996479883,
+            "unique_actions_used": 21,
+            "joint_cardinality": 21
+          },
+          "stochastic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -7.232130136435444,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 22.455284118652344,
+            "closest_goal_m_mean": 23.64605689048767,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 21,
+              "active_actions": 21,
+              "top1_action_share": 0.09736979166666666,
+              "empirical_entropy": 2.9253754587150183,
+              "normalized_entropy": 0.9608651335486631,
+              "collapsed": false
+            }
+          },
+          "deterministic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -4.2061809786828235,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 24.34356117248535,
+            "closest_goal_m_mean": 24.34356117248535,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 21,
+              "active_actions": 15,
+              "top1_action_share": 0.6141666666666666,
+              "empirical_entropy": 1.473228894380083,
+              "normalized_entropy": 0.483894904542634,
+              "collapsed": false
+            }
+          },
+          "family": "on_policy_ppo",
+          "gradient_updates": 768
+        },
+        {
+          "arm": "ppo:compact21",
+          "head_type": "flat",
+          "seed": 43,
+          "unseen_eval_seed": 1043,
+          "total_logits": 21,
+          "joint_cardinality": 21,
+          "decisions": 524288,
+          "controls": 1048576,
+          "elapsed_s": 9.307,
+          "controls_per_sec": 112662.8,
+          "decisions_per_sec": 56331.4,
+          "train_episodes": 1939,
+          "train_native_wins": 0,
+          "closest_train_m": 10.374,
+          "trunc_bootstraps": 1939,
+          "train_action_diagnostics": {
+            "top1_action_share": 0.0999755859375,
+            "empirical_entropy": 2.9322636127471924,
+            "normalized_entropy": 0.9631276079344078,
+            "unique_actions_used": 21,
+            "joint_cardinality": 21
+          },
+          "stochastic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -13.54247685966402,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 19.00188446044922,
+            "closest_goal_m_mean": 24.48585271835327,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 21,
+              "active_actions": 21,
+              "top1_action_share": 0.11395833333333333,
+              "empirical_entropy": 2.9187575657067573,
+              "normalized_entropy": 0.9586914287579671,
+              "collapsed": false
+            }
+          },
+          "deterministic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -9.513017522054724,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 24.375106811523438,
+            "closest_goal_m_mean": 24.375106811523438,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 21,
+              "active_actions": 14,
+              "top1_action_share": 0.27416666666666667,
+              "empirical_entropy": 2.0264575368857893,
+              "normalized_entropy": 0.6656076867021208,
+              "collapsed": false
+            }
+          },
+          "family": "on_policy_ppo",
+          "gradient_updates": 768
+        },
+        {
+          "arm": "ppo:compact21",
+          "head_type": "flat",
+          "seed": 44,
+          "unseen_eval_seed": 1044,
+          "total_logits": 21,
+          "joint_cardinality": 21,
+          "decisions": 524288,
+          "controls": 1048576,
+          "elapsed_s": 9.022,
+          "controls_per_sec": 116225.2,
+          "decisions_per_sec": 58112.6,
+          "train_episodes": 1641,
+          "train_native_wins": 0,
+          "closest_train_m": 13.206,
+          "trunc_bootstraps": 1641,
+          "train_action_diagnostics": {
+            "top1_action_share": 0.0732421875,
+            "empirical_entropy": 3.0082178115844727,
+            "normalized_entropy": 0.9880754282874993,
+            "unique_actions_used": 21,
+            "joint_cardinality": 21
+          },
+          "stochastic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -25.97611860141842,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 20.118078231811523,
+            "closest_goal_m_mean": 23.500759601593018,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 21,
+              "active_actions": 21,
+              "top1_action_share": 0.09145833333333334,
+              "empirical_entropy": 2.940934690899466,
+              "normalized_entropy": 0.9659756993279327,
+              "collapsed": false
+            }
+          },
+          "deterministic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -24.8644760819152,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 25.29364585876465,
+            "closest_goal_m_mean": 25.29364585876465,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 21,
+              "active_actions": 16,
+              "top1_action_share": 0.6233333333333333,
+              "empirical_entropy": 1.4370853801353767,
+              "normalized_entropy": 0.4720232514397148,
+              "collapsed": false
+            }
+          },
+          "family": "on_policy_ppo",
+          "gradient_updates": 768
+        }
+      ]
+    },
+    "ppo:factorized": {
+      "family": "on_policy_ppo",
+      "controls_per_seed": 1048576,
+      "gradient_updates_mean": 768.0,
+      "wall_seconds_mean": 12.34,
+      "controls_per_sec_mean": 85018.3,
+      "train_native_wins_total": 4052,
+      "closest_train_m_best": 1.0,
+      "dual_eval": {
+        "stochastic": {
+          "n_seeds": 3,
+          "success_rate_mean": 0.3333333333333333,
+          "success_rate_std": 0.4714045207910317,
+          "success_rate_iqm": 0.16666666666666666,
+          "success_rate_ci95": {
+            "estimate": 0.3333333333333333,
+            "ci_low": 0.0,
+            "ci_high": 1.0
+          },
+          "mean_return_mean": -12.351351215865483,
+          "mean_return_std": 40.92503579852216,
+          "mean_return_iqm": -11.495211547246678,
+          "mean_return_ci95": {
+            "estimate": -12.351351215865483,
+            "ci_low": -63.308278375989175,
+            "ci_high": 36.8932966070206
+          },
+          "mean_length_mean": 816.0104166666666
+        },
+        "deterministic": {
+          "n_seeds": 3,
+          "success_rate_mean": 0.3333333333333333,
+          "success_rate_std": 0.4714045207910317,
+          "success_rate_iqm": 0.16666666666666666,
+          "success_rate_ci95": {
+            "estimate": 0.3333333333333333,
+            "ci_low": 0.0,
+            "ci_high": 1.0
+          },
+          "mean_return_mean": 9.46007644055256,
+          "mean_return_std": 19.6432710382501,
+          "mean_return_iqm": 2.644105050926252,
+          "mean_return_ci95": {
+            "estimate": 9.46007644055256,
+            "ci_low": -4.686174086178653,
+            "ci_high": 37.23826974653639
+          },
+          "mean_length_mean": 815.3333333333334
+        }
+      },
+      "runs": [
+        {
+          "arm": "ppo:factorized",
+          "head_type": "factorized",
+          "seed": 42,
+          "unseen_eval_seed": 1042,
+          "total_logits": 15,
+          "joint_cardinality": 72,
+          "decisions": 524288,
+          "controls": 1048576,
+          "elapsed_s": 12.507,
+          "controls_per_sec": 83841.4,
+          "decisions_per_sec": 41920.7,
+          "train_episodes": 4284,
+          "train_native_wins": 4017,
+          "closest_train_m": 1.0,
+          "trunc_bootstraps": 267,
+          "train_action_diagnostics": {
+            "top1_action_share": 0.2872314453125,
+            "empirical_entropy": 1.9841601848602295,
+            "normalized_entropy": 0.46395021955015997,
+            "unique_actions_used": 56,
+            "joint_cardinality": 72
+          },
+          "stochastic_eval": {
+            "success_rate": 1.0,
+            "timeout_survival_rate": 0.0,
+            "death_rate": 0.0,
+            "mean_return": 36.8932966070206,
+            "mean_length": 48.03125,
+            "closest_goal_m_best": 0.8674742579460144,
+            "closest_goal_m_mean": 0.9492881894111633,
+            "action_collapse": {
+              "total_actions": 1537,
+              "num_actions": 72,
+              "active_actions": 36,
+              "top1_action_share": 0.2999349381912817,
+              "empirical_entropy": 1.9440448753004467,
+              "normalized_entropy": 0.45457017714249776,
+              "collapsed": false
+            }
+          },
+          "deterministic_eval": {
+            "success_rate": 1.0,
+            "timeout_survival_rate": 0.0,
+            "death_rate": 0.0,
+            "mean_return": 37.23826974653639,
+            "mean_length": 46.0,
+            "closest_goal_m_best": 0.9884471893310547,
+            "closest_goal_m_mean": 0.9884471893310547,
+            "action_collapse": {
+              "total_actions": 1472,
+              "num_actions": 72,
+              "active_actions": 3,
+              "top1_action_share": 0.5217391304347826,
+              "empirical_entropy": 0.9913497445701593,
+              "normalized_entropy": 0.23180433472750078,
+              "collapsed": true
+            }
+          },
+          "family": "on_policy_ppo",
+          "gradient_updates": 768
+        },
+        {
+          "arm": "ppo:factorized",
+          "head_type": "factorized",
+          "seed": 43,
+          "unseen_eval_seed": 1043,
+          "total_logits": 15,
+          "joint_cardinality": 72,
+          "decisions": 524288,
+          "controls": 1048576,
+          "elapsed_s": 12.065,
+          "controls_per_sec": 86914.1,
+          "decisions_per_sec": 43457.0,
+          "train_episodes": 1620,
+          "train_native_wins": 2,
+          "closest_train_m": 1.587,
+          "trunc_bootstraps": 1618,
+          "train_action_diagnostics": {
+            "top1_action_share": 0.04345703125,
+            "empirical_entropy": 4.007829666137695,
+            "normalized_entropy": 0.9371387792741201,
+            "unique_actions_used": 72,
+            "joint_cardinality": 72
+          },
+          "stochastic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -10.639071878627874,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 14.553241729736328,
+            "closest_goal_m_mean": 22.536338329315186,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 72,
+              "active_actions": 72,
+              "top1_action_share": 0.040078125,
+              "empirical_entropy": 4.105172943384671,
+              "normalized_entropy": 0.9599002655669459,
+              "collapsed": false
+            }
+          },
+          "deterministic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -4.171866338700056,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 24.726102828979492,
+            "closest_goal_m_mean": 24.726102828979492,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 72,
+              "active_actions": 31,
+              "top1_action_share": 0.2125,
+              "empirical_entropy": 2.6659926221016055,
+              "normalized_entropy": 0.6233810514801137,
+              "collapsed": false
+            }
+          },
+          "family": "on_policy_ppo",
+          "gradient_updates": 768
+        },
+        {
+          "arm": "ppo:factorized",
+          "head_type": "factorized",
+          "seed": 44,
+          "unseen_eval_seed": 1044,
+          "total_logits": 15,
+          "joint_cardinality": 72,
+          "decisions": 524288,
+          "controls": 1048576,
+          "elapsed_s": 12.439,
+          "controls_per_sec": 84299.3,
+          "decisions_per_sec": 42149.6,
+          "train_episodes": 1408,
+          "train_native_wins": 33,
+          "closest_train_m": 1.03,
+          "trunc_bootstraps": 1375,
+          "train_action_diagnostics": {
+            "top1_action_share": 0.0999755859375,
+            "empirical_entropy": 3.84041166305542,
+            "normalized_entropy": 0.8979919302045011,
+            "unique_actions_used": 72,
+            "joint_cardinality": 72
+          },
+          "stochastic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -63.308278375989175,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 23.005422592163086,
+            "closest_goal_m_mean": 26.571535766124725,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 72,
+              "active_actions": 72,
+              "top1_action_share": 0.09291666666666666,
+              "empirical_entropy": 3.8988281664724678,
+              "normalized_entropy": 0.9116512858313761,
+              "collapsed": false
+            }
+          },
+          "deterministic_eval": {
+            "success_rate": 0.0,
+            "timeout_survival_rate": 1.0,
+            "death_rate": 0.0,
+            "mean_return": -4.686174086178653,
+            "mean_length": 1200.0,
+            "closest_goal_m_best": 29.76097869873047,
+            "closest_goal_m_mean": 29.76097869873047,
+            "action_collapse": {
+              "total_actions": 38400,
+              "num_actions": 72,
+              "active_actions": 10,
+              "top1_action_share": 0.49916666666666665,
+              "empirical_entropy": 0.8322460289383066,
+              "normalized_entropy": 0.1946015905328106,
+              "collapsed": true
+            }
+          },
+          "family": "on_policy_ppo",
+          "gradient_updates": 768
+        }
+      ]
+    },
+    "btr:compact21": {
+      "family": "off_policy_btr",
+      "controls_per_seed": 1048576,
+      "gradient_updates_mean": 4079.0,
+      "wall_seconds_mean": 216.32,
+      "controls_per_sec_mean": 4852.5,
+      "train_native_wins_total": 9073,
+      "closest_train_m_best": 1.001,
+      "dual_eval": {
+        "stochastic": {
+          "n_seeds": 3,
+          "success_rate_mean": 1.0,
+          "success_rate_std": 0.0,
+          "success_rate_iqm": 1.0,
+          "success_rate_ci95": {
+            "estimate": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          },
+          "mean_return_mean": 35.976508921650144,
+          "mean_return_std": 0.0837619645206592,
+          "mean_return_iqm": 35.94844556414197,
+          "mean_return_ci95": {
+            "estimate": 35.976508921650144,
+            "ci_low": 35.914231568807736,
+            "ci_high": 36.094912989508884
+          },
+          "mean_length_mean": 58.989583333333336
+        },
+        "deterministic": {
+          "n_seeds": 3,
+          "success_rate_mean": 1.0,
+          "success_rate_std": 0.0,
+          "success_rate_iqm": 1.0,
+          "success_rate_ci95": {
+            "estimate": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          },
+          "mean_return_mean": 36.383439998181224,
+          "mean_return_std": 0.5291461026808408,
+          "mean_return_iqm": 36.24831588643914,
+          "mean_return_ci95": {
+            "estimate": 36.383439998181224,
+            "ci_low": 35.914231568807736,
+            "ci_high": 37.1228966510389
+          },
+          "mean_length_mean": 51.333333333333336
+        }
+      },
+      "runs": [
+        {
+          "arm": "btr:compact21",
+          "family": "off_policy_btr",
+          "seed": 42,
+          "unseen_eval_seed": 1042,
+          "controls": 1048576,
+          "decisions": 524288,
+          "gradient_updates": 4079,
+          "elapsed_s": 206.626,
+          "controls_per_sec": 5074.8,
+          "train_episodes": 2749,
+          "train_native_wins": 1952,
+          "closest_train_m": 1.002,
+          "deterministic_eval": {
+            "success_rate": 1.0,
+            "timeout_survival_rate": 0.0,
+            "death_rate": 0.0,
+            "mean_return": 37.1228966510389,
+            "mean_length": 50.0,
+            "closest_goal_m_best": 0.9571942687034607,
+            "closest_goal_m_mean": 0.9571942687034607,
+            "action_collapse": {
+              "total_actions": 1600,
+              "num_actions": 21,
+              "active_actions": 2,
+              "top1_action_share": 0.84,
+              "empirical_entropy": 0.439669879401343,
+              "normalized_entropy": 0.1444134140558712,
+              "collapsed": true
+            }
+          },
+          "stochastic_eval": {
+            "success_rate": 1.0,
+            "timeout_survival_rate": 0.0,
+            "death_rate": 0.0,
+            "mean_return": 36.094912989508884,
+            "mean_length": 72.96875,
+            "closest_goal_m_best": 0.9282917976379395,
+            "closest_goal_m_mean": 0.9708612710237503,
+            "action_collapse": {
+              "total_actions": 2335,
+              "num_actions": 21,
+              "active_actions": 2,
+              "top1_action_share": 0.8244111349036403,
+              "empirical_entropy": 0.46463833266575877,
+              "normalized_entropy": 0.1526145207237157,
+              "collapsed": true
+            }
+          }
+        },
+        {
+          "arm": "btr:compact21",
+          "family": "off_policy_btr",
+          "seed": 43,
+          "unseen_eval_seed": 1043,
+          "controls": 1048576,
+          "decisions": 524288,
+          "gradient_updates": 4079,
+          "elapsed_s": 222.547,
+          "controls_per_sec": 4711.7,
+          "train_episodes": 5873,
+          "train_native_wins": 5519,
+          "closest_train_m": 1.006,
+          "deterministic_eval": {
+            "success_rate": 1.0,
+            "timeout_survival_rate": 0.0,
+            "death_rate": 0.0,
+            "mean_return": 35.914231568807736,
+            "mean_length": 52.0,
+            "closest_goal_m_best": 0.9904752969741821,
+            "closest_goal_m_mean": 0.9904752969741821,
+            "action_collapse": {
+              "total_actions": 1664,
+              "num_actions": 21,
+              "active_actions": 1,
+              "top1_action_share": 1.0,
+              "empirical_entropy": -0.0,
+              "normalized_entropy": -0.0,
+              "collapsed": true
+            }
+          },
+          "stochastic_eval": {
+            "success_rate": 1.0,
+            "timeout_survival_rate": 0.0,
+            "death_rate": 0.0,
+            "mean_return": 35.914231568807736,
+            "mean_length": 52.0,
+            "closest_goal_m_best": 0.9904752969741821,
+            "closest_goal_m_mean": 0.9904752969741821,
+            "action_collapse": {
+              "total_actions": 1664,
+              "num_actions": 21,
+              "active_actions": 1,
+              "top1_action_share": 1.0,
+              "empirical_entropy": -0.0,
+              "normalized_entropy": -0.0,
+              "collapsed": true
+            }
+          }
+        },
+        {
+          "arm": "btr:compact21",
+          "family": "off_policy_btr",
+          "seed": 44,
+          "unseen_eval_seed": 1044,
+          "controls": 1048576,
+          "decisions": 524288,
+          "gradient_updates": 4079,
+          "elapsed_s": 219.787,
+          "controls_per_sec": 4770.9,
+          "train_episodes": 2440,
+          "train_native_wins": 1602,
+          "closest_train_m": 1.001,
+          "deterministic_eval": {
+            "success_rate": 1.0,
+            "timeout_survival_rate": 0.0,
+            "death_rate": 0.0,
+            "mean_return": 36.11319177469704,
+            "mean_length": 52.0,
+            "closest_goal_m_best": 0.9424439072608948,
+            "closest_goal_m_mean": 0.9424439072608948,
+            "action_collapse": {
+              "total_actions": 1664,
+              "num_actions": 21,
+              "active_actions": 2,
+              "top1_action_share": 0.9807692307692307,
+              "empirical_entropy": 0.09503011725564635,
+              "normalized_entropy": 0.031213472457344155,
+              "collapsed": true
+            }
+          },
+          "stochastic_eval": {
+            "success_rate": 1.0,
+            "timeout_survival_rate": 0.0,
+            "death_rate": 0.0,
+            "mean_return": 35.9203822066338,
+            "mean_length": 52.0,
+            "closest_goal_m_best": 0.9578553438186646,
+            "closest_goal_m_mean": 0.9922485779970884,
+            "action_collapse": {
+              "total_actions": 1664,
+              "num_actions": 21,
+              "active_actions": 2,
+              "top1_action_share": 0.984375,
+              "empirical_entropy": 0.08048483706800685,
+              "normalized_entropy": 0.026435948072102346,
+              "collapsed": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

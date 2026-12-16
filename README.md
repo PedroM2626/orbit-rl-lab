@@ -240,9 +240,12 @@ All figures and media below are generated directly from real simulator rollouts 
 
 ![GPU Action Heads, MARL Race Elo Tournament & CTDE Coop/Tag Study](docs/media/fig_action_heads_and_marl_20261216.png)
 
-* **Multi-Agent RL live simulations (`tools/render_marl_video.py`):**
-  * [4-Agent Competitive Race (`IPPO`, `WINNER: A1`) — GIF](docs/media/marl_race_4agents.gif) | [Snapshot](docs/screenshots/marl_race_4agents.png)
-  * [4-Agent Cooperative Switch Unlock (`CommMAPPO`, `WINNER: A0,A1,A2,A3`) — GIF](docs/media/marl_coop_switch.gif) | [Snapshot](docs/screenshots/marl_coop_switch.png)
+![Fair Matched-Budget PPO vs BTR & 3D MARL Collision Study](docs/media/fig_ppo_vs_btr_fair_20261216.png)
+
+* **True-3D Multi-Agent RL simulations (native Rust z-buffer `mrl_rasterize`, `tools/render_marl_video.py`, with `body_collision` + factorized heads):**
+  * [4-Agent Competitive 3D Race (`IPPO` factorized, `WINNER: A0`) — GIF](docs/media/marl_race_4agents.gif) | [Snapshot](docs/screenshots/marl_race_4agents.png)
+  * [4-Agent Cooperative 3D Switch Unlock (`CommMAPPO` factorized, `WINNER: A0,A1,A2,A3`) — GIF](docs/media/marl_coop_switch.gif) | [Snapshot](docs/screenshots/marl_coop_switch.png)
+  * [4-Agent Vertical 3D Tick Tock Clock Race (`IPPO` factorized) — GIF](docs/media/marl_ttc_3d_race.gif) | [Snapshot](docs/screenshots/marl_ttc_3d_race.png)
 
 ## Video
 

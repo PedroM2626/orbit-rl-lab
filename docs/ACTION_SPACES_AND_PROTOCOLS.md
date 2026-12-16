@@ -1,9 +1,9 @@
 # Action-Space Parameterizations & Cross-Project Benchmark Protocols
 
 **Modules:** [`python/mario_rl/action_heads.py`](../python/mario_rl/action_heads.py) · [`python/mario_rl/cross_project_protocol.py`](../python/mario_rl/cross_project_protocol.py)  
-**Runners:** [`tools/benchmark_action_spaces.py`](../tools/benchmark_action_spaces.py) · [`tools/run_cross_project_benchmark.py`](../tools/run_cross_project_benchmark.py)  
+**Runners:** [`tools/benchmark_action_spaces.py`](../tools/benchmark_action_spaces.py) · [`tools/run_cross_project_benchmark.py`](../tools/run_cross_project_benchmark.py) · [`tools/benchmark_ppo_vs_btr_fair.py`](../tools/benchmark_ppo_vs_btr_fair.py)  
 **Tests:** [`tests/test_action_heads.py`](../tests/test_action_heads.py) · [`tests/test_cross_project_protocol.py`](../tests/test_cross_project_protocol.py)  
-**Reports:** [`benchmarks/action_space_gpu_20261216.json`](../benchmarks/action_space_gpu_20261216.json) · [`benchmarks/cross_project_protocol_20261216.json`](../benchmarks/cross_project_protocol_20261216.json)
+**Reports:** [`benchmarks/action_space_gpu_20261216.json`](../benchmarks/action_space_gpu_20261216.json) · [`benchmarks/cross_project_protocol_20261216.json`](../benchmarks/cross_project_protocol_20261216.json) · [`benchmarks/ppo_vs_btr_fair_20261216.json`](../benchmarks/ppo_vs_btr_fair_20261216.json)
 
 ---
 
@@ -78,3 +78,24 @@ All arms used identical GPU PPO settings on an **NVIDIA GeForce RTX 4070 Laptop 
 | **Track 1** | `RL-Experiments-Lab` | Multi-seed IQM, 95% percentile bootstrap CI, dual unseen-seed `stochastic`/`deterministic` eval, `action_collapse_metrics` | Quantified `hierarchical` greedy collapse (`4/5` seeds, `H_norm = 0.199`) vs healthy `factorized` entropy (`0.473`) and `0` collapsed seeds in `twisty_trials`. |
 | **Track 2** | `mario64ds-rl` | `strict_completion_summary` (timeout survival never counts as goal completion), matched-budget value vs policy parity | At an exact `655,360`-control budget (`num_envs=256, updates=40` on `tutorial.json`, `seed=42`), `ppo:factorized` reached **`100.0%` det / `100.0%` stoch** (`+37.25` return, `83,492` ctrl/s) vs **`0.0%`** for both `ppo:flat:compact21` (`-4.20`, `116,851` ctrl/s) and CPU `iqn_munchausen:compact21` (`-3.05`, `3,321` ctrl/s). |
 | **Track 3** | `rl-multi_marl-competition` | `payoff_matrix_summary`, `wilson_ci`, exact `two_sided_binomial_p`, order-invariant `bradley_terry_elo` | Slot-swapped `race` tournament Elo: `IPPO (1479.69)` > `MAPPO (1144.42)` ≈ `COMM_MAPPO (1106.06)` >> `Random (269.84)`. |
+
+---
+
+## 4. Fair Matched-Budget Multi-Seed PPO vs BTR Comparison (`ppo_vs_btr_fair_20261216.json`)
+
+To eliminate the single-seed CPU-throttled bias of the earlier Track 2 probe, [`tools/benchmark_ppo_vs_btr_fair.py`](../tools/benchmark_ppo_vs_btr_fair.py) compares on-policy GPU PPO (`ppo:compact21`, `ppo:factorized`) against properly configured CUDA off-policy **BTR** (`btr:compact21` — `ValueAgent`: IQN + Munchausen + 3-step PER + `NoisyLinear` + spectral normalization, `batch_size = 256`, `lr = 1.5e-4`, `target_interval = 250`) under **strictly identical contracts**:
+- **Exact physical budget:** `1,048,576` controls (`524,288` decisions at `step_repeat = 2`) per seed across **3 seeds (`42, 43, 44`)** on `levels/tutorial.json` (`main`), RTX 4070 Laptop GPU.
+- **Identical observations & reward:** 95-float lidar + clock vector (`sun.Featurizer`) and Orbit's exact `Progress` reward contract.
+- **Strict unseen-seed evaluation:** `32` episodes at `seed + 1000` for both deterministic and stochastic policies (timeout survival never counts as goal completion).
+
+![Fair PPO vs BTR Comparison and 3D MARL Collision Study](media/fig_ppo_vs_btr_fair_20261216.png)
+
+| Arm (Family) | Budget / Seed | Grad Updates / Seed | Throughput (ctrl/s) | Wall Time / Seed | Train Native Wins (3 seeds) | Det Eval Success (mean / IQM) | Stoch Eval Success (mean / IQM) | Det Mean Return (95% CI) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| **`btr:compact21`** (off-policy CUDA) | 1,048,576 | **4,079** | 4,852.5 | 216.3 s | **9,073** (`1952`, `5519`, `1602`) | **100.0% / 100.0%** (`3/3` seeds) | **100.0% / 100.0%** (`3/3` seeds) | **+36.38** [`+35.91`, `+37.12`] |
+| **`ppo:factorized`** (on-policy GPU) | 1,048,576 | 768 | 85,018.3 | 12.3 s | 4,052 (`4017`, `2`, `33`) | 33.3% / 16.7% (`1/3` seeds) | 33.3% / 16.7% (`1/3` seeds) | +9.46 [`-4.69`, `+37.24`] |
+| **`ppo:compact21`** (on-policy GPU) | 1,048,576 | 768 | **114,618.7** | **9.2 s** | 0 (`0`, `0`, `0`) | 0.0% / 0.0% (`0/3` seeds) | 0.0% / 0.0% (`0/3` seeds) | -12.86 [`-24.86`, `-4.21`] |
+
+**Key empirical conclusion:**
+1. **Sample efficiency (matched environment controls):** CUDA **BTR (`compact21`)** decisively outperforms both PPO arms — solving **`3/3` seeds (`100.0%` deterministic and `100.0%` stochastic, `96/96` episodes in `50–52` decisions)** even with the monolithic `compact21` head, because prioritized 3-step replay reuses trajectories for **5.3× more gradient updates** (`4,079` vs `768`) per identical physical budget.
+2. **Wall-clock / compute efficiency:** GPU PPO runs **17.5×–23.6× faster** in wall-clock time (`9.2–12.3 s/seed` vs `216.3 s/seed`), confirming the classical on-policy vs off-policy frontier: use **BTR** when environment steps are expensive/scarce, and **factorized GPU PPO** when massive parallel simulation throughput dominates wall-clock time.
