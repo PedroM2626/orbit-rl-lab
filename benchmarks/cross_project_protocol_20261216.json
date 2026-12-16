@@ -1,0 +1,279 @@
+{
+  "generated_at_utc": "2026-12-16T16:21:54.392501+00:00",
+  "track_1_rl_experiments_lab": {
+    "tutorial.json": {
+      "flat:compact21": {
+        "logits": 21,
+        "det_iqm_success": 0.0,
+        "det_ci95": {
+          "estimate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "stoch_iqm_success": 0.0,
+        "det_norm_entropy": 0.5971364990396965,
+        "collapsed_seeds": 0
+      },
+      "flat:platformer54": {
+        "logits": 54,
+        "det_iqm_success": 0.0,
+        "det_ci95": {
+          "estimate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "stoch_iqm_success": 0.0,
+        "det_norm_entropy": 0.4110645378828882,
+        "collapsed_seeds": 0
+      },
+      "factorized": {
+        "logits": 15,
+        "det_iqm_success": 0.0,
+        "det_ci95": {
+          "estimate": 0.2,
+          "ci_low": 0.0,
+          "ci_high": 0.6
+        },
+        "stoch_iqm_success": 0.253125,
+        "det_norm_entropy": 0.4732361408191986,
+        "collapsed_seeds": 1
+      },
+      "hierarchical": {
+        "logits": 16,
+        "det_iqm_success": 0.0,
+        "det_ci95": {
+          "estimate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "stoch_iqm_success": 0.0,
+        "det_norm_entropy": 0.1986572478383562,
+        "collapsed_seeds": 4
+      }
+    },
+    "twisty_trials.json": {
+      "flat:compact21": {
+        "logits": 21,
+        "det_iqm_success": 0.0,
+        "det_ci95": {
+          "estimate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "stoch_iqm_success": 0.0,
+        "det_norm_entropy": 0.7463098520618255,
+        "collapsed_seeds": 0
+      },
+      "flat:platformer54": {
+        "logits": 54,
+        "det_iqm_success": 0.0,
+        "det_ci95": {
+          "estimate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "stoch_iqm_success": 0.0,
+        "det_norm_entropy": 0.6974752590481852,
+        "collapsed_seeds": 0
+      },
+      "factorized": {
+        "logits": 15,
+        "det_iqm_success": 0.0,
+        "det_ci95": {
+          "estimate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "stoch_iqm_success": 0.0,
+        "det_norm_entropy": 0.7803013684908905,
+        "collapsed_seeds": 0
+      },
+      "hierarchical": {
+        "logits": 16,
+        "det_iqm_success": 0.0,
+        "det_ci95": {
+          "estimate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "stoch_iqm_success": 0.0,
+        "det_norm_entropy": 0.6930957645496516,
+        "collapsed_seeds": 0
+      }
+    }
+  },
+  "track_2_mario64ds_value_vs_ppo": {
+    "level": "tutorial.json",
+    "strict_native_success_only": true,
+    "comparison_table": [
+      {
+        "name": "iqn_munchausen:compact21",
+        "family": "value_based_iqn",
+        "budget_controls": 655360,
+        "det_completion_rate": 0.0,
+        "stoch_completion_rate": 0.0,
+        "det_mean_return": -3.0503547189291567,
+        "controls_per_sec": 3321.3
+      },
+      {
+        "name": "ppo:flat:compact21",
+        "family": "on_policy_ppo",
+        "budget_controls": 655360,
+        "det_completion_rate": 0.0,
+        "stoch_completion_rate": 0.0,
+        "det_mean_return": -4.201512243365869,
+        "controls_per_sec": 116851.2
+      },
+      {
+        "name": "ppo:factorized",
+        "family": "on_policy_ppo",
+        "budget_controls": 655360,
+        "det_completion_rate": 1.0,
+        "stoch_completion_rate": 1.0,
+        "det_mean_return": 37.24807450710796,
+        "controls_per_sec": 83491.6
+      }
+    ]
+  },
+  "track_3_marl_competition": {
+    "mode": "race",
+    "level": "tutorial.json",
+    "matches_per_pair": 48,
+    "bradley_terry_elo": {
+      "Random": 269.84,
+      "IPPO": 1479.69,
+      "MAPPO": 1144.42,
+      "COMM_MAPPO": 1106.06
+    },
+    "payoff_matrix": {
+      "Random": {
+        "IPPO": {
+          "wins": 0.0,
+          "losses": 48.0,
+          "draws": 0.0,
+          "total": 48,
+          "rate": 0.0,
+          "ci_low": 6.938893903907228e-18,
+          "ci_high": 0.07410012966611748,
+          "p_value": 7.105427357601022e-15
+        },
+        "MAPPO": {
+          "wins": 0.0,
+          "losses": 48.0,
+          "draws": 0.0,
+          "total": 48,
+          "rate": 0.0,
+          "ci_low": 6.938893903907228e-18,
+          "ci_high": 0.07410012966611748,
+          "p_value": 7.105427357601022e-15
+        },
+        "COMM_MAPPO": {
+          "wins": 0.0,
+          "losses": 48.0,
+          "draws": 0.0,
+          "total": 48,
+          "rate": 0.0,
+          "ci_low": 6.938893903907228e-18,
+          "ci_high": 0.07410012966611748,
+          "p_value": 7.105427357601022e-15
+        }
+      },
+      "IPPO": {
+        "Random": {
+          "wins": 48.0,
+          "losses": 0.0,
+          "draws": 0.0,
+          "total": 48,
+          "rate": 1.0,
+          "ci_low": 0.9258998703338824,
+          "ci_high": 0.9999999999999999,
+          "p_value": 7.105427357601022e-15
+        },
+        "MAPPO": {
+          "wins": 40.0,
+          "losses": 5.0,
+          "draws": 3.0,
+          "total": 48,
+          "rate": 0.8645833333333334,
+          "ci_low": 0.7405861416082676,
+          "ci_high": 0.9345491805101883,
+          "p_value": 7.878384167270384e-08
+        },
+        "COMM_MAPPO": {
+          "wins": 42.0,
+          "losses": 2.0,
+          "draws": 4.0,
+          "total": 48,
+          "rate": 0.9166666666666666,
+          "ci_low": 0.8044669820963272,
+          "ci_high": 0.9671162431819081,
+          "p_value": 1.126636561821218e-10
+        }
+      },
+      "MAPPO": {
+        "Random": {
+          "wins": 48.0,
+          "losses": 0.0,
+          "draws": 0.0,
+          "total": 48,
+          "rate": 1.0,
+          "ci_low": 0.9258998703338824,
+          "ci_high": 0.9999999999999999,
+          "p_value": 7.105427357601022e-15
+        },
+        "IPPO": {
+          "wins": 5.0,
+          "losses": 40.0,
+          "draws": 3.0,
+          "total": 48,
+          "rate": 0.13541666666666666,
+          "ci_low": 0.06545081948981166,
+          "ci_high": 0.25941385839173237,
+          "p_value": 7.878384167270384e-08
+        },
+        "COMM_MAPPO": {
+          "wins": 23.0,
+          "losses": 19.0,
+          "draws": 6.0,
+          "total": 48,
+          "rate": 0.5416666666666666,
+          "ci_low": 0.40291074545649797,
+          "ci_high": 0.6742475770713254,
+          "p_value": 0.643968956370371
+        }
+      },
+      "COMM_MAPPO": {
+        "Random": {
+          "wins": 48.0,
+          "losses": 0.0,
+          "draws": 0.0,
+          "total": 48,
+          "rate": 1.0,
+          "ci_low": 0.9258998703338824,
+          "ci_high": 0.9999999999999999,
+          "p_value": 7.105427357601022e-15
+        },
+        "IPPO": {
+          "wins": 2.0,
+          "losses": 42.0,
+          "draws": 4.0,
+          "total": 48,
+          "rate": 0.08333333333333333,
+          "ci_low": 0.03288375681809179,
+          "ci_high": 0.19553301790367278,
+          "p_value": 1.126636561821218e-10
+        },
+        "MAPPO": {
+          "wins": 19.0,
+          "losses": 23.0,
+          "draws": 6.0,
+          "total": 48,
+          "rate": 0.4583333333333333,
+          "ci_low": 0.32575242292867446,
+          "ci_high": 0.5970892545435019,
+          "p_value": 0.643968956370371
+        }
+      }
+    }
+  }
+}

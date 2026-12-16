@@ -709,9 +709,13 @@ automatically a gameplay TODO list.
   `GpuSnapshot`/`restore_many` were coupled directly into `tools/train_accelerated_ppo.py`
   (`python/mario_rl/gpu_explore.py`: `--gpu-explore` and `--explore-route`; verified in
   `tests/test_gpu_explore.py` and benchmarked in
-  [gpu_explore_ppo_20261213.json](../benchmarks/gpu_explore_ppo_20261213.json)).
-  Full spawn-to-star pure-RL convergence on long courses with this coupling remains open
-  research.
+  [gpu_explore_ppo_20261213.json](../benchmarks/gpu_explore_ppo_20261213.json)). On
+  16 December, structured factorized (`MultiDiscrete([9,2,2,2])`) and masked hierarchical
+  action heads (`python/mario_rl/action_heads.py`), batched 4-mode MARL (`IPPO`, `MAPPO`,
+  `CommMAPPO`, [MARL](MARL.md)), and unified cross-project evaluation protocols
+  ([ACTION_SPACES_AND_PROTOCOLS](ACTION_SPACES_AND_PROTOCOLS.md)) were added and
+  benchmarked. Full spawn-to-star pure-RL convergence on long sparse courses and multi-seed
+  CTDE studies on `coop_switch`/`tag` remain open research.
 - Editor ([EDITOR](EDITOR.md)): rebuilt on 9 December (play/pause/stop, live editing,
   visual styles, route playback, training heatmaps) and expanded on 12 December with
   articulated skinned characters, mounts, contact shadows, surface materials, and

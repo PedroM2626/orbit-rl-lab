@@ -7,6 +7,12 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Cross-project evaluation protocol benchmark: 5-seed action heads, matched 655k IQN vs PPO, and MARL Elo matrix (16 December)](cross_project_protocol_20261216.json)
+  (record: [ACTION_SPACES_AND_PROTOCOLS](../docs/ACTION_SPACES_AND_PROTOCOLS.md))
+- [MARL multi-mode benchmark & Bradley-Terry Elo tournament: IPPO vs MAPPO vs CommMAPPO across 4 modes (16 December)](marl_benchmark_20261216.json)
+  (record: [MARL](../docs/MARL.md))
+- [GPU PPO action-space factorization benchmark across tutorial, twisty_trials, and local twisty_trials_original (16 December)](action_space_gpu_20261216.json)
+  (record: [ACTION_SPACES_AND_PROTOCOLS](../docs/ACTION_SPACES_AND_PROTOCOLS.md))
 - [Actor lab (59/59) and boss practice challenges (8/18) zero-death verification (13 December)](actor_challenges_20261213.json)
   (record: [PLAYABLE_WORLDS](../docs/PLAYABLE_WORLDS.md))
 - [Active actors audit across 5 games: 59 behaviors, 909 placements, 423 variants, 0 CPU/GPU image diff (13 December)](active_actors_20261213.json)

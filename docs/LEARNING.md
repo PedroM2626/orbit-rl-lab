@@ -430,3 +430,9 @@ CNN acceleration (`+45%` update speedup, `1,503–1,733 sps`), Track A top-K `pp
 `best.pt` / `67.7%` train at `5,617 sps`), and 8,192-cell Track B Go-Explore (**`93.4%`** route
 exploration across `6,472` cells with zero human waypoints in `569 s` / `5,275 sps`, `0/16` stars),
 are documented in [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).
+
+## Action-Space Factorization, MARL & Cross-Project Protocols (16 December 2026)
+
+- **Factorized & Hierarchical Discrete Action Heads ([`action_heads.py`](../python/mario_rl/action_heads.py)):** complements `compact21`/`platformer54` with `MultiDiscrete([9,2,2,2])` (`factorized`, `15` logits) and masked conditional `7 × 9` (`hierarchical`, `16` logits) policies plus exact truncation-aware `compute_gae_truncated`. Measured across 5 GPU seeds in [ACTION_SPACES_AND_PROTOCOLS](ACTION_SPACES_AND_PROTOCOLS.md).
+- **Multi-Agent RL ([`marl.py`](../python/mario_rl/marl.py), [`train_marl.py`](../tools/train_marl.py)):** adds `race`, `coin_hoard`, `tag`, and `coop_switch` shared-physics arenas with `IPPO`, `MAPPO`, `CommMAPPO`, and slot-swapped Bradley-Terry Elo tournaments; see [MARL](MARL.md).
+- **Cross-Project Evaluation Protocol ([`cross_project_protocol.py`](../python/mario_rl/cross_project_protocol.py)):** provides IQM, bootstrap 95% CIs, action-collapse diagnostics, strict native completion verification (`timeout_survival` never counted as success), Wilson CIs, and Bradley-Terry Elo solvers; matched `655k`-control IQN vs PPO and tournament metrics live in [cross_project_protocol_20261216.json](../benchmarks/cross_project_protocol_20261216.json).

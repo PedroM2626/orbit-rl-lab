@@ -492,3 +492,8 @@ Note: `--gpu-explore` and `--explore-route` require the Python-scheduled GPU rol
 be combined with `--native-rollout`). These short 10-update measurements verify throughput, GPU
 snapshot restoration, and curriculum mechanics; they do not demonstrate full spawn-to-goal convergence
 of a single learned policy on the whole course.
+
+## Factorized action spaces & MARL on GPU (16 December 2026)
+
+- **Action-head GPU benchmark (`tools/benchmark_action_spaces.py`):** evaluates `flat:compact21`, `flat:platformer54`, `factorized` (`MultiDiscrete([9,2,2,2])`), and masked `hierarchical` (`7 × 9`) heads on `GpuBatchEnv` (`382k–701k` controls/s at `2,048` envs on RTX 4070 Laptop GPU) with `sense_body` lidar rays and exact pre-reset truncation bootstrapping via `step_autoreset`'s `reached` buffer. See [ACTION_SPACES_AND_PROTOCOLS](ACTION_SPACES_AND_PROTOCOLS.md) and [numeric report](../benchmarks/action_space_gpu_20261216.json).
+- **Batched Multi-Agent simulation (`python/mario_rl/marl.py`, `tools/train_marl.py`):** packs `num_arenas × num_agents` concurrent bodies into a single `GpuBatchEnv` (`37.7k–70.8k` controls/s at `64 × 4 = 256` agents) for `race`, `coin_hoard`, `tag`, and `coop_switch` training (`IPPO`, `MAPPO`, `CommMAPPO`) and slot-swapped Elo tournaments. See [MARL](MARL.md) and [numeric report](../benchmarks/marl_benchmark_20261216.json).

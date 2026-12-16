@@ -67,6 +67,19 @@ def advantages(rewards, values, tail, done, gamma, lam):
     return result, result + values
 
 
+def advantages_with_truncation(rewards, values, next_values, terminated, truncated, gamma, lam):
+    """GAE that zeros bootstrap on `terminated` while preserving V(s_{t+1}) on `truncated`."""
+    non_terminal = (~terminated.bool()).float()
+    trace_continue = (~(terminated.bool() | truncated.bool())).float()
+    delta = rewards + gamma * non_terminal * next_values - values
+    result = torch.empty_like(delta)
+    carry = torch.zeros_like(values[0])
+    for t in reversed(range(len(delta))):
+        carry = delta[t] + gamma * lam * trace_continue[t] * carry
+        result[t] = carry
+    return result, result + values
+
+
 def clipped_loss(logits, value, actions, old_logp, adv, targets, clip, entropy):
     """FP32 reductions and probability ratios, including under autocast."""
     logp = F.log_softmax(logits.float(), dim=-1)

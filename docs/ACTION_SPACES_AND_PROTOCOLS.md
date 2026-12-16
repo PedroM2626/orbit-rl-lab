@@ -1,0 +1,69 @@
+# Action-Space Parameterizations & Cross-Project Benchmark Protocols
+
+**Modules:** [`python/mario_rl/action_heads.py`](../python/mario_rl/action_heads.py) · [`python/mario_rl/cross_project_protocol.py`](../python/mario_rl/cross_project_protocol.py)  
+**Runners:** [`tools/benchmark_action_spaces.py`](../tools/benchmark_action_spaces.py) · [`tools/run_cross_project_benchmark.py`](../tools/run_cross_project_benchmark.py)  
+**Tests:** [`tests/test_action_heads.py`](../tests/test_action_heads.py) · [`tests/test_cross_project_protocol.py`](../tests/test_cross_project_protocol.py)  
+**Reports:** [`benchmarks/action_space_gpu_20261216.json`](../benchmarks/action_space_gpu_20261216.json) · [`benchmarks/cross_project_protocol_20261216.json`](../benchmarks/cross_project_protocol_20261216.json)
+
+---
+
+## 1. Discrete Action-Space Factorizations
+
+Orbit maps every policy action to the 5-float simulator control contract `[stick_x, stick_y, jump, crouch, spin]` (with tap semantics on `jump`/`spin` via `controls_to_held` over `repeat = 2`). Direction indices align directly with [`mario_rl.wrappers.DIRECTIONS`](../python/mario_rl/wrappers.py) with **zero level-specific coordinate rotation**:
+
+| Arm | Parameterization | Output Logits | Joint Combinations | Notes |
+| --- | --- | ---: | ---: | --- |
+| `flat:compact21` | Monolithic `Categorical(21)` | 21 | 21 | Orbit default vector preset (`idle`, 8 run, 8 jump+run, jump, crouch, spin, fwd+spin). |
+| `flat:platformer54` | Monolithic `Categorical(54)` | 54 | 54 | Expanded preset adding crouch+jump, directional spin, jump+spin, directional crouch. |
+| `factorized` | `MultiDiscrete([9, 2, 2, 2])` | **15** (9 + 2 + 2 + 2) | **72** | Independent direction (`0=neutral, 1..8=DIRECTIONS`) and binary `jump`, `crouch`, `spin` Bernoulli heads. Exact factorized log-prob & entropy sums. |
+| `hierarchical` | Autoregressive `(macro_7, dir_9)` | 16 (7 + 9) | 55 | Samples macro mode (`idle`, `move`, `jump`, `crouch`, `spin`, `jump+crouch`, `jump+spin`) then direction conditioned on a 32-d macro embedding; `dir` log-prob and entropy are strictly masked when `macro == idle`. |
+
+### Exact Truncation-Aware GAE (`compute_gae_truncated`)
+
+Time-limit or idle truncations are separated from physical deaths/goal terminations (`advantages_with_truncation` / `compute_gae_truncated`):
+- On true termination (`terminated[t] == True`): bootstrap $V(s_{t+1})$ is zeroed and eligibility trace resets.
+- On timeout/idle truncation (`truncated[t] == True` and `terminated[t] == False`): $V(s_{t+1})$ is evaluated on the **pre-reset observation** (`GpuBatchEnv.step_autoreset`'s `reached` buffer) and bootstrapped with $\gamma$, while `trace_continue = ~(terminated | truncated)` still cuts the GAE recursion cleanly at episode boundaries.
+
+---
+
+## 2. Controlled Multi-Seed GPU Benchmark (`action_space_gpu_20261216.json`)
+
+All arms used identical GPU PPO settings on an **NVIDIA GeForce RTX 4070 Laptop GPU**: 95-feature input (64 native floats + 20 body-frame lidar rays `12.0 m` + 10 clock harmonics + elapsed time), `RunningStat` observation normalization, `2,048` parallel `GpuBatchEnv` instances, `32` decisions/update × `50` updates (`6,553,600` controls/seed), `minibatch = 8,192`, `hidden = 256`, and strict native `success` evaluation over `32` unseen-seed (`seed + 1000`) episodes per evaluation mode.
+
+### 2.1 Authored Levels (5 Seeds: `42..46`)
+
+| Level | Arm | Logits / Card | Controls/s (mean) | Train Native Wins (total) | Best Train Dist (m) | Det Eval Success (mean / IQM) | Mean Det Norm Entropy (Collapsed Seeds) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tutorial.json` (`main`) | `flat:compact21` | 21 / 21 | **701,217** | 0 | 4.54 | 0.0% / 0.0% | 0.597 (0/5) |
+| `tutorial.json` (`main`) | `flat:platformer54` | 54 / 54 | 665,120 | 54 | **1.00** | 0.0% / 0.0% | 0.411 (0/5) |
+| `tutorial.json` (`main`) | **`factorized`** | **15 / 72** | 531,130 | **8,908** | **1.00** | **20.0%** / 0.0% | 0.473 (1/5) |
+| `tutorial.json` (`main`) | `hierarchical` | 16 / 55 | 601,124 | 11 | 1.08 | 0.0% / 0.0% | 0.199 (4/5) |
+| `twisty_trials.json` (`spinning_spinning`) | `flat:compact21` | 21 / 21 | **481,251** | 0 | **65.54** | 0.0% / 0.0% | 0.746 (0/5) |
+| `twisty_trials.json` (`spinning_spinning`) | `flat:platformer54` | 54 / 54 | 459,827 | 0 | 74.32 | 0.0% / 0.0% | 0.697 (0/5) |
+| `twisty_trials.json` (`spinning_spinning`) | `factorized` | 15 / 72 | 410,318 | 0 | 73.80 | 0.0% / 0.0% | 0.780 (0/5) |
+| `twisty_trials.json` (`spinning_spinning`) | `hierarchical` | 16 / 55 | 440,893 | 0 | 74.43 | 0.0% / 0.0% | 0.693 (0/5) |
+
+### 2.2 Local Retail Course Comparison (`twisty_trials_original.json`, 3 Seeds: `42..44`, Local-Only Level JSON)
+
+*Provenance note: the retail SMG2 file was referenced externally from a local disc import (`retail_local_only: true`) and is not versioned in this repository.*
+
+| Arm | Controls/s (mean) | Train Native Wins | Best Train Dist (m) | Det Eval Success | Mean Det Norm Entropy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `flat:compact21` | 381,581 | 0 | 320.79 | 0.0% | 0.682 (0/3 collapsed) |
+| `flat:platformer54` | **433,875** | 0 | 306.45 | 0.0% | 0.615 (0/3 collapsed) |
+| `factorized` | 382,155 | 0 | 305.76 | 0.0% | 0.658 (0/3 collapsed) |
+| `hierarchical` | 382,039 | 0 | **299.22** | 0.0% | 0.697 (0/3 collapsed) |
+
+**Analysis:**
+1. On short-to-medium platforming (`tutorial.json`), `factorized` (`MultiDiscrete([9,2,2,2])`) learns dramatically faster than monolithic heads (`8,908` training star collections across 5 seeds vs `54` for `platformer54` and `0` for `compact21`) because independent action heads assign credit cleanly per button without paying the logit overhead of a 54-way softmax. By contrast, `hierarchical` suffered greedy mode collapse on `4/5` seeds (`mean normalized entropy = 0.199`).
+2. On long sparse courses (`twisty_trials.json` and ~340 m `twisty_trials_original.json`), changing only the action head yields **0 wins** under spawn-only PPO (`closest ≈ 65–74 m` / `299–321 m`). Solving long sparse stages requires Orbit's state-based exploration and reverse curriculum (`--gpu-explore` / `--explore-route` in [GPU](GPU.md#gpu-native-exploration-archive-and-reverse-curriculum-13-december-2026)).
+
+---
+
+## 3. Cross-Project Protocol Harmonization (`cross_project_protocol_20261216.json`)
+
+| Track | Source Protocol | Metrics Implemented in [`cross_project_protocol.py`](../python/mario_rl/cross_project_protocol.py) | Measured Highlight |
+| --- | --- | --- | --- |
+| **Track 1** | `RL-Experiments-Lab` | Multi-seed IQM, 95% percentile bootstrap CI, dual unseen-seed `stochastic`/`deterministic` eval, `action_collapse_metrics` | Quantified `hierarchical` greedy collapse (`4/5` seeds, `H_norm = 0.199`) vs healthy `factorized` entropy (`0.473`) and `0` collapsed seeds in `twisty_trials`. |
+| **Track 2** | `mario64ds-rl` | `strict_completion_summary` (timeout survival never counts as goal completion), matched-budget value vs policy parity | At an exact `655,360`-control budget (`num_envs=256, updates=40` on `tutorial.json`, `seed=42`), `ppo:factorized` reached **`100.0%` det / `100.0%` stoch** (`+37.25` return, `83,492` ctrl/s) vs **`0.0%`** for both `ppo:flat:compact21` (`-4.20`, `116,851` ctrl/s) and CPU `iqn_munchausen:compact21` (`-3.05`, `3,321` ctrl/s). |
+| **Track 3** | `rl-multi_marl-competition` | `payoff_matrix_summary`, `wilson_ci`, exact `two_sided_binomial_p`, order-invariant `bradley_terry_elo` | Slot-swapped `race` tournament Elo: `IPPO (1479.69)` > `MAPPO (1144.42)` ≈ `COMM_MAPPO (1106.06)` >> `Random (269.84)`. |
