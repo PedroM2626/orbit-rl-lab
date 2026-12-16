@@ -90,8 +90,11 @@ class GalaxyResponses(unittest.TestCase):
                     previous = current
 
     def test_every_course_has_the_figures_of_the_tool(self):
+        from retail_guard import require_local_asset
+
         for name in LEVELS:
             with self.subTest(level=name):
+                require_local_asset(ROOT / f"levels/{name}.json")
                 physics = json.loads((ROOT / f"levels/{name}.json").read_text(encoding="utf-8-sig"))["player_physics"]
                 for key, value in COURSE_RESPONSES.items():
                     self.assertEqual(physics[key], value, key)

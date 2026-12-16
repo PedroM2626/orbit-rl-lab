@@ -774,6 +774,9 @@ class OptionalLocalDiscTests(unittest.TestCase):
                 json.dumps(level, allow_nan=False)
 
     def test_lava_prominence_triple_and_electric_post_push_import(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(LOCAL / "smg1")
         level = GalaxyImporter(LOCAL / "smg1", "HellProminenceGalaxy", all_scenarios=True, source_lava_fire=True).build()
         triples = [h for h in level["hazards"] if h["kind"] == "lava_prominence_triple"]
         self.assertEqual(len(triples), 3)
@@ -798,6 +801,9 @@ class OptionalLocalDiscTests(unittest.TestCase):
         self.assertIsNone(_evaluate_gravity_fields(shadow, [100.0, 0.0, 0.0]))
 
     def test_toy_time_screw_switch_reverse_and_signal_audit(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(LOCAL / "smg1")
         level = GalaxyImporter(LOCAL / "smg1", "FactoryGalaxy", scenarios=[5], source_screw_switches=True).build()
         areas = level.get("switch_areas", [])
         rev_screws = [a for a in areas if a["id"].startswith("screwswitchreverse_")]
@@ -809,6 +815,9 @@ class OptionalLocalDiscTests(unittest.TestCase):
             self.assertTrue(a["ground_only"])
 
     def test_toy_time_flip_panels_wire_cross_ring_observer(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(LOCAL / "smg1")
         level = GalaxyImporter(LOCAL / "smg1", "FactoryGalaxy", scenarios=[2], source_flip_panels=True).build()
         groups = level.get("flip_panel_groups", [])
         self.assertEqual(len(groups), 1)

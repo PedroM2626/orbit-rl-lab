@@ -1,0 +1,177 @@
+use glam::Vec3;
+use mario_rl::{
+    level::Level,
+    sim::{CompiledLevel, State},
+};
+use serde_json::{json, Value};
+
+fn compile(v: Value) -> CompiledLevel {
+    CompiledLevel::new(serde_json::from_value::<Level>(v).unwrap(), "").unwrap()
+}
+
+fn flat_arena(profile: &str) -> Value {
+    json!({
+        "schema_version": 1,
+        "id": format!("invariant_{profile}"),
+        "name": "Physics invariants fixture",
+        "physics_profile": profile,
+        "spawn": {"position": [0.0, 0.55, 0.0]},
+        "gravity": {"mode": "uniform", "vector": [0.0, -25.0, 0.0]},
+        "bounds": {"min": [-50.0, -20.0, -50.0], "max": [50.0, 40.0, 50.0]},
+        "platforms": [
+            {"id": "floor", "position": [0.0, -0.5, 0.0], "size": [60.0, 1.0, 60.0]}
+        ]
+    })
+}
+
+#[test]
+fn non_finite_actions_never_poison_state_across_all_profiles() {
+    let malformed: [[f32; 5]; 4] = [
+        [f32::NAN, f32::NAN, f32::NAN, f32::NAN, f32::NAN],
+        [
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::INFINITY,
+            0.0,
+            f32::NAN,
+        ],
+        [1e30, -1e30, 1.0, 1.0, 1.0],
+        [0.5, -0.5, 1.0, 0.0, 1.0],
+    ];
+    for profile in ["mario64", "mario64_ds", "galaxy", "sunshine"] {
+        let c = compile(flat_arena(profile));
+        let mut s = State::new(&c, 0);
+        for step_idx in 0..24 {
+            let act = malformed[step_idx % malformed.len()];
+            let r = s.step(&c, &act);
+            assert!(
+                r.is_finite(),
+                "{profile}: non-finite reward at step {step_idx}"
+            );
+            assert!(
+                s.position.is_finite(),
+                "{profile}: non-finite pos {:?}",
+                s.position
+            );
+            assert!(
+                s.velocity.is_finite(),
+                "{profile}: non-finite vel {:?}",
+                s.velocity
+            );
+            assert!(s.up.is_finite() && (s.up.length() - 1.0).abs() < 1e-3);
+            let mut obs = [0.0_f32; 64];
+            s.observe(&c, &mut obs);
+            assert!(
+                obs.iter().all(|v| v.is_finite()),
+                "{profile}: non-finite observation at step {step_idx}"
+            );
+        }
+    }
+}
+
+#[test]
+fn high_speed_motion_stops_at_thin_wall_without_tunneling() {
+    let c = compile(json!({
+        "schema_version": 1,
+        "id": "thin_wall_sweep",
+        "name": "Continuous sweep anti-tunneling check",
+        "physics_profile": "galaxy",
+        "spawn": {"position": [0.0, 1.0, 0.0]},
+        "gravity": {"mode": "uniform", "vector": [0.0, -25.0, 0.0]},
+        "bounds": {"min": [-20.0, -10.0, -20.0], "max": [30.0, 20.0, 20.0]},
+        "platforms": [
+            {"id": "floor", "position": [0.0, -0.5, 0.0], "size": [40.0, 1.0, 20.0]},
+            {"id": "thin_wall", "position": [3.0, 2.0, 0.0], "size": [0.15, 5.0, 10.0]}
+        ]
+    }));
+    let mut s = State::new(&c, 0);
+    // Launch directly into the 0.15 m thin wall at high speed (45 m/s -> 0.375 m per 1/120 s substep > 0.45 * radius)
+    s.position = Vec3::new(2.0, 1.2, 0.0);
+    s.velocity = Vec3::new(45.0, 0.0, 0.0);
+    s.grounded = false;
+    for _ in 0..8 {
+        s.step(&c, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    assert!(
+        s.position.x < 3.0,
+        "character tunneled through thin wall: x={}",
+        s.position.x
+    );
+}
+
+#[test]
+fn snapshot_clone_and_determinism_are_bit_exact() {
+    let c = compile(flat_arena("galaxy"));
+    let mut a = State::new(&c, 42);
+    let mut b = State::new(&c, 42);
+    let seq: [[f32; 5]; 6] = [
+        [1.0, 0.0, 1.0, 0.0, 0.0],
+        [0.7, 0.7, 0.0, 0.0, 1.0],
+        [0.0, 1.0, 1.0, 1.0, 0.0],
+        [-1.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, -1.0, 1.0, 0.0, 1.0],
+        [0.5, 0.5, 0.0, 1.0, 0.0],
+    ];
+    for step in 0..18 {
+        let act = seq[step % seq.len()];
+        let ra = a.step(&c, &act);
+        let rb = b.step(&c, &act);
+        assert_eq!(ra.to_bits(), rb.to_bits());
+        if step == 9 {
+            let snap = a.clone();
+            // Advance a further, then restore from snapshot and verify bit-exact replay
+            for extra in 0..6 {
+                a.step(&c, &seq[(step + extra) % seq.len()]);
+            }
+            a = snap;
+        }
+    }
+    assert_eq!(a.position, b.position);
+    assert_eq!(a.velocity, b.velocity);
+}
+
+#[test]
+fn radial_gravity_keeps_unit_up_and_bounded_speed() {
+    let c = compile(json!({
+        "schema_version": 1,
+        "id": "radial_planet_invariants",
+        "name": "Spherical planet gravity invariants",
+        "physics_profile": "galaxy",
+        "spawn": {"position": [0.0, 11.0, 0.0]},
+        "gravity": {"mode": "uniform", "vector": [0.0, -25.0, 0.0]},
+        "gravity_fields": [{
+            "id": "planet_g",
+            "shape": "sphere",
+            "region_center": [0.0, 0.0, 0.0],
+            "radius": 30.0,
+            "kind": "point",
+            "center": [0.0, 0.0, 0.0],
+            "strength": 25.0,
+            "priority": 10
+        }],
+        "bounds": {"min": [-40.0, -40.0, -40.0], "max": [40.0, 40.0, 40.0]},
+        "platforms": [
+            {"id": "planet", "shape": "sphere", "position": [0.0, 0.0, 0.0], "radius": 10.0}
+        ]
+    }));
+    let mut s = State::new(&c, 0);
+    for step in 0..90 {
+        let act = if step % 15 == 0 {
+            [1.0, 0.0, 1.0, 0.0, 0.0]
+        } else {
+            [1.0, 0.0, 0.0, 0.0, 0.0]
+        };
+        s.step(&c, &act);
+        assert!(s.position.is_finite() && s.velocity.is_finite());
+        assert!(
+            (s.up.length() - 1.0).abs() < 1e-3,
+            "up vector lost unit norm: {:?}",
+            s.up
+        );
+        assert!(
+            s.velocity.length() <= 65.01,
+            "speed exceeded 65 m/s cap: {}",
+            s.velocity.length()
+        );
+    }
+}

@@ -125,6 +125,9 @@ class AvatarTests(unittest.TestCase):
                 )
 
     def test_selection_rejects_other_games_and_legacy_observation_is_unchanged(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         with BatchEnv(
             ROOT / "levels/ttc_ds_original.json", character="yoshi", num_envs=2
         ) as env:
@@ -144,6 +147,9 @@ class AvatarTests(unittest.TestCase):
             BatchEnv(ROOT / "levels/tutorial.json", character="peach")
 
     def test_variant_selection_and_gym_wrapper(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/twisty_trials_original.json")
         with AvatarFeatures(
             MarioEnv(ROOT / "levels/twisty_trials_original.json", character="luigi")
         ) as env:

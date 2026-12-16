@@ -335,9 +335,92 @@ def make_fig4_throughput() -> Path | None:
     return out
 
 
+def make_fig5_action_heads_and_marl() -> Path | None:
+    act = _load("benchmarks/action_space_gpu_20261216.json")
+    marl = _load("benchmarks/marl_benchmark_20261216.json")
+    ctde = _load("benchmarks/marl_ctde_modes_20261216.json")
+    if not (act and marl):
+        return None
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.2))
+
+    # Panel A: GPU Action-Space Factorization on tutorial.json (5 seeds)
+    ax1 = axes[0]
+    tut = next((l for l in act["levels"] if l["level_name"] == "tutorial.json"), None)
+    if tut:
+        arm_order = ["flat:compact21", "flat:platformer54", "factorized", "hierarchical"]
+        arm_labels = ["Flat\ncompact21\n(21)", "Flat\nplatformer54\n(54)", "Factorized\n[9,2,2,2]\n(15)", "Hierarchical\n7x9\n(16)"]
+        wins = [tut["arms"][a]["train_native_wins_total"] for a in arm_order]
+        cols = ["#64748b", "#0ea5e9", "#10b981", "#f59e0b"]
+        x = np.arange(len(arm_order))
+        bars = ax1.bar(x, wins, color=cols, edgecolor="#1e293b", linewidth=0.7)
+        ax1.set_yscale("symlog", linthresh=10)
+        ax1.set_xticks(x)
+        ax1.set_xticklabels(arm_labels, fontsize=8)
+        ax1.set_ylabel("Total native star wins (5 seeds, symlog)")
+        ax1.set_title("A. GPU PPO Action Heads (tutorial.json)")
+        for bar, v in zip(bars, wins):
+            ax1.text(bar.get_x() + bar.get_width() / 2, max(v, 1.0) * 1.15 + 1.0, f"{v:,}", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+        ax1.set_ylim(0, max(wins) * 3.0)
+
+    # Panel B: MARL Race Bradley-Terry Elo Tournament
+    ax2 = axes[1]
+    elos = marl["competitive_race_study"]["tournament"]["bradley_terry_elo"]
+    order = sorted(elos.keys(), key=lambda k: elos[k], reverse=True)
+    vals = [elos[k] for k in order]
+    e_cols = ["#2563eb", "#0ea5e9", "#8b5cf6", "#94a3b8"][: len(order)]
+    y = np.arange(len(order))
+    bars2 = ax2.barh(y, vals, color=e_cols, edgecolor="#1e293b", linewidth=0.7)
+    ax2.axvline(1000.0, color="#64748b", linestyle="--", linewidth=1.0, alpha=0.7)
+    ax2.set_yticks(y)
+    ax2.set_yticklabels(order, fontsize=8.5, fontweight="bold")
+    ax2.invert_yaxis()
+    ax2.set_xlabel("Bradley-Terry MLE Elo Rating")
+    ax2.set_title("B. MARL Race Tournament (48 matches/pair)")
+    for bar, v in zip(bars2, vals):
+        ax2.text(v + 25, bar.get_y() + bar.get_height() / 2, f"{v:.1f}", va="center", ha="left", fontsize=8.5, fontweight="bold")
+    ax2.set_xlim(0, max(vals) + 280)
+
+    # Panel C: Multi-Seed CTDE Comparison on coop_switch (if available) else all-modes throughput
+    ax3 = axes[2]
+    if ctde and "coop_switch" in ctde.get("modes", {}):
+        algos = ["ippo", "mappo", "comm_mappo"]
+        a_labels = ["IPPO", "MAPPO\n(CTDE)", "CommMAPPO\n(Comm+CTDE)"]
+        coop_rates = [ctde["modes"]["coop_switch"][a]["team_completion_rate_mean"] * 100.0 for a in algos]
+        tag_p = [ctde["modes"]["tag"][a]["pursuer_win_rate_mean"] * 100.0 for a in algos]
+        x3 = np.arange(len(algos))
+        w = 0.35
+        b1 = ax3.bar(x3 - w / 2, coop_rates, w, label="coop_switch team (%)", color="#10b981", edgecolor="#065f46", linewidth=0.6)
+        b2 = ax3.bar(x3 + w / 2, tag_p, w, label="tag pursuer win (%)", color="#ef4444", edgecolor="#7f1d1d", linewidth=0.6)
+        for bars in (b1, b2):
+            for bar in bars:
+                h = bar.get_height()
+                ax3.text(bar.get_x() + bar.get_width() / 2, h + 1.5, f"{h:.1f}%", ha="center", va="bottom", fontsize=7.5)
+        ax3.set_xticks(x3)
+        ax3.set_xticklabels(a_labels, fontsize=8.5)
+        ax3.set_ylim(0, 108)
+        ax3.set_ylabel("Mean rate across 3 seeds (%)")
+        ax3.set_title("C. CTDE & Comm on coop_switch & tag")
+        ax3.legend(loc="upper right", fontsize=7.5)
+    else:
+        ax3.axis("off")
+
+    fig.tight_layout()
+    out = MEDIA_DIR / "fig_action_heads_and_marl_20261216.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     outputs = []
-    for fn in (make_fig1_sweet_sweet, make_fig2_ttc_climb_and_transfer, make_fig3_3d_trajectories, make_fig4_throughput):
+    for fn in (
+        make_fig1_sweet_sweet,
+        make_fig2_ttc_climb_and_transfer,
+        make_fig3_3d_trajectories,
+        make_fig4_throughput,
+        make_fig5_action_heads_and_marl,
+    ):
         res = fn()
         if res is not None:
             outputs.append(str(res.relative_to(ROOT)))

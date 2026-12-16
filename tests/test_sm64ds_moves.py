@@ -48,6 +48,9 @@ class SecondGameResponsesTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         from compare_sm64ds_moves import compare_simulator
         from mario_rl.env import NativeError, _find_library
 

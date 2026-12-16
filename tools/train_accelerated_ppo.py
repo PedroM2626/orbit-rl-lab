@@ -17,6 +17,7 @@ from torch import nn
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools"), str(ROOT / "examples")]
 from mario_rl.accelerated import Actor, FrameHistory, GraphCall, advantages, select_trial
+from mario_rl.action_heads import ActionHeadPolicy, compute_gae_truncated, controls_to_held
 from mario_rl.env import NativeError
 from mario_rl.rollout import NativeRollout, Progress
 from mario_rl.training_state import SETTINGS, read_state, restore_training, save_training
@@ -49,6 +50,12 @@ def arguments(argv=None):
     p.add_argument("--rnd", action="store_true", help="Sunshine vector novelty and intrinsic critic")
     p.add_argument("--overlap", action="store_true", help="fit the RND networks during the following rollout")
     p.add_argument("--hold-jump", action="store_true")
+    p.add_argument(
+        "--action-head",
+        choices=["flat", "factorized", "hierarchical"],
+        default="flat",
+        help="vector action head: flat (default), factorized MultiDiscrete([9,2,2,2]), or hierarchical (7x9)",
+    )
     p.add_argument("--checkpoint-every", type=int, default=5)
     p.add_argument("--auto-batch", type=int, nargs="*", metavar="N",
                    help="probe environment counts, or choose a range for the current observation mode")
@@ -86,6 +93,8 @@ def arguments(argv=None):
         p.error("native rollouts, milestones and periodic CPU evaluation require vector input")
     if (args.gpu_explore or args.explore_route) and args.native_rollout:
         p.error("--gpu-explore and --explore-route cannot be combined with --native-rollout")
+    if args.action_head != "flat" and (args.pixels or args.native_rollout or args.graphs or args.eval_every):
+        p.error("--action-head factorized/hierarchical requires vector mode without --native-rollout, --graphs, or --eval-every")
     if not (0.0 <= args.explore_reset_prob <= 1.0) or args.explore_cell_m <= 0.0 or args.explore_anchors < 2:
         p.error("invalid --explore-reset-prob, --explore-cell-m or --explore-anchors")
     if args.native_rollout:
@@ -271,6 +280,7 @@ def collect_features(env, features, rays):
 
 def train(args, env, device, max_steps, goal, budget, estimate):
     pixels = args.pixels
+    structured = args.action_head != "flat"
     n, t = args.num_envs, args.steps
     minibatch = min(args.minibatch, n * t)
     if args.graphs and n * t % minibatch:
@@ -284,7 +294,12 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         repeat, gamma = 1, 0.99
     else:
         first, hold = sun.action_tables(hold_jump=args.hold_jump)
-        model = sun.Policy(sun.FEATURE_DIM, len(first), args.hidden).to(device)
+        if structured:
+            model = ActionHeadPolicy(
+                sun.FEATURE_DIM, head_type=args.action_head, hidden=args.hidden, control_width=5
+            ).to(device)
+        else:
+            model = sun.Policy(sun.FEATURE_DIM, len(first), args.hidden).to(device)
         features = sun.Featurizer(n, max_steps)
         rays = torch.empty((n, len(sun.RAYS)), device=device)
         buffers = [torch.empty((t, n, sun.FEATURE_DIM), device=device) for _ in range(2 if args.overlap else 1)]
@@ -295,8 +310,12 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     gae = GraphCall(lambda r, v, tail, d: advantages(r, v, tail, d, gamma, 0.95), args.graphs)
     starts = torch.as_tensor(first, device=device)
     holds = torch.as_tensor(hold, device=device)
-    actions = torch.empty((t, n), dtype=torch.long, device=device)
+    act_shape = (t, n) if not structured else ((t, n, 4) if args.action_head == "factorized" else (t, n, 2))
+    actions = torch.empty(act_shape, dtype=torch.long, device=device)
     done = torch.empty((t, n), dtype=torch.bool, device=device)
+    term_buf = torch.empty((t, n), dtype=torch.bool, device=device)
+    trunc_buf = torch.empty((t, n), dtype=torch.bool, device=device)
+    trunc_next_v = torch.zeros((t, n), device=device)
     rewards, logps, values = (torch.empty((t, n), device=device) for _ in range(3))
     wins = torch.empty_like(done)
     progress = None if pixels else Progress(env.observations, goal, args.curriculum)
@@ -372,14 +391,28 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 else:
                     x = collect_features(env, features, rays)
                     obs[step].copy_(x)
-                action, logp, value = actor.act(x)
+                seed = args.seed + ((update - 1) * t + step + 1) * n
+                if structured:
+                    with torch.no_grad():
+                        action, logp, value, controls = model.act(x)
+                    held = controls_to_held(controls)
+                else:
+                    action, logp, value = actor.act(x)
+                    controls = starts.index_select(0, action)
+                    held = controls if pixels else holds.index_select(0, action)
                 actions[step].copy_(action)
                 logps[step].copy_(logp)
                 values[step].copy_(value)
-                seed = args.seed + ((update - 1) * t + step + 1) * n
-                controls = starts.index_select(0, action)
-                held = controls if pixels else holds.index_select(0, action)
                 nxt, reward, term, trunc, success, reached = env.step_autoreset(controls, held, repeat, seed)
+                term_buf[step].copy_(term)
+                trunc_buf[step].copy_(trunc)
+                if structured:
+                    pure_trunc = trunc & ~term
+                    if pure_trunc.any():
+                        with torch.no_grad():
+                            idx_t = pure_trunc.nonzero(as_tuple=False).squeeze(-1)
+                            trunc_x = features.from_tensors(reached[idx_t], rays[idx_t])
+                            trunc_next_v[step, idx_t] = model.encode(trunc_x)[1]
                 if pixels:
                     ended = term | trunc
                     step_wins = success & term & ~trunc
@@ -408,8 +441,15 @@ def train(args, env, device, max_steps, goal, budget, estimate):
             with torch.no_grad():
                 if native is None:
                     tail = frames.current() if pixels else collect_features(env, features, rays)
-                tail_value = actor.forward(tail)[1]
-                adv, targets = gae(rewards, values, tail_value, done)
+                if structured:
+                    _, tail_value = model.encode(tail)
+                    raw_next = torch.cat((values[1:], tail_value.unsqueeze(0)), dim=0)
+                    next_vals = torch.where(trunc_buf & ~term_buf, trunc_next_v, raw_next)
+                    adv, targets = compute_gae_truncated(rewards, values, next_vals, term_buf, trunc_buf, gamma, 0.95)
+                    trunc_next_v.zero_()
+                else:
+                    tail_value = actor.forward(tail)[1]
+                    adv, targets = gae(rewards, values, tail_value, done)
                 if intrinsic:
                     bonus, intrinsic_target = intrinsic.score(model, obs, tail, done)
                     # Retain exploration early, then let goal rewards dominate.
@@ -420,16 +460,32 @@ def train(args, env, device, max_steps, goal, budget, estimate):
             if not pixels:
                 flat = obs.flatten(0, 1)
             metrics = torch.zeros(3, device=device)
+            flat_actions = actions.flatten(0, 1) if structured else actions.flatten()
             for order in orders:
                 for ix in order.split(minibatch):
                     batch = frames.minibatch(ix) if pixels else flat[ix]
-                    loss, norm = actor.update(batch, actions.flatten()[ix], logps.flatten()[ix],
-                                              adv.flatten()[ix], targets.flatten()[ix])
+                    if structured:
+                        new_lp, ent, new_v = model.evaluate_actions(batch, flat_actions[ix])
+                        mb_adv = adv.flatten()[ix]
+                        mb_adv = (mb_adv - mb_adv.mean()) / (mb_adv.std(unbiased=False) + 1e-8)
+                        ratio = (new_lp - logps.flatten()[ix]).exp()
+                        p_loss = -torch.minimum(ratio * mb_adv, ratio.clamp(0.8, 1.2) * mb_adv).mean()
+                        loss = p_loss + 0.25 * torch.nn.functional.mse_loss(new_v, targets.flatten()[ix]) - 0.01 * ent.mean()
+                        actor.optimizer.zero_grad(set_to_none=True)
+                        loss.backward()
+                        norm = nn.utils.clip_grad_norm_(model.parameters(), 0.5)
+                        actor.optimizer.step()
+                        loss = loss.detach()
+                    else:
+                        loss, norm = actor.update(batch, flat_actions[ix], logps.flatten()[ix],
+                                                  adv.flatten()[ix], targets.flatten()[ix])
                     metrics[0] += loss
                     metrics[1] += norm
                     metrics[2] += ~torch.isfinite(norm)
             if pixels:
                 frames.rollover()
+            elif structured:
+                model.update_obs_stats(flat)
             else:
                 model.update_stats(flat)
             # Only per-update metrics and periodic checkpoint writes cross the device boundary.

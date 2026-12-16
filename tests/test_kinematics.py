@@ -116,7 +116,10 @@ class Kinematics(unittest.TestCase):
             )
 
     def test_ttc_proxy_uses_the_same_source_frames_as_a_native_world(self):
+        from retail_guard import require_local_asset
+
         path = ROOT / "levels/tick_tock_clock_original.json"
+        require_local_asset(path)
         document = json.loads(path.read_text(encoding="utf-8-sig"))
         variant = "star_01_random"
         items = [

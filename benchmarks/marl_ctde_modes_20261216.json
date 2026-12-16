@@ -1,0 +1,922 @@
+{
+  "generated_at_utc": "2026-12-16T17:03:55.245826+00:00",
+  "level": "tutorial.json",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "num_arenas": 64,
+  "num_agents": 4,
+  "updates": 60,
+  "steps": 32,
+  "modes": {
+    "coop_switch": {
+      "ippo": {
+        "controls_per_sec_mean": 66149.0,
+        "team_completion_rate_mean": 0.8688421923406153,
+        "team_completion_rate_iqm": 0.8713083510722684,
+        "team_completion_ci95": {
+          "estimate": 0.8688421923406153,
+          "ci_low": 0.8505434782608695,
+          "ci_high": 0.8822085889570553
+        },
+        "final_reward_mean": 0.4477,
+        "runs": [
+          {
+            "mode": "coop_switch",
+            "algo": "ippo",
+            "seed": 42,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 14.96,
+            "controls_per_sec": 65712.0,
+            "episodes_completed": 815,
+            "team_or_race_wins": 719,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.4998,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0056,
+                "agent0_mean_step_reward": 0.0057,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.0379
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.174,
+                "agent0_mean_step_reward": 0.1748,
+                "update_episodes": 11,
+                "update_wins": 11,
+                "loss": 1.1614
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.4998,
+                "agent0_mean_step_reward": 0.5005,
+                "update_episodes": 31,
+                "update_wins": 31,
+                "loss": 0.5302
+              }
+            ]
+          },
+          {
+            "mode": "coop_switch",
+            "algo": "ippo",
+            "seed": 43,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 14.783,
+            "controls_per_sec": 66500.2,
+            "episodes_completed": 736,
+            "team_or_race_wins": 626,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.3809,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0041,
+                "agent0_mean_step_reward": 0.0043,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.0495
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.1599,
+                "agent0_mean_step_reward": 0.1603,
+                "update_episodes": 11,
+                "update_wins": 11,
+                "loss": 1.3478
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.3809,
+                "agent0_mean_step_reward": 0.3805,
+                "update_episodes": 23,
+                "update_wins": 23,
+                "loss": 1.0213
+              }
+            ]
+          },
+          {
+            "mode": "coop_switch",
+            "algo": "ippo",
+            "seed": 44,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 14.842,
+            "controls_per_sec": 66234.7,
+            "episodes_completed": 816,
+            "team_or_race_wins": 713,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.4624,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0056,
+                "agent0_mean_step_reward": 0.0055,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.044
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.244,
+                "agent0_mean_step_reward": 0.244,
+                "update_episodes": 15,
+                "update_wins": 15,
+                "loss": 1.8396
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.4624,
+                "agent0_mean_step_reward": 0.4619,
+                "update_episodes": 24,
+                "update_wins": 24,
+                "loss": 0.6388
+              }
+            ]
+          }
+        ]
+      },
+      "mappo": {
+        "controls_per_sec_mean": 61258.6,
+        "team_completion_rate_mean": 0.7195864255571992,
+        "team_completion_rate_iqm": 0.7356552817441169,
+        "team_completion_ci95": {
+          "estimate": 0.7195864255571992,
+          "ci_low": 0.6098081023454158,
+          "ci_high": 0.7972270363951474
+        },
+        "final_reward_mean": 0.2688333333333333,
+        "runs": [
+          {
+            "mode": "coop_switch",
+            "algo": "mappo",
+            "seed": 42,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 15.866,
+            "controls_per_sec": 61958.3,
+            "episodes_completed": 469,
+            "team_or_race_wins": 286,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.1888,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0056,
+                "agent0_mean_step_reward": 0.0057,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.0345
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.1178,
+                "agent0_mean_step_reward": 0.1189,
+                "update_episodes": 8,
+                "update_wins": 8,
+                "loss": 1.736
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.1888,
+                "agent0_mean_step_reward": 0.1899,
+                "update_episodes": 9,
+                "update_wins": 9,
+                "loss": 1.5964
+              }
+            ]
+          },
+          {
+            "mode": "coop_switch",
+            "algo": "mappo",
+            "seed": 43,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 16.456,
+            "controls_per_sec": 59738.1,
+            "episodes_completed": 580,
+            "team_or_race_wins": 436,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.3074,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0041,
+                "agent0_mean_step_reward": 0.0043,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.0471
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.1077,
+                "agent0_mean_step_reward": 0.1082,
+                "update_episodes": 6,
+                "update_wins": 6,
+                "loss": 1.4279
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.3074,
+                "agent0_mean_step_reward": 0.308,
+                "update_episodes": 18,
+                "update_wins": 17,
+                "loss": 1.3025
+              }
+            ]
+          },
+          {
+            "mode": "coop_switch",
+            "algo": "mappo",
+            "seed": 44,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 15.835,
+            "controls_per_sec": 62079.4,
+            "episodes_completed": 577,
+            "team_or_race_wins": 460,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.3103,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0056,
+                "agent0_mean_step_reward": 0.0055,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.0382
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0772,
+                "agent0_mean_step_reward": 0.0764,
+                "update_episodes": 4,
+                "update_wins": 3,
+                "loss": 0.815
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.3103,
+                "agent0_mean_step_reward": 0.3101,
+                "update_episodes": 21,
+                "update_wins": 21,
+                "loss": 1.234
+              }
+            ]
+          }
+        ]
+      },
+      "comm_mappo": {
+        "controls_per_sec_mean": 59966.0,
+        "team_completion_rate_mean": 0.7938560644043408,
+        "team_completion_rate_iqm": 0.7993857894986375,
+        "team_completion_ci95": {
+          "estimate": 0.7938560644043408,
+          "ci_low": 0.7711864406779662,
+          "ci_high": 0.8054662379421221
+        },
+        "final_reward_mean": 0.3461,
+        "runs": [
+          {
+            "mode": "coop_switch",
+            "algo": "comm_mappo",
+            "seed": 42,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 15.947,
+            "controls_per_sec": 61644.9,
+            "episodes_completed": 590,
+            "team_or_race_wins": 455,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.326,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0056,
+                "agent0_mean_step_reward": 0.0057,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.0348
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.1048,
+                "agent0_mean_step_reward": 0.1065,
+                "update_episodes": 6,
+                "update_wins": 6,
+                "loss": 1.1738
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.326,
+                "agent0_mean_step_reward": 0.3268,
+                "update_episodes": 18,
+                "update_wins": 18,
+                "loss": 1.2108
+              }
+            ]
+          },
+          {
+            "mode": "coop_switch",
+            "algo": "comm_mappo",
+            "seed": 43,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 16.884,
+            "controls_per_sec": 58221.7,
+            "episodes_completed": 651,
+            "team_or_race_wins": 524,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.3481,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0041,
+                "agent0_mean_step_reward": 0.0043,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.0475
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.1657,
+                "agent0_mean_step_reward": 0.1664,
+                "update_episodes": 12,
+                "update_wins": 12,
+                "loss": 1.3345
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.3481,
+                "agent0_mean_step_reward": 0.3486,
+                "update_episodes": 20,
+                "update_wins": 20,
+                "loss": 0.8514
+              }
+            ]
+          },
+          {
+            "mode": "coop_switch",
+            "algo": "comm_mappo",
+            "seed": 44,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 16.375,
+            "controls_per_sec": 60031.4,
+            "episodes_completed": 622,
+            "team_or_race_wins": 501,
+            "pursuer_wins": 0,
+            "runner_wins": 0,
+            "final_mean_step_reward": 0.3642,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0056,
+                "agent0_mean_step_reward": 0.0055,
+                "update_episodes": 0,
+                "update_wins": 0,
+                "loss": -0.0386
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.1137,
+                "agent0_mean_step_reward": 0.1132,
+                "update_episodes": 8,
+                "update_wins": 8,
+                "loss": 1.0726
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.3642,
+                "agent0_mean_step_reward": 0.3644,
+                "update_episodes": 24,
+                "update_wins": 24,
+                "loss": 0.7832
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tag": {
+      "ippo": {
+        "controls_per_sec_mean": 43151.5,
+        "pursuer_win_rate_mean": 0.5731871910066522,
+        "runner_win_rate_mean": 0.3741890427616797,
+        "pursuer_ci95": {
+          "estimate": 0.5731871910066522,
+          "ci_low": 0.4105263157894737,
+          "ci_high": 0.6670119109269809
+        },
+        "runner_ci95": {
+          "estimate": 0.3741890427616797,
+          "ci_low": 0.29000517866390474,
+          "ci_high": 0.5368421052631579
+        },
+        "final_reward_mean": 0.019733333333333335,
+        "runs": [
+          {
+            "mode": "tag",
+            "algo": "ippo",
+            "seed": 42,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 22.576,
+            "controls_per_sec": 43544.1,
+            "episodes_completed": 1542,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 990,
+            "runner_wins": 456,
+            "final_mean_step_reward": 0.0123,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0117,
+                "agent0_mean_step_reward": 0.6334,
+                "update_episodes": 9,
+                "update_wins": 9,
+                "loss": 13.4463
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0316,
+                "agent0_mean_step_reward": 0.6924,
+                "update_episodes": 55,
+                "update_wins": 27,
+                "loss": 7.054
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.0123,
+                "agent0_mean_step_reward": 0.0505,
+                "update_episodes": 5,
+                "update_wins": 2,
+                "loss": 1.6231
+              }
+            ]
+          },
+          {
+            "mode": "tag",
+            "algo": "ippo",
+            "seed": 43,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 22.939,
+            "controls_per_sec": 42853.7,
+            "episodes_completed": 1931,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 1288,
+            "runner_wins": 560,
+            "final_mean_step_reward": 0.0099,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0118,
+                "agent0_mean_step_reward": 0.6842,
+                "update_episodes": 9,
+                "update_wins": 9,
+                "loss": 15.9212
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0423,
+                "agent0_mean_step_reward": 0.1171,
+                "update_episodes": 47,
+                "update_wins": 6,
+                "loss": 6.1771
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.0099,
+                "agent0_mean_step_reward": -0.0104,
+                "update_episodes": 4,
+                "update_wins": 0,
+                "loss": 0.0561
+              }
+            ]
+          },
+          {
+            "mode": "tag",
+            "algo": "ippo",
+            "seed": 44,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 22.831,
+            "controls_per_sec": 43056.8,
+            "episodes_completed": 1235,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 507,
+            "runner_wins": 663,
+            "final_mean_step_reward": 0.037,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0122,
+                "agent0_mean_step_reward": 0.6627,
+                "update_episodes": 10,
+                "update_wins": 10,
+                "loss": 14.3957
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0253,
+                "agent0_mean_step_reward": 0.3939,
+                "update_episodes": 36,
+                "update_wins": 18,
+                "loss": 5.2591
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.037,
+                "agent0_mean_step_reward": 0.0182,
+                "update_episodes": 35,
+                "update_wins": 1,
+                "loss": 3.4759
+              }
+            ]
+          }
+        ]
+      },
+      "mappo": {
+        "controls_per_sec_mean": 40768.4,
+        "pursuer_win_rate_mean": 0.5477683721943555,
+        "runner_win_rate_mean": 0.33404166600029955,
+        "pursuer_ci95": {
+          "estimate": 0.5477683721943555,
+          "ci_low": 0.46453624318004677,
+          "ci_high": 0.6016260162601627
+        },
+        "runner_ci95": {
+          "estimate": 0.33404166600029955,
+          "ci_low": 0.18563685636856367,
+          "ci_high": 0.47934528448947783
+        },
+        "final_reward_mean": 0.012966666666666668,
+        "runs": [
+          {
+            "mode": "tag",
+            "algo": "mappo",
+            "seed": 42,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 24.113,
+            "controls_per_sec": 40767.7,
+            "episodes_completed": 1283,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 596,
+            "runner_wins": 615,
+            "final_mean_step_reward": 0.0234,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0118,
+                "agent0_mean_step_reward": 0.6189,
+                "update_episodes": 9,
+                "update_wins": 9,
+                "loss": 13.3135
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0104,
+                "agent0_mean_step_reward": 0.1666,
+                "update_episodes": 8,
+                "update_wins": 4,
+                "loss": 2.2227
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.0234,
+                "agent0_mean_step_reward": 1.6401,
+                "update_episodes": 93,
+                "update_wins": 77,
+                "loss": 7.6809
+              }
+            ]
+          },
+          {
+            "mode": "tag",
+            "algo": "mappo",
+            "seed": 43,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 23.624,
+            "controls_per_sec": 41611.4,
+            "episodes_completed": 738,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 444,
+            "runner_wins": 137,
+            "final_mean_step_reward": 0.0082,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0117,
+                "agent0_mean_step_reward": 0.6913,
+                "update_episodes": 9,
+                "update_wins": 9,
+                "loss": 16.1562
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0133,
+                "agent0_mean_step_reward": 0.1327,
+                "update_episodes": 15,
+                "update_wins": 5,
+                "loss": 2.4637
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.0082,
+                "agent0_mean_step_reward": 0.3556,
+                "update_episodes": 21,
+                "update_wins": 13,
+                "loss": 2.514
+              }
+            ]
+          },
+          {
+            "mode": "tag",
+            "algo": "mappo",
+            "seed": 44,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 24.622,
+            "controls_per_sec": 39926.0,
+            "episodes_completed": 1225,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 707,
+            "runner_wins": 413,
+            "final_mean_step_reward": 0.0073,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0122,
+                "agent0_mean_step_reward": 0.6553,
+                "update_episodes": 10,
+                "update_wins": 10,
+                "loss": 14.673
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.018,
+                "agent0_mean_step_reward": 0.0136,
+                "update_episodes": 16,
+                "update_wins": 1,
+                "loss": 1.9926
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.0073,
+                "agent0_mean_step_reward": 0.0472,
+                "update_episodes": 8,
+                "update_wins": 5,
+                "loss": 0.9977
+              }
+            ]
+          }
+        ]
+      },
+      "comm_mappo": {
+        "controls_per_sec_mean": 38660.3,
+        "pursuer_win_rate_mean": 0.4098577497962495,
+        "runner_win_rate_mean": 0.5203837414869827,
+        "pursuer_ci95": {
+          "estimate": 0.4098577497962495,
+          "ci_low": 0.19879113498992615,
+          "ci_high": 0.5245901639344263
+        },
+        "runner_ci95": {
+          "estimate": 0.5203837414869827,
+          "ci_low": 0.35860655737704916,
+          "ci_high": 0.7528542646071189
+        },
+        "final_reward_mean": 0.017266666666666666,
+        "runs": [
+          {
+            "mode": "tag",
+            "algo": "comm_mappo",
+            "seed": 42,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 25.459,
+            "controls_per_sec": 38612.3,
+            "episodes_completed": 976,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 512,
+            "runner_wins": 350,
+            "final_mean_step_reward": 0.0096,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0117,
+                "agent0_mean_step_reward": 0.6338,
+                "update_episodes": 9,
+                "update_wins": 9,
+                "loss": 13.5313
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0133,
+                "agent0_mean_step_reward": 0.0494,
+                "update_episodes": 10,
+                "update_wins": 1,
+                "loss": 1.6663
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.0096,
+                "agent0_mean_step_reward": 0.1178,
+                "update_episodes": 10,
+                "update_wins": 5,
+                "loss": 1.6871
+              }
+            ]
+          },
+          {
+            "mode": "tag",
+            "algo": "comm_mappo",
+            "seed": 43,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 25.046,
+            "controls_per_sec": 39249.2,
+            "episodes_completed": 1292,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 654,
+            "runner_wins": 581,
+            "final_mean_step_reward": 0.0108,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0116,
+                "agent0_mean_step_reward": 0.6836,
+                "update_episodes": 9,
+                "update_wins": 9,
+                "loss": 16.0228
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0099,
+                "agent0_mean_step_reward": 0.0852,
+                "update_episodes": 10,
+                "update_wins": 3,
+                "loss": 1.6855
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.0108,
+                "agent0_mean_step_reward": 0.0945,
+                "update_episodes": 16,
+                "update_wins": 7,
+                "loss": 2.3646
+              }
+            ]
+          },
+          {
+            "mode": "tag",
+            "algo": "comm_mappo",
+            "seed": 44,
+            "device": "cuda:0",
+            "num_arenas": 64,
+            "num_agents": 4,
+            "updates": 60,
+            "steps_per_update": 32,
+            "total_agent_decisions": 491520,
+            "total_controls": 983040,
+            "elapsed_s": 25.788,
+            "controls_per_sec": 38119.5,
+            "episodes_completed": 1489,
+            "team_or_race_wins": 0,
+            "pursuer_wins": 296,
+            "runner_wins": 1121,
+            "final_mean_step_reward": 0.0314,
+            "history": [
+              {
+                "update": 1,
+                "mean_step_reward": 0.0122,
+                "agent0_mean_step_reward": 0.6482,
+                "update_episodes": 8,
+                "update_wins": 8,
+                "loss": 13.9795
+              },
+              {
+                "update": 30,
+                "mean_step_reward": 0.0296,
+                "agent0_mean_step_reward": -0.0768,
+                "update_episodes": 26,
+                "update_wins": 0,
+                "loss": 2.0082
+              },
+              {
+                "update": 60,
+                "mean_step_reward": 0.0314,
+                "agent0_mean_step_reward": 0.6972,
+                "update_episodes": 48,
+                "update_wins": 25,
+                "loss": 10.4506
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

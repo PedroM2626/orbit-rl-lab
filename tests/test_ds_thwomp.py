@@ -82,6 +82,9 @@ def level_fixture(*, rider=False):
 
 class FloorProbe(unittest.TestCase):
     def test_evidence_rejects_missing_regressions_and_overstated_source_scope(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         from ds_thwomp_evidence import evidence_errors
         measured = json.loads((ROOT / "benchmarks/ds_thwomp_20261124.json").read_text(encoding="utf-8"))
         self.assertEqual(evidence_errors(ROOT, measured), [])

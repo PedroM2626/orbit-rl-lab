@@ -4079,12 +4079,13 @@ impl State {
         let items_before =
             self.coins + self.red_coins + self.purple_coins + self.blue_coins + self.stars;
         let mut progressed = false;
+        let finite = |v: f32| if v.is_finite() { v } else { 0.0 };
         let action = [
-            action[0].clamp(-1.0, 1.0),
-            action[1].clamp(-1.0, 1.0),
-            action[2],
-            action[3],
-            action[4],
+            finite(action[0]).clamp(-1.0, 1.0),
+            finite(action[1]).clamp(-1.0, 1.0),
+            finite(action[2]),
+            finite(action[3]),
+            finite(action[4]),
         ];
         if action[4] > 0.5 && !self.spin_held && self.galaxy_burn.is_none() {
             self.try_talk_to_thrower(c);

@@ -17,6 +17,9 @@ class DSMeasuredResponsesEvidence(unittest.TestCase):
         self.report = json.loads((ROOT / REPORT).read_text(encoding="utf8"))
 
     def test_the_level_differs_from_the_one_older_proofs_saw_by_the_responses_only(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         self.assertEqual(evidence_errors(ROOT, self.report), [])
         before, after = archived_levels(ROOT)
         self.assertEqual(level_before_responses(ROOT, after), before)
@@ -29,6 +32,9 @@ class DSMeasuredResponsesEvidence(unittest.TestCase):
             self.assertEqual(after["player_physics"][key], value, key)
 
     def test_a_changed_level_or_scope_is_refused(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         bad = copy.deepcopy(self.report)
         bad["original_game_equivalence"] = True
         self.assertTrue(evidence_errors(ROOT, bad))

@@ -147,6 +147,9 @@ class CourseSequences(unittest.TestCase):
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_ds_silver_stars_finish_from_spawn_in_eight_seeded_replays(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         with BatchEnv(
             ROOT / "levels/ttc_ds_original.json", variant="star_7_stopped", character="luigi"
         ) as env:
@@ -193,8 +196,11 @@ class CourseSequences(unittest.TestCase):
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_sunshine_collection_routes_remain_live(self):
+        from retail_guard import require_local_asset
+
         for scene in ("coro_ex6", "dolpic_ex3", "mam_ex1"):
             with self.subTest(scene=scene):
+                require_local_asset(ROOT / f"levels/sms_{scene}_original.json")
                 sequence = ROOT / f"examples/sequences/sunshine_{scene}_collect.json"
                 row = verify_collection(sequence)
                 self.assertEqual(row["accepted_episodes"], 8)
@@ -314,8 +320,14 @@ class CourseSequences(unittest.TestCase):
                 self.replay(name)
 
     def replay(self, name, *, episodes=8, seed=0):
+        import json
+        from retail_guard import require_local_asset
+
+        seq_path = ROOT / "examples/sequences" / f"{name}.json"
+        seq_level = json.loads(seq_path.read_text(encoding="utf-8-sig"))["level"]
+        require_local_asset(ROOT / seq_level)
         row = replay_recording(
-            ROOT / "examples/sequences" / f"{name}.json",
+            seq_path,
             target=NATIVE_TARGET, episodes=episodes, seed=seed,
         )
         for episode in row["results"]:

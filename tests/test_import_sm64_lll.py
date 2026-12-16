@@ -16,6 +16,9 @@ LEVEL = ROOT / "levels" / "sm64_lll_volcano_original.json"
 
 class CommittedLevelTests(unittest.TestCase):
     def setUp(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(LEVEL)
         self.level = json.loads(LEVEL.read_text(encoding="utf-8"))
 
     def test_the_two_acts_and_the_lava_are_set_up(self):

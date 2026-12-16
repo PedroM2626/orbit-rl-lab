@@ -18,6 +18,9 @@ def read(name):
 
 class DSLaterStepsEvidence(unittest.TestCase):
     def test_the_ground_pound_step_adds_only_the_measured_pound(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         report = read(pound.REPORT)
         self.assertEqual(pound.evidence_errors(ROOT, report), [])
         before, after = pound.archived_levels(ROOT)
@@ -26,6 +29,9 @@ class DSLaterStepsEvidence(unittest.TestCase):
         self.assertEqual(pound.level_before_ground_pound(ROOT, before), before)
 
     def test_the_fixed_clock_step_changes_only_slow_and_fast_state_machines(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         report = read(fixed.REPORT)
         self.assertEqual(fixed.evidence_errors(ROOT, report), [])
         before, after = fixed.archived_levels(ROOT)
@@ -35,6 +41,9 @@ class DSLaterStepsEvidence(unittest.TestCase):
         self.assertTrue(changed)
 
     def test_overstated_scope_or_another_count_is_refused(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         for step in (fixed, pound):
             bad = copy.deepcopy(read(step.REPORT))
             bad["original_game_equivalence"] = True
@@ -44,6 +53,9 @@ class DSLaterStepsEvidence(unittest.TestCase):
         self.assertTrue(fixed.evidence_errors(ROOT, bad))
 
     def test_only_a_slow_or_fast_route_can_replace_an_archived_one(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         old = {"controls": [[0]], "variant": "star_2_slow", "character": "luigi"}
         new = {**old, "controls": [[1]]}
         self.assertTrue(fixed.replaced_route(ROOT, "slow", old, new))

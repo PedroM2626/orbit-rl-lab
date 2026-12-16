@@ -62,6 +62,17 @@ All arms used identical GPU PPO settings on an **NVIDIA GeForce RTX 4070 Laptop 
 
 ## 3. Cross-Project Protocol Harmonization (`cross_project_protocol_20261216.json`)
 
+![GPU Action Heads, MARL Race Elo Tournament & CTDE Coop/Tag Study](media/fig_action_heads_and_marl_20261216.png)
+
+### Coupling `--action-head factorized` with `--gpu-explore` in `tools/train_accelerated_ppo.py`
+
+`tools/train_accelerated_ppo.py` exposes `--action-head {flat,factorized,hierarchical}` directly alongside `--gpu-explore` and `--explore-route` (using `ActionHeadPolicy` + truncation-aware `compute_gae_truncated` on `GpuBatchEnv`). Short 15-update GPU verification on `levels/twisty_trials.json` (`512` envs, `491,520` controls, [`accelerated_ppo_factorized_gpu_explore_20261216.json`](../benchmarks/accelerated_ppo_factorized_gpu_explore_20261216.json)):
+
+| Arm (`--gpu-explore`) | Controls/s | Closest Landing (m) | Successes |
+| --- | ---: | ---: | ---: |
+| `--action-head flat` | 117,429 | 23.608 | 0 |
+| `--action-head factorized` | 101,704 | 57.401 | 0 |
+
 | Track | Source Protocol | Metrics Implemented in [`cross_project_protocol.py`](../python/mario_rl/cross_project_protocol.py) | Measured Highlight |
 | --- | --- | --- | --- |
 | **Track 1** | `RL-Experiments-Lab` | Multi-seed IQM, 95% percentile bootstrap CI, dual unseen-seed `stochastic`/`deterministic` eval, `action_collapse_metrics` | Quantified `hierarchical` greedy collapse (`4/5` seeds, `H_norm = 0.199`) vs healthy `factorized` entropy (`0.473`) and `0` collapsed seeds in `twisty_trials`. |

@@ -238,6 +238,12 @@ All figures and media below are generated directly from real simulator rollouts 
 
 ![Verified Project Coverage & Flat-Lab GPU Timing](docs/media/fig_project_progress_20261213.png)
 
+![GPU Action Heads, MARL Race Elo Tournament & CTDE Coop/Tag Study](docs/media/fig_action_heads_and_marl_20261216.png)
+
+* **Multi-Agent RL live simulations (`tools/render_marl_video.py`):**
+  * [4-Agent Competitive Race (`IPPO`, `WINNER: A1`) — GIF](docs/media/marl_race_4agents.gif) | [Snapshot](docs/screenshots/marl_race_4agents.png)
+  * [4-Agent Cooperative Switch Unlock (`CommMAPPO`, `WINNER: A0,A1,A2,A3`) — GIF](docs/media/marl_coop_switch.gif) | [Snapshot](docs/screenshots/marl_coop_switch.png)
+
 ## Video
 
 `tools/render_video.py` runs any level in the real Rust simulator and exports **MP4** (`libx264`, `yuv420p`), compact palette-quantized **GIF**, and **PNG/JPG snapshots** (`--snapshot`). It supports two backends:

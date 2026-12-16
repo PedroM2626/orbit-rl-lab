@@ -134,7 +134,7 @@ class ValueLearningTests(unittest.TestCase):
             agent.act(np.zeros((1, 3), np.float32), deterministic=True)[0], 0
         )
         q = agent.online.expected(torch.zeros(1, 3), deterministic=True)
-        self.assertGreater(float(q[0, 0] - q[0, 1]), 0.5)
+        self.assertGreater(float((q[0, 0] - q[0, 1]).detach()), 0.5)
 
     def test_pixel_iqn_and_noisy_spectral_update_are_finite(self):
         torch.manual_seed(1)

@@ -163,6 +163,9 @@ class BtrPixelTrainingSmokeTests(unittest.TestCase):
             self.assertIn("success_rate", json.loads(evaluation.stdout))
 
     def test_idle_steps_derives_a_level_without_changing_waypoints(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels" / "sweet_sweet_original.json")
         import sys as _sys
         _sys.path.insert(0, str(ROOT / "examples"))
         import train_btr_pixels as module  # noqa: E402

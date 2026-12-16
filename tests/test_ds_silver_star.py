@@ -194,7 +194,10 @@ class NativeSilverStar(unittest.TestCase):
                     self.assertEqual(state["collectible_positions"]["silver"], [0, 0, 0])
 
     def test_imported_five_stars_move_even_when_the_clock_is_stopped(self):
+        from retail_guard import require_local_asset
+
         path = ROOT / "levels/ttc_ds_original.json"
+        require_local_asset(path)
         for clock in ("slow", "fast", "stopped"):
             with self.subTest(clock=clock), BatchEnv(path, variant="star_7_" + clock) as env:
                 before = env.state(0)

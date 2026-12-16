@@ -27,6 +27,9 @@ class CageEvidence(unittest.TestCase):
                 self.assertTrue(star2_errors(ROOT, report))
 
     def test_star5_all_clock_proofs_pass_and_false_coverage_or_success_fails(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         measured = json.loads((ROOT / "benchmarks/ttc_ds_star5_clocks_20261124.json").read_text())
         self.assertEqual(star5_errors(ROOT, measured), [])
         for kind in ("coverage", "success", "steps", "source"):
@@ -43,6 +46,9 @@ class CageEvidence(unittest.TestCase):
                 self.assertTrue(star5_errors(ROOT, report))
 
     def test_native_proofs_pass_and_filtered_failures_or_false_replays_fail(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         measured = json.loads((ROOT / "benchmarks/ttc_ds_cage_clocks_20261124.json").read_text())
         self.assertEqual(evidence_errors(ROOT, measured), [])
         for kind in ("phase", "suffix", "replay", "source"):

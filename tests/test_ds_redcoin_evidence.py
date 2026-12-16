@@ -13,6 +13,9 @@ from ds_redcoin_evidence import evidence_errors, fast_evidence_errors
 
 class DSRedCoinEvidence(unittest.TestCase):
     def test_fast_proof_retains_raw_msvc_failures_and_real_feedback_successes(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         report = json.loads((ROOT / "benchmarks/ds_redcoin_fast_completion_20261125.json").read_text(encoding="utf8"))
         self.assertEqual(fast_evidence_errors(ROOT, report), [])
         for kind in ("claimed_raw_portability", "missing_raw", "missing_feedback", "restore", "incomplete_goal", "original_game"):
@@ -45,6 +48,9 @@ class DSRedCoinEvidence(unittest.TestCase):
             self.assertEqual(fast_evidence_errors(fixture, report), [])
 
     def test_actual_replays_pass_and_partial_or_unsafe_claims_fail(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         report = json.loads((ROOT / "benchmarks/ds_redcoin_slow_completion_20261125.json").read_text(encoding="utf8"))
         self.assertEqual(evidence_errors(ROOT, report), [])
         for field, value in (("red_coins", 7), ("success", False), ("health", 7), ("deaths", 1),

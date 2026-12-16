@@ -11,6 +11,9 @@ from ds_star4_evidence import DS_THWOMP_REPORTS, evidence_errors
 
 class DsStar4Evidence(unittest.TestCase):
     def test_separate_seed_proofs_reject_missing_seeds_relaxed_caps_and_policy_claims(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         for name in DS_THWOMP_REPORTS:
             measured = json.loads((ROOT / name).read_text(encoding="utf-8"))
             self.assertEqual(evidence_errors(ROOT, measured), [])

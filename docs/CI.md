@@ -67,6 +67,33 @@ Nothing committed after `90199b2` has passed hosted verification, and the privat
 packaged for it. The account block has to be resolved on GitHub; the local runs recorded in the
 other documents are separate evidence.
 
+### Clean-checkout CI hardening & local CI parity runner (16 December 2026)
+
+Running the full `.github/workflows/check.yml` suite on a clean clone without gitignored retail
+ROM imports uncovered two real CI failure classes that are now resolved:
+
+1. **Missing-asset guards (`tests/retail_guard.py`):** 22 test modules that inspect gitignored
+   `levels/*_original.json` or `local_assets/smg1` files previously crashed with `FileNotFoundError`
+   when `MARIO_RL_REQUIRE_REPLAYS` was unset. They now call `require_local_asset(...)`, which skips
+   cleanly on clean checkouts/CI while still failing strictly when `MARIO_RL_REQUIRE_REPLAYS=1` or
+   running normally when local retail imports exist.
+2. **Moving-lift frontier landing regression (`tools/plan_course.py`):**
+   `test_frontier_search_boards_a_triggered_lift_before_a_complete_route_exists` failed because
+   boarding a moving lift accepted a 0-survival rim landing (`5 mm` past the `z = 1.5` edge) that
+   slipped off during `wait_after_rejected_transition`. Setting `minimum_survival=12` whenever
+   `frontiers and moving` resolves the regression (`30/30` in `tests/test_navigation.py`).
+3. **Physics invariants & `unittest` compatibility:** added non-finite (`NaN`/`±inf`) action
+   sanitization at `State::step` (`src/sim.rs`), Rust integration suite `tests/physics_invariants.rs`
+   (4 tests covering finite-action safety across all 4 profiles, thin-wall continuous-sweep
+   anti-tunneling, bit-exact snapshot determinism, and spherical radial-gravity invariants), and
+   `unittest.TestCase` compatibility across `test_action_heads.py`, `test_marl.py`, and
+   `test_cross_project_protocol.py`.
+4. **Local CI parity runner (`tools/verify_ci_local.py`):** executes every step of `check.yml`
+   (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `validate`,
+   `compileall`, `audit_docs --check`, `pending_work --check`, `node --check`/`node --test`, full
+   `unittest discover`, `smoke.py --gym-check`, `scripted_tutorial.py`) and writes a timestamped
+   report ([`ci_local_verification_20261216.json`](../benchmarks/ci_local_verification_20261216.json)).
+
 ## Hosted verification and historical runs
 
 For the jump-release continuation at `241a82b`, all three hosted test jobs

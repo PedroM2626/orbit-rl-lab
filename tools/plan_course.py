@@ -1195,7 +1195,7 @@ def plan(
                                 collectible_id=active_goal["id"] if final_target and field is None else None,
                                 interaction=(field, active_goal["id"]) if final_target and field else None,
                                 collectible_radius=active_goal.get("radius", 0.5),
-                                minimum_survival=12 if final_target else 0,
+                                minimum_survival=12 if (final_target or (frontiers and moving)) else 0,
                                 require_grounded=not (allow_air_collectibles and final_target and field is None),
                                 air_continuation=allow_air_collectibles and not current["grounded"],
                                 step_cost=step_cost,

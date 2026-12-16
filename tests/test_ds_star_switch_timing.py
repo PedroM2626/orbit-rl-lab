@@ -17,6 +17,9 @@ from ds_star_switch_evidence import evidence_errors
 
 class StarSwitchTiming(unittest.TestCase):
     def test_timed_evidence_rejects_removed_failures_or_invented_deadline_success(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/ttc_ds_original.json")
         measured = json.loads((ROOT / "benchmarks/ds_star_switch_deadline_20261124.json").read_text())
         self.assertEqual(evidence_errors(ROOT, measured), [])
         for kind in ("failure", "deadline", "source", "scope"):

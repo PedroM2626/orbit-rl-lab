@@ -1,0 +1,24 @@
+{
+  "generated_at_utc": "2026-12-16T17:09:56.382429+00:00",
+  "level": "twisty_trials.json",
+  "num_envs": 512,
+  "steps": 32,
+  "updates": 15,
+  "gpu_explore": true,
+  "arms": {
+    "flat": {
+      "sps": 117429,
+      "closest_landing_m": 23.608,
+      "explore_cells": null,
+      "total_successes": 0,
+      "transitions": 491520
+    },
+    "factorized": {
+      "sps": 101704,
+      "closest_landing_m": 57.401,
+      "explore_cells": null,
+      "total_successes": 0,
+      "transitions": 491520
+    }
+  }
+}

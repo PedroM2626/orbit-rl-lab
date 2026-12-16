@@ -7,6 +7,12 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Local CI parity verification (16 December: fmt, clippy -D warnings, Rust tests, validate, docs, Node editor, 634 Python unittests, smoke, scripted)](ci_local_verification_20261216.json)
+  (record: [CI](../docs/CI.md#clean-checkout-ci-hardening--local-ci-parity-runner-16-december-2026))
+- [Multi-seed MARL CTDE & communication study on coop_switch and tag (16 December)](marl_ctde_modes_20261216.json)
+  (record: [MARL](../docs/MARL.md#34-multi-seed-ctde--communication-study-on-coop_switch-and-tag-seeds-42-43-44))
+- [Accelerated PPO `--action-head factorized --gpu-explore` verification on twisty_trials (16 December)](accelerated_ppo_factorized_gpu_explore_20261216.json)
+  (record: [ACTION_SPACES_AND_PROTOCOLS](../docs/ACTION_SPACES_AND_PROTOCOLS.md))
 - [Cross-project evaluation protocol benchmark: 5-seed action heads, matched 655k IQN vs PPO, and MARL Elo matrix (16 December)](cross_project_protocol_20261216.json)
   (record: [ACTION_SPACES_AND_PROTOCOLS](../docs/ACTION_SPACES_AND_PROTOCOLS.md))
 - [MARL multi-mode benchmark & Bradley-Terry Elo tournament: IPPO vs MAPPO vs CommMAPPO across 4 modes (16 December)](marl_benchmark_20261216.json)

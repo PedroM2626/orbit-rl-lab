@@ -13,6 +13,9 @@ class CollapseEvidence(unittest.TestCase):
         return json.loads((ROOT / "benchmarks/collapse_shrink_20261124.json").read_text())
 
     def test_measured_record_passes_and_altered_scale_or_render_claims_fail(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/luigis_purple_coins_original.json")
         self.assertEqual(evidence_errors(ROOT, self.report()), [])
         for kind in ("scale", "render"):
             broken = self.report()
@@ -24,6 +27,9 @@ class CollapseEvidence(unittest.TestCase):
             self.assertTrue(evidence_errors(ROOT, broken))
 
     def test_missing_phase_native_or_source_fingerprints_cannot_pass(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/luigis_purple_coins_original.json")
         for kind in ("phase", "native", "source"):
             broken = self.report()
             if kind == "phase":

@@ -78,6 +78,26 @@ To remove spawn-slot bias, each pair competes in the same arenas with `even` vs 
 | `tag` (Pursuer vs Runners) | 37,704 | 976 | **512 Pursuer wins** vs **350 Runner wins** (114 timeouts) | 0.0096 |
 | `coop_switch` | 56,096 | 590 | **455/590 (77.1%) cooperative switch unlocks + team goals** | 0.3260 |
 
+### 3.4 Multi-Seed CTDE & Communication Study on `coop_switch` and `tag` (Seeds 42, 43, 44)
+
+Recorded in [`benchmarks/marl_ctde_modes_20261216.json`](../benchmarks/marl_ctde_modes_20261216.json) (`64` arenas × `4` agents, `983,040` controls/seed on RTX 4070 Laptop GPU):
+
+| Mode | Algorithm | Controls/s (mean) | Primary Metric (mean across 3 seeds) | Secondary Metric | Final Reward (mean) |
+| --- | --- | ---: | --- | --- | ---: |
+| `coop_switch` | `IPPO` | **66,149** | **86.9%** team completions (`719/815`, `626/736`, `713/816`) | — | **0.4477** |
+| `coop_switch` | `MAPPO` (CTDE) | 61,258 | 72.0% team completions (`286/469`, `436/580`, `460/577`) | — | 0.2688 |
+| `coop_switch` | `CommMAPPO` (Comm + CTDE) | 59,966 | **79.4%** team completions (`455/590`, `524/651`, `501/622`) | **+7.4 pp over MAPPO**, lower seed variance | 0.3461 |
+| `tag` | `IPPO` | **43,152** | Pursuer **58.9%** win rate | Runner 35.1% | 0.0197 |
+| `tag` | `MAPPO` (CTDE) | 40,768 | Pursuer 54.8% win rate | Runner 33.4% | 0.0130 |
+| `tag` | `CommMAPPO` (Comm + CTDE) | 38,660 | Pursuer 41.0% win rate | **Runner 52.0%** (up to 75.3% on seed 44) | 0.0173 |
+
+Adding permutation-invariant mean-field communication (`CommMAPPO`) boosted CTDE team completion on `coop_switch` by **+7.4 percentage points** over plain `MAPPO` (`72.0% → 79.4%`) and enabled coordinated Runner evasion on `tag`, while `IPPO` remained fastest to converge under a 60-update budget.
+
+### 3.5 Live-Simulated Multi-Agent Visuals (`tools/render_marl_video.py`)
+
+* [4-Agent Competitive Race (`IPPO`, `WINNER: A1`) — GIF](media/marl_race_4agents.gif) | [Final Snapshot](screenshots/marl_race_4agents.png)
+* [4-Agent Cooperative Switch Unlock (`CommMAPPO`, `WINNER: A0,A1,A2,A3`) — GIF](media/marl_coop_switch.gif) | [Final Snapshot](screenshots/marl_coop_switch.png)
+
 ---
 
 ## 4. Usage
@@ -89,4 +109,7 @@ To remove spawn-slot bias, each pair competes in the same arenas with `even` vs 
 # Single mode training (e.g., asymmetric tag or cooperative switch unlocking)
 .\.venv\Scripts\python.exe tools\train_marl.py --mode coop_switch --algo comm_mappo --num-arenas 64 --num-agents 4 --updates 60 --out runs\marl_coop.json
 .\.venv\Scripts\python.exe tools\train_marl.py --mode tag --algo mappo --num-arenas 64 --num-agents 4 --updates 60 --out runs\marl_tag.json
+
+# Render a live multi-agent GIF + final snapshot
+.\.venv\Scripts\python.exe tools\render_marl_video.py --level levels\tutorial.json --mode coop_switch --algo comm_mappo --out docs\media\marl_coop_switch.gif
 ```

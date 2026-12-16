@@ -14,6 +14,9 @@ from rico_rotation_evidence import ACTOR, LEVEL, REPORT, level_errors, semantic_
 
 class SunshineRicoEvidence(unittest.TestCase):
     def test_rotation_evidence_rejects_changes_outside_the_measured_actor(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / LEVEL)
         study = json.loads((ROOT / "benchmarks/sunshine_rico_pure_rl_20261125.json").read_bytes())
         with ZipFile(ROOT / study["source_archive"]) as bundle:
             archived = bundle.read("inputs/canonical-original.json")
@@ -68,6 +71,9 @@ class SunshineRicoEvidence(unittest.TestCase):
                 self.check_report(name)
 
     def check_report(self, name):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / LEVEL)
         report = json.loads((ROOT / "benchmarks" / name).read_text(encoding="utf-8"))
         self.assertEqual(evidence_errors(ROOT, report), [])
         for kind in ("training_seed", "evaluation_cell", "baseline", "archive_start", "goal", "long_course"):

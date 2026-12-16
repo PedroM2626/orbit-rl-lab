@@ -83,6 +83,9 @@ class CollectionEvidence(unittest.TestCase):
                 verify(sequence)
 
     def test_original_nonterminal_scene_collects_both_coins_from_spawn(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/sms_dolpic_ex3_original.json")
         from mario_rl.env import _find_library
         try:
             library = _find_library(None)

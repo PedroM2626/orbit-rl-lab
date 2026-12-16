@@ -1,0 +1,119 @@
+{
+  "generated_at_utc": "2026-12-16T17:18:05.930140+00:00",
+  "git_head": "f55edeb",
+  "toolchain": "1.100.0-x86_64-pc-windows-gnu",
+  "python": "3.11.9",
+  "all_passed": true,
+  "passed_count": 12,
+  "total_steps": 12,
+  "steps": [
+    {
+      "name": "cargo_fmt_check",
+      "command": "cargo +1.100.0-x86_64-pc-windows-gnu fmt --all --check",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.545,
+      "stdout_tail": "",
+      "stderr_tail": ""
+    },
+    {
+      "name": "cargo_clippy_warnings_as_errors",
+      "command": "cargo +1.100.0-x86_64-pc-windows-gnu clippy --all-targets -- -D warnings",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.218,
+      "stdout_tail": "",
+      "stderr_tail": "Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s"
+    },
+    {
+      "name": "cargo_test_all",
+      "command": "cargo +1.100.0-x86_64-pc-windows-gnu test",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 2.918,
+      "stdout_tail": "g_in_both_directions ... ok\ntest pepper_is_nearest_target_and_expires_on_dismount ... ok\ntest follow_camera_stays_on_the_player_side_of_a_moving_gate ... ok\ntest egg_needs_spin_flutter_is_bounded_and_dismount_does_not_immediately_remount ... ok\ntest damage_dismounts_and_a_snapshot_clone_preserves_flutter ... ok\ntest tongue_hits_once_and_respects_a_moving_gate ... ok\ntest the_reference_escape_moves_yoshi_and_restores_the_egg_after_timeout ... ok\ntest sampled_yoshi_tongue_follows_the_empty_shot_timing ... ok\ntest sampled_yoshi_jump_and_flutter_match_the_mounted_double_time_capture ... ok\n\ntest result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "stderr_tail": "ario_rl/02cb337d2c377f90\\out\\snapshots-02cb337d2c377f90.exe)\n     Running tests\\sunshine_actors.rs (target\\debug\\build\\mario_rl/522f88fa1e28ec6e\\out\\sunshine_actors-522f88fa1e28ec6e.exe)\n     Running tests\\sunshine_air.rs (target\\debug\\build\\mario_rl/316d724ed80a7b59\\out\\sunshine_air-316d724ed80a7b59.exe)\n     Running tests\\sunshine_cloud.rs (target\\debug\\build\\mario_rl/1aa1ecb33231e97f\\out\\sunshine_cloud-1aa1ecb33231e97f.exe)\n     Running tests\\sunshine_controls.rs (target\\debug\\build\\mario_rl/dd473f52517c5280\\out\\sunshine_controls-dd473f52517c5280.exe)\n     Running tests\\surfaces.rs (target\\debug\\build\\mario_rl/b7c99be63425933c\\out\\surfaces-b7c99be63425933c.exe)\n     Running tests\\yoshi.rs (target\\debug\\build\\mario_rl/dc18e1e079df169a\\out\\yoshi-dc18e1e079df169a.exe)\n   Doc-tests mario_rl"
+    },
+    {
+      "name": "cargo_validate_levels",
+      "command": "cargo +1.100.0-x86_64-pc-windows-gnu run --release -q -- validate",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.147,
+      "stdout_tail": "ale=0.8)\n  get_a_hand: Get a Hand (time_scale=1)\n  stomp_on_the_thwomp: Stomp on the Thwomp (time_scale=1)\n  timed_jumps: Timed Jumps on Moving Bars (time_scale=1.5)\n  red_coins: Stop Time for Red Coins (time_scale=0)\n  silver_stars: Tick Tock Silver Stars (simplified) (time_scale=1)\n  hundred_coins: 100-Coin Star (time_scale=1)\nlevels\\tutorial.json: OK | 4 platforms, 0 meshes, 12 collectibles, 0 enemies, 3 variants\n  main: Reach the star (time_scale=1)\n  coin_route: Collect ten coins, then reach the star (time_scale=1)\n  segment_landing: Start at the landing waypoint (time_scale=1)\nlevels\\twisty_trials.json: OK | 18 platforms, 0 meshes, 50 collectibles, 0 enemies, 2 variants\n  spinning_spinning: Spinning and Spinning (time_scale=1)\n  double_time: Turning Turning Double Time (time_scale=2)",
+      "stderr_tail": ""
+    },
+    {
+      "name": "python_compileall",
+      "command": "C:\\Users\\Acer\\Downloads\\smg-rl\\.venv\\Scripts\\python.exe -m compileall -q python tools examples editor tests",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.237,
+      "stdout_tail": "",
+      "stderr_tail": ""
+    },
+    {
+      "name": "audit_docs_check",
+      "command": "C:\\Users\\Acer\\Downloads\\smg-rl\\.venv\\Scripts\\python.exe tools/audit_docs.py --check",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.977,
+      "stdout_tail": "{\n  \"documents\": 41,\n  \"link_errors\": [],\n  \"evidence_errors\": [],\n  \"summary_out_of_date\": false\n}",
+      "stderr_tail": ""
+    },
+    {
+      "name": "pending_work_check",
+      "command": "C:\\Users\\Acer\\Downloads\\smg-rl\\.venv\\Scripts\\python.exe tools/pending_work.py --check",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.181,
+      "stdout_tail": "{\n  \"level_files_inventoried\": 62,\n  \"requested_terminal_objectives\": 126,\n  \"fixed_recording_verified_objectives\": 102,\n  \"objectives_with_separate_seed_plans_only\": 24,\n  \"unverified_terminal_objectives\": 0,\n  \"nonterminal_requested_variants\": 7,\n  \"nonterminal_collections_verified\": 3,\n  \"nonterminal_inspections_verified\": 4,\n  \"retail_imports_present\": false,\n  \"errors\": [],\n  \"out_of_date\": false\n}",
+      "stderr_tail": ""
+    },
+    {
+      "name": "editor_js_syntax",
+      "command": "node --check editor/app.js",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.04,
+      "stdout_tail": "",
+      "stderr_tail": ""
+    },
+    {
+      "name": "editor_js_tests",
+      "command": "node --test tests\\editor_analysis.test.mjs tests\\editor_authoring.test.mjs tests\\editor_history.test.mjs tests\\editor_looks.test.mjs tests\\editor_mesh_authoring.test.mjs tests\\editor_playback.test.mjs tests\\editor_rig.test.mjs tests\\editor_route.test.mjs tests\\editor_runtime.test.mjs",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.183,
+      "stdout_tail": "er scrubs, plays at the chosen speed, stops or loops at the end (0.2882ms)\n\u2714 facing uses native local gravity and animation never mutates state (1.524ms)\n\u2714 prominence drawing follows visibility independently of its active hidden sensor (0.3907ms)\n\u2714 runtime reveals spawned rewards and removes collected or expired rewards (0.1019ms)\n\u2714 effects disappear when the simulation stops or hazards expire (0.1447ms)\n\u2714 recorded controls and positions are immutable and exported in order (0.1975ms)\n\u2714 spray and mounted Yoshi use runtime endpoints and local gravity (0.1474ms)\n\u2714 Sunshine recordings retain all eight controls (0.6814ms)\n\u2714 a live actor shot follows native state and disappears on impact (0.1462ms)\n\u2139 tests 47\n\u2139 suites 0\n\u2139 pass 47\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 143.0798",
+      "stderr_tail": ""
+    },
+    {
+      "name": "python_unittest_discover",
+      "command": "C:\\Users\\Acer\\Downloads\\smg-rl\\.venv\\Scripts\\python.exe -m unittest discover -s tests -p test_*.py",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 113.049,
+      "stdout_tail": "Replay in 0.0 s verified=True coins=100\nReplay in 0.0 s verified=False coins=100\nReplay in 0.0 s verified=False coins=100\nReplay in 0.0 s verified=False coins=100\nReplay in 0.0 s verified=False coins=100\nReplay in 0.0 s verified=False coins=99\n{\"target\": \"red_start\", \"steps\": 1, \"red_coins\": 1, \"success\": false}\n{\"target\": \"red_far\", \"steps\": 331, \"red_coins\": 2, \"success\": false}\n{\"target\": \"goal\", \"steps\": 386, \"red_coins\": 2, \"success\": true}",
+      "stderr_tail": "/api/visual/remove HTTP/1.1\" 200 -\n.127.0.0.1 - - [16/Dec/2026 14:16:57] \"GET /api/visual HTTP/1.1\" 200 -\n127.0.0.1 - - [16/Dec/2026 14:16:57] \"POST /api/visual/remove HTTP/1.1\" 200 -\n127.0.0.1 - - [16/Dec/2026 14:16:57] \"GET /api/visual HTTP/1.1\" 200 -\n..........ss.......sssss.....................................................................ss.sssss......................................s.sssssss.......ssss...s...ss...ss....................ss..sssssssssssss...........................................................s..........s...............................sssss........................ss.......................s...s.........ss.s..s............s.s.............................\n----------------------------------------------------------------------\nRan 634 tests in 110.505s\n\nOK (skipped=314)"
+    },
+    {
+      "name": "gym_smoke_check",
+      "command": "C:\\Users\\Acer\\Downloads\\smg-rl\\.venv\\Scripts\\python.exe examples/smoke.py --gym-check",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.391,
+      "stdout_tail": "{\n  \"level\": \"C:\\\\Users\\\\Acer\\\\orbit-rl-lab\\\\levels\\\\tick_tock_clock.json\",\n  \"variant\": \"\",\n  \"environments\": 64,\n  \"steps_per_env\": 256,\n  \"transitions\": 16384,\n  \"seconds\": 0.09082099999068305,\n  \"transitions_per_second\": 180398.80646195007,\n  \"episodes\": 114,\n  \"determinism\": \"passed\",\n  \"masked_reset\": \"passed\",\n  \"note\": \"Includes Python random actions and finite-value checks; use native bench for kernel throughput\"\n}\nGymnasium check_env: passed",
+      "stderr_tail": "C:\\Users\\Acer\\Downloads\\smg-rl\\.venv\\Lib\\site-packages\\gymnasium\\utils\\env_checker.py:311: UserWarning: \u001b[33mWARN: A Box observation space minimum value is -infinity. This is probably too low.\u001b[0m\n  logger.warn(\nC:\\Users\\Acer\\Downloads\\smg-rl\\.venv\\Lib\\site-packages\\gymnasium\\utils\\env_checker.py:315: UserWarning: \u001b[33mWARN: A Box observation space maximum value is infinity. This is probably too high.\u001b[0m\n  logger.warn("
+    },
+    {
+      "name": "scripted_tutorial_both",
+      "command": "C:\\Users\\Acer\\Downloads\\smg-rl\\.venv\\Scripts\\python.exe examples/scripted_tutorial.py --variant both",
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.195,
+      "stdout_tail": "{\"variant\": \"main\", \"success\": true, \"steps\": 258, \"coins\": 10, \"stars\": 1, \"return\": 36.90443756303284, \"controller\": \"scripted_waypoints_not_training\"}\n{\"variant\": \"coin_route\", \"success\": true, \"steps\": 258, \"coins\": 10, \"stars\": 1, \"return\": 36.90443756303284, \"controller\": \"scripted_waypoints_not_training\"}",
+      "stderr_tail": ""
+    }
+  ]
+}

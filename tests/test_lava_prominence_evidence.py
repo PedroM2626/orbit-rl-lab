@@ -13,6 +13,9 @@ class LavaProminenceEvidence(unittest.TestCase):
         return json.loads((ROOT/'benchmarks/lava_prominence_20261124.json').read_text())
 
     def test_saved_evidence_passes_and_fabricated_damage_or_phases_fail(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/center_of_the_universe_original.json")
         self.assertEqual(evidence_errors(ROOT,self.report()),[])
         for kind in ('damage','phase','render'):
             broken=self.report()
@@ -23,6 +26,9 @@ class LavaProminenceEvidence(unittest.TestCase):
             self.assertTrue(evidence_errors(ROOT,broken))
 
     def test_missing_phases_wrong_native_and_changed_archive_cannot_pass(self):
+        from retail_guard import require_local_asset
+
+        require_local_asset(ROOT / "levels/center_of_the_universe_original.json")
         for kind in ('phase','native','archive','actors','repair'):
             broken=self.report()
             if kind=='phase': broken['probe']['results'][1]['after']['samples'].pop()
