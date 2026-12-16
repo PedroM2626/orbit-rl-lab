@@ -35,6 +35,11 @@ When `MarlConfig.body_collision = True` (CLI `--body-collision`), `MarlBatchEnv.
 - Dead/inactive bodies are excluded; all affected slots refresh their native 64-float observation buffers immediately.
 - Verified directly by the Rust physics invariant test `group_body_collision_separates_overlapping_marl_agents_and_exchanges_impulse` in [`tests/physics_invariants.rs`](../tests/physics_invariants.rs) and Python integration test `test_marl_factorized_head_and_native_body_collision` in [`tests/test_marl.py`](../tests/test_marl.py).
 
+### Heterogeneous Per-Slot Characters (`--characters`) & Geometric Reverse Curriculum (`--reverse-curriculum`)
+
+- **Heterogeneous avatars in the same arena:** `Batch::set_characters` (`mrl_set_characters`) and `GpuBatch::set_characters` (`mrl_gpu_set_characters`) assign per-slot character IDs (`0=Mario, 1=Luigi, 2=Wario, 3=Yoshi`) inside the same arena and persist them across `reset` / `reset_done`, using the engine's precomputed `character_physics[4]` table (verified in Rust `heterogeneous_batch_characters_preserve_distinct_physics_across_resets` and Python `test_heterogeneous_characters_and_reverse_curriculum`).
+- **Geometric reverse curriculum:** `extract_reverse_curriculum_spawns` sorts platform tops by distance to the goal (with zero route hints) and `train_marl_reverse_curriculum` advances policy weights backward from near-goal anchors to full start.
+
 ### Factorized MARL Action Heads (`--action-head factorized`)
 
 All three MARL architectures (`IPPOPolicy`, `MAPPOPolicy`, `CommMAPPOPolicy`) support both monolithic `flat` (`Discrete(21)`) and factorized `MultiDiscrete([9, 2, 2, 2])` (`dir_9 × jump_2 × crouch_2 × spin_2`, 15 logits instead of 21) action heads, with mixed-head head-to-head evaluation supported directly in `evaluate_marl_tournament`.
@@ -115,18 +120,29 @@ Measured with `body_collision = True` (`r = 0.45 m`, `e = 0.35`), `64` arenas ×
 | `tutorial.json` | `ippo_flat` (`compact21`) | **70,454** | 870 | 752 (86.4%) | 1002.76 (`30-1-1` vs `comm_mappo_flat`, `32-0` vs `Random`) |
 | `tutorial.json` | `comm_mappo_flat` (`compact21`) | 64,667 | 513 | 351 (68.4%) | 591.02 (`32-0` vs `Random`) |
 | `tutorial.json` | `Random` | — | — | — | -25.37 |
-| `tick_tock_clock.json` (vertical 3D) | `ippo_flat` / `ippo_factorized` | 38,979 / 32,450 | 256 / 256 | 0 / 0 | — (pure scratch 819k budget; requires curriculum/exploration seeding) |
-| `twisty_trials.json` (vertical 3D) | `ippo_flat` / `ippo_factorized` | 63,959 / 52,225 | 256 / 256 | 0 / 0 | — (pure scratch 819k budget; requires curriculum/exploration seeding) |
+| `tick_tock_clock.json` (authored N64-inspired proxy, not retail ROM) | `ippo_flat` / `ippo_factorized` | 38,979 / 32,450 | 256 / 256 | 0 / 0 | — (pure scratch 819k budget; requires curriculum/exploration seeding) |
+| `twisty_trials.json` (authored SMG2-inspired proxy, not retail disc) | `ippo_flat` / `ippo_factorized` | 63,959 / 52,225 | 256 / 256 | 0 / 0 | — (pure scratch 819k budget; requires curriculum/exploration seeding) |
 
 **Key empirical takeaway:** Under native 3D agent-to-agent physical body collisions, replacing the monolithic `Discrete(21)` head with a factorized `MultiDiscrete([9,2,2,2])` head produced a **32–0 sweep** (`p = 4.66 × 10^-10`) for both `IPPO` (**+847 Elo**) and `CommMAPPO` (**+991 Elo**) over their flat counterparts at identical physical budgets. Full vertical 3D stages (`tick_tock_clock.json`, `twisty_trials.json`) execute cleanly at `32k–64k ctrl/s` with 4 colliding agents, but remain unsolved from pure scratch at `819k` controls without reverse-curriculum or exploration seeding.
 
-### 3.6 True 3D Native Rust Z-Buffer Multi-Agent Visuals (`tools/render_marl_video.py`)
+### 3.6 Heterogeneous Characters & Geometric Reverse Curriculum (`marl_heterogeneous_curriculum_and_btr_speedup_20261216.json`)
 
-All MARL animations are rendered in **true 3D perspective RGB (`512×320`)** through Orbit's native Rust z-buffer rasterizer (`mrl_rasterize` via `PixelRenderer(backend="native")`), showing full 3D platform geometry, vertical elevation (`maxY`), color-coded 3D agents, coins, cooperative switches, and live HUD overlays:
+All levels in this section are **authored curriculum courses/proxies** (NOT retail ROM/ISO imports), run on RTX 4070 Laptop GPU with `body_collision = True` and `action_head = "factorized"` (`IPPO`, `64` arenas × `4` agents):
 
-* [4-Agent Competitive 3D Race (`IPPO` factorized + body collision, `WINNER: A0`) — GIF](media/marl_race_4agents.gif) | [Final Snapshot](screenshots/marl_race_4agents.png)
-* [4-Agent Cooperative 3D Switch Unlock (`CommMAPPO` factorized + body collision, `WINNER: A0,A1,A2,A3`) — GIF](media/marl_coop_switch.gif) | [Final Snapshot](screenshots/marl_coop_switch.png)
-* [4-Agent Vertical 3D Tick Tock Clock Race (`IPPO` factorized + body collision) — GIF](media/marl_ttc_3d_race.gif) | [Final Snapshot](screenshots/marl_ttc_3d_race.png)
+| Study / Authored Course | Characters | Controls/s | Stage Wins / Episodes |
+| --- | --- | ---: | --- |
+| `tutorial.json` (authored course, 50 upd) | `mario, luigi, wario, yoshi` | **50,545** | **1,538 / 1,613 (95.4%)** |
+| `tick_tock_clock_ds.json` (authored DS-inspired proxy, 4-stage RC) | `mario, luigi, wario, yoshi` | 29,352 | Stage 0: `216/289` · Stage 1: `25/133` · Stage 2: `247/328` · **Full start (Stage 3): `5/128` (3.9%)** |
+| `twisty_trials.json` (authored SMG2-inspired proxy, 4-stage RC) | `mario, luigi, mario, luigi` | 44,532 | Stage 0: `2,553/2,553` (100%) · Stages 1–3: `0/128` each (4 stages too coarse for full-start bridge) |
+
+### 3.7 True 3D Native Rust Z-Buffer Multi-Agent Visuals (`tools/render_marl_video.py`)
+
+All MARL animations are rendered in **true 3D perspective RGB (`512×320`)** through Orbit's native Rust z-buffer rasterizer (`mrl_rasterize` via `PixelRenderer(backend="native")`), showing full 3D platform geometry, vertical elevation (`maxY`), explicit `[proxy]` provenance tags in the HUD for authored approximations, color-coded 3D agents, coins, cooperative switches, and live HUD overlays:
+
+* [4-Agent Competitive 3D Race on authored `tutorial.json` (`IPPO` factorized + body collision, `WINNER: A0`) — GIF](media/marl_race_4agents.gif) | [Final Snapshot](screenshots/marl_race_4agents.png)
+* [4-Character Heterogeneous 3D Race (`Mario/Luigi/Wario/Yoshi`) on authored `tutorial.json` (`IPPO` factorized + body collision, `WINNER: A3`) — GIF](media/marl_ds_4chars_race.gif) | [Final Snapshot](screenshots/marl_ds_4chars_race.png)
+* [4-Agent Cooperative 3D Switch Unlock on authored `tutorial.json` (`CommMAPPO` factorized + body collision, `WINNER: A0,A1,A2,A3`) — GIF](media/marl_coop_switch.gif) | [Final Snapshot](screenshots/marl_coop_switch.png)
+* [4-Agent Vertical 3D Race on authored proxy `tick_tock_clock.json` (`IPPO` factorized + body collision, N64-inspired curriculum, not retail ROM) — GIF](media/marl_ttc_3d_race.gif) | [Final Snapshot](screenshots/marl_ttc_3d_race.png)
 
 ---
 

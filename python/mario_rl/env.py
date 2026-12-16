@@ -174,6 +174,9 @@ def _bind(path: Path):
             ct.POINTER(ct.c_size_t),
         ]
         lib.mrl_collide_groups.restype = ct.c_int
+    if hasattr(lib, "mrl_set_characters"):
+        lib.mrl_set_characters.argtypes = [ct.c_void_p, u32, f32]
+        lib.mrl_set_characters.restype = ct.c_int
     return lib
 
 
@@ -322,6 +325,31 @@ class BatchEnv:
         self._terminated[mask != 0] = 0
         self._truncated[mask != 0] = 0
         return self.observations, {}
+
+    def set_characters(self, characters):
+        """Assign per-slot characters (`0..3` or `mario`/`luigi`/`wario`/`yoshi`) across the batch."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_set_characters"):
+            raise NativeError(
+                "This native library does not support set_characters; rebuild it"
+            )
+        if len(characters) != self.num_envs:
+            raise ValueError(f"characters must have length {self.num_envs}")
+        ids = np.empty(self.num_envs, dtype=np.uint32)
+        char_map = {"mario": 0, "luigi": 1, "wario": 2, "yoshi": 3}
+        for i, ch in enumerate(characters):
+            if isinstance(ch, str):
+                key = ch.lower()
+                if key not in char_map:
+                    raise ValueError(f"unknown character: {ch}")
+                ids[i] = char_map[key]
+            else:
+                iv = int(ch)
+                if iv < 0 or iv > 3:
+                    raise ValueError(f"character ID out of range: {iv}")
+                ids[i] = iv
+        self._check(self._lib.mrl_set_characters(self._handle, ids, self.observations))
+        return self.observations
 
     def step(self, actions):
         self._ensure_open()

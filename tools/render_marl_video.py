@@ -61,6 +61,8 @@ def _render_3d_marl_frame(
     goal_pos: np.ndarray | None = None,
     unlocked: bool = True,
     winner_text: str = "",
+    level_label: str = "",
+    characters: tuple[str, ...] = (),
 ) -> Image.Image:
     # Base 3D level geometry (static & moving platforms/meshes/hazards) from PixelRenderer
     base_tris, base_cols = renderer._frame_triangles(state0, target)
@@ -135,18 +137,22 @@ def _render_3d_marl_frame(
     # Top HUD bar
     draw.rectangle([(0, 0), (renderer.width, 40)], fill=(10, 15, 28, 210))
     max_y = float(positions[:, 1].max())
-    hud = f"ORBIT 3D MARL [{mode}]  step {step_idx:03d}/{max_steps}  maxY={max_y:.2f}m"
+    lvl_part = f" {level_label}" if level_label else ""
+    hud = f"ORBIT 3D MARL [{mode}]{lvl_part}  step {step_idx:03d}/{max_steps}  maxY={max_y:.2f}m"
     if mode == "coop_switch":
         hud += f"  goal={'UNLOCKED' if unlocked else 'LOCKED'}"
     draw.text((10, 6), hud, fill=(248, 250, 252, 255))
 
     x_cur = 10
     for i in range(len(positions)):
-        lbl = "Pursuer" if (mode == "tag" and i == 0) else f"A{i}"
+        if characters and i < len(characters):
+            lbl = characters[i].capitalize()[:6]
+        else:
+            lbl = "Pursuer" if (mode == "tag" and i == 0) else f"A{i}"
         draw.rectangle([(x_cur, 23), (x_cur + 9, 32)], fill=AGENT_HEX[i % len(AGENT_HEX)])
         txt = f"{lbl}:{scores[i]:.0f}"
         draw.text((x_cur + 13, 22), txt, fill=(226, 232, 240, 255))
-        x_cur += 72
+        x_cur += 92 if characters else 72
 
     if winner_text:
         draw.rectangle([(renderer.width // 2 - 110, renderer.height_px - 34), (renderer.width // 2 + 110, renderer.height_px - 8)], fill=(16, 185, 129, 230))
@@ -163,6 +169,7 @@ def render_marl_gif(
     num_agents: int = 4,
     action_head: str = "flat",
     body_collision: bool = True,
+    characters: tuple[str, ...] = (),
     train_updates: int = 55,
     max_steps: int = 300,
     stride: int = 2,
@@ -181,6 +188,7 @@ def render_marl_gif(
         step_repeat=2,
         action_head=action_head,
         body_collision=body_collision,
+        characters=characters,
         use_gpu=torch.cuda.is_available(),
         seed=seed,
     )
@@ -196,6 +204,7 @@ def render_marl_gif(
         step_repeat=2,
         action_head=action_head,
         body_collision=body_collision,
+        characters=characters,
         use_gpu=False,
         seed=seed + 1000,
     )
@@ -209,6 +218,11 @@ def render_marl_gif(
     winner_text = ""
     cam_target = None
     cam_eye = None
+
+    import json as _json
+    _lvl_meta = _json.loads(Path(level).read_text(encoding="utf-8-sig"))
+    _is_proxy = _lvl_meta.get("provenance", {}).get("kind") == "original_approximation"
+    level_label = f"{Path(level).name}{'[proxy]' if _is_proxy else ''}"
 
     with MarlBatchEnv(eval_cfg) as env:
         obs, g_state = env.reset(seed + 1000)
@@ -263,6 +277,8 @@ def render_marl_gif(
                     goal_pos=goal_np,
                     unlocked=bool(env.goal_unlocked[0].item()),
                     winner_text=winner_text,
+                    level_label=level_label,
+                    characters=characters,
                 )
                 frames.append(frame)
             obs, g_state = out["obs"], out["global_state"]
@@ -304,6 +320,7 @@ def main(argv=None):
     p.add_argument("--algo", choices=["ippo", "mappo", "comm_mappo"], default="ippo")
     p.add_argument("--action-head", choices=["flat", "factorized"], default="factorized")
     p.add_argument("--no-collision", action="store_true")
+    p.add_argument("--characters", default="", help="comma-separated per-slot characters, e.g. mario,luigi,wario,yoshi")
     p.add_argument("--num-agents", type=int, default=4)
     p.add_argument("--train-updates", type=int, default=55)
     p.add_argument("--max-steps", type=int, default=300)
@@ -315,6 +332,7 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--snapshot", type=Path)
     args = p.parse_args(argv)
+    chars = tuple(c.strip().lower() for c in args.characters.split(",") if c.strip())
     info = render_marl_gif(
         args.level,
         args.mode,
@@ -323,6 +341,7 @@ def main(argv=None):
         num_agents=args.num_agents,
         action_head=args.action_head,
         body_collision=not args.no_collision,
+        characters=chars,
         train_updates=args.train_updates,
         max_steps=args.max_steps,
         stride=args.stride,

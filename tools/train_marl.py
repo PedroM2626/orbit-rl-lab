@@ -28,6 +28,7 @@ from mario_rl.marl import (
     MarlBatchEnv,
     MarlConfig,
     evaluate_marl_tournament,
+    extract_reverse_curriculum_spawns,
     make_marl_policy,
 )
 
@@ -107,6 +108,7 @@ def train_marl_run(
     lam: float = 0.95,
     clip: float = 0.2,
     entropy_coef: float = 0.015,
+    init_policies: dict | None = None,
 ) -> dict[str, object]:
     torch.manual_seed(cfg.seed)
     with MarlBatchEnv(cfg) as env:
@@ -115,19 +117,26 @@ def train_marl_run(
         role_split = (cfg.mode == "tag")
 
         if role_split:
-            pursuer = make_marl_policy(
-                algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
-            ).to(device)
-            runner = make_marl_policy(
-                algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
-            ).to(device)
+            if init_policies is not None:
+                pursuer = init_policies["pursuer"].to(device)
+                runner = init_policies["runner"].to(device)
+            else:
+                pursuer = make_marl_policy(
+                    algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
+                ).to(device)
+                runner = make_marl_policy(
+                    algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
+                ).to(device)
             opt_p = torch.optim.Adam(pursuer.parameters(), lr=lr, eps=1e-5)
             opt_r = torch.optim.Adam(runner.parameters(), lr=lr, eps=1e-5)
             policies = {"pursuer": pursuer, "runner": runner}
         else:
-            shared = make_marl_policy(
-                algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
-            ).to(device)
+            if init_policies is not None:
+                shared = init_policies["shared"].to(device)
+            else:
+                shared = make_marl_policy(
+                    algo, env.local_obs_dim, env.global_state_dim, m, env.num_actions, hidden, action_head=cfg.action_head
+                ).to(device)
             opt_s = torch.optim.Adam(shared.parameters(), lr=lr, eps=1e-5)
             policies = {"shared": shared}
 
@@ -266,7 +275,83 @@ def train_marl_run(
         "pursuer_wins": total_pursuer_wins,
         "runner_wins": total_runner_wins,
         "final_mean_step_reward": history[-1]["mean_step_reward"] if history else 0.0,
+        "characters": list(cfg.characters),
         "history": history,
+        "policies": policies,
+    }
+
+
+def train_marl_reverse_curriculum(
+    cfg: MarlConfig,
+    algo: str,
+    *,
+    num_stages: int = 4,
+    steps: int = 32,
+    updates_per_stage: int = 20,
+    hidden: int = 192,
+) -> dict[str, object]:
+    """Train MARL progressively from geometric platform-top anchors near goal back to full start."""
+    anchors = extract_reverse_curriculum_spawns(cfg.level, cfg.variant, num_stages=num_stages)
+    stages_out = []
+    policies = None
+    total_controls = 0
+    total_elapsed = 0.0
+    for idx, anchor in enumerate(anchors):
+        is_full_start = idx == len(anchors) - 1
+        stage_cfg = MarlConfig(
+            level=cfg.level,
+            variant=cfg.variant,
+            mode=cfg.mode,
+            num_arenas=cfg.num_arenas,
+            num_agents=cfg.num_agents,
+            max_steps=cfg.max_steps,
+            step_repeat=cfg.step_repeat,
+            action_preset=cfg.action_preset,
+            action_head=cfg.action_head,
+            body_collision=cfg.body_collision,
+            collision_radius=cfg.collision_radius,
+            collision_restitution=cfg.collision_restitution,
+            characters=cfg.characters,
+            spawn_override=None if is_full_start else anchor,
+            use_gpu=cfg.use_gpu,
+            seed=cfg.seed + idx * 17,
+        )
+        res = train_marl_run(
+            stage_cfg,
+            algo,
+            steps=steps,
+            updates=updates_per_stage,
+            hidden=hidden,
+            init_policies=policies,
+        )
+        policies = res.pop("policies")
+        total_controls += int(res["total_controls"])
+        total_elapsed += float(res["elapsed_s"])
+        stages_out.append(
+            {
+                "stage_index": idx,
+                "is_full_start": is_full_start,
+                "spawn_anchor": list(anchor),
+                "controls_per_sec": res["controls_per_sec"],
+                "episodes_completed": res["episodes_completed"],
+                "team_or_race_wins": res["team_or_race_wins"],
+                "final_mean_step_reward": res["final_mean_step_reward"],
+            }
+        )
+    return {
+        "mode": cfg.mode,
+        "algo": algo,
+        "action_head": cfg.action_head,
+        "body_collision": cfg.body_collision,
+        "characters": list(cfg.characters),
+        "level": cfg.level.name,
+        "num_stages": len(anchors),
+        "total_controls": total_controls,
+        "total_elapsed_s": round(total_elapsed, 3),
+        "controls_per_sec": round(total_controls / max(total_elapsed, 1e-6), 1),
+        "stages": stages_out,
+        "full_start_wins": stages_out[-1]["team_or_race_wins"] if stages_out else 0,
+        "full_start_episodes": stages_out[-1]["episodes_completed"] if stages_out else 0,
         "policies": policies,
     }
 
@@ -394,6 +479,9 @@ def parse_args(argv=None):
     p.add_argument("--preset", default="compact21")
     p.add_argument("--action-head", choices=["flat", "factorized"], default="flat")
     p.add_argument("--body-collision", action="store_true", help="enable native 3D agent-vs-agent elastic body collision")
+    p.add_argument("--characters", default="", help="comma-separated per-slot characters, e.g. mario,luigi,wario,yoshi")
+    p.add_argument("--reverse-curriculum", action="store_true", help="progressive geometric reverse-curriculum spawning")
+    p.add_argument("--curriculum-stages", type=int, default=4)
     p.add_argument("--num-arenas", type=int, default=64)
     p.add_argument("--num-agents", type=int, default=4)
     p.add_argument("--max-steps", type=int, default=350)
@@ -414,6 +502,7 @@ def main(argv=None):
     if args.benchmark_suite:
         payload = run_benchmark_suite(args)
     else:
+        chars = tuple(c.strip().lower() for c in args.characters.split(",") if c.strip())
         cfg = MarlConfig(
             level=args.level,
             variant=args.variant,
@@ -423,10 +512,20 @@ def main(argv=None):
             max_steps=args.max_steps,
             step_repeat=args.repeat,
             action_preset=args.preset,
+            action_head=args.action_head,
+            body_collision=args.body_collision,
+            characters=chars,
             use_gpu=not args.cpu,
             seed=args.seeds[0],
         )
-        payload = train_marl_run(cfg, args.algo, steps=args.steps, updates=args.updates, hidden=args.hidden)
+        if args.reverse_curriculum:
+            payload = train_marl_reverse_curriculum(
+                cfg, args.algo, num_stages=args.curriculum_stages, steps=args.steps,
+                updates_per_stage=max(1, args.updates // max(args.curriculum_stages, 1)),
+                hidden=args.hidden,
+            )
+        else:
+            payload = train_marl_run(cfg, args.algo, steps=args.steps, updates=args.updates, hidden=args.hidden)
         payload.pop("policies", None)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, indent=2), encoding="utf-8")

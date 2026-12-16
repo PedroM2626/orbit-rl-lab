@@ -545,3 +545,29 @@ pub unsafe extern "gpu-kernel" fn collide_groups(
         }
     }
 }
+
+/// Assigns per-slot character IDs (0=Mario, 1=Luigi, 2=Wario, 3=Yoshi) on GPU and refreshes obs.
+#[no_mangle]
+pub unsafe extern "gpu-kernel" fn set_characters(
+    level: *const CompiledLevel,
+    slabs: *mut u8,
+    stride: u64,
+    envs: u32,
+    char_ids: *const u64,
+    obs: *mut f32,
+) {
+    let i = index();
+    if i >= envs as usize {
+        return;
+    }
+    let ch = match *char_ids.add(i) {
+        1 => crate::avatar::Character::Luigi,
+        2 => crate::avatar::Character::Wario,
+        3 => crate::avatar::Character::Yoshi,
+        _ => crate::avatar::Character::Mario,
+    };
+    let s = state(slabs, stride, i);
+    s.avatar = crate::avatar::AvatarState::new(ch);
+    let out = core::slice::from_raw_parts_mut(obs.add(i * OBS_DIM), OBS_DIM);
+    s.observe(&*level, out);
+}

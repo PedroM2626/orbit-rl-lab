@@ -7,9 +7,11 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
-- [Fair matched-budget 3-seed PPO vs CUDA BTR comparison (16 December: 1.05M controls/seed, tutorial.json)](ppo_vs_btr_fair_20261216.json)
+- [Heterogeneous 4-character MARL (`Mario/Luigi/Wario/Yoshi`), MARL reverse curriculum on authored proxies, and `1.86x` vectorized BTR PER speedup (16 December)](marl_heterogeneous_curriculum_and_btr_speedup_20261216.json)
+  (record: [MARL](../docs/MARL.md#36-heterogeneous-characters--geometric-reverse-curriculum-marl_heterogeneous_curriculum_and_btr_speedup_20261216json))
+- [Fair matched-budget 3-seed PPO vs CUDA BTR comparison (16 December: 1.05M controls/seed, authored `tutorial.json`)](ppo_vs_btr_fair_20261216.json)
   (record: [ACTION_SPACES_AND_PROTOCOLS](../docs/ACTION_SPACES_AND_PROTOCOLS.md#4-fair-matched-budget-multi-seed-ppo-vs-btr-comparison-ppo_vs_btr_fair_20261216json))
-- [3D MARL native body collision + factorized vs flat benchmark across tutorial, tick_tock_clock, and twisty_trials (16 December)](marl_3d_factorized_collision_20261216.json)
+- [3D MARL native body collision + factorized vs flat benchmark on authored curriculum levels (`tutorial.json`, proxy `tick_tock_clock.json`, proxy `twisty_trials.json`; not retail ROM/ISO) (16 December)](marl_3d_factorized_collision_20261216.json)
   (record: [MARL](../docs/MARL.md#35-native-3d-body-collision-factorized-marl-heads-and-vertical-3d-stages-marl_3d_factorized_collision_20261216json))
 - [Local CI parity verification (16 December: fmt, clippy -D warnings, Rust tests, validate, docs, Node editor, 634 Python unittests, smoke, scripted)](ci_local_verification_20261216.json)
   (record: [CI](../docs/CI.md#clean-checkout-ci-hardening--local-ci-parity-runner-16-december-2026))

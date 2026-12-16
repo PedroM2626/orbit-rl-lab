@@ -902,3 +902,25 @@ pub unsafe extern "C" fn mrl_physics_parameters_json(
         }
     }
 }
+/// Assigns per-slot character IDs (0=Mario, 1=Luigi, 2=Wario, 3=Yoshi) in a CPU batch,
+/// persists them across resets, and writes updated observations.
+///
+/// # Safety
+/// Valid batch handle, `ids` of length `num_envs`, and `obs` of length `num_envs * OBS_DIM`.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_set_characters(
+    batch: *mut Batch,
+    ids: *const u32,
+    obs: *mut f32,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_mut().ok_or("null batch")?;
+        if ids.is_null() || obs.is_null() {
+            return Err("null set_characters buffer".into());
+        }
+        let n = b.states.len();
+        let ids = std::slice::from_raw_parts(ids, n);
+        let obs = std::slice::from_raw_parts_mut(obs, n * OBS_DIM);
+        b.set_characters(ids, obs)
+    })
+}

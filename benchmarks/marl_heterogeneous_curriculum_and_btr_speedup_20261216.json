@@ -1,0 +1,265 @@
+{
+  "generated_at_utc": "2026-12-16T18:31:45.814794+00:00",
+  "gpu_name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "note_provenance": "All levels in this report are authored curriculum courses/proxies (tutorial.json, tick_tock_clock_ds.json, tick_tock_clock.json, twisty_trials.json), NOT retail ROM/ISO imports.",
+  "heterogeneous_characters": {
+    "tutorial_authored_mario_luigi_wario_yoshi": {
+      "mode": "race",
+      "algo": "ippo",
+      "seed": 42,
+      "device": "cuda:0",
+      "num_arenas": 64,
+      "num_agents": 4,
+      "updates": 50,
+      "steps_per_update": 32,
+      "total_agent_decisions": 409600,
+      "total_controls": 819200,
+      "elapsed_s": 16.207,
+      "controls_per_sec": 50544.8,
+      "episodes_completed": 1613,
+      "team_or_race_wins": 1538,
+      "pursuer_wins": 0,
+      "runner_wins": 0,
+      "final_mean_step_reward": 0.1585,
+      "characters": [
+        "mario",
+        "luigi",
+        "wario",
+        "yoshi"
+      ],
+      "history": [
+        {
+          "update": 1,
+          "mean_step_reward": 0.0012,
+          "agent0_mean_step_reward": 0.0011,
+          "update_episodes": 0,
+          "update_wins": 0,
+          "loss": -0.0654
+        },
+        {
+          "update": 25,
+          "mean_step_reward": 0.0895,
+          "agent0_mean_step_reward": 0.1219,
+          "update_episodes": 35,
+          "update_wins": 35,
+          "loss": 1.5501
+        },
+        {
+          "update": 50,
+          "mean_step_reward": 0.1585,
+          "agent0_mean_step_reward": 0.0939,
+          "update_episodes": 59,
+          "update_wins": 59,
+          "loss": 1.7956
+        }
+      ]
+    }
+  },
+  "reverse_curriculum": {
+    "twisty_trials.json_authored_proxy": {
+      "mode": "race",
+      "algo": "ippo",
+      "action_head": "factorized",
+      "body_collision": true,
+      "characters": [
+        "mario",
+        "luigi",
+        "mario",
+        "luigi"
+      ],
+      "level": "twisty_trials.json",
+      "num_stages": 4,
+      "total_controls": 1310720,
+      "total_elapsed_s": 29.433,
+      "controls_per_sec": 44532.3,
+      "stages": [
+        {
+          "stage_index": 0,
+          "is_full_start": false,
+          "spawn_anchor": [
+            96.0,
+            0.550000011920929,
+            -1.175570011138916
+          ],
+          "controls_per_sec": 42612.4,
+          "episodes_completed": 2553,
+          "team_or_race_wins": 2553,
+          "final_mean_step_reward": 0.6325
+        },
+        {
+          "stage_index": 1,
+          "is_full_start": false,
+          "spawn_anchor": [
+            54.0,
+            0.550000011920929,
+            -1.175570011138916
+          ],
+          "controls_per_sec": 45210.6,
+          "episodes_completed": 128,
+          "team_or_race_wins": 0,
+          "final_mean_step_reward": -0.0253
+        },
+        {
+          "stage_index": 2,
+          "is_full_start": false,
+          "spawn_anchor": [
+            6.0,
+            0.550000011920929,
+            1.175570011138916
+          ],
+          "controls_per_sec": 47123.5,
+          "episodes_completed": 128,
+          "team_or_race_wins": 0,
+          "final_mean_step_reward": 0.0005
+        },
+        {
+          "stage_index": 3,
+          "is_full_start": true,
+          "spawn_anchor": [
+            0.0,
+            0.550000011920929,
+            0.0
+          ],
+          "controls_per_sec": 43450.7,
+          "episodes_completed": 128,
+          "team_or_race_wins": 0,
+          "final_mean_step_reward": 0.0113
+        }
+      ],
+      "full_start_wins": 0,
+      "full_start_episodes": 128
+    },
+    "tick_tock_clock_ds.json_authored_proxy": {
+      "mode": "race",
+      "algo": "ippo",
+      "action_head": "factorized",
+      "body_collision": true,
+      "characters": [
+        "mario",
+        "luigi",
+        "wario",
+        "yoshi"
+      ],
+      "level": "tick_tock_clock_ds.json",
+      "num_stages": 4,
+      "total_controls": 1310720,
+      "total_elapsed_s": 44.655,
+      "controls_per_sec": 29352.1,
+      "stages": [
+        {
+          "stage_index": 0,
+          "is_full_start": false,
+          "spawn_anchor": [
+            -3.0614700317382812,
+            10.6899995803833,
+            -7.391039848327637
+          ],
+          "controls_per_sec": 26414.3,
+          "episodes_completed": 289,
+          "team_or_race_wins": 216,
+          "final_mean_step_reward": 0.1278
+        },
+        {
+          "stage_index": 1,
+          "is_full_start": false,
+          "spawn_anchor": [
+            -5.6568498611450195,
+            17.190000534057617,
+            -5.6568498611450195
+          ],
+          "controls_per_sec": 28091.4,
+          "episodes_completed": 133,
+          "team_or_race_wins": 25,
+          "final_mean_step_reward": -0.0008
+        },
+        {
+          "stage_index": 2,
+          "is_full_start": false,
+          "spawn_anchor": [
+            -5.6568498611450195,
+            4.389999866485596,
+            5.6568498611450195
+          ],
+          "controls_per_sec": 29913.9,
+          "episodes_completed": 328,
+          "team_or_race_wins": 247,
+          "final_mean_step_reward": 0.0964
+        },
+        {
+          "stage_index": 3,
+          "is_full_start": true,
+          "spawn_anchor": [
+            8.0,
+            0.550000011920929,
+            0.0
+          ],
+          "controls_per_sec": 34022.3,
+          "episodes_completed": 128,
+          "team_or_race_wins": 5,
+          "final_mean_step_reward": 0.0016
+        }
+      ],
+      "full_start_wins": 5,
+      "full_start_episodes": 128
+    }
+  },
+  "btr_vectorized_replay_speedup": {
+    "baseline_before_vectorization_seed42": {
+      "controls_per_sec": 5074.8,
+      "elapsed_s": 206.626,
+      "det_success_rate": 1.0,
+      "source": "benchmarks/ppo_vs_btr_fair_20261216.json"
+    },
+    "after_add_batch_seed42": {
+      "arm": "btr:compact21",
+      "family": "off_policy_btr",
+      "seed": 42,
+      "unseen_eval_seed": 1042,
+      "controls": 1048576,
+      "decisions": 524288,
+      "gradient_updates": 4079,
+      "elapsed_s": 110.949,
+      "controls_per_sec": 9451.0,
+      "train_episodes": 2749,
+      "train_native_wins": 1952,
+      "closest_train_m": 1.002,
+      "deterministic_eval": {
+        "success_rate": 1.0,
+        "timeout_survival_rate": 0.0,
+        "death_rate": 0.0,
+        "mean_return": 37.1228966510389,
+        "mean_length": 50.0,
+        "closest_goal_m_best": 0.9571942687034607,
+        "closest_goal_m_mean": 0.9571942687034607,
+        "action_collapse": {
+          "total_actions": 1600,
+          "num_actions": 21,
+          "active_actions": 2,
+          "top1_action_share": 0.84,
+          "empirical_entropy": 0.439669879401343,
+          "normalized_entropy": 0.1444134140558712,
+          "collapsed": true
+        }
+      },
+      "stochastic_eval": {
+        "success_rate": 1.0,
+        "timeout_survival_rate": 0.0,
+        "death_rate": 0.0,
+        "mean_return": 36.094912989508884,
+        "mean_length": 72.96875,
+        "closest_goal_m_best": 0.9282917976379395,
+        "closest_goal_m_mean": 0.9708612710237503,
+        "action_collapse": {
+          "total_actions": 2335,
+          "num_actions": 21,
+          "active_actions": 2,
+          "top1_action_share": 0.8244111349036403,
+          "empirical_entropy": 0.46463833266575877,
+          "normalized_entropy": 0.1526145207237157,
+          "collapsed": true
+        }
+      }
+    },
+    "speedup_factor": 1.862
+  }
+}

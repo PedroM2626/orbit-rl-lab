@@ -242,10 +242,11 @@ All figures and media below are generated directly from real simulator rollouts 
 
 ![Fair Matched-Budget PPO vs BTR & 3D MARL Collision Study](docs/media/fig_ppo_vs_btr_fair_20261216.png)
 
-* **True-3D Multi-Agent RL simulations (native Rust z-buffer `mrl_rasterize`, `tools/render_marl_video.py`, with `body_collision` + factorized heads):**
-  * [4-Agent Competitive 3D Race (`IPPO` factorized, `WINNER: A0`) — GIF](docs/media/marl_race_4agents.gif) | [Snapshot](docs/screenshots/marl_race_4agents.png)
-  * [4-Agent Cooperative 3D Switch Unlock (`CommMAPPO` factorized, `WINNER: A0,A1,A2,A3`) — GIF](docs/media/marl_coop_switch.gif) | [Snapshot](docs/screenshots/marl_coop_switch.png)
-  * [4-Agent Vertical 3D Tick Tock Clock Race (`IPPO` factorized) — GIF](docs/media/marl_ttc_3d_race.gif) | [Snapshot](docs/screenshots/marl_ttc_3d_race.png)
+* **True-3D Multi-Agent RL simulations (native Rust z-buffer `mrl_rasterize`, `tools/render_marl_video.py`, with `body_collision` + factorized heads; all on authored curriculum levels, NOT retail ROM/ISO imports):**
+  * [4-Agent Competitive 3D Race on authored `tutorial.json` (`IPPO` factorized, `WINNER: A0`) — GIF](docs/media/marl_race_4agents.gif) | [Snapshot](docs/screenshots/marl_race_4agents.png)
+  * [4-Character Heterogeneous 3D Race (`Mario/Luigi/Wario/Yoshi`) on authored `tutorial.json` (`IPPO` factorized, `WINNER: A3`) — GIF](docs/media/marl_ds_4chars_race.gif) | [Snapshot](docs/screenshots/marl_ds_4chars_race.png)
+  * [4-Agent Cooperative 3D Switch Unlock on authored `tutorial.json` (`CommMAPPO` factorized, `WINNER: A0,A1,A2,A3`) — GIF](docs/media/marl_coop_switch.gif) | [Snapshot](docs/screenshots/marl_coop_switch.png)
+  * [4-Agent Vertical 3D Race on authored proxy `tick_tock_clock.json` (`IPPO` factorized, N64-inspired curriculum, not retail ROM) — GIF](docs/media/marl_ttc_3d_race.gif) | [Snapshot](docs/screenshots/marl_ttc_3d_race.png)
 
 ## Video
 

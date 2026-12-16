@@ -391,3 +391,23 @@ pub unsafe extern "C" fn mrl_gpu_used(batch: *const GpuBatch, env: usize, out: *
         Ok(())
     })
 }
+/// Assigns per-slot character IDs (0=Mario, 1=Luigi, 2=Wario, 3=Yoshi) on GPU,
+/// persists them across resets, and writes updated observations.
+///
+/// # Safety
+/// Valid handle, `ids` of length `num_envs`, and `obs` device buffer of `num_envs * OBS_DIM` floats.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_gpu_set_characters(
+    batch: *mut GpuBatch,
+    ids: *const u32,
+    obs: u64,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_mut().ok_or("null batch")?;
+        if ids.is_null() {
+            return Err("null character ID buffer".into());
+        }
+        let ids = std::slice::from_raw_parts(ids, b.len());
+        b.set_characters(ids, obs)
+    })
+}

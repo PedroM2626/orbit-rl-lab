@@ -71,6 +71,8 @@ class MarlConfig:
     body_collision: bool = False
     collision_radius: float = 0.45
     collision_restitution: float = 0.35
+    characters: tuple[str, ...] = ()
+    spawn_override: tuple[float, float, float] | None = None
     use_gpu: bool = True
     seed: int = 0
     coin_radius: float = 1.6
@@ -159,16 +161,52 @@ def _extract_arena_layout(level_path: Path, variant: str, num_agents: int) -> di
     }
 
 
-def _strip_level_for_marl(level_path: Path, variant: str, tmp_dir: Path) -> Path:
+def extract_reverse_curriculum_spawns(
+    level_path: Path, variant: str = "", num_stages: int = 4
+) -> list[tuple[float, float, float]]:
+    """Return geometric platform-top spawn anchors ordered from near-goal back to full start."""
+    data = json.loads(Path(level_path).read_text(encoding="utf-8-sig"))
+    layout = _extract_arena_layout(level_path, variant, 2)
+    start = layout["start_pos"]
+    goal = layout["goal_pos"]
+    tops = _platform_top_candidates(data)
+    start_dist = float(np.linalg.norm(start - goal))
+    # Keep platform tops closer to goal than start, excluding goal itself (< 2.5m)
+    cands = [
+        pt for pt in tops
+        if 2.5 < float(np.linalg.norm(pt - goal)) < max(start_dist - 1.0, 3.0)
+    ]
+    cands.sort(key=lambda pt: float(np.linalg.norm(pt - goal)))
+    if not cands or num_stages <= 1:
+        return [tuple(float(v) for v in start)]
+    pick = min(num_stages - 1, len(cands))
+    idxs = np.linspace(0, len(cands) - 1, pick, dtype=int)
+    anchors = [tuple(float(v) for v in cands[i]) for i in idxs]
+    anchors.append(tuple(float(v) for v in start))
+    return anchors
+
+
+def _strip_level_for_marl(
+    level_path: Path,
+    variant: str,
+    tmp_dir: Path,
+    spawn_override: tuple[float, float, float] | None = None,
+) -> Path:
     """Create a clean temporary level copy without waypoints/route bias for pure MARL."""
     data = json.loads(Path(level_path).read_text(encoding="utf-8-sig"))
     data.pop("reward", None)
+    if spawn_override is not None:
+        data.setdefault("spawn", {})["position"] = [float(v) for v in spawn_override]
     for v in data.get("variants", []):
         v.pop("reward", None)
+        if spawn_override is not None:
+            v.pop("spawn", None)
+            v.pop("spawn_waypoint", None)
         if v.get("id") == variant:
             v["reward"] = {"goal_progress": {"mode": "best", "weight": 0.0, "clamp": 1.0}}
     tmp_dir.mkdir(parents=True, exist_ok=True)
-    out = tmp_dir / f"{Path(level_path).stem}_{variant}_marl.json"
+    suffix = "_rc" if spawn_override is not None else ""
+    out = tmp_dir / f"{Path(level_path).stem}_{variant}{suffix}_marl.json"
     out.write_text(json.dumps(data), encoding="utf-8")
     return out
 
@@ -199,7 +237,9 @@ class MarlBatchEnv:
             work_dir = Path(self._tmp_obj.name)
         else:
             self._tmp_obj = None
-        clean_level = _strip_level_for_marl(config.level, self.variant, work_dir)
+        clean_level = _strip_level_for_marl(
+            config.level, self.variant, work_dir, spawn_override=config.spawn_override
+        )
 
         use_gpu = bool(config.use_gpu and torch.cuda.is_available())
         if use_gpu:
@@ -211,6 +251,14 @@ class MarlBatchEnv:
             self.device = torch.device("cpu")
             self._env = BatchEnv(clean_level, variant=self.variant, num_envs=self.total_slots, seed=config.seed)
             self._is_gpu = False
+
+        self.agent_characters: tuple[str, ...] = tuple(config.characters)
+        if self.agent_characters:
+            if len(self.agent_characters) != self.m:
+                raise ValueError(
+                    f"MarlConfig.characters length ({len(self.agent_characters)}) must match num_agents ({self.m})"
+                )
+            self._env.set_characters(list(self.agent_characters) * self.k)
 
         table_np = action_table(config.action_preset)
         self.first_table = torch.as_tensor(table_np[:, :5], dtype=torch.float32, device=self.device)
@@ -890,6 +938,8 @@ def evaluate_marl_tournament(
         body_collision=env_cfg.body_collision,
         collision_radius=env_cfg.collision_radius,
         collision_restitution=env_cfg.collision_restitution,
+        characters=env_cfg.characters,
+        spawn_override=env_cfg.spawn_override,
         use_gpu=env_cfg.use_gpu,
         seed=seed,
     )

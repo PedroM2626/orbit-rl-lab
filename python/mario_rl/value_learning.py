@@ -213,6 +213,29 @@ class NStep:
             0.0 if window[-1][4] else self.gamma ** len(window),
         )
 
+    def append_batch(self, states, actions, rewards, successors, terminated, truncated):
+        """Append one transition per stream and return batched arrays ready for `Replay.add_batch`."""
+        emitted_s, emitted_a, emitted_r, emitted_ns, emitted_d = [], [], [], [], []
+        for i in range(len(actions)):
+            for s, a, r, ns, d in self.append(
+                i, states[i], int(actions[i]), float(rewards[i]),
+                successors[i], bool(terminated[i]), bool(truncated[i]),
+            ):
+                emitted_s.append(s)
+                emitted_a.append(a)
+                emitted_r.append(r)
+                emitted_ns.append(ns)
+                emitted_d.append(d)
+        if not emitted_a:
+            return None
+        return (
+            np.asarray(emitted_s, dtype=states.dtype),
+            np.asarray(emitted_a, dtype=np.int64),
+            np.asarray(emitted_r, dtype=np.float32),
+            np.asarray(emitted_ns, dtype=successors.dtype),
+            np.asarray(emitted_d, dtype=np.float32),
+        )
+
 
 class Replay:
     """Stratified proportional PER with contiguous storage and batched tree updates."""
@@ -246,6 +269,21 @@ class Replay:
         self.priorities(np.array([i]), np.array([self.maximum]))
         self.index = (i + 1) % self.capacity
         self.size = min(self.size + 1, self.capacity)
+
+    def add_batch(self, states, actions, rewards, successors, discounts):
+        """Vectorized contiguous batch insertion with a single segment-tree priority update."""
+        n = len(actions)
+        if n == 0:
+            return
+        indices = (self.index + np.arange(n, dtype=np.int64)) % self.capacity
+        self.states[indices] = states
+        self.successors[indices] = successors
+        self.actions[indices] = actions
+        self.rewards[indices] = rewards
+        self.discounts[indices] = discounts
+        self.priorities(indices, np.full(n, self.maximum, dtype=np.float64))
+        self.index = int((self.index + n) % self.capacity)
+        self.size = min(self.size + n, self.capacity)
 
     def priorities(self, indices, errors):
         if not np.isfinite(errors).all():

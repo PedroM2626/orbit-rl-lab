@@ -8578,6 +8578,7 @@ pub(crate) fn layout_words() -> [u64; crate::gpu_abi::LAYOUT_WORDS] {
 pub struct Batch {
     pub compiled: Arc<CompiledLevel>,
     pub states: Vec<State>,
+    slot_characters: Vec<crate::avatar::Character>,
     /// Static camera geometry, prepared on the first `render` call.
     render_scene: std::sync::OnceLock<render::RenderScene>,
 }
@@ -8645,9 +8646,11 @@ impl Batch {
         let states = (0..count)
             .map(|i| State::new(&compiled, seed.wrapping_add(i as u64)))
             .collect();
+        let slot_characters = vec![compiled.character; count];
         Ok(Self {
             compiled,
             states,
+            slot_characters,
             render_scene: std::sync::OnceLock::new(),
         })
     }
@@ -8685,9 +8688,30 @@ impl Batch {
         for (i, s) in self.states.iter_mut().enumerate() {
             if mask.is_none_or(|m| m[i] != 0) {
                 *s = State::new(&self.compiled, seed.wrapping_add(i as u64));
+                s.avatar = crate::avatar::AvatarState::new(self.slot_characters[i]);
             }
             s.observe(&self.compiled, &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM]);
         }
+    }
+    /// Assigns per-slot character IDs (0=Mario, 1=Luigi, 2=Wario, 3=Yoshi) for heterogeneous
+    /// multi-agent arenas, persists them across `reset`, and refreshes observations.
+    pub fn set_characters(&mut self, ids: &[u32], obs: &mut [f32]) -> Result<(), String> {
+        if ids.len() != self.states.len() || obs.len() != self.states.len() * OBS_DIM {
+            return Err("invalid character ID or obs buffer length".into());
+        }
+        for (i, (&id, s)) in ids.iter().zip(self.states.iter_mut()).enumerate() {
+            let ch = match id {
+                0 => crate::avatar::Character::Mario,
+                1 => crate::avatar::Character::Luigi,
+                2 => crate::avatar::Character::Wario,
+                3 => crate::avatar::Character::Yoshi,
+                _ => return Err("unknown character ID".into()),
+            };
+            self.slot_characters[i] = ch;
+            s.avatar = crate::avatar::AvatarState::new(ch);
+            s.observe(&self.compiled, &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM]);
+        }
+        Ok(())
     }
     pub fn step(
         &mut self,

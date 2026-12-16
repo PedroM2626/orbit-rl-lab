@@ -219,9 +219,9 @@ def train_btr_single_seed(
 
             nxt_obs = feat(env)
             norm_nxt = np.clip((nxt_obs - mean) / std, -10.0, 10.0).astype(np.float32)
-            for i in range(num_envs):
-                for tr in nstep.append(i, norm_obs[i], int(acts[i]), float(shaped[i]), norm_nxt[i], bool(term[i]), bool(trunc[i])):
-                    replay.add(tr)
+            batch_tr = nstep.append_batch(norm_obs, acts, shaped, norm_nxt, term, trunc)
+            if batch_tr is not None:
+                replay.add_batch(*batch_tr)
 
             if ended.any():
                 env.reset_done(ended, seed=seed + step * num_envs + 99)

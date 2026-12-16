@@ -207,6 +207,62 @@ class MarlTests(unittest.TestCase):
                     d01 = float(torch.linalg.vector_norm(pos[1] - pos[0]).item())
                     self.assertGreater(d01, 0.1)
 
+    def test_heterogeneous_characters_and_reverse_curriculum(self):
+        from mario_rl.marl import MarlBatchEnv, MarlConfig, extract_reverse_curriculum_spawns
+
+        level = ROOT / "levels" / "tick_tock_clock_ds.json"
+        anchors = extract_reverse_curriculum_spawns(level, num_stages=4)
+        self.assertGreaterEqual(len(anchors), 2)
+        cfg = MarlConfig(
+            level=level,
+            mode="race",
+            num_arenas=1,
+            num_agents=4,
+            max_steps=30,
+            characters=("mario", "luigi", "wario", "yoshi"),
+            spawn_override=anchors[0],
+            use_gpu=False,
+            seed=23,
+        )
+        with MarlBatchEnv(cfg) as env:
+            obs, _ = env.reset(23)
+            self.assertEqual(env.agent_characters, ("mario", "luigi", "wario", "yoshi"))
+            # Verify distinct characters persisted across reset in native simulator state
+            af = env._env.avatar_features()
+            self.assertEqual(af[:, :4].argmax(axis=1).tolist(), [0, 1, 2, 3])
+
+    def test_vectorized_replay_add_batch_parity(self):
+        import numpy as np
+        from mario_rl.value_learning import NStep, Replay
+
+        rng = np.random.default_rng(7)
+        r_single = Replay(capacity=64, shape=(4,), alpha=0.2)
+        r_batch = Replay(capacity=64, shape=(4,), alpha=0.2)
+        ns_single = NStep(streams=4, n=3, gamma=0.99)
+        ns_batch = NStep(streams=4, n=3, gamma=0.99)
+
+        for step in range(6):
+            s = rng.normal(size=(4, 4)).astype(np.float32)
+            ns = rng.normal(size=(4, 4)).astype(np.float32)
+            a = rng.integers(0, 5, size=4)
+            rew = rng.normal(size=4).astype(np.float32)
+            term = np.array([step == 4, False, False, False])
+            trunc = np.array([False, step == 5, False, False])
+
+            for i in range(4):
+                for tr in ns_single.append(i, s[i], int(a[i]), float(rew[i]), ns[i], bool(term[i]), bool(trunc[i])):
+                    r_single.add(tr)
+            btr = ns_batch.append_batch(s, a, rew, ns, term, trunc)
+            if btr is not None:
+                r_batch.add_batch(*btr)
+
+        self.assertEqual(r_single.size, r_batch.size)
+        self.assertEqual(r_single.index, r_batch.index)
+        np.testing.assert_allclose(r_single.states[: r_single.size], r_batch.states[: r_batch.size])
+        np.testing.assert_allclose(r_single.rewards[: r_single.size], r_batch.rewards[: r_batch.size])
+        np.testing.assert_allclose(r_single.discounts[: r_single.size], r_batch.discounts[: r_batch.size])
+        self.assertAlmostEqual(float(r_single.tree[1]), float(r_batch.tree[1]), places=5)
+
 
 if __name__ == "__main__":
     unittest.main()

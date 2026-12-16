@@ -94,6 +94,13 @@ def _bind(path: Path):
             ct.c_uint64,
         ]
         lib.mrl_gpu_collide_groups.restype = ct.c_int
+    if hasattr(lib, "mrl_gpu_set_characters"):
+        lib.mrl_gpu_set_characters.argtypes = [
+            ct.c_void_p,
+            np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS"),
+            ct.c_uint64,
+        ]
+        lib.mrl_gpu_set_characters.restype = ct.c_int
     return lib
 
 
@@ -513,6 +520,30 @@ class GpuBatchEnv:
         ids = np.arange(self.num_envs) if mask is None else np.flatnonzero(np.asarray(mask))
         return self.restore_many({int(i): snapshot for i in ids})
 
+    def set_characters(self, characters):
+        """Assign per-slot characters (`0..3` or `mario`/`luigi`/`wario`/`yoshi`) on GPU."""
+        self._open()
+        if not hasattr(self._lib, "mrl_gpu_set_characters"):
+            raise NativeError("This native library does not support mrl_gpu_set_characters")
+        if len(characters) != self.num_envs:
+            raise ValueError(f"characters must have length {self.num_envs}")
+        ids = np.empty(self.num_envs, dtype=np.uint32)
+        for i, ch in enumerate(characters):
+            if isinstance(ch, str):
+                key = ch.lower()
+                if key not in _CHARACTERS or _CHARACTERS[key] is None:
+                    raise ValueError(f"unknown character: {ch}")
+                ids[i] = _CHARACTERS[key]
+            else:
+                iv = int(ch)
+                if iv < 0 or iv > 3:
+                    raise ValueError(f"character ID out of range: {iv}")
+                ids[i] = iv
+        self._check(
+            self._lib.mrl_gpu_set_characters(self._handle, ids, self.observations.data_ptr())
+        )
+        return self.observations
+
     def _check_snapshot(self, snapshot):
         # A CPU `Snapshot` also has a handle, to a different kind of object.
         if not isinstance(snapshot, GpuSnapshot) or not snapshot._handle:
@@ -618,6 +649,12 @@ class HostGpuBatchEnv:
         self.truncated[:] = False
         self._fetch()
         return self._observations, {}
+
+    def set_characters(self, characters):
+        self._flush()
+        self._gpu.set_characters(characters)
+        self._fetch()
+        return self._observations
 
     def reset_done(self, mask, seed=0):
         self._flush()

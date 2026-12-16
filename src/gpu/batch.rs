@@ -379,6 +379,7 @@ pub struct GpuBatch {
     triangles: DevicePtr,
     counts: DevicePtr,
     room: usize,
+    slot_characters: Option<Vec<u64>>,
 }
 unsafe impl Send for GpuBatch {}
 
@@ -444,6 +445,7 @@ impl GpuBatch {
             triangles: 0,
             counts: 0,
             room: 1024,
+            slot_characters: None,
         };
         gpu.with(|| {
             batch.slabs = gpu.alloc(envs * stride)?;
@@ -579,9 +581,48 @@ impl GpuBatch {
     /// As `Batch::reset`. `mask` (envs bytes, or 0 for all) and `obs` are device
     /// addresses.
     pub fn reset(&mut self, mask: DevicePtr, seed: u64, obs: DevicePtr) -> Result<(), String> {
+        let chars = self.slot_characters.clone();
         self.gpu.with(|| {
             self.changing()?;
-            self.reset_in_context(mask, seed, obs)
+            self.reset_in_context(mask, seed, obs)?;
+            if let Some(ref table) = chars {
+                self.apply_characters_in_context(table, obs)?;
+            }
+            Ok(())
+        })
+    }
+    fn apply_characters_in_context(&self, table: &[u64], obs: DevicePtr) -> Result<(), String> {
+        let (level, slabs) = (self.level, self.slabs);
+        let (stride, envs) = (self.stride as u64, self.envs as u32);
+        let sources = self.sources;
+        self.gpu.upload(sources, table)?;
+        let mut params = [
+            param(&level),
+            param(&slabs),
+            param(&stride),
+            param(&envs),
+            param(&sources),
+            param(&obs),
+        ];
+        self.run(c"set_characters", self.envs, 32, &mut params)
+    }
+    /// Assigns per-slot character IDs (0=Mario, 1=Luigi, 2=Wario, 3=Yoshi) on GPU,
+    /// persists them across `reset`, and writes updated observations.
+    pub fn set_characters(&mut self, ids: &[u32], obs: DevicePtr) -> Result<(), String> {
+        if ids.len() != self.envs {
+            return Err("invalid character ID length".into());
+        }
+        let mut table = Vec::with_capacity(self.envs);
+        for &id in ids {
+            if id > 3 {
+                return Err("unknown character ID".into());
+            }
+            table.push(id as u64);
+        }
+        self.slot_characters = Some(table.clone());
+        self.gpu.with(|| {
+            self.changing()?;
+            self.apply_characters_in_context(&table, obs)
         })
     }
     /// As `Batch::step_repeat`, with every buffer on the device.

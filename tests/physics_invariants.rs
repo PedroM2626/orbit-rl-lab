@@ -207,3 +207,52 @@ fn group_body_collision_separates_overlapping_marl_agents_and_exchanges_impulse(
         "agent 1 should bounce right"
     );
 }
+
+#[test]
+fn heterogeneous_batch_characters_preserve_distinct_physics_across_resets() {
+    use mario_rl::sim::{Batch, OBS_DIM};
+
+    let level: Level = serde_json::from_value(flat_arena("mario64_ds")).unwrap();
+    let mut batch = Batch::new(level, "", 4, 0).unwrap();
+    let mut obs = vec![0.0_f32; 4 * OBS_DIM];
+    // Assign Mario(0), Luigi(1), Wario(2), Yoshi(3) in the same batch and reset once.
+    batch.set_characters(&[0, 1, 2, 3], &mut obs).unwrap();
+    batch.reset(None, 7, &mut obs);
+    assert_eq!(
+        batch.states[1].avatar.base_character,
+        mario_rl::avatar::Character::Luigi
+    );
+    assert_eq!(
+        batch.states[2].avatar.base_character,
+        mario_rl::avatar::Character::Wario
+    );
+    assert_eq!(
+        batch.states[3].avatar.base_character,
+        mario_rl::avatar::Character::Yoshi
+    );
+
+    // Identical jump controls for all 4 slots: Luigi must reach a higher apex than Wario.
+    let jump_actions: Vec<f32> = [0.0, 0.0, 1.0, 0.0, 0.0].repeat(4);
+    let hold_actions: Vec<f32> = [0.0, 0.0, 0.0, 0.0, 0.0].repeat(4);
+    let mut rewards = vec![0.0_f32; 4];
+    let mut term = vec![0_u8; 4];
+    let mut trunc = vec![0_u8; 4];
+    let mut max_y = [0.0_f32; 4];
+    for step in 0..32 {
+        let act = if step == 4 {
+            &jump_actions
+        } else {
+            &hold_actions
+        };
+        batch.step(act, &mut obs, &mut rewards, &mut term, &mut trunc);
+        for (slot, s) in batch.states.iter().enumerate() {
+            max_y[slot] = max_y[slot].max(s.position.y);
+        }
+    }
+    assert!(
+        max_y[1] > max_y[2] + 0.1,
+        "Luigi apex ({}) should exceed Wario apex ({})",
+        max_y[1],
+        max_y[2]
+    );
+}
