@@ -11,6 +11,7 @@ in BOTH the calibrated simulator and live patched `Dolphin.exe`.
 from __future__ import annotations
 
 import argparse
+from collections import deque
 from datetime import datetime, timezone
 import json
 import math
@@ -128,7 +129,7 @@ def save_ckpt(pol: T.Policy, ckpt_path: Path, *, repeat: int = 2, domain_rand: b
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--course", choices=("sweet-sweet", "twisty"), required=True)
+    ap.add_argument("--course", choices=("sweet-sweet", "twisty", "center"), required=True)
     ap.add_argument("--level", type=Path, required=True)
     ap.add_argument("--variant", type=str, required=True)
     ap.add_argument("--route", type=Path, required=True)
@@ -204,15 +205,18 @@ def main() -> None:
             seed=args.seed,
         )
         print(f"  Built {len(cur.anchors)} anchors (stage {cur.stage} @ {cur.anchor_distances[-1]}m -> stage 0 @ {cur.anchor_distances[0]}m)")
+        # Restore initial batch to stage K-1 so training starts near the star immediately!
         if args.stage0_only:
             cur.stage = 0
             cur.reset_prob = 0.0
             print("  --stage0-only: training 100% from full spawn (stage=0)", flush=True)
         else:
-            # Restore initial batch to stage K-1 so training starts near the star immediately!
             cur.restore_done(torch.ones(num_envs, dtype=torch.bool, device=device))
         best_dist = torch.linalg.vector_norm(env.observations[:, :3] * 50.0 - goal_t, dim=-1)
         prev_hp = torch.round(env.observations[:, 13] * 8.0)
+        ep_decs = torch.zeros(num_envs, dtype=torch.int32, device=device)
+        total_route_steps = max(cur.anchor_steps[-1] + 80, 200)
+        win_window: deque[int] = deque(maxlen=64)
         total_wins = 0
 
         for upd in range(1, args.max_updates + 1):
@@ -251,6 +255,12 @@ def main() -> None:
                 _, rew, term, trunc, success, reached = env.step_autoreset(
                     first, held, repeat, seed=args.seed + upd * steps + t + 1
                 )
+                ep_decs += 1
+                # Per-stage decision budget so agents on near-star anchors don't stall for 18,000 ticks!
+                rem_ticks = max(160, total_route_steps - cur.anchor_steps[cur.stage])
+                stage_dec_limit = max(90, int(1.6 * rem_ticks / repeat)) if cur.stage > 0 else 2200
+                stage_timeout = (ep_decs >= stage_dec_limit) & (~term) & (~trunc)
+                trunc = trunc | stage_timeout
                 ended = term | trunc
                 win_m = term & (~trunc) & success
                 total_wins += int(win_m.sum().item())
@@ -262,9 +272,19 @@ def main() -> None:
                 dmg = (~ended) & (cur_hp < prev_hp)
                 shaped = rew + 0.25 * gain - dmg.float() + 40.0 * win_m.float() - 1.0 * (term & (~win_m)).float()
 
-                cur.record_outcomes(ended, win_m)
                 if ended.any().item():
+                    anchor_done = ended & cur.from_anchor
+                    if anchor_done.any().item():
+                        w_flags = win_m[anchor_done].cpu().tolist()
+                        win_window.extend(1 if wf else 0 for wf in w_flags)
+                    cur.record_outcomes(ended, win_m)
                     cur.restore_done(ended)
+                    # For non-anchor stage timeouts, force reset cleanly
+                    if stage_timeout.any().item():
+                        non_anc_to = stage_timeout & (~cur.from_anchor)
+                        if non_anc_to.any().item():
+                            env.reset_done(non_anc_to, seed=args.seed + upd * steps + t + 77)
+                    ep_decs = torch.where(ended, torch.zeros_like(ep_decs), ep_decs)
                     if dr_scale > 0.0:
                         new_yaw = (torch.rand(num_envs, device=device) * 2.0 - 1.0) * math.radians(4.5)
                         yaw_rad = torch.where(ended, new_yaw, yaw_rad)
@@ -310,18 +330,19 @@ def main() -> None:
                     torch.nn.utils.clip_grad_norm_(pol.parameters(), 0.5)
                     opt.step()
 
-            # Check stage advancement
+            # Check stage advancement using sliding window (last 64 anchor episodes)
             prev_stage = cur.stage
-            if cur.stage > 0 and cur.stage_episodes >= cur.min_stage_episodes:
-                rate = cur.stage_successes / max(cur.stage_episodes, 1)
+            if cur.stage > 0 and len(win_window) >= 32:
+                rate = sum(win_window) / len(win_window)
                 if rate >= cur.advance_rate:
                     cur.stage -= 1
                     cur.stage_episodes = 0
                     cur.stage_successes = 0
+                    win_window.clear()
                     elapsed = time.perf_counter() - t0
                     print(
                         f"  [upd={upd:4d} {elapsed:5.1f}s] ADVANCE stage {prev_stage} -> {cur.stage} "
-                        f"(dist={cur.anchor_distances[cur.stage]:.1f}m, prev_rate={rate:.2f}, total_wins={total_wins})",
+                        f"(dist={cur.anchor_distances[cur.stage]:.1f}m, win_rate={rate:.2f}, total_wins={total_wins})",
                         flush=True,
                     )
                     stage_log.append({"upd": upd, "stage": cur.stage, "dist_m": cur.anchor_distances[cur.stage], "elapsed_s": round(elapsed, 1)})
@@ -333,9 +354,10 @@ def main() -> None:
                 ev_sto = eval_full_start_gpu(pol, args.level, args.variant, goal_t, max_steps, act_tbl, hold_tbl, rays_np, seed=args.seed + 1000, deterministic=False, device=device)
                 elapsed = time.perf_counter() - t0
                 ctrl_m = upd * num_envs * steps * repeat / 1e6
+                wr_str = f"{sum(win_window)}/{len(win_window)}"
                 print(
                     f"  [upd={upd:4d} {ctrl_m:5.2f}M {elapsed:5.1f}s] stage={cur.stage:2d} ({cur.anchor_distances[cur.stage]:5.1f}m) "
-                    f"st_rate={cur.stage_successes}/{cur.stage_episodes} | FULL-START det={ev_det['wins']}/16 ({ev_det['mean_progress_m']:.1f}m) "
+                    f"win64={wr_str} wins={total_wins} | FULL-START det={ev_det['wins']}/16 ({ev_det['mean_progress_m']:.1f}m) "
                     f"sto={ev_sto['wins']}/16 ({ev_sto['mean_progress_m']:.1f}m)",
                     flush=True,
                 )
@@ -359,7 +381,12 @@ def main() -> None:
     if args.eval_dolphin:
         print(f"\n=== LIVE DOLPHIN EVALUATION ({args.course}) ===")
         dl_out = args.ckpt.with_suffix(".dolphin_live.json")
-        orig_lvl = ROOT / "levels" / ("sweet_sweet_original.json" if args.course == "sweet-sweet" else "twisty_trials_original.json")
+        lvl_map = {
+            "sweet-sweet": "sweet_sweet_original.json",
+            "twisty": "twisty_trials_original.json",
+            "center": "center_of_the_universe_original.json",
+        }
+        orig_lvl = ROOT / "levels" / lvl_map[args.course]
         cmd = [
             sys.executable,
             str(ROOT / "tools" / "dolphin_closed_loop.py"),

@@ -1,0 +1,88 @@
+{
+  "generated_at_utc": "2026-12-17T18:13:10.888488+00:00",
+  "course": "sweet-sweet",
+  "level": "local_assets\\calibrated_levels\\sweet_sweet_cal.json",
+  "variant": "scenario_1",
+  "domain_rand": true,
+  "num_anchors": 36,
+  "final_stage": 29,
+  "reached_spawn_upd": null,
+  "total_train_wins": 5590,
+  "elapsed_s": 2178.41,
+  "best_full_start_eval": {
+    "upd": 1520,
+    "det": {
+      "episodes": 16,
+      "deterministic": true,
+      "wins": 0,
+      "win_rate": 0.0,
+      "mean_win_decisions": null,
+      "mean_progress_m": 25.78,
+      "best_progress_m": 25.78,
+      "closest_goal_m": 267.22
+    },
+    "stoch": {
+      "episodes": 16,
+      "deterministic": false,
+      "wins": 0,
+      "win_rate": 0.0,
+      "mean_win_decisions": null,
+      "mean_progress_m": 6.59,
+      "best_progress_m": 17.29,
+      "closest_goal_m": 275.71
+    }
+  },
+  "stage_log": [
+    {
+      "upd": 75,
+      "stage": 34,
+      "dist_m": 8.087,
+      "elapsed_s": 74.7
+    },
+    {
+      "upd": 223,
+      "stage": 33,
+      "dist_m": 10.935,
+      "elapsed_s": 216.6
+    },
+    {
+      "upd": 225,
+      "stage": 32,
+      "dist_m": 20.772,
+      "elapsed_s": 217.8
+    },
+    {
+      "upd": 815,
+      "stage": 31,
+      "dist_m": 34.011,
+      "elapsed_s": 964.5
+    },
+    {
+      "upd": 818,
+      "stage": 30,
+      "dist_m": 34.995,
+      "elapsed_s": 967.7
+    },
+    {
+      "upd": 1203,
+      "stage": 29,
+      "dist_m": 45.846,
+      "elapsed_s": 1388.8
+    }
+  ],
+  "live_dolphin": {
+    "decisions_survived": 73,
+    "end": {
+      "decision": 72,
+      "reason": "dead"
+    },
+    "completed_star": false,
+    "start_goal_distance_m": 293.0,
+    "best_goal_distance_m": 284.62,
+    "max_progress_m": 8.38,
+    "mean_sim_vs_game_err_m": 5.838,
+    "final_camera_yaw_deg": null,
+    "yaw_tracker_updates": 0,
+    "wall_seconds": 3.5
+  }
+}
