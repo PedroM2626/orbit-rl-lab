@@ -1,0 +1,98 @@
+{
+  "center_v4_idle6000": {
+    "first_stage": 47,
+    "final_stage": 37,
+    "final_dist_m": 222.352,
+    "total_train_wins": 3521,
+    "sps": 77517
+  },
+  "twisty_mask_dr": {
+    "final_stage": 10,
+    "sps": 341816,
+    "final_eval": {
+      "eval": "final",
+      "update": 900,
+      "transitions": 117964800,
+      "elapsed_s": 358.237249,
+      "greedy": {
+        "success_rate": 0.0,
+        "death_rate": 1.0,
+        "mean_success_decisions": null,
+        "closest_goal_m_best": 168.0,
+        "closest_goal_m_mean": 168.0
+      },
+      "sampled": {
+        "success_rate": 0.125,
+        "death_rate": 0.875,
+        "mean_success_decisions": 1281.5,
+        "closest_goal_m_best": 1.2,
+        "closest_goal_m_mean": 176.9
+      }
+    }
+  },
+  "sweet_mask_dr": {
+    "final_stage": 26,
+    "sps": 230142,
+    "final_eval": {
+      "eval": "final",
+      "update": 950,
+      "transitions": 124518400,
+      "elapsed_s": 548.14733,
+      "greedy": {
+        "success_rate": 0.0,
+        "death_rate": 1.0,
+        "mean_success_decisions": null,
+        "closest_goal_m_best": 282.4,
+        "closest_goal_m_mean": 282.4
+      },
+      "sampled": {
+        "success_rate": 0.0,
+        "death_rate": 1.0,
+        "mean_success_decisions": null,
+        "closest_goal_m_best": 281.0,
+        "closest_goal_m_mean": 281.6
+      }
+    }
+  },
+  "live_dolphin": {
+    "twisty_mask_dr_live": {
+      "course": "twisty",
+      "decisions_survived": 134,
+      "end": {
+        "decision": 133,
+        "reason": "dead"
+      },
+      "completed_star": false,
+      "start_goal_distance_m": 378.19,
+      "best_goal_distance_m": 358.86,
+      "max_progress_m": 19.33,
+      "wall_seconds": 3.61
+    },
+    "double_time_mask_dr_zeroshot": {
+      "course": "double-time",
+      "decisions_survived": 67,
+      "end": {
+        "decision": 66,
+        "reason": "dead"
+      },
+      "completed_star": false,
+      "start_goal_distance_m": 532.05,
+      "best_goal_distance_m": 513.03,
+      "max_progress_m": 19.02,
+      "wall_seconds": 1.95
+    },
+    "sweet_mask_dr_live": {
+      "course": "sweet-sweet",
+      "decisions_survived": 332,
+      "end": {
+        "decision": 331,
+        "reason": "dead"
+      },
+      "completed_star": false,
+      "start_goal_distance_m": 293.0,
+      "best_goal_distance_m": 285.2,
+      "max_progress_m": 7.8,
+      "wall_seconds": 12.95
+    }
+  }
+}

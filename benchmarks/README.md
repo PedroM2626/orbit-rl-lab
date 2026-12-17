@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [CUDA-Graphed Domain Randomization (`--obs-noise`, `--yaw-dr-deg` at `342k ctrl/s` Twisty / `230k ctrl/s` Sweet Sweet, `6×` live SMG1 survival `55 → 332` dec) & `Center of the Universe` `--idle-steps 6000` unlock (`stage 47 → 37`, `3,521` wins) (17 December)](native_revcur_cuda_dr_dolphin_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Accelerated PPO `--mask-obs` (`338k ctrl/s` Twisty, `174k ctrl/s` Sweet Sweet) & live 36-action Dolphin transfer (`SB4E01.s03` zero-shot **`21.95 m`**, `SB4E01.s01` `19.47 m`, `RMGE01.s01` `8.65 m`) (17 December)](native_revcur_mask_dolphin_20261217.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Native-rollout + CUDA Graphs + `bf16` GPU reverse curriculum (`153k–315k ctrl/s`): **100% greedy & 100% sampled full-start star completions** on calibrated SMG1 `Sweet Sweet` (`11 min`) & SMG2 `Twisty Trials` (`5.5 min`) + Center diagnostic (17 December)](native_revcur_galaxy_100pct_20261217.json)

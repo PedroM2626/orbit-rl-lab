@@ -1,4 +1,5 @@
 """On-device vector rewards and recorded policy calls for a Rust-driven rollout."""
+import math
 import torch
 
 
@@ -55,13 +56,17 @@ class NativeRollout:
 
     @torch.no_grad()
     def __init__(self, env, actor, features, directions, starts, holds, progress, buffers,
-                 actions, logps, values, rewards, done, wins):
+                 actions, logps, values, rewards, done, wins, *, obs_noise: float = 0.0, yaw_dr_deg: float = 0.0):
         # Raw CUDA graph addresses must remain live even if the caller releases
         # its references to the policy or action tables.
         self.bindings = (actor, starts, holds, progress, buffers, actions, logps, values, rewards, done, wins)
         self.env = env
         self.steps, n = actions.shape
         self.features = features
+        self.obs_noise = float(obs_noise)
+        self.yaw_dr_rad = math.radians(float(yaw_dr_deg))
+        self.cos_y = torch.ones(n, dtype=torch.float32, device=env.device)
+        self.sin_y = torch.zeros(n, dtype=torch.float32, device=env.device)
         self.rays = env.sense_body(directions, 12.0)
         self.first = starts.new_empty((n, starts.shape[1]))
         self.held = torch.empty_like(self.first)
@@ -74,13 +79,25 @@ class NativeRollout:
         def store(dst, value):
             dst.index_copy_(0, self.index, value.unsqueeze(0))
 
+        def _rot2d(ctrl):
+            ax = ctrl[:, 0].clone()
+            ay = ctrl[:, 1].clone()
+            ctrl[:, 0].copy_((ax * self.cos_y - ay * self.sin_y).clamp(-1.0, 1.0))
+            ctrl[:, 1].copy_((ax * self.sin_y + ay * self.cos_y).clamp(-1.0, 1.0))
+
         def act(obs):
             x = features.from_tensors(env.observations, self.rays)
+            if self.obs_noise > 0.0:
+                x[:, 0:3].add_(torch.randn_like(x[:, 0:3]), alpha=0.025 * self.obs_noise / 50.0)
+                x[:, 3:6].add_(torch.randn_like(x[:, 3:6]), alpha=0.06 * self.obs_noise / 20.0)
             action, logp, value = actor._act(x)
             for dst, src in ((obs, x), (actions, action), (logps, logp), (values, value)):
                 store(dst, src)
             torch.index_select(starts, 0, action, out=self.first)
             torch.index_select(holds, 0, action, out=self.held)
+            if self.yaw_dr_rad > 0.0:
+                _rot2d(self.first)
+                _rot2d(self.held)
 
         def finish():
             result = progress.step(env.observations, env.rewards, env.terminated, env.truncated,
@@ -111,7 +128,15 @@ class NativeRollout:
             finish()
 
     @torch.no_grad()
+    def resample_yaw(self):
+        if self.yaw_dr_rad > 0.0:
+            ang = (torch.rand_like(self.cos_y) * 2.0 - 1.0) * self.yaw_dr_rad
+            self.cos_y.copy_(torch.cos(ang))
+            self.sin_y.copy_(torch.sin(ang))
+
+    @torch.no_grad()
     def collect(self, slot, seed):
+        self.resample_yaw()
         self.index.zero_()
         before = self.before[slot]
 

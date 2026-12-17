@@ -51,6 +51,8 @@ def arguments(argv=None):
     p.add_argument("--overlap", action="store_true", help="fit the RND networks during the following rollout")
     p.add_argument("--hold-jump", action="store_true")
     p.add_argument("--mask-obs", action="store_true", help="zero non-RAM simulator slots (14:17, 24:64) for live Dolphin transfer")
+    p.add_argument("--obs-noise", type=float, default=0.0, help="RAM-calibrated position/velocity observation noise scale inside NativeRollout CUDA graphs")
+    p.add_argument("--yaw-dr-deg", type=float, default=0.0, help="per-env stick yaw domain randomization (+/- deg) inside NativeRollout CUDA graphs")
     p.add_argument(
         "--action-head",
         choices=["flat", "factorized", "hierarchical"],
@@ -396,7 +398,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
             if args.native_rollout:
                 if native is None:
                     native = NativeRollout(env, actor, features, sun.RAYS, starts, holds, progress, buffers,
-                                           actions, logps, values, rewards, done, wins)
+                                           actions, logps, values, rewards, done, wins,
+                                           obs_noise=args.obs_noise, yaw_dr_deg=args.yaw_dr_deg)
                 tail = native.collect(slot, args.seed + ((update - 1) * t + 1) * n)
                 if reverse_curr is not None:
                     any_done = done.any(dim=0)
