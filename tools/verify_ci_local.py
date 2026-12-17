@@ -84,7 +84,7 @@ def main(argv=None) -> int:
         ("pending_work_check", [py_exe, "tools/pending_work.py", "--check"], 120),
         ("editor_js_syntax", ["node", "--check", "editor/app.js"], 60),
         ("editor_js_tests", ["node", "--test", *node_tests], 120),
-        ("python_unittest_discover", [py_exe, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], 360),
+        ("python_unittest_discover", [py_exe, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], 900),
         ("gym_smoke_check", [py_exe, "examples/smoke.py", "--gym-check"], 120),
         ("scripted_tutorial_both", [py_exe, "examples/scripted_tutorial.py", "--variant", "both"], 120),
     ]

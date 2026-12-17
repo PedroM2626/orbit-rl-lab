@@ -3,6 +3,13 @@
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
 This page keeps the earlier entries below as they were written; the newest results come first.
 
+## 17 December 2026
+
+- **Cross-repository benchmarks on genuine SMG1 retail stages (`sweet_sweet_original.json` & `center_of_the_universe_original.json`, local disc imports, gitignored; [CROSS_REPO_GALAXY_BENCHMARKS](CROSS_REPO_GALAXY_BENCHMARKS.md)):**
+  - **Package A (`smw-sciml` + `nsmbds-rl`, [`sciml_3d_pinn_mpc_galaxy_20261217.json`](../benchmarks/sciml_3d_pinn_mpc_galaxy_20261217.json)):** `HardResidualPINN3D` achieved exact zero kinematic residual (`0.00e+00`) and lowest test MSE on both `center_of_the_universe_original.json` (`1.5407` vs `2.3868` MLP; `18,187x` lower error at `N=200`) and `sweet_sweet_original.json` (`2.3908` vs `2.8939` MLP; 120-step rollout drift `18.06 m` vs `111.83 m` MLP), and drove closed-loop **CEM-MPC** to `18.96 m` mean progress (`10.0x` over `random_floor` `1.90 m`).
+  - **Package B (`rlops-experiments` + `RL-Experiments-Lab`, [`rlops_lab_galaxy_20261217.json`](../benchmarks/rlops_lab_galaxy_20261217.json)):** 5-seed single-delta PPO ablation on `sweet_sweet_original.json` isolated **truncation bootstrapping** as the primary mechanical driver (`20.77 m → 8.92 m`, `-57%`, Mann-Whitney `U=1.0`, `p=0.0216`); observation-sensitivity flip rates (`0.64–0.96`) confirmed genuine state reading; matched `1.05M`-control cross-paradigm ranking: `ppo:compact21` (`29.53 m`) > `ppo:factorized` (`22.12 m`) > `pinn_cem_mpc` (`18.96 m`) > `openai_es` (`17.21 m`) > `btr:compact21` (`7.81 m`) >> `random_floor` (`1.29 m`); rendered live thought-by-thought 3D dashboard GIF (`docs/media/sweet_sweet_original_dashboard.gif`).
+  - **Package C (`mujoco-walker` Phase 4, [`offline_rl_galaxy_20261217.json`](../benchmarks/offline_rl_galaxy_20261217.json)):** on `32,768` genuine mixed transitions from `sweet_sweet_original.json` (3 seeds), `offline_cql_discrete` reached **`27.18 m`** with zero online steps (**+64.2%** over the `16.55 m` teacher and beating `offline_bc` `20.88 m`), while `o2o_bc_to_ppo_524k` reached **`26.23 m`** (**+53.4%** over `scratch_ppo_524k` `17.10 m`).
+
 ## 16 December 2026
 
 - **Factorized & hierarchical action spaces + truncation-aware GAE (`python/mario_rl/action_heads.py`, `tools/benchmark_action_spaces.py`):**

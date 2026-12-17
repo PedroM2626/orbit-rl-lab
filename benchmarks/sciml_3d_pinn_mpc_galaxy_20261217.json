@@ -1,0 +1,237 @@
+{
+  "generated_at_utc": "2026-12-17T03:38:12.708489+00:00",
+  "gpu_name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "dt": 0.03333333333333333,
+  "levels": {
+    "center_of_the_universe_original.json": {
+      "level": "center_of_the_universe_original.json",
+      "variant": "course_before_bowser",
+      "retail_local_only": true,
+      "train_transitions": 3602,
+      "test_transitions": 1672,
+      "models": {
+        "hard_residual_pinn_3d": {
+          "params": 28323,
+          "test_mse": 1.540692,
+          "test_mse_pos": 0.184912,
+          "test_mse_vel": 2.896472,
+          "kinematic_residual": 0.0,
+          "rollout_pos_err_m": {
+            "h30": 651.059,
+            "h60": 651.712,
+            "h120": 659.677
+          },
+          "train_seconds": 2.95
+        },
+        "soft_constrained_pinn_3d": {
+          "params": 29286,
+          "test_mse": 2.564284,
+          "test_mse_pos": 0.17294,
+          "test_mse_vel": 4.955628,
+          "kinematic_residual": 0.0177942,
+          "rollout_pos_err_m": {
+            "h30": 1748.914,
+            "h60": 1748.551,
+            "h120": 1751.566
+          },
+          "train_seconds": 2.73
+        },
+        "statistical_mlp_3d": {
+          "params": 29286,
+          "test_mse": 2.386817,
+          "test_mse_pos": 0.063264,
+          "test_mse_vel": 4.710369,
+          "kinematic_residual": 0.21103577,
+          "rollout_pos_err_m": {
+            "h30": 1748.914,
+            "h60": 1748.551,
+            "h120": 1751.566
+          },
+          "train_seconds": 2.13
+        },
+        "statistical_gru_3d": {
+          "params": 56454,
+          "test_mse": 1.706884,
+          "test_mse_pos": 0.210783,
+          "test_mse_vel": 3.202985,
+          "kinematic_residual": 0.36118442,
+          "rollout_pos_err_m": {
+            "h30": 650.643,
+            "h60": 650.49,
+            "h120": null
+          },
+          "train_seconds": 1.69
+        }
+      },
+      "sample_efficiency_curve": {
+        "200": {
+          "hard_residual_pinn_3d": {
+            "test_mse": 1.84319,
+            "kinematic_residual": 0.0
+          },
+          "statistical_mlp_3d": {
+            "test_mse": 33522.101562,
+            "kinematic_residual": 23492.2265625
+          }
+        },
+        "500": {
+          "hard_residual_pinn_3d": {
+            "test_mse": 2.228747,
+            "kinematic_residual": 0.0
+          },
+          "statistical_mlp_3d": {
+            "test_mse": 10698.454102,
+            "kinematic_residual": 12576.04785156
+          }
+        },
+        "1000": {
+          "hard_residual_pinn_3d": {
+            "test_mse": 1.600312,
+            "kinematic_residual": 0.0
+          },
+          "statistical_mlp_3d": {
+            "test_mse": 2.414099,
+            "kinematic_residual": 0.39578649
+          }
+        },
+        "3602": {
+          "hard_residual_pinn_3d": {
+            "test_mse": 1.539948,
+            "kinematic_residual": 0.0
+          },
+          "statistical_mlp_3d": {
+            "test_mse": 2.386817,
+            "kinematic_residual": 0.21103577
+          }
+        }
+      }
+    },
+    "sweet_sweet_original.json": {
+      "level": "sweet_sweet_original.json",
+      "variant": "scenario_1",
+      "retail_local_only": true,
+      "train_transitions": 5559,
+      "test_transitions": 2349,
+      "models": {
+        "hard_residual_pinn_3d": {
+          "params": 28323,
+          "test_mse": 2.390786,
+          "test_mse_pos": 0.18355,
+          "test_mse_vel": 4.598022,
+          "kinematic_residual": 0.0,
+          "rollout_pos_err_m": {
+            "h30": 3.657,
+            "h60": 7.152,
+            "h120": 18.056
+          },
+          "train_seconds": 3.47
+        },
+        "soft_constrained_pinn_3d": {
+          "params": 29286,
+          "test_mse": 3.157506,
+          "test_mse_pos": 0.175913,
+          "test_mse_vel": 6.1391,
+          "kinematic_residual": 0.00983594,
+          "rollout_pos_err_m": {
+            "h30": 2.966,
+            "h60": 26.563,
+            "h120": 128.633
+          },
+          "train_seconds": 3.8
+        },
+        "statistical_mlp_3d": {
+          "params": 29286,
+          "test_mse": 2.893854,
+          "test_mse_pos": 0.044117,
+          "test_mse_vel": 5.74359,
+          "kinematic_residual": 0.21545987,
+          "rollout_pos_err_m": {
+            "h30": 4.717,
+            "h60": 52.298,
+            "h120": 111.834
+          },
+          "train_seconds": 3.03
+        },
+        "statistical_gru_3d": {
+          "params": 56454,
+          "test_mse": 3.197966,
+          "test_mse_pos": 0.187542,
+          "test_mse_vel": 6.208389,
+          "kinematic_residual": 0.37785605,
+          "rollout_pos_err_m": {
+            "h30": 5.394,
+            "h60": 12.254,
+            "h120": null
+          },
+          "train_seconds": 2.53
+        }
+      },
+      "sample_efficiency_curve": {
+        "200": {
+          "hard_residual_pinn_3d": {
+            "test_mse": 65.430618,
+            "kinematic_residual": 0.0
+          },
+          "statistical_mlp_3d": {
+            "test_mse": 114.593765,
+            "kinematic_residual": 8.04519749
+          }
+        },
+        "500": {
+          "hard_residual_pinn_3d": {
+            "test_mse": 2.59296,
+            "kinematic_residual": 0.0
+          },
+          "statistical_mlp_3d": {
+            "test_mse": 135.694656,
+            "kinematic_residual": 2.05389261
+          }
+        },
+        "1000": {
+          "hard_residual_pinn_3d": {
+            "test_mse": 2.465173,
+            "kinematic_residual": 0.0
+          },
+          "statistical_mlp_3d": {
+            "test_mse": 7.355615,
+            "kinematic_residual": 0.56439584
+          }
+        },
+        "5000": {
+          "hard_residual_pinn_3d": {
+            "test_mse": 2.417235,
+            "kinematic_residual": 0.0
+          },
+          "statistical_mlp_3d": {
+            "test_mse": 2.963747,
+            "kinematic_residual": 0.21604279
+          }
+        }
+      }
+    }
+  },
+  "closed_loop_cem_mpc": {
+    "sweet_sweet_original.json": {
+      "random_floor": {
+        "episodes": 12,
+        "wins": 0,
+        "start_goal_dist_m": 293.001,
+        "closest_goal_dist_m_mean": 291.097,
+        "closest_goal_dist_m_best": 282.948,
+        "net_progress_m_mean": 1.904,
+        "mean_return": -1.503,
+        "controls_per_sec": 39221.6
+      },
+      "pinn_cem_mpc": {
+        "episodes": 12,
+        "wins": 0,
+        "start_goal_dist_m": 293.001,
+        "closest_goal_dist_m_mean": 274.04,
+        "closest_goal_dist_m_best": 269.911,
+        "net_progress_m_mean": 18.962,
+        "mean_return": -4.845,
+        "controls_per_sec": 117.7
+      }
+    }
+  }
+}

@@ -242,6 +242,11 @@ All figures and media below are generated directly from real simulator rollouts 
 
 ![Fair Matched-Budget PPO vs BTR & 3D MARL Collision Study](docs/media/fig_ppo_vs_btr_fair_20261216.png)
 
+![Cross-Repository Galaxy Benchmarks (3D SciML PINN, PPO Single-Delta Ablations, Cross-Paradigm & Offline RL on Genuine SMG1)](docs/media/fig_cross_repo_galaxy_benchmarks_20261217.png)
+
+* **Genuine SMG1 `sweet_sweet_original.json` Thought-by-Thought 3D Policy Dashboard (`tools/benchmark_rlops_and_lab_galaxy.py`):**
+  * [SMG1 Retail Sweet Sweet 3D Chase Camera + Top-6 Actions + Live `V(s)` Trace — GIF](docs/media/sweet_sweet_original_dashboard.gif) | [Snapshot](docs/screenshots/sweet_sweet_original_dashboard.png)
+
 * **True-3D Multi-Agent RL simulations (native Rust z-buffer `mrl_rasterize`, `tools/render_marl_video.py`, with `body_collision` + factorized heads; all on authored curriculum levels, NOT retail ROM/ISO imports):**
   * [4-Agent Competitive 3D Race on authored `tutorial.json` (`IPPO` factorized, `WINNER: A0`) — GIF](docs/media/marl_race_4agents.gif) | [Snapshot](docs/screenshots/marl_race_4agents.png)
   * [4-Character Heterogeneous 3D Race (`Mario/Luigi/Wario/Yoshi`) on authored `tutorial.json` (`IPPO` factorized, `WINNER: A3`) — GIF](docs/media/marl_ds_4chars_race.gif) | [Snapshot](docs/screenshots/marl_ds_4chars_race.png)
@@ -323,6 +328,6 @@ docs/          contracts, references, format and limits
 | State of the project | [STATUS](docs/STATUS.md), [ROADMAP](docs/ROADMAP.md), [PENDING_WORK](docs/PENDING_WORK.md), [completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md), [documentation audit](docs/DOCUMENTATION_AUDIT.md) |
 | Simulator | [SIMULATION](docs/SIMULATION.md), [LEVELS](docs/LEVELS.md), [AVATARS](docs/AVATARS.md), [PLAYABLE_WORLDS](docs/PLAYABLE_WORLDS.md), [GPU](docs/GPU.md), [REACHABILITY](docs/REACHABILITY.md), [SM64 reference](docs/SM64_REFERENCE.md), [REFERENCES](docs/REFERENCES.md) |
 | Importing courses | [SM64 static](docs/IMPORT.md), [SM64 dynamic](docs/IMPORT_SM64_DYNAMIC.md), [other N64](docs/IMPORT_COURSES.md), [Rainbow Ride](docs/IMPORT_RAINBOW_RIDE.md), [slides](docs/IMPORT_SLIDES.md), [DS](docs/IMPORT_DS.md), [Galaxy](docs/IMPORT_GALAXY.md), [Sunshine](docs/IMPORT_SUNSHINE.md) |
-| Learning | [LEARNING](docs/LEARNING.md), [MARL](docs/MARL.md), [action spaces & protocols](docs/ACTION_SPACES_AND_PROTOCOLS.md), [Python interface](python/README.md), [learner comparison](docs/LEARNER_COMPARISON.md), [two-track benchmark](docs/TWO_TRACK_BENCHMARK.md), [Sunshine pure RL](docs/SUNSHINE_SECRET_PURE_RL.md), [Sweet Sweet pure RL](docs/SWEET_SWEET_PURE_RL.md), [procedural courses](docs/PROCEDURAL.md), [Sweet Sweet history](docs/SWEET_SWEET_AGENT.md), [independent RL audit](docs/INDEPENDENT_RL_AUDIT.md) |
+| Learning | [LEARNING](docs/LEARNING.md), [MARL](docs/MARL.md), [action spaces & protocols](docs/ACTION_SPACES_AND_PROTOCOLS.md), [cross-repo Galaxy benchmarks](docs/CROSS_REPO_GALAXY_BENCHMARKS.md), [Python interface](python/README.md), [learner comparison](docs/LEARNER_COMPARISON.md), [two-track benchmark](docs/TWO_TRACK_BENCHMARK.md), [Sunshine pure RL](docs/SUNSHINE_SECRET_PURE_RL.md), [Sweet Sweet pure RL](docs/SWEET_SWEET_PURE_RL.md), [procedural courses](docs/PROCEDURAL.md), [Sweet Sweet history](docs/SWEET_SWEET_AGENT.md), [independent RL audit](docs/INDEPENDENT_RL_AUDIT.md) |
 | Tools around it | [editor](docs/EDITOR.md), [routes](docs/ROUTES.md), [CI](docs/CI.md), [SDK packaging](docs/SDK_PACKAGING.md), [SDK preview 0.1.0](docs/SDK_PREVIEW_0_1_0.md) |
 | Measurements and history | [BENCHMARKS](docs/BENCHMARKS.md), [report index](benchmarks/README.md), [17 November continuation](docs/CONTINUATION_2026-11-17.md) |

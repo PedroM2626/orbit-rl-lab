@@ -7,6 +7,12 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Offline RL & Offline-to-Online on genuine SMG1 `sweet_sweet_original.json`: BC vs Discrete CQL vs Scratch PPO vs O2O BC→PPO (17 December)](offline_rl_galaxy_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#3-package-c-mujoco-walker-phase-4-offline-rl-bc-vs-discrete-cql-vs-offline-to-online-ppo))
+- [RLOps single-delta PPO factorial ablation (5 seeds, Mann-Whitney U/Levene/Bonferroni), observation-sensitivity audit, and OpenAI-ES vs PPO vs BTR on genuine SMG1 `sweet_sweet_original.json` (17 December)](rlops_lab_galaxy_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#2-package-b-rlops-experiments--rl-experiments-lab-ppo-single-delta-factorial-ablation-observation-audit--cross-paradigm-study))
+- [3D SciML dynamics (Hard Residual PINN vs Soft PINN vs MLP vs GRU, sample-efficiency curve) & closed-loop CEM-MPC on genuine SMG1 `center_of_the_universe_original.json` and `sweet_sweet_original.json` (17 December)](sciml_3d_pinn_mpc_galaxy_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#1-package-a-smw-sciml--nsmbds-rl-3d-hard-residual-pinn-vs-soft-pinn-vs-mlp-vs-gru--cem-mpc))
 - [Heterogeneous 4-character MARL (`Mario/Luigi/Wario/Yoshi`), MARL reverse curriculum on authored proxies, and `1.86x` vectorized BTR PER speedup (16 December)](marl_heterogeneous_curriculum_and_btr_speedup_20261216.json)
   (record: [MARL](../docs/MARL.md#36-heterogeneous-characters--geometric-reverse-curriculum-marl_heterogeneous_curriculum_and_btr_speedup_20261216json))
 - [Fair matched-budget 3-seed PPO vs CUDA BTR comparison (16 December: 1.05M controls/seed, authored `tutorial.json`)](ppo_vs_btr_fair_20261216.json)

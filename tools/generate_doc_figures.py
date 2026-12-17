@@ -496,6 +496,93 @@ def make_fig6_ppo_vs_btr_and_3d_marl() -> Path | None:
     return out
 
 
+def make_fig7_cross_repo_galaxy_benchmarks() -> Path | None:
+    sci = _load("benchmarks/sciml_3d_pinn_mpc_galaxy_20261217.json")
+    rlo = _load("benchmarks/rlops_lab_galaxy_20261217.json")
+    off = _load("benchmarks/offline_rl_galaxy_20261217.json")
+    if not (sci and rlo and off):
+        return None
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.5))
+
+    # Panel A: 3D SciML Sample Efficiency on genuine center_of_the_universe_original.json
+    ax1 = axes[0]
+    curve = sci["levels"]["center_of_the_universe_original.json"]["sample_efficiency_curve"]
+    ns = sorted(int(k) for k in curve.keys())
+    pinn_mse = [curve[str(n)]["hard_residual_pinn_3d"]["test_mse"] for n in ns]
+    mlp_mse = [curve[str(n)]["statistical_mlp_3d"]["test_mse"] for n in ns]
+    ax1.plot(ns, pinn_mse, marker="o", linewidth=2.2, color="#10b981", label="Hard Residual PINN 3D (kin_res=0)")
+    ax1.plot(ns, mlp_mse, marker="s", linewidth=2.2, color="#ef4444", label="Statistical MLP 3D")
+    ax1.set_yscale("log")
+    ax1.set_xlabel("Genuine training transitions (N)")
+    ax1.set_ylabel("Test 1-step MSE (log scale)")
+    ax1.set_title("A. SciML 3D (Center of the Universe, retail)")
+    ax1.legend(loc="upper right", fontsize=7.5)
+    for n, vp, vm in zip(ns, pinn_mse, mlp_mse):
+        ax1.annotate(f"{vp:.2f}", (n, vp), textcoords="offset points", xytext=(0, -13), ha="center", fontsize=7, color="#065f46", fontweight="bold")
+        if vm > 100:
+            ax1.annotate(f"{vm:,.0f}", (n, vm), textcoords="offset points", xytext=(0, 6), ha="center", fontsize=7, color="#991b1b")
+
+    # Panel B: RLOps Single-Delta PPO Factorial Ablation on genuine sweet_sweet_original.json (5 seeds)
+    ax2 = axes[1]
+    ab = rlo["ppo_single_delta_ablation"]
+    keys_b = [
+        ("delta_flat_compact21", "PPO\ncompact21"),
+        ("baseline_ppo_factorized", "Baseline\nfactorized"),
+        ("delta_no_value_clip", "No value\nclip"),
+        ("delta_no_lr_anneal", "No LR\nanneal"),
+        ("delta_no_trunc_bootstrap", "No trunc\nbootstrap*"),
+    ]
+    means_b = [ab[k]["net_progress_m_mean"] for k, _ in keys_b]
+    ci_lo = [ab[k]["net_progress_m_mean"] - ab[k]["net_progress_m_ci95"]["ci_low"] for k, _ in keys_b]
+    ci_hi = [ab[k]["net_progress_m_ci95"]["ci_high"] - ab[k]["net_progress_m_mean"] for k, _ in keys_b]
+    cols_b = ["#2563eb", "#10b981", "#0ea5e9", "#f59e0b", "#ef4444"]
+    x2 = np.arange(len(keys_b))
+    bars2 = ax2.bar(x2, means_b, yerr=[ci_lo, ci_hi], capsize=3, color=cols_b, edgecolor="#1e293b", linewidth=0.7)
+    ax2.axhline(rlo["random_floor"]["net_progress_m_mean"], color="#64748b", linestyle="--", linewidth=1.0, label="Random floor (1.29m)")
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels([lbl for _, lbl in keys_b], fontsize=7.5)
+    ax2.set_ylabel("Unseen-seed net progress (m, 5 seeds)")
+    ax2.set_title("B. PPO Single-Delta Ablation (Sweet Sweet, retail)")
+    ax2.legend(loc="upper right", fontsize=7.5)
+    for bar, v in zip(bars2, means_b):
+        ax2.text(bar.get_x() + bar.get_width() / 2, v + 0.8, f"{v:.1f}m", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+    ax2.set_ylim(0, max(means_b) + 12)
+
+    # Panel C: Full Cross-Paradigm + Offline RL Comparison on genuine sweet_sweet_original.json
+    ax3 = axes[2]
+    cp = rlo["cross_paradigm_matched_budget"]
+    mpc_p = sci["closed_loop_cem_mpc"]["sweet_sweet_original.json"]["pinn_cem_mpc"]["net_progress_m_mean"]
+    oa = off["arms"]
+    items_c = [
+        ("PPO compact21 (1M)", cp["ppo_compact21_3seeds"]["net_progress_m_mean"], "#2563eb"),
+        ("Offline CQL (0 online)", oa["offline_cql_discrete"]["net_progress_m_mean"], "#8b5cf6"),
+        ("O2O BC->PPO (524k)", oa["o2o_bc_to_ppo_524k"]["net_progress_m_mean"], "#a855f7"),
+        ("PPO factorized (1M)", cp["ppo_factorized_3seeds"]["net_progress_m_mean"], "#0ea5e9"),
+        ("Offline BC (0 online)", oa["offline_bc"]["net_progress_m_mean"], "#c084fc"),
+        ("PINN + CEM-MPC", mpc_p, "#10b981"),
+        ("OpenAI-ES (1M)", cp["openai_es_factorized_3seeds"]["net_progress_m_mean"], "#14b8a6"),
+        ("BTR CUDA (1M)", cp["btr_compact21_3seeds"]["net_progress_m_mean"], "#f59e0b"),
+        ("Random floor", cp["random_floor"]["net_progress_m_mean"], "#94a3b8"),
+    ]
+    y3 = np.arange(len(items_c))
+    bars3 = ax3.barh(y3, [v for _, v, _ in items_c], color=[c for _, _, c in items_c], edgecolor="#1e293b", linewidth=0.6)
+    ax3.set_yticks(y3)
+    ax3.set_yticklabels([n for n, _, _ in items_c], fontsize=7.5, fontweight="bold")
+    ax3.invert_yaxis()
+    ax3.set_xlabel("Unseen-seed net progress toward Star (m)")
+    ax3.set_title("C. Cross-Paradigm & Offline RL (Sweet Sweet, retail)")
+    for bar, (_, v, _) in zip(bars3, items_c):
+        ax3.text(v + 0.5, bar.get_y() + bar.get_height() / 2, f"{v:.2f}m", va="center", ha="left", fontsize=7.5, fontweight="bold")
+    ax3.set_xlim(0, max(v for _, v, _ in items_c) + 6.5)
+
+    fig.tight_layout()
+    out = MEDIA_DIR / "fig_cross_repo_galaxy_benchmarks_20261217.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     outputs = []
     for fn in (
@@ -505,6 +592,7 @@ def main() -> None:
         make_fig4_throughput,
         make_fig5_action_heads_and_marl,
         make_fig6_ppo_vs_btr_and_3d_marl,
+        make_fig7_cross_repo_galaxy_benchmarks,
     ):
         res = fn()
         if res is not None:
