@@ -98,3 +98,49 @@ Trained on a fixed dataset of **32,768 genuine mixed-quality transitions** (50% 
 | `random_floor` | 0 | 0 | 1.29 m | — | 281.02 m |
 
 **Key takeaway:** On genuine SMG1 Sweet Sweet, **Conservative Q-Learning (`offline_cql_discrete`)** achieved **`27.18 m`** with **zero online interactions** — beating both Behavioral Cloning (`20.88 m`) and the behavioral teacher (`16.55 m`) via conservative offline trajectory stitching — while **Offline-to-Online (`o2o_bc_to_ppo_524k`)** beat from-scratch online PPO by **+53.4%** (`26.23 m` vs `17.10 m`) at the exact same `524k`-control online budget.
+
+---
+
+## 4. Extended Galaxy Retail Suite (`galaxy_hybrid_backbones_merging_20261217.json` & `marl_retail_galaxy_20261217.json`)
+
+![Hybrid Continuous Action Heads, Policy Backbones, and Multi-Course MoE Gating on Genuine SMG1/SMG2](media/fig_hybrid_backbones_and_merging_20261217.png)
+
+### 4.1 Hybrid Continuous+Discrete Stick (`hybrid_continuous`) vs Factorized vs Flat (3 Seeds, `1,048,576` Controls/Seed)
+
+`ActionHeadPolicy(..., head_type="hybrid_continuous")` in [`python/mario_rl/action_heads.py`](../python/mario_rl/action_heads.py) outputs a `tanh`-squashed Diagonal Gaussian over continuous analog stick `[stick_x, stick_y]` paired with independent Bernoulli heads for `[jump, crouch, spin]` (with exact change-of-variables log-prob verified in [`tests/test_action_heads.py`](../tests/test_action_heads.py)):
+
+| Genuine Retail Course | Action Head | Controls/s | Net Progress Mean (IQM) | Per-Seed Progress (m) | Obs Flip Rate |
+| --- | --- | ---: | ---: | --- | ---: |
+| `twisty_trials_original.json` (`spinning_spinning`) | **`hybrid_continuous`** | 53,633 | **32.86 m (39.90 m)** | `39.90`, `13.36`, **`45.32`** | 1.000 |
+| `twisty_trials_original.json` | `flat:compact21` | **58,282** | 27.79 m (32.45 m) | `32.45`, `10.04`, `40.88` | 0.913 |
+| `twisty_trials_original.json` | `factorized` | 57,851 | 20.47 m (16.23 m) | `16.23`, `34.85`, `10.34` | 0.867 |
+| `sweet_sweet_original.json` (`scenario_1`) | `flat:compact21` | **41,191** | **17.30 m (16.39 m)** | `16.39`, `35.51`, `0.00` | 0.643 |
+| `sweet_sweet_original.json` | `factorized` | 40,552 | 16.04 m (16.59 m) | `10.73`, `20.79`, `16.59` | 0.807 |
+| `sweet_sweet_original.json` | `hybrid_continuous` | 40,691 | 14.16 m (12.40 m) | `12.40`, `10.21`, `19.88` (lowest variance) | 1.000 |
+
+### 4.2 Backbone Architecture Benchmark (`RL-Experiments-Lab`, Genuine `sweet_sweet_original.json`, 3 Seeds)
+
+| Backbone | Observation | Controls / Seed | Controls/s | Net Progress Mean (IQM) | Best Train Dist (m) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **`residual_ln_attn_1m`** | 95-float vector+lidar | 1,048,576 | 40,862 | **22.90 m (26.07 m)** | **244.8 m** |
+| `mlp_vector_1m` | 95-float vector+lidar | 1,048,576 | 41,191 | 17.30 m (16.39 m) | 252.9 m |
+| **`impala_cnn_pixels_262k`** | Native 3D Rust 64×64 RGB | 262,144 | 6,923 | **13.49 m (13.67 m)** | 278.0 m |
+| `gru_recurrent_1m` | 95-float vector+lidar | 1,048,576 | **49,540** | 8.48 m (8.14 m) | 278.6 m |
+
+### 4.3 Zero-Shot Transfer + Model Merging / MoE Gating (`mujoco-walker` Phase 3)
+
+- **Zero-shot 1× → 2× transfer (`twisty_trials_original.json`):** `specialist_twisty_1x` retained **`67.4%`** of its progress zero-shot on `double_time` (`10.04 m → 6.77 m`).
+- **Multi-course consolidation (`sweet_sweet_original` + `twisty_trials_original`):**
+
+| Controller | Progress on `sweet_sweet_original` | Progress on `twisty_trials_original` | Notes |
+| --- | ---: | ---: | --- |
+| Specialists (Oracle) | 28.01 m | 10.04 m | Separate models trained from shared init $\theta_0$ |
+| **`moe_gated`** (Learned MoE Gate, `100%` domain acc) | **31.47 m** | **10.04 m** | Preserves 100%+ of both specialists simultaneously |
+| `linear_merge_50_50` (`0.5 A + 0.5 B`) | 7.81 m | 0.01 m | Weight-space interference across disjoint 3D worlds |
+| `task_arithmetic_075` ($\theta_0 + 0.75(\Delta A + \Delta B)$) | 4.96 m | 0.01 m | Weight-space interference across disjoint 3D worlds |
+
+### 4.4 True-3D Retail Galaxy MARL (`Mario` vs `Luigi`, `body_collision=True`, `marl_retail_galaxy_20261217.json`)
+
+- **`sweet_sweet_original.json` (`coin_hoard`, 4 colliding `Mario/Luigi` agents, 14,716 retail triangles):** `IPPO` (`40,755 ctrl/s`), `MAPPO` (`37,265 ctrl/s`), `CommMAPPO` (`35,866 ctrl/s`); Elo ratings remained tied near `1000` (`MAPPO 1008.02`, `IPPO/CommMAPPO 1000.00`, `Random 991.98`) at `737k` controls due to sparse 293 m coin spacing.
+- **`twisty_trials_original.json` (`race`, 4 colliding `Mario/Luigi` agents):** `IPPO` (`54,296 ctrl/s`), `CommMAPPO` (`48,612 ctrl/s`), `0/320` scratch wins without reverse curriculum.
+- **Native 3D Retail MARL Visual:** [4-Agent `Mario` vs `Luigi` on genuine SMG1 `sweet_sweet_original.json` (`coin_hoard`, `body_collision=True`) — GIF](media/marl_sweet_sweet_retail_mario_luigi.gif) | [Final Snapshot](screenshots/marl_sweet_sweet_retail_mario_luigi.png)

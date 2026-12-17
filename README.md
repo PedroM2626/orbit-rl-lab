@@ -244,8 +244,11 @@ All figures and media below are generated directly from real simulator rollouts 
 
 ![Cross-Repository Galaxy Benchmarks (3D SciML PINN, PPO Single-Delta Ablations, Cross-Paradigm & Offline RL on Genuine SMG1)](docs/media/fig_cross_repo_galaxy_benchmarks_20261217.png)
 
-* **Genuine SMG1 `sweet_sweet_original.json` Thought-by-Thought 3D Policy Dashboard (`tools/benchmark_rlops_and_lab_galaxy.py`):**
-  * [SMG1 Retail Sweet Sweet 3D Chase Camera + Top-6 Actions + Live `V(s)` Trace — GIF](docs/media/sweet_sweet_original_dashboard.gif) | [Snapshot](docs/screenshots/sweet_sweet_original_dashboard.png)
+![Hybrid Continuous Action Heads, Policy Backbones, and Multi-Course MoE Gating on Genuine SMG1/SMG2](docs/media/fig_hybrid_backbones_and_merging_20261217.png)
+
+* **Genuine SMG1 `sweet_sweet_original.json` Visuals (retail disc import, local-only):**
+  * [SMG1 Retail Sweet Sweet Thought-by-Thought 3D Policy Dashboard (Chase Camera + Top-6 Actions + Live `V(s)`) — GIF](docs/media/sweet_sweet_original_dashboard.gif) | [Snapshot](docs/screenshots/sweet_sweet_original_dashboard.png)
+  * [SMG1 Retail Sweet Sweet 4-Agent `Mario` vs `Luigi` 3D MARL (`coin_hoard`, `body_collision=True`) — GIF](docs/media/marl_sweet_sweet_retail_mario_luigi.gif) | [Snapshot](docs/screenshots/marl_sweet_sweet_retail_mario_luigi.png)
 
 * **True-3D Multi-Agent RL simulations (native Rust z-buffer `mrl_rasterize`, `tools/render_marl_video.py`, with `body_collision` + factorized heads; all on authored curriculum levels, NOT retail ROM/ISO imports):**
   * [4-Agent Competitive 3D Race on authored `tutorial.json` (`IPPO` factorized, `WINNER: A0`) — GIF](docs/media/marl_race_4agents.gif) | [Snapshot](docs/screenshots/marl_race_4agents.png)

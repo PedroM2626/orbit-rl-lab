@@ -128,10 +128,14 @@ class ActionHeadsTests(unittest.TestCase):
         with BatchEnv(level, num_envs=4, seed=0) as env:
             env.reset(0)
             obs = torch.from_numpy(native_vector_observation(env, "lidar", sensor_range=12.0))
-            for head in ("flat", "factorized", "hierarchical"):
+            for head in ("flat", "factorized", "hierarchical", "hybrid_continuous"):
                 with self.subTest(head=head):
                     policy = ActionHeadPolicy(obs.shape[1], head_type=head, hidden=64)
                     actions, logp, val, ctrl = policy.act(obs)
+                    eval_lp, ent, eval_v = policy.evaluate_actions(obs, actions)
+                    self.assertTrue(torch.allclose(logp, eval_lp, atol=1e-4))
+                    self.assertTrue(torch.allclose(val, eval_v, atol=1e-4))
+                    self.assertTrue(torch.isfinite(ent).all())
                     held = controls_to_held(ctrl)
                     nxt, _, _, _, _ = env.step_repeat(ctrl.cpu().numpy(), held.cpu().numpy(), 2)
                     self.assertEqual(nxt.shape[0], 4)

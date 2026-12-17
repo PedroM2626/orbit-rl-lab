@@ -1,0 +1,476 @@
+{
+  "generated_at_utc": "2026-12-17T04:54:42.738838+00:00",
+  "gpu_name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "retail_local_only": true,
+  "characters": [
+    "mario",
+    "luigi",
+    "mario",
+    "luigi"
+  ],
+  "body_collision": true,
+  "action_head": "factorized",
+  "sweet_sweet_retail_coin_hoard": {
+    "runs": {
+      "ippo": {
+        "mode": "coin_hoard",
+        "algo": "ippo",
+        "seed": 42,
+        "device": "cuda:0",
+        "num_arenas": 64,
+        "num_agents": 4,
+        "updates": 45,
+        "steps_per_update": 32,
+        "total_agent_decisions": 368640,
+        "total_controls": 737280,
+        "elapsed_s": 18.091,
+        "controls_per_sec": 40754.8,
+        "episodes_completed": 320,
+        "team_or_race_wins": 0,
+        "pursuer_wins": 0,
+        "runner_wins": 0,
+        "final_mean_step_reward": 0.0001,
+        "characters": [
+          "mario",
+          "luigi",
+          "mario",
+          "luigi"
+        ],
+        "history": [
+          {
+            "update": 1,
+            "mean_step_reward": -0.0126,
+            "agent0_mean_step_reward": -0.0145,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0373
+          },
+          {
+            "update": 22,
+            "mean_step_reward": 0.0001,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.067
+          },
+          {
+            "update": 45,
+            "mean_step_reward": 0.0001,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0686
+          }
+        ]
+      },
+      "mappo": {
+        "mode": "coin_hoard",
+        "algo": "mappo",
+        "seed": 42,
+        "device": "cuda:0",
+        "num_arenas": 64,
+        "num_agents": 4,
+        "updates": 45,
+        "steps_per_update": 32,
+        "total_agent_decisions": 368640,
+        "total_controls": 737280,
+        "elapsed_s": 19.785,
+        "controls_per_sec": 37265.2,
+        "episodes_completed": 320,
+        "team_or_race_wins": 0,
+        "pursuer_wins": 0,
+        "runner_wins": 0,
+        "final_mean_step_reward": -0.0004,
+        "characters": [
+          "mario",
+          "luigi",
+          "mario",
+          "luigi"
+        ],
+        "history": [
+          {
+            "update": 1,
+            "mean_step_reward": -0.0126,
+            "agent0_mean_step_reward": -0.0145,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0187
+          },
+          {
+            "update": 22,
+            "mean_step_reward": -0.0001,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0663
+          },
+          {
+            "update": 45,
+            "mean_step_reward": -0.0004,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.069
+          }
+        ]
+      },
+      "comm_mappo": {
+        "mode": "coin_hoard",
+        "algo": "comm_mappo",
+        "seed": 42,
+        "device": "cuda:0",
+        "num_arenas": 64,
+        "num_agents": 4,
+        "updates": 45,
+        "steps_per_update": 32,
+        "total_agent_decisions": 368640,
+        "total_controls": 737280,
+        "elapsed_s": 20.556,
+        "controls_per_sec": 35866.5,
+        "episodes_completed": 320,
+        "team_or_race_wins": 0,
+        "pursuer_wins": 0,
+        "runner_wins": 0,
+        "final_mean_step_reward": -0.0001,
+        "characters": [
+          "mario",
+          "luigi",
+          "mario",
+          "luigi"
+        ],
+        "history": [
+          {
+            "update": 1,
+            "mean_step_reward": -0.0123,
+            "agent0_mean_step_reward": -0.0145,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0198
+          },
+          {
+            "update": 22,
+            "mean_step_reward": -0.0001,
+            "agent0_mean_step_reward": -0.0009,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.067
+          },
+          {
+            "update": 45,
+            "mean_step_reward": -0.0001,
+            "agent0_mean_step_reward": 0.0001,
+            "update_episodes": 0,
+            "update_wins": 0,
+            "loss": -0.0684
+          }
+        ]
+      }
+    },
+    "tournament": {
+      "mode": "coin_hoard",
+      "level": "sweet_sweet_original.json",
+      "matches_per_pair": 32,
+      "bradley_terry_elo": {
+        "Random": 991.98,
+        "IPPO": 1000.0,
+        "MAPPO": 1008.02,
+        "COMM_MAPPO": 1000.0
+      },
+      "matches": [
+        {
+          "agent_a": "Random",
+          "agent_b": "IPPO",
+          "wins_a": 0,
+          "wins_b": 0,
+          "draws": 32,
+          "total": 32
+        },
+        {
+          "agent_a": "Random",
+          "agent_b": "MAPPO",
+          "wins_a": 0,
+          "wins_b": 3,
+          "draws": 29,
+          "total": 32
+        },
+        {
+          "agent_a": "Random",
+          "agent_b": "COMM_MAPPO",
+          "wins_a": 0,
+          "wins_b": 0,
+          "draws": 32,
+          "total": 32
+        },
+        {
+          "agent_a": "IPPO",
+          "agent_b": "MAPPO",
+          "wins_a": 0,
+          "wins_b": 0,
+          "draws": 32,
+          "total": 32
+        },
+        {
+          "agent_a": "IPPO",
+          "agent_b": "COMM_MAPPO",
+          "wins_a": 0,
+          "wins_b": 0,
+          "draws": 32,
+          "total": 32
+        },
+        {
+          "agent_a": "MAPPO",
+          "agent_b": "COMM_MAPPO",
+          "wins_a": 0,
+          "wins_b": 0,
+          "draws": 32,
+          "total": 32
+        }
+      ],
+      "payoff_matrix": {
+        "Random": {
+          "IPPO": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          },
+          "MAPPO": {
+            "wins": 0.0,
+            "losses": 3.0,
+            "draws": 29.0,
+            "total": 32,
+            "rate": 0.453125,
+            "ci_low": 0.2951013655602583,
+            "ci_high": 0.6211966842761545,
+            "p_value": 0.25000000000000006
+          },
+          "COMM_MAPPO": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          }
+        },
+        "IPPO": {
+          "Random": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          },
+          "MAPPO": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          },
+          "COMM_MAPPO": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          }
+        },
+        "MAPPO": {
+          "Random": {
+            "wins": 3.0,
+            "losses": 0.0,
+            "draws": 29.0,
+            "total": 32,
+            "rate": 0.546875,
+            "ci_low": 0.37880331572384546,
+            "ci_high": 0.7048986344397417,
+            "p_value": 0.25000000000000006
+          },
+          "IPPO": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          },
+          "COMM_MAPPO": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          }
+        },
+        "COMM_MAPPO": {
+          "Random": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          },
+          "IPPO": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          },
+          "MAPPO": {
+            "wins": 0.0,
+            "losses": 0.0,
+            "draws": 32.0,
+            "total": 32,
+            "rate": 0.5,
+            "ci_low": 0.33630882869327483,
+            "ci_high": 0.6636911713067252,
+            "p_value": 1.0
+          }
+        }
+      }
+    }
+  },
+  "twisty_trials_retail_race": {
+    "ippo": {
+      "mode": "race",
+      "algo": "ippo",
+      "seed": 42,
+      "device": "cuda:0",
+      "num_arenas": 64,
+      "num_agents": 4,
+      "updates": 45,
+      "steps_per_update": 32,
+      "total_agent_decisions": 368640,
+      "total_controls": 737280,
+      "elapsed_s": 13.579,
+      "controls_per_sec": 54295.8,
+      "episodes_completed": 320,
+      "team_or_race_wins": 0,
+      "pursuer_wins": 0,
+      "runner_wins": 0,
+      "final_mean_step_reward": -0.0014,
+      "characters": [
+        "mario",
+        "luigi",
+        "mario",
+        "luigi"
+      ],
+      "history": [
+        {
+          "update": 1,
+          "mean_step_reward": -0.0014,
+          "agent0_mean_step_reward": -0.0005,
+          "update_episodes": 0,
+          "update_wins": 0,
+          "loss": -0.0554
+        },
+        {
+          "update": 22,
+          "mean_step_reward": -0.0034,
+          "agent0_mean_step_reward": -0.0019,
+          "update_episodes": 0,
+          "update_wins": 0,
+          "loss": -0.0605
+        },
+        {
+          "update": 45,
+          "mean_step_reward": -0.0014,
+          "agent0_mean_step_reward": -0.0029,
+          "update_episodes": 0,
+          "update_wins": 0,
+          "loss": -0.0627
+        }
+      ]
+    },
+    "comm_mappo": {
+      "mode": "race",
+      "algo": "comm_mappo",
+      "seed": 42,
+      "device": "cuda:0",
+      "num_arenas": 64,
+      "num_agents": 4,
+      "updates": 45,
+      "steps_per_update": 32,
+      "total_agent_decisions": 368640,
+      "total_controls": 737280,
+      "elapsed_s": 15.167,
+      "controls_per_sec": 48611.9,
+      "episodes_completed": 320,
+      "team_or_race_wins": 0,
+      "pursuer_wins": 0,
+      "runner_wins": 0,
+      "final_mean_step_reward": -0.0023,
+      "characters": [
+        "mario",
+        "luigi",
+        "mario",
+        "luigi"
+      ],
+      "history": [
+        {
+          "update": 1,
+          "mean_step_reward": -0.0014,
+          "agent0_mean_step_reward": -0.0005,
+          "update_episodes": 0,
+          "update_wins": 0,
+          "loss": -0.0541
+        },
+        {
+          "update": 22,
+          "mean_step_reward": -0.0068,
+          "agent0_mean_step_reward": -0.0039,
+          "update_episodes": 0,
+          "update_wins": 0,
+          "loss": -0.0499
+        },
+        {
+          "update": 45,
+          "mean_step_reward": -0.0023,
+          "agent0_mean_step_reward": -0.0009,
+          "update_episodes": 0,
+          "update_wins": 0,
+          "loss": -0.0625
+        }
+      ]
+    }
+  },
+  "rendered_3d_gif": {
+    "mode": "coin_hoard",
+    "algo": "ippo",
+    "action_head": "factorized",
+    "body_collision": true,
+    "renderer": "native_3d_rust_zbuffer",
+    "resolution": "512x320",
+    "frames": 67,
+    "winner_text": "TIMEOUT",
+    "output": "C:\\Users\\Acer\\orbit-rl-lab\\docs\\media\\marl_sweet_sweet_retail_mario_luigi.gif"
+  }
+}

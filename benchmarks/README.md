@@ -7,6 +7,12 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Route-free native Rust explore re-verification of genuine SMG1 `center_of_the_universe_original.json` (`course_before_bowser`, 5,601 steps in 50.0 s) (17 December)](center_explore_reverify_20261217.json)
+  (record: [STATUS](../docs/STATUS.md#17-december-2026))
+- [True-3D MARL on genuine SMG1/SMG2 retail stages (`sweet_sweet_original.json` & `twisty_trials_original.json`, heterogeneous `Mario` vs `Luigi`, `body_collision=True`) (17 December)](marl_retail_galaxy_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#44-true-3d-retail-galaxy-marl-mario-vs-luigi-body_collisiontrue-marl_retail_galaxy_20261217json))
+- [Hybrid continuous+discrete action head (`hybrid_continuous`), backbone architectures (`MLP`/`Residual+LN+Attn`/`GRU`/`IMPALA-CNN`), and zero-shot transfer + MoE gating on genuine SMG1/SMG2 (17 December)](galaxy_hybrid_backbones_merging_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#4-extended-galaxy-retail-suite-galaxy_hybrid_backbones_merging_20261217json--marl_retail_galaxy_20261217json))
 - [Offline RL & Offline-to-Online on genuine SMG1 `sweet_sweet_original.json`: BC vs Discrete CQL vs Scratch PPO vs O2O BC→PPO (17 December)](offline_rl_galaxy_20261217.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#3-package-c-mujoco-walker-phase-4-offline-rl-bc-vs-discrete-cql-vs-offline-to-online-ppo))
 - [RLOps single-delta PPO factorial ablation (5 seeds, Mann-Whitney U/Levene/Bonferroni), observation-sensitivity audit, and OpenAI-ES vs PPO vs BTR on genuine SMG1 `sweet_sweet_original.json` (17 December)](rlops_lab_galaxy_20261217.json)

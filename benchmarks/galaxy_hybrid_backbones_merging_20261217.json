@@ -1,0 +1,732 @@
+{
+  "generated_at_utc": "2026-12-17T04:42:16.905104+00:00",
+  "gpu_name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "retail_local_only": true,
+  "option1_hybrid_continuous_vs_discrete": {
+    "sweet_sweet_original.json:scenario_1": {
+      "flat": {
+        "controls_per_sec_mean": 41191.2,
+        "net_progress_m_mean": 17.299,
+        "net_progress_m_iqm": 16.845,
+        "best_train_dist_m": 230.393,
+        "obs_sensitivity_flip_rate_mean": 0.6447,
+        "runs": [
+          {
+            "seed": 42,
+            "controls": 1048576,
+            "elapsed_s": 25.0,
+            "controls_per_sec": 41943.0,
+            "train_native_wins": 0,
+            "closest_train_m": 238.097,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 276.61,
+              "closest_goal_dist_m_best": 276.61,
+              "net_progress_m_mean": 16.391,
+              "mean_return": -5.13,
+              "obs_sensitivity_flip_rate": 0.6842
+            }
+          },
+          {
+            "seed": 43,
+            "controls": 1048576,
+            "elapsed_s": 27.155,
+            "controls_per_sec": 38614.2,
+            "train_native_wins": 0,
+            "closest_train_m": 230.393,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 257.494,
+              "closest_goal_dist_m_best": 257.494,
+              "net_progress_m_mean": 35.507,
+              "mean_return": -0.25,
+              "obs_sensitivity_flip_rate": 0.5
+            }
+          },
+          {
+            "seed": 44,
+            "controls": 1048576,
+            "elapsed_s": 24.376,
+            "controls_per_sec": 43016.5,
+            "train_native_wins": 0,
+            "closest_train_m": 278.736,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 293.001,
+              "closest_goal_dist_m_best": 293.001,
+              "net_progress_m_mean": 0.0,
+              "mean_return": -5.383,
+              "obs_sensitivity_flip_rate": 0.75
+            }
+          }
+        ]
+      },
+      "factorized": {
+        "controls_per_sec_mean": 40551.3,
+        "net_progress_m_mean": 16.034,
+        "net_progress_m_iqm": 16.31,
+        "best_train_dist_m": 270.35,
+        "obs_sensitivity_flip_rate_mean": 0.8056,
+        "runs": [
+          {
+            "seed": 42,
+            "controls": 1048576,
+            "elapsed_s": 26.241,
+            "controls_per_sec": 39959.0,
+            "train_native_wins": 0,
+            "closest_train_m": 276.167,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 282.272,
+              "closest_goal_dist_m_best": 282.272,
+              "net_progress_m_mean": 10.729,
+              "mean_return": -5.306,
+              "obs_sensitivity_flip_rate": 1.0
+            }
+          },
+          {
+            "seed": 43,
+            "controls": 1048576,
+            "elapsed_s": 25.946,
+            "controls_per_sec": 40413.5,
+            "train_native_wins": 0,
+            "closest_train_m": 270.35,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 272.215,
+              "closest_goal_dist_m_best": 272.215,
+              "net_progress_m_mean": 20.786,
+              "mean_return": -4.756,
+              "obs_sensitivity_flip_rate": 0.75
+            }
+          },
+          {
+            "seed": 44,
+            "controls": 1048576,
+            "elapsed_s": 25.401,
+            "controls_per_sec": 41281.5,
+            "train_native_wins": 0,
+            "closest_train_m": 276.038,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 276.415,
+              "closest_goal_dist_m_best": 276.415,
+              "net_progress_m_mean": 16.586,
+              "mean_return": -4.952,
+              "obs_sensitivity_flip_rate": 0.6667
+            }
+          }
+        ]
+      },
+      "hybrid_continuous": {
+        "controls_per_sec_mean": 40691.5,
+        "net_progress_m_mean": 14.163,
+        "net_progress_m_iqm": 13.28,
+        "best_train_dist_m": 242.194,
+        "obs_sensitivity_flip_rate_mean": 1.0,
+        "runs": [
+          {
+            "seed": 42,
+            "controls": 1048576,
+            "elapsed_s": 27.449,
+            "controls_per_sec": 38201.4,
+            "train_native_wins": 0,
+            "closest_train_m": 253.593,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 280.605,
+              "closest_goal_dist_m_best": 280.605,
+              "net_progress_m_mean": 12.397,
+              "mean_return": -5.181,
+              "obs_sensitivity_flip_rate": 1.0
+            }
+          },
+          {
+            "seed": 43,
+            "controls": 1048576,
+            "elapsed_s": 26.643,
+            "controls_per_sec": 39357.2,
+            "train_native_wins": 0,
+            "closest_train_m": 242.194,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 282.792,
+              "closest_goal_dist_m_best": 282.792,
+              "net_progress_m_mean": 10.209,
+              "mean_return": -5.662,
+              "obs_sensitivity_flip_rate": 1.0
+            }
+          },
+          {
+            "seed": 44,
+            "controls": 1048576,
+            "elapsed_s": 23.555,
+            "controls_per_sec": 44516.0,
+            "train_native_wins": 0,
+            "closest_train_m": 278.867,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 293.001,
+              "closest_goal_dist_m_mean": 273.119,
+              "closest_goal_dist_m_best": 273.119,
+              "net_progress_m_mean": 19.882,
+              "mean_return": -4.997,
+              "obs_sensitivity_flip_rate": 1.0
+            }
+          }
+        ]
+      }
+    },
+    "twisty_trials_original.json:spinning_spinning": {
+      "flat": {
+        "controls_per_sec_mean": 58282.3,
+        "net_progress_m_mean": 27.791,
+        "net_progress_m_iqm": 30.12,
+        "best_train_dist_m": 329.054,
+        "obs_sensitivity_flip_rate_mean": 0.9126,
+        "runs": [
+          {
+            "seed": 42,
+            "controls": 1048576,
+            "elapsed_s": 18.507,
+            "controls_per_sec": 56659.0,
+            "train_native_wins": 0,
+            "closest_train_m": 333.675,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 345.758,
+              "closest_goal_dist_m_best": 345.758,
+              "net_progress_m_mean": 32.449,
+              "mean_return": -4.837,
+              "obs_sensitivity_flip_rate": 0.8889
+            }
+          },
+          {
+            "seed": 43,
+            "controls": 1048576,
+            "elapsed_s": 16.551,
+            "controls_per_sec": 63353.4,
+            "train_native_wins": 0,
+            "closest_train_m": 332.398,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 368.163,
+              "closest_goal_dist_m_best": 368.163,
+              "net_progress_m_mean": 10.044,
+              "mean_return": -5.593,
+              "obs_sensitivity_flip_rate": 0.9259
+            }
+          },
+          {
+            "seed": 44,
+            "controls": 1048576,
+            "elapsed_s": 19.123,
+            "controls_per_sec": 54834.5,
+            "train_native_wins": 0,
+            "closest_train_m": 329.054,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 337.328,
+              "closest_goal_dist_m_best": 337.328,
+              "net_progress_m_mean": 40.879,
+              "mean_return": -5.023,
+              "obs_sensitivity_flip_rate": 0.9231
+            }
+          }
+        ]
+      },
+      "factorized": {
+        "controls_per_sec_mean": 57850.7,
+        "net_progress_m_mean": 20.473,
+        "net_progress_m_iqm": 18.352,
+        "best_train_dist_m": 307.884,
+        "obs_sensitivity_flip_rate_mean": 0.8654,
+        "runs": [
+          {
+            "seed": 42,
+            "controls": 1048576,
+            "elapsed_s": 18.664,
+            "controls_per_sec": 56180.6,
+            "train_native_wins": 0,
+            "closest_train_m": 318.702,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 361.975,
+              "closest_goal_dist_m_best": 361.975,
+              "net_progress_m_mean": 16.231,
+              "mean_return": -5.3,
+              "obs_sensitivity_flip_rate": 1.0
+            }
+          },
+          {
+            "seed": 43,
+            "controls": 1048576,
+            "elapsed_s": 17.409,
+            "controls_per_sec": 60230.9,
+            "train_native_wins": 0,
+            "closest_train_m": 307.884,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 343.361,
+              "closest_goal_dist_m_best": 343.361,
+              "net_progress_m_mean": 34.846,
+              "mean_return": -4.677,
+              "obs_sensitivity_flip_rate": 0.75
+            }
+          },
+          {
+            "seed": 44,
+            "controls": 1048576,
+            "elapsed_s": 18.351,
+            "controls_per_sec": 57140.5,
+            "train_native_wins": 0,
+            "closest_train_m": 347.046,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 367.864,
+              "closest_goal_dist_m_best": 367.864,
+              "net_progress_m_mean": 10.343,
+              "mean_return": -5.112,
+              "obs_sensitivity_flip_rate": 0.8462
+            }
+          }
+        ]
+      },
+      "hybrid_continuous": {
+        "controls_per_sec_mean": 53633.3,
+        "net_progress_m_mean": 32.86,
+        "net_progress_m_iqm": 36.379,
+        "best_train_dist_m": 317.805,
+        "obs_sensitivity_flip_rate_mean": 1.0,
+        "runs": [
+          {
+            "seed": 42,
+            "controls": 1048576,
+            "elapsed_s": 19.898,
+            "controls_per_sec": 52698.0,
+            "train_native_wins": 0,
+            "closest_train_m": 317.805,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 338.309,
+              "closest_goal_dist_m_best": 338.309,
+              "net_progress_m_mean": 39.898,
+              "mean_return": -4.699,
+              "obs_sensitivity_flip_rate": 1.0
+            }
+          },
+          {
+            "seed": 43,
+            "controls": 1048576,
+            "elapsed_s": 19.378,
+            "controls_per_sec": 54112.8,
+            "train_native_wins": 0,
+            "closest_train_m": 324.009,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 364.847,
+              "closest_goal_dist_m_best": 364.847,
+              "net_progress_m_mean": 13.36,
+              "mean_return": -5.39,
+              "obs_sensitivity_flip_rate": 1.0
+            }
+          },
+          {
+            "seed": 44,
+            "controls": 1048576,
+            "elapsed_s": 19.386,
+            "controls_per_sec": 54089.0,
+            "train_native_wins": 0,
+            "closest_train_m": 329.923,
+            "eval": {
+              "episodes": 16,
+              "wins": 0,
+              "start_goal_dist_m": 378.207,
+              "closest_goal_dist_m_mean": 332.885,
+              "closest_goal_dist_m_best": 332.885,
+              "net_progress_m_mean": 45.321,
+              "mean_return": -4.783,
+              "obs_sensitivity_flip_rate": 1.0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "option2_backbone_architectures_sweet_sweet": {
+    "mlp_vector_1m": {
+      "controls_per_sec_mean": 41191.2,
+      "net_progress_m_mean": 17.299,
+      "net_progress_m_iqm": 16.845,
+      "best_train_dist_m": 230.393,
+      "obs_sensitivity_flip_rate_mean": 0.6447,
+      "runs": [
+        {
+          "seed": 42,
+          "controls": 1048576,
+          "elapsed_s": 25.0,
+          "controls_per_sec": 41943.0,
+          "train_native_wins": 0,
+          "closest_train_m": 238.097,
+          "eval": {
+            "episodes": 16,
+            "wins": 0,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 276.61,
+            "closest_goal_dist_m_best": 276.61,
+            "net_progress_m_mean": 16.391,
+            "mean_return": -5.13,
+            "obs_sensitivity_flip_rate": 0.6842
+          }
+        },
+        {
+          "seed": 43,
+          "controls": 1048576,
+          "elapsed_s": 27.155,
+          "controls_per_sec": 38614.2,
+          "train_native_wins": 0,
+          "closest_train_m": 230.393,
+          "eval": {
+            "episodes": 16,
+            "wins": 0,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 257.494,
+            "closest_goal_dist_m_best": 257.494,
+            "net_progress_m_mean": 35.507,
+            "mean_return": -0.25,
+            "obs_sensitivity_flip_rate": 0.5
+          }
+        },
+        {
+          "seed": 44,
+          "controls": 1048576,
+          "elapsed_s": 24.376,
+          "controls_per_sec": 43016.5,
+          "train_native_wins": 0,
+          "closest_train_m": 278.736,
+          "eval": {
+            "episodes": 16,
+            "wins": 0,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 293.001,
+            "closest_goal_dist_m_best": 293.001,
+            "net_progress_m_mean": 0.0,
+            "mean_return": -5.383,
+            "obs_sensitivity_flip_rate": 0.75
+          }
+        }
+      ]
+    },
+    "residual_ln_attn_1m": {
+      "controls_per_seed": 1048576,
+      "controls_per_sec_mean": 40861.9,
+      "net_progress_m_mean": 22.901,
+      "net_progress_m_iqm": 24.484,
+      "best_train_dist_m": 244.815,
+      "runs": [
+        {
+          "seed": 42,
+          "controls": 1048576,
+          "elapsed_s": 26.056,
+          "controls_per_sec": 40243.9,
+          "train_native_wins": 0,
+          "closest_train_m": 244.815,
+          "eval": {
+            "episodes": 16,
+            "wins": 0,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 266.933,
+            "closest_goal_dist_m_best": 266.933,
+            "net_progress_m_mean": 26.068,
+            "mean_return": -5.029,
+            "obs_sensitivity_flip_rate": 0.913
+          }
+        },
+        {
+          "seed": 43,
+          "controls": 1048576,
+          "elapsed_s": 28.063,
+          "controls_per_sec": 37365.5,
+          "train_native_wins": 0,
+          "closest_train_m": 247.008,
+          "eval": {
+            "episodes": 16,
+            "wins": 0,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 265.271,
+            "closest_goal_dist_m_best": 265.271,
+            "net_progress_m_mean": 27.73,
+            "mean_return": -0.459,
+            "obs_sensitivity_flip_rate": 0.75
+          }
+        },
+        {
+          "seed": 44,
+          "controls": 1048576,
+          "elapsed_s": 23.314,
+          "controls_per_sec": 44976.2,
+          "train_native_wins": 0,
+          "closest_train_m": 276.904,
+          "eval": {
+            "episodes": 16,
+            "wins": 0,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 278.097,
+            "closest_goal_dist_m_best": 278.097,
+            "net_progress_m_mean": 14.904,
+            "mean_return": -5.008,
+            "obs_sensitivity_flip_rate": 1.0
+          }
+        }
+      ]
+    },
+    "gru_recurrent_1m": {
+      "controls_per_seed": 1048576,
+      "controls_per_sec_mean": 49540.2,
+      "net_progress_m_mean": 8.48,
+      "net_progress_m_iqm": 8.311,
+      "best_train_dist_m": 278.627,
+      "runs": [
+        {
+          "seed": 42,
+          "controls": 1048576,
+          "elapsed_s": 21.101,
+          "controls_per_sec": 49693.3,
+          "closest_train_m": 278.627,
+          "eval": {
+            "episodes": 16,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 284.859,
+            "closest_goal_dist_m_best": 284.859,
+            "net_progress_m_mean": 8.142
+          }
+        },
+        {
+          "seed": 43,
+          "controls": 1048576,
+          "elapsed_s": 20.979,
+          "controls_per_sec": 49983.2,
+          "closest_train_m": 279.485,
+          "eval": {
+            "episodes": 16,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 282.254,
+            "closest_goal_dist_m_best": 282.254,
+            "net_progress_m_mean": 10.747
+          }
+        },
+        {
+          "seed": 44,
+          "controls": 1048576,
+          "elapsed_s": 21.424,
+          "controls_per_sec": 48944.2,
+          "closest_train_m": 278.725,
+          "eval": {
+            "episodes": 16,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 286.451,
+            "closest_goal_dist_m_best": 286.451,
+            "net_progress_m_mean": 6.55
+          }
+        }
+      ]
+    },
+    "impala_cnn_pixels_262k": {
+      "controls_per_seed": 262144,
+      "controls_per_sec_mean": 6922.6,
+      "net_progress_m_mean": 13.49,
+      "net_progress_m_iqm": 13.579,
+      "best_train_dist_m": 277.995,
+      "runs": [
+        {
+          "seed": 42,
+          "controls": 262144,
+          "elapsed_s": 37.326,
+          "controls_per_sec": 7023.0,
+          "closest_train_m": 279.718,
+          "eval": {
+            "episodes": 16,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 280.05,
+            "closest_goal_dist_m_best": 280.05,
+            "net_progress_m_mean": 12.951
+          }
+        },
+        {
+          "seed": 43,
+          "controls": 262144,
+          "elapsed_s": 39.564,
+          "controls_per_sec": 6625.9,
+          "closest_train_m": 279.997,
+          "eval": {
+            "episodes": 16,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 279.15,
+            "closest_goal_dist_m_best": 279.15,
+            "net_progress_m_mean": 13.851
+          }
+        },
+        {
+          "seed": 44,
+          "controls": 262144,
+          "elapsed_s": 36.823,
+          "controls_per_sec": 7119.0,
+          "closest_train_m": 277.995,
+          "eval": {
+            "episodes": 16,
+            "start_goal_dist_m": 293.001,
+            "closest_goal_dist_m_mean": 279.333,
+            "closest_goal_dist_m_best": 279.333,
+            "net_progress_m_mean": 13.668
+          }
+        }
+      ]
+    }
+  },
+  "option3_zero_shot_and_model_merging": {
+    "moe_gate_domain_accuracy": 1.0,
+    "specialist_sweet_sweet": {
+      "on_sweet_sweet": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 293.001,
+        "closest_goal_dist_m_mean": 264.988,
+        "closest_goal_dist_m_best": 264.988,
+        "net_progress_m_mean": 28.013,
+        "mean_return": -0.503,
+        "obs_sensitivity_flip_rate": 0.8125
+      },
+      "on_twisty_1x_zeroshot": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 378.207,
+        "closest_goal_dist_m_mean": 378.196,
+        "closest_goal_dist_m_best": 378.196,
+        "net_progress_m_mean": 0.01,
+        "mean_return": -1.039,
+        "obs_sensitivity_flip_rate": 0.0
+      }
+    },
+    "specialist_twisty_1x": {
+      "on_twisty_1x": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 378.207,
+        "closest_goal_dist_m_mean": 368.163,
+        "closest_goal_dist_m_best": 368.163,
+        "net_progress_m_mean": 10.044,
+        "mean_return": -5.495,
+        "obs_sensitivity_flip_rate": 0.8
+      },
+      "on_twisty_2x_double_time_zeroshot": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 532.061,
+        "closest_goal_dist_m_mean": 525.295,
+        "closest_goal_dist_m_best": 525.295,
+        "net_progress_m_mean": 6.766,
+        "mean_return": -5.753,
+        "obs_sensitivity_flip_rate": 0.8333
+      },
+      "on_sweet_sweet_zeroshot": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 293.001,
+        "closest_goal_dist_m_mean": 288.043,
+        "closest_goal_dist_m_best": 288.043,
+        "net_progress_m_mean": 4.958,
+        "mean_return": -5.023,
+        "obs_sensitivity_flip_rate": 0.0
+      }
+    },
+    "linear_merge_50_50": {
+      "on_sweet_sweet": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 293.001,
+        "closest_goal_dist_m_mean": 285.192,
+        "closest_goal_dist_m_best": 285.192,
+        "net_progress_m_mean": 7.809,
+        "mean_return": -5.014,
+        "obs_sensitivity_flip_rate": 0.75
+      },
+      "on_twisty_1x": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 378.207,
+        "closest_goal_dist_m_mean": 378.196,
+        "closest_goal_dist_m_best": 378.196,
+        "net_progress_m_mean": 0.01,
+        "mean_return": -5.439,
+        "obs_sensitivity_flip_rate": 0.3529
+      }
+    },
+    "task_arithmetic_075": {
+      "on_sweet_sweet": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 293.001,
+        "closest_goal_dist_m_mean": 288.043,
+        "closest_goal_dist_m_best": 288.043,
+        "net_progress_m_mean": 4.958,
+        "mean_return": -5.023,
+        "obs_sensitivity_flip_rate": 0.0
+      },
+      "on_twisty_1x": {
+        "episodes": 16,
+        "wins": 0,
+        "start_goal_dist_m": 378.207,
+        "closest_goal_dist_m_mean": 378.196,
+        "closest_goal_dist_m_best": 378.196,
+        "net_progress_m_mean": 0.01,
+        "mean_return": -5.328,
+        "obs_sensitivity_flip_rate": 0.6154
+      }
+    },
+    "moe_gated": {
+      "on_sweet_sweet": {
+        "start_goal_dist_m": 293.001,
+        "closest_goal_dist_m_mean": 261.533,
+        "net_progress_m_mean": 31.468
+      },
+      "on_twisty_1x": {
+        "start_goal_dist_m": 378.207,
+        "closest_goal_dist_m_mean": 368.163,
+        "net_progress_m_mean": 10.044
+      }
+    }
+  }
+}

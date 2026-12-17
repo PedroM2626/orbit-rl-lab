@@ -583,6 +583,84 @@ def make_fig7_cross_repo_galaxy_benchmarks() -> Path | None:
     return out
 
 
+def make_fig8_hybrid_backbones_and_merging() -> Path | None:
+    adv = _load("benchmarks/galaxy_hybrid_backbones_merging_20261217.json")
+    if not adv:
+        return None
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4))
+
+    # Panel A: Option 1 - Hybrid Continuous vs Factorized vs Flat across retail Sweet Sweet & Twisty Trials
+    ax1 = axes[0]
+    opt1 = adv["option1_hybrid_continuous_vs_discrete"]
+    heads = ["flat", "factorized", "hybrid_continuous"]
+    h_labels = ["Flat\ncompact21", "Factorized\n[9,2,2,2]", "Hybrid\nContinuous"]
+    sw_vals = [opt1["sweet_sweet_original.json:scenario_1"][h]["net_progress_m_mean"] for h in heads]
+    tw_vals = [opt1["twisty_trials_original.json:spinning_spinning"][h]["net_progress_m_mean"] for h in heads]
+    x = np.arange(len(heads))
+    w = 0.36
+    b1 = ax1.bar(x - w / 2, sw_vals, w, label="Sweet Sweet (SMG1 retail)", color="#2563eb", edgecolor="#1e3a8a", linewidth=0.7)
+    b2 = ax1.bar(x + w / 2, tw_vals, w, label="Twisty Trials (SMG2 retail)", color="#10b981", edgecolor="#065f46", linewidth=0.7)
+    for bars in (b1, b2):
+        for bar in bars:
+            h_val = bar.get_height()
+            ax1.text(bar.get_x() + bar.get_width() / 2, h_val + 0.8, f"{h_val:.1f}m", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(h_labels, fontsize=8)
+    ax1.set_ylim(0, max(sw_vals + tw_vals) + 8)
+    ax1.set_ylabel("Unseen-seed net progress (m, 3 seeds)")
+    ax1.set_title("A. Hybrid Continuous vs Discrete Heads")
+    ax1.legend(loc="upper left", fontsize=7.5)
+
+    # Panel B: Option 2 - Backbone Architectures on genuine Sweet Sweet
+    ax2 = axes[1]
+    bb = adv["option2_backbone_architectures_sweet_sweet"]
+    bb_items = [
+        ("Residual+LN\n+Attn (1M)", bb["residual_ln_attn_1m"]["net_progress_m_mean"], "#10b981"),
+        ("MLP\nVector (1M)", bb["mlp_vector_1m"]["net_progress_m_mean"], "#2563eb"),
+        ("IMPALA CNN\nPixels (262k)", bb["impala_cnn_pixels_262k"]["net_progress_m_mean"], "#8b5cf6"),
+        ("GRU\nRecurrent (1M)", bb["gru_recurrent_1m"]["net_progress_m_mean"], "#f59e0b"),
+    ]
+    x2 = np.arange(len(bb_items))
+    bars2 = ax2.bar(x2, [v for _, v, _ in bb_items], color=[c for _, _, c in bb_items], edgecolor="#1e293b", linewidth=0.7)
+    for bar, (_, v, _) in zip(bars2, bb_items):
+        ax2.text(bar.get_x() + bar.get_width() / 2, v + 0.6, f"{v:.2f}m", ha="center", va="bottom", fontsize=8, fontweight="bold")
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels([n for n, _, _ in bb_items], fontsize=7.8)
+    ax2.set_ylim(0, max(v for _, v, _ in bb_items) + 6)
+    ax2.set_ylabel("Unseen-seed net progress (m, 3 seeds)")
+    ax2.set_title("B. Policy Backbones (Sweet Sweet, retail)")
+
+    # Panel C: Option 3 - Model Merging vs MoE Gating across Sweet Sweet & Twisty Trials
+    ax3 = axes[2]
+    m3 = adv["option3_zero_shot_and_model_merging"]
+    m_keys = [
+        ("Specialists\n(Oracle)", m3["specialist_sweet_sweet"]["on_sweet_sweet"]["net_progress_m_mean"], m3["specialist_twisty_1x"]["on_twisty_1x"]["net_progress_m_mean"]),
+        ("MoE\nGated", m3["moe_gated"]["on_sweet_sweet"]["net_progress_m_mean"], m3["moe_gated"]["on_twisty_1x"]["net_progress_m_mean"]),
+        ("Linear\n50/50", m3["linear_merge_50_50"]["on_sweet_sweet"]["net_progress_m_mean"], m3["linear_merge_50_50"]["on_twisty_1x"]["net_progress_m_mean"]),
+        ("Task\nArith.", m3["task_arithmetic_075"]["on_sweet_sweet"]["net_progress_m_mean"], m3["task_arithmetic_075"]["on_twisty_1x"]["net_progress_m_mean"]),
+    ]
+    x3 = np.arange(len(m_keys))
+    c1 = ax3.bar(x3 - w / 2, [a for _, a, _ in m_keys], w, label="On Sweet Sweet", color="#2563eb", edgecolor="#1e3a8a", linewidth=0.7)
+    c2 = ax3.bar(x3 + w / 2, [b for _, _, b in m_keys], w, label="On Twisty Trials", color="#10b981", edgecolor="#065f46", linewidth=0.7)
+    for bars in (c1, c2):
+        for bar in bars:
+            hv = bar.get_height()
+            ax3.text(bar.get_x() + bar.get_width() / 2, hv + 0.7, f"{hv:.1f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+    ax3.set_xticks(x3)
+    ax3.set_xticklabels([k for k, _, _ in m_keys], fontsize=8)
+    ax3.set_ylim(0, max(a for _, a, _ in m_keys) + 7)
+    ax3.set_ylabel("Unseen-seed net progress (m)")
+    ax3.set_title("C. Multi-Course Merging vs MoE Gating")
+    ax3.legend(loc="upper right", fontsize=7.5)
+
+    fig.tight_layout()
+    out = MEDIA_DIR / "fig_hybrid_backbones_and_merging_20261217.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     outputs = []
     for fn in (
@@ -593,6 +671,7 @@ def main() -> None:
         make_fig5_action_heads_and_marl,
         make_fig6_ppo_vs_btr_and_3d_marl,
         make_fig7_cross_repo_galaxy_benchmarks,
+        make_fig8_hybrid_backbones_and_merging,
     ):
         res = fn()
         if res is not None:

@@ -19,7 +19,7 @@ from torch.nn import functional as F
 
 from .wrappers import DIRECTIONS, action_table
 
-ActionHeadType = Literal["flat", "factorized", "hierarchical"]
+ActionHeadType = Literal["flat", "factorized", "hierarchical", "hybrid_continuous"]
 
 # Row 0: stationary (0, 0); Rows 1..8: wrappers.DIRECTIONS (forward first, clockwise).
 DIR_9_ROWS: tuple[tuple[float, float], ...] = ((0.0, 0.0), *DIRECTIONS)
@@ -115,6 +115,13 @@ def decode_controls(
         out[:, 2:5] = macro_buttons
         return out
 
+    if head_type == "hybrid_continuous":
+        if actions.ndim != 2 or actions.shape[1] != 5:
+            raise ValueError("hybrid_continuous actions must have shape [B, 5]: (u_x, u_y, jump, crouch, spin)")
+        out[:, 0:2] = torch.tanh(actions[:, 0:2].float())
+        out[:, 2:5] = actions[:, 2:5].float()
+        return out
+
     raise ValueError(f"Unknown action head type: {head_type!r}")
 
 
@@ -135,7 +142,7 @@ class ActionHeadPolicy(nn.Module):
         control_width: int = 5,
     ):
         super().__init__()
-        if head_type not in ("flat", "factorized", "hierarchical"):
+        if head_type not in ("flat", "factorized", "hierarchical", "hybrid_continuous"):
             raise ValueError(f"Unsupported head_type {head_type!r}")
         if control_width not in (5, 8):
             raise ValueError("control_width must be 5 or 8")
@@ -183,6 +190,14 @@ class ActionHeadPolicy(nn.Module):
             self.spin_head = _ortho(nn.Linear(hidden, 2), gain=0.01)
             self.total_logits = 9 + 2 + 2 + 2
             self.joint_cardinality = 9 * 2 * 2 * 2
+        elif head_type == "hybrid_continuous":
+            self.stick_mean = _ortho(nn.Linear(hidden, 2), gain=0.01)
+            self.stick_log_std = nn.Parameter(torch.full((2,), -0.3))
+            self.jump_head = _ortho(nn.Linear(hidden, 2), gain=0.01)
+            self.crouch_head = _ortho(nn.Linear(hidden, 2), gain=0.01)
+            self.spin_head = _ortho(nn.Linear(hidden, 2), gain=0.01)
+            self.total_logits = 2 + 2 + 2 + 2 + 2  # mean(2) + log_std(2) + 3 binary heads
+            self.joint_cardinality = 72  # discretized 9x2x2x2 bins for diagnostics
         else:
             self.macro_head = _ortho(nn.Linear(hidden, len(HIERARCHICAL_MACROS)), gain=0.01)
             self.macro_embed = nn.Embedding(len(HIERARCHICAL_MACROS), 32)
@@ -255,6 +270,28 @@ class ActionHeadPolicy(nn.Module):
             controls[:, 4] = s_act.float()
             return actions, logp, value, controls
 
+        if self.head_type == "hybrid_continuous":
+            mean = self.stick_mean(h)
+            std = self.stick_log_std.clamp(-3.0, 0.5).exp().expand_as(mean)
+            dist = torch.distributions.Normal(mean, std)
+            u = mean.detach() if deterministic else dist.sample()
+            stick = torch.tanh(u)
+            stick_lp = (dist.log_prob(u) - torch.log((1.0 - stick.square()).clamp_min(1e-6))).sum(dim=-1)
+            j_act, j_lp, _ = self._sample_or_argmax(self.jump_head(h), deterministic)
+            c_act, c_lp, _ = self._sample_or_argmax(self.crouch_head(h), deterministic)
+            s_act, s_lp, _ = self._sample_or_argmax(self.spin_head(h), deterministic)
+            actions = torch.cat(
+                (u, j_act.float().unsqueeze(-1), c_act.float().unsqueeze(-1), s_act.float().unsqueeze(-1)),
+                dim=-1,
+            ).detach()
+            logp = stick_lp + j_lp + c_lp + s_lp
+            controls = mean.new_zeros((obs.shape[0], self.control_width), dtype=torch.float32)
+            controls[:, 0:2] = stick.detach()
+            controls[:, 2] = j_act.float()
+            controls[:, 3] = c_act.float()
+            controls[:, 4] = s_act.float()
+            return actions, logp, value, controls
+
         # Hierarchical: sample macro skill, then direction conditioned on macro.
         m_act, m_lp, _ = self._sample_or_argmax(self.macro_head(h), deterministic)
         dir_logits = self.dir_head(torch.cat((h, self.macro_embed(m_act)), dim=-1))
@@ -283,6 +320,19 @@ class ActionHeadPolicy(nn.Module):
             s_lp, s_ent = self._eval_logits(self.spin_head(h), actions[:, 3])
             return d_lp + j_lp + c_lp + s_lp, d_ent + j_ent + c_ent + s_ent, value
 
+        if self.head_type == "hybrid_continuous":
+            mean = self.stick_mean(h)
+            std = self.stick_log_std.clamp(-3.0, 0.5).exp().expand_as(mean)
+            dist = torch.distributions.Normal(mean, std)
+            u = actions[:, 0:2].float()
+            stick = torch.tanh(u)
+            stick_lp = (dist.log_prob(u) - torch.log((1.0 - stick.square()).clamp_min(1e-6))).sum(dim=-1)
+            stick_ent = dist.entropy().sum(dim=-1)
+            j_lp, j_ent = self._eval_logits(self.jump_head(h), actions[:, 2].long())
+            c_lp, c_ent = self._eval_logits(self.crouch_head(h), actions[:, 3].long())
+            s_lp, s_ent = self._eval_logits(self.spin_head(h), actions[:, 4].long())
+            return stick_lp + j_lp + c_lp + s_lp, stick_ent + j_ent + c_ent + s_ent, value
+
         m_act = actions[:, 0].long()
         d_act = actions[:, 1].long()
         m_lp, m_ent = self._eval_logits(self.macro_head(h), m_act)
@@ -298,6 +348,14 @@ class ActionHeadPolicy(nn.Module):
         if self.head_type == "factorized":
             a = actions.long()
             return ((a[:, 0] * 2 + a[:, 1]) * 2 + a[:, 2]) * 2 + a[:, 3]
+        if self.head_type == "hybrid_continuous":
+            stick = torch.tanh(actions[:, 0:2].float())
+            dists = torch.cdist(stick, self.dir_table.to(stick.device))
+            d_bin = dists.argmin(dim=-1)
+            j = actions[:, 2].long().clamp(0, 1)
+            c = actions[:, 3].long().clamp(0, 1)
+            s = actions[:, 4].long().clamp(0, 1)
+            return ((d_bin * 2 + j) * 2 + c) * 2 + s
         m = actions[:, 0].long()
         d = actions[:, 1].long()
         return torch.where(m == 0, torch.zeros_like(m), 1 + (m - 1) * 9 + d)
