@@ -167,3 +167,54 @@ Using a fresh route-free `2,142`-step star-winning trajectory discovered by `mar
 | `digital_8way_yaw_neg4.63` | `-4.63°` | Digital 8-way | `[-0.423, -0.630, 12.877]` (**bit-identical!**) | `+0.330°` | 1 |
 | **`sigma_delta_pwm_yaw_neg4.63`** | `-4.63°` | **2D Sigma-Delta PWM** | `[-0.281, -0.630, 12.859]` | **`+0.937°`** (`+0.61°` real shift) | **2** |
 | **`sigma_delta_pwm_yaw_pos15.0`** | `+15.00°` | **2D Sigma-Delta PWM** | `[-0.573, +0.450, 11.342]` (stayed on upper deck) | **`-0.351°`** | **4** |
+
+---
+
+## 6. World Models Comparison, Auxiliary Learning Ablation, DAgger Twisty Completion & Live Dolphin DR+PWM Transfer (17 December 2026)
+
+![World Models, Auxiliary Learning, Twisty DAgger, and Live Dolphin DR+PWM Transfer](media/fig_world_models_and_aux_20261217.png)
+
+### 6.1 Direct 4-Family World Model Comparison (`world_models_comparison_20261217.json`)
+
+Matched real-transition budget (`32,768` genuine 30 Hz transitions/seed across 4 iterative online rounds, `compact21`, 3 seeds `42..44`, strict unseen-seed full-start eval `16 x 400`) on genuine SMG1 `sweet_sweet_original.json` and SMG2 `twisty_trials_original.json`:
+
+| World Model Family | Paradigm | `sweet_sweet_original` Mean (Best) | `twisty_trials_original` Mean (Best) | Plan/Infer Latency | Train Wall / Seed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **`pinn_cem_mpc`** | Explicit 3D physics-informed Euler kinematics + CEM-MPC | **`17.91 ± 11.87 m`** (`31.46 m`) | `19.27 ± 11.54 m` (`30.68 m`) | `0.78 ms/env` | `12.7 s` |
+| **`tdmpc2_lite`** | Implicit latent dynamics (EMA consistency, zero obs recon) + twin Q + MPPI | `7.59 ± 4.33 m` (`29.61 m`) | **`24.55 ± 0.35 m`** (`31.29 m`) | `0.57 ms/env` | `15.3 s` |
+| **`rssm_dreamer`** | `CompactRSSM` Gaussian latent + imagined actor-critic | `17.43 ± 13.50 m` (**`33.10 m`**) | `11.51 ± 12.47 m` (`29.14 m`) | **`0.072 ms/env`** | `48.8 s` |
+| **`mlp_cem_mpc`** | Unconstrained black-box MLP dynamics + CEM-MPC | `7.40 ± 6.98 m` (`23.59 m`) | `24.40 ± 1.78 m` (`29.88 m`) | `0.70 ms/env` | `12.1 s` |
+| `random_floor` | Uniform `compact21` baseline | `3.24 m` | `9.04 m` | — | `0.0 s` |
+
+- **Key finding:** No single world model dominates both courses: `pinn_cem_mpc` leads `sweet_sweet_original` (`2.4×` above unconstrained `mlp_cem_mpc`), `tdmpc2_lite` leads `twisty_trials_original` with ultra-low cross-seed variance (`±0.35 m`), and `rssm_dreamer` amortizes planning into `~10×` faster inference (`0.072 ms/env`) with the highest single-seed peak on Sweet Sweet (`33.10 m`) at the cost of higher variance and `3.5×` longer training.
+
+### 6.2 Controlled Auxiliary Learning Ablation: Pixels vs. Vector (`auxiliary_learning_ablation_20261217.json`)
+
+Matched GPU PPO budgets on genuine `sweet_sweet_original.json` across 3 seeds (`42..44`):
+
+| Modality & Arm | Controls / Seed | Mean Progress ± Std | Best Ep | Delta vs. Base |
+| --- | ---: | ---: | ---: | ---: |
+| Pixels (`64×64` RGB) `impala_pixels_base` | `262,144` | `21.80 ± 10.42 m` | `33.20 m` | — |
+| **Pixels (`64×64` RGB) `impala_pixels_drq_aux_spr`** (`DrQ ±4px + Aux(vel/grd/rew) + SPR EMA`) | `262,144` | **`34.23 ± 1.80 m`** | **`36.77 m`** | **`+12.44 m` (`+57.1%`, `5.8×` lower std)** |
+| Vector (`Residual+LN+Attn`) `residual_ln_attn_base` | `524,288` | `18.70 ± 8.43 m` | `28.94 m` | — |
+| **Vector (`Residual+LN+Attn`) `residual_ln_attn_aux_dyn`** (`Aux(fwd + inv + rew)`) | `524,288` | **`22.41 ± 4.91 m`** | **`29.27 m`** | **`+3.71 m` (`+19.8%`)** |
+
+- **Empirical verdict:** Auxiliary representation learning is **transformative for 3D pixels** (`+12.44 m`, eliminating seed collapse with `< 3 s` overhead) and **modestly stabilizing for compact vector state** (`+3.71 m`).
+
+### 6.3 Iterative DAgger + KL-Anchored O2O PPO on Genuine SMG2 `twisty_trials_original.json` (`twisty_pure_policy_completion_20261217.json`)
+
+Using a `hidden=512` `ResidualLNAttnDiscretePolicy` (`platformer54`, `sun.Featurizer`) over 3 seeds (`42..44`, 48 strict full-start unseen-seed episodes):
+- **`bc_only_det`**: `85.33 m` mean (best `97.58 m`, `0/48` wins).
+- **`dagger_det`** (6 iterative DAgger rounds from spawn + 22 dense checkpoints): **`129.24 m`** mean (**`+51.4%`** over BC-only, **3.9×** above online PPO `32.86 m`, best **`206.94 m`** on seed 42 — more than halfway down the 377 m course; `0/48` wins because the open-loop `explore` tape acts as an approximate rather than closed-loop recovery oracle at `> 0.5 m` drift).
+- **`o2o_ppo_det`** (50 spawn-start PPO updates with `0.15` KL anchor): regressed to `32.58 m` (`0/48` wins), documenting classic **O2O critic cold-start degradation** when fine-tuning from spawn without critic pretraining (`IQL`/`Cal-QL`).
+
+### 6.4 Live Patched Dolphin Sim-to-Real Transfer: Domain Randomization + `--pwm-analog` (`dolphin_dr_pwm_transfer_20261217.json`)
+
+Two matched `1,048,576`-control `mask_obs=True` GPU PPO policies (`nominal_ppo` vs ramped-DR `dr_ppo`: `±6°` yaw jitter, calibrated RAM position/velocity noise, `5%` sticky actions) evaluated **live in patched `Dolphin.exe`** on genuine **Super Mario Galaxy (USA) (`BeltConveyerExGalaxy`, `RMGE01.s01`)**:
+
+| Live Dolphin Trial | Sim Eval (`yaw=0 / -4.63°`) | Live Decisions Survived | Live Goal Progress | End 3D Disp | Max `z` (m) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `nominal_digital_yaw0` (`1.05M` ctrl) | `0.00 / 0.00 m` | `38` | `0.00 m` | `18.36 m` | `-0.50 m` |
+| `nominal_pwm_yaw_neg4.63` (`1.05M` ctrl) | `0.00 / 0.00 m` | `68` (**+79%**) | `0.00 m` | `29.51 m` | `-0.50 m` |
+| `dr_digital_yaw0` (`1.05M` ctrl) | `12.74 / 14.05 m` | `71` | **`11.24 m`** | `27.53 m` | `-0.17 m` |
+| **`dr_pwm_yaw_neg4.63`** (`1.05M` ctrl) | `12.74 / 14.05 m` | **`97`** (new record; beats `strict_rnd_b` `88` @ `400M`) | **`9.29 m`** | **`29.26 m`** | **`+9.41 m`** |

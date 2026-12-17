@@ -1,0 +1,607 @@
+{
+  "generated_at_utc": "2026-12-17T06:20:21.684713+00:00",
+  "device": "cuda",
+  "level": "levels/twisty_trials_original.json",
+  "variant": "spinning_spinning",
+  "explore_steps": 2142,
+  "preset": "platformer54",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "summary": {
+    "bc_only_det": {
+      "total_wins": 0,
+      "total_episodes": 48,
+      "win_rate": 0.0,
+      "mean_progress_m": 85.332,
+      "best_episode_m": 97.577
+    },
+    "dagger_det": {
+      "total_wins": 0,
+      "total_episodes": 48,
+      "win_rate": 0.0,
+      "mean_progress_m": 129.237,
+      "best_episode_m": 206.935
+    },
+    "dagger_stoch": {
+      "total_wins": 0,
+      "total_episodes": 48,
+      "win_rate": 0.0,
+      "mean_progress_m": 56.689,
+      "best_episode_m": 126.742
+    },
+    "o2o_ppo_det": {
+      "total_wins": 0,
+      "total_episodes": 48,
+      "win_rate": 0.0,
+      "mean_progress_m": 32.577,
+      "best_episode_m": 33.094
+    },
+    "o2o_ppo_stoch": {
+      "total_wins": 0,
+      "total_episodes": 48,
+      "win_rate": 0.0,
+      "mean_progress_m": 36.324,
+      "best_episode_m": 99.465
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 42,
+      "elapsed_s": 77.64,
+      "bc_only_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 279.377,
+        "closest_goal_dist_m_best": 279.377,
+        "net_progress_m_mean": 97.577,
+        "net_progress_m_best": 97.577
+      },
+      "dagger_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 170.019,
+        "closest_goal_dist_m_best": 170.019,
+        "net_progress_m_mean": 206.935,
+        "net_progress_m_best": 206.935
+      },
+      "dagger_stoch": {
+        "episodes": 16,
+        "deterministic": false,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 330.471,
+        "closest_goal_dist_m_best": 302.331,
+        "net_progress_m_mean": 46.483,
+        "net_progress_m_best": 74.623
+      },
+      "o2o_ppo_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 343.86,
+        "closest_goal_dist_m_best": 343.86,
+        "net_progress_m_mean": 33.094,
+        "net_progress_m_best": 33.094
+      },
+      "o2o_ppo_stoch": {
+        "episodes": 16,
+        "deterministic": false,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 340.941,
+        "closest_goal_dist_m_best": 318.002,
+        "net_progress_m_mean": 36.013,
+        "net_progress_m_best": 58.952
+      },
+      "ppo_train_wins": 0,
+      "dagger_trace": [
+        {
+          "round": 0,
+          "bc_loss": 0.0789,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 279.377,
+            "closest_goal_dist_m_best": 279.377,
+            "net_progress_m_mean": 97.577,
+            "net_progress_m_best": 97.577
+          }
+        },
+        {
+          "round": 1,
+          "added_samples": 4382,
+          "bc_loss": 0.0333,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 334.296,
+            "closest_goal_dist_m_best": 334.296,
+            "net_progress_m_mean": 42.658,
+            "net_progress_m_best": 42.658
+          }
+        },
+        {
+          "round": 2,
+          "added_samples": 3329,
+          "bc_loss": 0.0743,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 268.438,
+            "closest_goal_dist_m_best": 268.438,
+            "net_progress_m_mean": 108.516,
+            "net_progress_m_best": 108.516
+          }
+        },
+        {
+          "round": 3,
+          "added_samples": 3721,
+          "bc_loss": 0.0646,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 346.311,
+            "closest_goal_dist_m_best": 346.311,
+            "net_progress_m_mean": 30.643,
+            "net_progress_m_best": 30.643
+          }
+        },
+        {
+          "round": 4,
+          "added_samples": 3659,
+          "bc_loss": 0.0737,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 273.397,
+            "closest_goal_dist_m_best": 273.397,
+            "net_progress_m_mean": 103.557,
+            "net_progress_m_best": 103.557
+          }
+        },
+        {
+          "round": 5,
+          "added_samples": 4009,
+          "bc_loss": 0.0648,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 248.643,
+            "closest_goal_dist_m_best": 248.643,
+            "net_progress_m_mean": 128.311,
+            "net_progress_m_best": 128.311
+          }
+        },
+        {
+          "round": 6,
+          "added_samples": 3895,
+          "bc_loss": 0.0991,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 170.019,
+            "closest_goal_dist_m_best": 170.019,
+            "net_progress_m_mean": 206.935,
+            "net_progress_m_best": 206.935
+          }
+        }
+      ]
+    },
+    {
+      "seed": 43,
+      "elapsed_s": 74.55,
+      "bc_only_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 302.572,
+        "closest_goal_dist_m_best": 302.572,
+        "net_progress_m_mean": 74.382,
+        "net_progress_m_best": 74.382
+      },
+      "dagger_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 271.262,
+        "closest_goal_dist_m_best": 271.262,
+        "net_progress_m_mean": 105.692,
+        "net_progress_m_best": 105.692
+      },
+      "dagger_stoch": {
+        "episodes": 16,
+        "deterministic": false,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 305.896,
+        "closest_goal_dist_m_best": 250.212,
+        "net_progress_m_mean": 71.058,
+        "net_progress_m_best": 126.742
+      },
+      "o2o_ppo_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 345.239,
+        "closest_goal_dist_m_best": 345.239,
+        "net_progress_m_mean": 31.715,
+        "net_progress_m_best": 31.715
+      },
+      "o2o_ppo_stoch": {
+        "episodes": 16,
+        "deterministic": false,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 337.234,
+        "closest_goal_dist_m_best": 277.489,
+        "net_progress_m_mean": 39.72,
+        "net_progress_m_best": 99.465
+      },
+      "ppo_train_wins": 0,
+      "dagger_trace": [
+        {
+          "round": 0,
+          "bc_loss": 0.0417,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 302.572,
+            "closest_goal_dist_m_best": 302.572,
+            "net_progress_m_mean": 74.382,
+            "net_progress_m_best": 74.382
+          }
+        },
+        {
+          "round": 1,
+          "added_samples": 3757,
+          "bc_loss": 0.0541,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 273.377,
+            "closest_goal_dist_m_best": 273.377,
+            "net_progress_m_mean": 103.577,
+            "net_progress_m_best": 103.577
+          }
+        },
+        {
+          "round": 2,
+          "added_samples": 3628,
+          "bc_loss": 0.0796,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 299.895,
+            "closest_goal_dist_m_best": 299.895,
+            "net_progress_m_mean": 77.059,
+            "net_progress_m_best": 77.059
+          }
+        },
+        {
+          "round": 3,
+          "added_samples": 3313,
+          "bc_loss": 0.1117,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 292.081,
+            "closest_goal_dist_m_best": 292.081,
+            "net_progress_m_mean": 84.873,
+            "net_progress_m_best": 84.873
+          }
+        },
+        {
+          "round": 4,
+          "added_samples": 3466,
+          "bc_loss": 0.0991,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 307.357,
+            "closest_goal_dist_m_best": 307.357,
+            "net_progress_m_mean": 69.597,
+            "net_progress_m_best": 69.597
+          }
+        },
+        {
+          "round": 5,
+          "added_samples": 3202,
+          "bc_loss": 0.0625,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 279.866,
+            "closest_goal_dist_m_best": 279.866,
+            "net_progress_m_mean": 97.088,
+            "net_progress_m_best": 97.088
+          }
+        },
+        {
+          "round": 6,
+          "added_samples": 3496,
+          "bc_loss": 0.0544,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 271.262,
+            "closest_goal_dist_m_best": 271.262,
+            "net_progress_m_mean": 105.692,
+            "net_progress_m_best": 105.692
+          }
+        }
+      ]
+    },
+    {
+      "seed": 44,
+      "elapsed_s": 74.51,
+      "bc_only_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 292.918,
+        "closest_goal_dist_m_best": 292.918,
+        "net_progress_m_mean": 84.036,
+        "net_progress_m_best": 84.036
+      },
+      "dagger_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 301.869,
+        "closest_goal_dist_m_best": 301.869,
+        "net_progress_m_mean": 75.085,
+        "net_progress_m_best": 75.085
+      },
+      "dagger_stoch": {
+        "episodes": 16,
+        "deterministic": false,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 324.428,
+        "closest_goal_dist_m_best": 273.927,
+        "net_progress_m_mean": 52.526,
+        "net_progress_m_best": 103.027
+      },
+      "o2o_ppo_det": {
+        "episodes": 16,
+        "deterministic": true,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 344.032,
+        "closest_goal_dist_m_best": 344.032,
+        "net_progress_m_mean": 32.922,
+        "net_progress_m_best": 32.922
+      },
+      "o2o_ppo_stoch": {
+        "episodes": 16,
+        "deterministic": false,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_win_steps": null,
+        "start_goal_dist_m": 376.954,
+        "closest_goal_dist_m_mean": 343.715,
+        "closest_goal_dist_m_best": 322.019,
+        "net_progress_m_mean": 33.239,
+        "net_progress_m_best": 54.935
+      },
+      "ppo_train_wins": 0,
+      "dagger_trace": [
+        {
+          "round": 0,
+          "bc_loss": 0.0821,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 292.918,
+            "closest_goal_dist_m_best": 292.918,
+            "net_progress_m_mean": 84.036,
+            "net_progress_m_best": 84.036
+          }
+        },
+        {
+          "round": 1,
+          "added_samples": 3800,
+          "bc_loss": 0.0785,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 308.539,
+            "closest_goal_dist_m_best": 308.539,
+            "net_progress_m_mean": 68.415,
+            "net_progress_m_best": 68.415
+          }
+        },
+        {
+          "round": 2,
+          "added_samples": 3877,
+          "bc_loss": 0.0818,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 334.007,
+            "closest_goal_dist_m_best": 334.007,
+            "net_progress_m_mean": 42.947,
+            "net_progress_m_best": 42.947
+          }
+        },
+        {
+          "round": 3,
+          "added_samples": 3625,
+          "bc_loss": 0.0868,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 231.683,
+            "closest_goal_dist_m_best": 231.683,
+            "net_progress_m_mean": 145.271,
+            "net_progress_m_best": 145.271
+          }
+        },
+        {
+          "round": 4,
+          "added_samples": 3533,
+          "bc_loss": 0.1739,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 263.832,
+            "closest_goal_dist_m_best": 263.832,
+            "net_progress_m_mean": 113.122,
+            "net_progress_m_best": 113.122
+          }
+        },
+        {
+          "round": 5,
+          "added_samples": 3992,
+          "bc_loss": 0.0512,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 272.605,
+            "closest_goal_dist_m_best": 272.605,
+            "net_progress_m_mean": 104.349,
+            "net_progress_m_best": 104.349
+          }
+        },
+        {
+          "round": 6,
+          "added_samples": 3837,
+          "bc_loss": 0.0899,
+          "eval_det": {
+            "episodes": 16,
+            "deterministic": true,
+            "wins": 0,
+            "win_rate": 0.0,
+            "mean_win_steps": null,
+            "start_goal_dist_m": 376.954,
+            "closest_goal_dist_m_mean": 301.869,
+            "closest_goal_dist_m_best": 301.869,
+            "net_progress_m_mean": 75.085,
+            "net_progress_m_best": 75.085
+          }
+        }
+      ]
+    }
+  ]
+}

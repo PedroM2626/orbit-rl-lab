@@ -7,6 +7,14 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Live patched Dolphin SMG1 closed-loop transfer: Domain Randomization + 2D Sigma-Delta `--pwm-analog` (`97` decisions survived at `1.05M` controls) (17 December)](dolphin_dr_pwm_transfer_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#64-live-patched-dolphin-sim-to-real-transfer-domain-randomization----pwm-analog-dolphin_dr_pwm_transfer_20261217json))
+- [Twisty Trials genuine SMG2 pure-policy progression: BC (`85.3 m`) vs iterative DAgger (`129.2 m`, peak `206.9 m`) vs KL-anchored O2O PPO (`32.6 m`) (17 December)](twisty_pure_policy_completion_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#63-iterative-dagger--kl-anchored-o2o-ppo-on-genuine-smg2-twisty_trials_originaljson-twisty_pure_policy_completion_20261217json))
+- [Controlled Auxiliary Learning ablation on genuine SMG1 `sweet_sweet_original.json`: 3D Pixels `DrQ+Aux+SPR` (`+12.44 m`) vs Vector `Fwd+Inv+Rew` (`+3.71 m`) (17 December)](auxiliary_learning_ablation_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#62-controlled-auxiliary-learning-ablation-pixels-vs-vector-auxiliary_learning_ablation_20261217json))
+- [Direct 4-family World Model comparison (`pinn_cem_mpc`, `tdmpc2_lite`, `rssm_dreamer`, `mlp_cem_mpc`) on genuine SMG1 `sweet_sweet_original.json` & SMG2 `twisty_trials_original.json` (17 December)](world_models_comparison_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#61-direct-4-family-world-model-comparison-world_models_comparison_20261217json))
 - [Live patched Dolphin SMG1 continuous analog 2D Sigma-Delta PWM probe on `BeltConveyerExGalaxy` (`RMGE01.s01`) (17 December)](dolphin_analog_pwm_probe_20261217.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#52-a3--live-patched-dolphin-smg1-continuous-analog-bridge-sigmadeltaanalogbridge---pwm-analog))
 - [Completion-focused A1 (`Residual+LN+Attn + hybrid_continuous` GPU reverse curriculum) & A2 (winning-trajectory BC vs CQL) on genuine SMG2 `twisty_trials_original.json` (17 December)](a1_a2_twisty_completion_20261217.json)

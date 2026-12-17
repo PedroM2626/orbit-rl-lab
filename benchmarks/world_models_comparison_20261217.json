@@ -1,0 +1,541 @@
+{
+  "generated_at_utc": "2026-12-17T05:57:28.446835+00:00",
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "protocol": {
+    "action_space": "compact21",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "rounds": 4,
+    "round_transitions": 8192,
+    "total_real_transitions_per_seed": 32768,
+    "eval_episodes_per_seed": 16,
+    "eval_max_steps": 400,
+    "eval_seed_offset": 1000
+  },
+  "stages": {
+    "sweet_sweet_original": {
+      "random_floor": {
+        "mean_progress_m": 3.242,
+        "std_progress_m": 0.13,
+        "best_episode_m": 5.859,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.0003,
+        "mean_train_wall_s": 0.0,
+        "seeds": [
+          {
+            "mean_progress_m": 3.2668869495391846,
+            "std_progress_m": 0.9057298898696899,
+            "max_progress_m": 5.2744293212890625,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 0.004358748119557276,
+            "mean_plan_ms_per_env": 0.0002724217574723298,
+            "eval_planned_steps": 0,
+            "train_wall_s": 0.0
+          },
+          {
+            "mean_progress_m": 3.3865585327148438,
+            "std_progress_m": 1.0857123136520386,
+            "max_progress_m": 5.85893440246582,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 0.0048527499893680215,
+            "mean_plan_ms_per_env": 0.00030329687433550134,
+            "eval_planned_steps": 0,
+            "train_wall_s": 0.0
+          },
+          {
+            "mean_progress_m": 3.0722169876098633,
+            "std_progress_m": 0.8258899450302124,
+            "max_progress_m": 4.735214710235596,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 0.0051322509534657,
+            "mean_plan_ms_per_env": 0.00032076568459160626,
+            "eval_planned_steps": 0,
+            "train_wall_s": 0.0
+          }
+        ]
+      },
+      "mlp_cem_mpc": {
+        "mean_progress_m": 7.395,
+        "std_progress_m": 6.98,
+        "best_episode_m": 23.587,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.7012,
+        "mean_train_wall_s": 12.51,
+        "seeds": [
+          {
+            "mean_progress_m": 2.431678295135498,
+            "std_progress_m": 0.43817535042762756,
+            "max_progress_m": 3.254666805267334,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 11.196789750392782,
+            "mean_plan_ms_per_env": 0.6997993593995488,
+            "eval_planned_steps": 7372800,
+            "train_wall_s": 13.047,
+            "final_dyn_loss": 4e-05,
+            "final_rew_loss": 0.01879,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 2.4869778156280518,
+            "std_progress_m": 0.46182936429977417,
+            "max_progress_m": 3.3911256790161133,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 11.357686748960987,
+            "mean_plan_ms_per_env": 0.7098554218100617,
+            "eval_planned_steps": 7372800,
+            "train_wall_s": 12.583,
+            "final_dyn_loss": 2e-05,
+            "final_rew_loss": 0.01796,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 17.266738891601562,
+            "std_progress_m": 6.32879114151001,
+            "max_progress_m": 23.58659553527832,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 11.103857000853168,
+            "mean_plan_ms_per_env": 0.693991062553323,
+            "eval_planned_steps": 7372800,
+            "train_wall_s": 11.886,
+            "final_dyn_loss": 3e-05,
+            "final_rew_loss": 0.0467,
+            "real_transitions": 32768
+          }
+        ]
+      },
+      "pinn_cem_mpc": {
+        "mean_progress_m": 17.909,
+        "std_progress_m": 11.861,
+        "best_episode_m": 31.464,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.7804,
+        "mean_train_wall_s": 12.68,
+        "seeds": [
+          {
+            "mean_progress_m": 19.935871124267578,
+            "std_progress_m": 1.8858813047409058,
+            "max_progress_m": 25.92828369140625,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 12.623423741453683,
+            "mean_plan_ms_per_env": 0.7889639838408552,
+            "eval_planned_steps": 2562048,
+            "train_wall_s": 12.86,
+            "final_dyn_loss": 0.25931,
+            "final_rew_loss": 0.05421,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 2.4763681888580322,
+            "std_progress_m": 0.3186015784740448,
+            "max_progress_m": 2.9614720344543457,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 12.364594500686508,
+            "mean_plan_ms_per_env": 0.7727871562929067,
+            "eval_planned_steps": 7372800,
+            "train_wall_s": 12.523,
+            "final_dyn_loss": 0.31115,
+            "final_rew_loss": 0.06721,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 31.316198348999023,
+            "std_progress_m": 0.07482535392045975,
+            "max_progress_m": 31.46440887451172,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 12.47195212512297,
+            "mean_plan_ms_per_env": 0.7794970078201856,
+            "eval_planned_steps": 1732608,
+            "train_wall_s": 12.666,
+            "final_dyn_loss": 0.25939,
+            "final_rew_loss": 0.07178,
+            "real_transitions": 32768
+          }
+        ]
+      },
+      "rssm_dreamer": {
+        "mean_progress_m": 17.426,
+        "std_progress_m": 13.498,
+        "best_episode_m": 33.095,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.0729,
+        "mean_train_wall_s": 48.51,
+        "seeds": [
+          {
+            "mean_progress_m": 0.14989995956420898,
+            "std_progress_m": 0.0,
+            "max_progress_m": 0.14989995956420898,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 1.186606999108335,
+            "mean_plan_ms_per_env": 0.07416293744427094,
+            "eval_planned_steps": 0,
+            "train_wall_s": 48.72,
+            "imagined_transitions": 2304000,
+            "final_wm_loss": 0.21328,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 33.09517288208008,
+            "std_progress_m": 0.0,
+            "max_progress_m": 33.09517288208008,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 1.2368758619848597,
+            "mean_plan_ms_per_env": 0.07730474137405373,
+            "eval_planned_steps": 0,
+            "train_wall_s": 48.564,
+            "imagined_transitions": 2304000,
+            "final_wm_loss": 0.20923,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 19.032255172729492,
+            "std_progress_m": 0.0,
+            "max_progress_m": 19.032255172729492,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 1.0737405462203093,
+            "mean_plan_ms_per_env": 0.06710878413876933,
+            "eval_planned_steps": 0,
+            "train_wall_s": 48.235,
+            "imagined_transitions": 2304000,
+            "final_wm_loss": 0.24315,
+            "real_transitions": 32768
+          }
+        ]
+      },
+      "tdmpc2_lite": {
+        "mean_progress_m": 7.594,
+        "std_progress_m": 4.325,
+        "best_episode_m": 29.607,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.5634,
+        "mean_train_wall_s": 15.71,
+        "seeds": [
+          {
+            "mean_progress_m": 4.894984722137451,
+            "std_progress_m": 5.097971439361572,
+            "max_progress_m": 23.310632705688477,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 9.085722251038533,
+            "mean_plan_ms_per_env": 0.5678576406899083,
+            "eval_planned_steps": 4915200,
+            "train_wall_s": 16.964,
+            "final_latent_consistency_loss": 0.00158,
+            "final_q_loss": 0.03443,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 13.696748733520508,
+            "std_progress_m": 10.132563591003418,
+            "max_progress_m": 29.60694694519043,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 8.960745000222232,
+            "mean_plan_ms_per_env": 0.5600465625138895,
+            "eval_planned_steps": 4915200,
+            "train_wall_s": 14.99,
+            "final_latent_consistency_loss": 0.00133,
+            "final_q_loss": 0.0244,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 4.191083908081055,
+            "std_progress_m": 2.7725818157196045,
+            "max_progress_m": 11.404577255249023,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 8.995666998816887,
+            "mean_plan_ms_per_env": 0.5622291874260554,
+            "eval_planned_steps": 4915200,
+            "train_wall_s": 15.178,
+            "final_latent_consistency_loss": 0.00194,
+            "final_q_loss": 0.04866,
+            "real_transitions": 32768
+          }
+        ]
+      },
+      "ranking_by_mean_progress_m": [
+        [
+          "pinn_cem_mpc",
+          17.909
+        ],
+        [
+          "rssm_dreamer",
+          17.426
+        ],
+        [
+          "tdmpc2_lite",
+          7.594
+        ],
+        [
+          "mlp_cem_mpc",
+          7.395
+        ],
+        [
+          "random_floor",
+          3.242
+        ]
+      ]
+    },
+    "twisty_trials_original": {
+      "random_floor": {
+        "mean_progress_m": 9.044,
+        "std_progress_m": 1.698,
+        "best_episode_m": 25.087,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.0003,
+        "mean_train_wall_s": 0.0,
+        "seeds": [
+          {
+            "mean_progress_m": 7.4163594245910645,
+            "std_progress_m": 4.182215213775635,
+            "max_progress_m": 22.503080368041992,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 0.004151750908931717,
+            "mean_plan_ms_per_env": 0.00025948443180823233,
+            "eval_planned_steps": 0,
+            "train_wall_s": 0.0
+          },
+          {
+            "mean_progress_m": 11.386514663696289,
+            "std_progress_m": 8.063304901123047,
+            "max_progress_m": 25.08705711364746,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 0.0036262517096474767,
+            "mean_plan_ms_per_env": 0.0002266407318529673,
+            "eval_planned_steps": 0,
+            "train_wall_s": 0.0
+          },
+          {
+            "mean_progress_m": 8.328907012939453,
+            "std_progress_m": 5.872081756591797,
+            "max_progress_m": 24.52061653137207,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 0.005280250188661739,
+            "mean_plan_ms_per_env": 0.0003300156367913587,
+            "eval_planned_steps": 0,
+            "train_wall_s": 0.0
+          }
+        ]
+      },
+      "mlp_cem_mpc": {
+        "mean_progress_m": 24.398,
+        "std_progress_m": 1.774,
+        "best_episode_m": 29.881,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.7022,
+        "mean_train_wall_s": 11.64,
+        "seeds": [
+          {
+            "mean_progress_m": 22.592002868652344,
+            "std_progress_m": 0.39985430240631104,
+            "max_progress_m": 23.792051315307617,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 11.2218444459996,
+            "mean_plan_ms_per_env": 0.701365277874975,
+            "eval_planned_steps": 4313088,
+            "train_wall_s": 11.682,
+            "final_dyn_loss": 2e-05,
+            "final_rew_loss": 0.04406,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 23.791872024536133,
+            "std_progress_m": 4.387848377227783,
+            "max_progress_m": 28.764060974121094,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 11.237521751609165,
+            "mean_plan_ms_per_env": 0.7023451094755728,
+            "eval_planned_steps": 7372800,
+            "train_wall_s": 11.616,
+            "final_dyn_loss": 3e-05,
+            "final_rew_loss": 0.04779,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 26.809627532958984,
+            "std_progress_m": 1.4436630010604858,
+            "max_progress_m": 29.880781173706055,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 11.245358334538954,
+            "mean_plan_ms_per_env": 0.7028348959086846,
+            "eval_planned_steps": 1769472,
+            "train_wall_s": 11.614,
+            "final_dyn_loss": 0.0,
+            "final_rew_loss": 0.10764,
+            "real_transitions": 32768
+          }
+        ]
+      },
+      "pinn_cem_mpc": {
+        "mean_progress_m": 19.266,
+        "std_progress_m": 11.537,
+        "best_episode_m": 30.68,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.7849,
+        "mean_train_wall_s": 12.74,
+        "seeds": [
+          {
+            "mean_progress_m": 2.952211618423462,
+            "std_progress_m": 0.4638112485408783,
+            "max_progress_m": 3.5296339988708496,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 12.657044497755123,
+            "mean_plan_ms_per_env": 0.7910652811096952,
+            "eval_planned_steps": 7372800,
+            "train_wall_s": 12.798,
+            "final_dyn_loss": 0.01836,
+            "final_rew_loss": 0.0366,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 27.218740463256836,
+            "std_progress_m": 0.1465778797864914,
+            "max_progress_m": 27.496692657470703,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 12.721449271708295,
+            "mean_plan_ms_per_env": 0.7950905794817684,
+            "eval_planned_steps": 1271808,
+            "train_wall_s": 12.721,
+            "final_dyn_loss": 0.04007,
+            "final_rew_loss": 0.06712,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 27.627010345458984,
+            "std_progress_m": 1.6779396533966064,
+            "max_progress_m": 30.68031883239746,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 12.294702467589099,
+            "mean_plan_ms_per_env": 0.7684189042243187,
+            "eval_planned_steps": 1492992,
+            "train_wall_s": 12.689,
+            "final_dyn_loss": 0.04382,
+            "final_rew_loss": 0.09931,
+            "real_transitions": 32768
+          }
+        ]
+      },
+      "rssm_dreamer": {
+        "mean_progress_m": 11.513,
+        "std_progress_m": 12.466,
+        "best_episode_m": 29.142,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.071,
+        "mean_train_wall_s": 49.09,
+        "seeds": [
+          {
+            "mean_progress_m": 2.7541558742523193,
+            "std_progress_m": 0.0,
+            "max_progress_m": 2.7541558742523193,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 1.1056145011389162,
+            "mean_plan_ms_per_env": 0.06910090632118226,
+            "eval_planned_steps": 0,
+            "train_wall_s": 48.207,
+            "imagined_transitions": 2304000,
+            "final_wm_loss": 0.27728,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 2.6422905921936035,
+            "std_progress_m": 0.0,
+            "max_progress_m": 2.6422905921936035,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 1.2310522484767716,
+            "mean_plan_ms_per_env": 0.07694076552979823,
+            "eval_planned_steps": 0,
+            "train_wall_s": 49.399,
+            "imagined_transitions": 2304000,
+            "final_wm_loss": 0.16644,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 29.142213821411133,
+            "std_progress_m": 0.0,
+            "max_progress_m": 29.142213821411133,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 1.071632051697144,
+            "mean_plan_ms_per_env": 0.0669770032310715,
+            "eval_planned_steps": 0,
+            "train_wall_s": 49.669,
+            "imagined_transitions": 2304000,
+            "final_wm_loss": 0.24266,
+            "real_transitions": 32768
+          }
+        ]
+      },
+      "tdmpc2_lite": {
+        "mean_progress_m": 24.55,
+        "std_progress_m": 0.353,
+        "best_episode_m": 31.29,
+        "total_star_wins": 0,
+        "mean_plan_ms_per_env": 0.5701,
+        "mean_train_wall_s": 14.83,
+        "seeds": [
+          {
+            "mean_progress_m": 25.035310745239258,
+            "std_progress_m": 1.8545256853103638,
+            "max_progress_m": 31.28986930847168,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 9.050231088867285,
+            "mean_plan_ms_per_env": 0.5656394430542053,
+            "eval_planned_steps": 2371584,
+            "train_wall_s": 14.863,
+            "final_latent_consistency_loss": 0.00179,
+            "final_q_loss": 0.04526,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 24.410614013671875,
+            "std_progress_m": 1.7327624559402466,
+            "max_progress_m": 28.99000358581543,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 9.091734283720143,
+            "mean_plan_ms_per_env": 0.568233392732509,
+            "eval_planned_steps": 3440640,
+            "train_wall_s": 14.741,
+            "final_latent_consistency_loss": 0.00141,
+            "final_q_loss": 0.08903,
+            "real_transitions": 32768
+          },
+          {
+            "mean_progress_m": 24.20526123046875,
+            "std_progress_m": 1.9295717477798462,
+            "max_progress_m": 29.038721084594727,
+            "star_wins": 0,
+            "mean_plan_ms_per_batch": 9.223692734033252,
+            "mean_plan_ms_per_env": 0.5764807958770782,
+            "eval_planned_steps": 2875392,
+            "train_wall_s": 14.896,
+            "final_latent_consistency_loss": 0.00133,
+            "final_q_loss": 0.12013,
+            "real_transitions": 32768
+          }
+        ]
+      },
+      "ranking_by_mean_progress_m": [
+        [
+          "tdmpc2_lite",
+          24.55
+        ],
+        [
+          "mlp_cem_mpc",
+          24.398
+        ],
+        [
+          "pinn_cem_mpc",
+          19.266
+        ],
+        [
+          "rssm_dreamer",
+          11.513
+        ],
+        [
+          "random_floor",
+          9.044
+        ]
+      ]
+    }
+  }
+}

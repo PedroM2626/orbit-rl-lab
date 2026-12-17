@@ -79,6 +79,43 @@ class CrossRepoBenchmarksTests(unittest.TestCase):
         achieved_angle = math.degrees(math.atan2(mean_vec[0], mean_vec[1]))
         self.assertLess(abs(achieved_angle - target_angle), 0.5)
 
+    def test_tdmpc2_lite_latent_dynamics_and_ema(self):
+        import torch
+        from benchmark_world_models_galaxy import TDMPC2Lite
+
+        m = TDMPC2Lite(obs_dim=64, num_actions=21, latent_dim=64, hidden=64)
+        obs = torch.randn(16, 64)
+        act_vec = torch.randn(16, 5)
+        z = m.encode(obs)
+        z_next = m.next_latent(z, act_vec)
+        rew = m.predict_reward(z, act_vec)
+        q1, q2 = m.q_values(z, act_vec, target=False)
+        self.assertEqual(tuple(z.shape), (16, 64))
+        self.assertEqual(tuple(z_next.shape), (16, 64))
+        self.assertEqual(tuple(rew.shape), (16,))
+        self.assertEqual(tuple(q1.shape), (16,))
+        loss = z_next.square().mean() + rew.square().mean() + (q1 - q2).square().mean()
+        loss.backward()
+        m.ema_update(tau=0.05)
+        self.assertTrue(torch.isfinite(loss).item())
+
+    def test_drq_random_shift_and_impala_aux_spr(self):
+        import torch
+        from benchmark_auxiliary_learning_galaxy import ImpalaAuxPolicy, drq_random_shift
+
+        img = torch.randint(0, 256, (8, 3, 64, 64), dtype=torch.uint8)
+        shifted = drq_random_shift(img.float() / 255.0, pad=4)
+        self.assertEqual(tuple(shifted.shape), (8, 3, 64, 64))
+        self.assertTrue(torch.isfinite(shifted).all().item())
+        pol = ImpalaAuxPolicy(num_actions=21, hidden=64, use_aux=True)
+        a, lp, v, ctrl = pol.act(img, deterministic=False)
+        lp2, ent, v2, h = pol.evaluate_actions(img, a)
+        self.assertEqual(tuple(ctrl.shape), (8, 5))
+        self.assertEqual(tuple(h.shape), (8, 64))
+        self.assertTrue(torch.isfinite(lp2).all().item())
+        self.assertTrue(torch.isfinite(ent).all().item())
+        pol.ema_update(tau=0.05)
+
 
 if __name__ == "__main__":
     unittest.main()

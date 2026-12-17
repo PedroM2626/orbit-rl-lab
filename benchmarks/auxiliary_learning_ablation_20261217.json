@@ -1,0 +1,160 @@
+{
+  "generated_at_utc": "2026-12-17T06:13:37.668738+00:00",
+  "device": "cuda",
+  "level": "levels/sweet_sweet_original.json",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "arms": {
+    "impala_pixels_base": {
+      "mean_progress_m": 21.797,
+      "std_progress_m": 10.418,
+      "best_episode_m": 33.197,
+      "total_star_wins": 0,
+      "mean_train_wall_s": 26.27,
+      "seeds": [
+        {
+          "mean_progress_m": 24.179,
+          "std_progress_m": 0.0,
+          "max_progress_m": 24.179,
+          "star_wins": 0,
+          "train_wall_s": 28.93,
+          "controls": 262144,
+          "final_aux_loss": 0.0
+        },
+        {
+          "mean_progress_m": 8.014,
+          "std_progress_m": 0.0,
+          "max_progress_m": 8.014,
+          "star_wins": 0,
+          "train_wall_s": 26.38,
+          "controls": 262144,
+          "final_aux_loss": 0.0
+        },
+        {
+          "mean_progress_m": 33.197,
+          "std_progress_m": 0.0,
+          "max_progress_m": 33.197,
+          "star_wins": 0,
+          "train_wall_s": 23.5,
+          "controls": 262144,
+          "final_aux_loss": 0.0
+        }
+      ]
+    },
+    "impala_pixels_drq_aux_spr": {
+      "mean_progress_m": 34.233,
+      "std_progress_m": 1.798,
+      "best_episode_m": 36.775,
+      "total_star_wins": 0,
+      "mean_train_wall_s": 29.27,
+      "seeds": [
+        {
+          "mean_progress_m": 32.97,
+          "std_progress_m": 0.0,
+          "max_progress_m": 32.97,
+          "star_wins": 0,
+          "train_wall_s": 29.7,
+          "controls": 262144,
+          "final_aux_loss": 0.00069
+        },
+        {
+          "mean_progress_m": 36.775,
+          "std_progress_m": 0.0,
+          "max_progress_m": 36.775,
+          "star_wins": 0,
+          "train_wall_s": 30.04,
+          "controls": 262144,
+          "final_aux_loss": 0.00323
+        },
+        {
+          "mean_progress_m": 32.953,
+          "std_progress_m": 0.0,
+          "max_progress_m": 32.953,
+          "star_wins": 0,
+          "train_wall_s": 28.08,
+          "controls": 262144,
+          "final_aux_loss": 0.00016
+        }
+      ]
+    },
+    "residual_ln_attn_base": {
+      "mean_progress_m": 18.701,
+      "std_progress_m": 8.428,
+      "best_episode_m": 28.94,
+      "total_star_wins": 0,
+      "mean_train_wall_s": 16.06,
+      "seeds": [
+        {
+          "mean_progress_m": 18.865,
+          "std_progress_m": 0.0,
+          "max_progress_m": 18.865,
+          "star_wins": 0,
+          "train_wall_s": 14.78,
+          "controls": 524288,
+          "final_aux_loss": 0.0
+        },
+        {
+          "mean_progress_m": 28.94,
+          "std_progress_m": 0.0,
+          "max_progress_m": 28.94,
+          "star_wins": 0,
+          "train_wall_s": 15.11,
+          "controls": 524288,
+          "final_aux_loss": 0.0
+        },
+        {
+          "mean_progress_m": 8.297,
+          "std_progress_m": 0.0,
+          "max_progress_m": 8.297,
+          "star_wins": 0,
+          "train_wall_s": 18.29,
+          "controls": 524288,
+          "final_aux_loss": 0.0
+        }
+      ]
+    },
+    "residual_ln_attn_aux_dyn": {
+      "mean_progress_m": 22.408,
+      "std_progress_m": 4.907,
+      "best_episode_m": 29.268,
+      "total_star_wins": 0,
+      "mean_train_wall_s": 22.31,
+      "seeds": [
+        {
+          "mean_progress_m": 18.073,
+          "std_progress_m": 0.0,
+          "max_progress_m": 18.073,
+          "star_wins": 0,
+          "train_wall_s": 21.28,
+          "controls": 524288,
+          "final_aux_loss": 0.09398
+        },
+        {
+          "mean_progress_m": 19.882,
+          "std_progress_m": 0.0,
+          "max_progress_m": 19.882,
+          "star_wins": 0,
+          "train_wall_s": 22.2,
+          "controls": 524288,
+          "final_aux_loss": 0.09296
+        },
+        {
+          "mean_progress_m": 29.268,
+          "std_progress_m": 0.0,
+          "max_progress_m": 29.268,
+          "star_wins": 0,
+          "train_wall_s": 23.45,
+          "controls": 524288,
+          "final_aux_loss": 0.09631
+        }
+      ]
+    }
+  },
+  "deltas_m": {
+    "pixels_drq_aux_spr_minus_base_m": 12.436,
+    "vector_aux_dyn_minus_base_m": 3.707
+  }
+}
