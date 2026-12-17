@@ -7,6 +7,12 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [First live patched Dolphin SMG2 closed-loop transfer (`SB4E01.s01` `180/180` decisions / `22.71 m`, `SB4E01.s03` zero-shot `131` decisions / `11.34 m`) + calibrated SMG1 (`98` decisions, err halved) (17 December)](dolphin_smg2_live_transfer_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#72-first-live-closed-loop-smg2-dolphin-transfer-sb4e01s01--sb4e01s03-dolphin_smg2_live_transfer_20261217json))
+- [Paired SMG1/SMG2 Dolphin physics calibration after `jump_spin_drive` & `air_fall_max_speed` (`M3` `1.808 → 0.303 m`, `M4` `2.259 → 0.318 m`) (17 December)](galaxy_dolphin_paired_calibration_after_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#71-paired-physics-calibration-in-srclevelrs--srcsimrs-galaxy_dolphin_paired_calibration_before_20261217json-vs-galaxy_dolphin_paired_calibration_after_20261217json))
+- [Paired SMG1/SMG2 Dolphin physics calibration baseline before calibration (17 December)](galaxy_dolphin_paired_calibration_before_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#71-paired-physics-calibration-in-srclevelrs--srcsimrs-galaxy_dolphin_paired_calibration_before_20261217json-vs-galaxy_dolphin_paired_calibration_after_20261217json))
 - [Live patched Dolphin SMG1 closed-loop transfer: Domain Randomization + 2D Sigma-Delta `--pwm-analog` (`97` decisions survived at `1.05M` controls) (17 December)](dolphin_dr_pwm_transfer_20261217.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#64-live-patched-dolphin-sim-to-real-transfer-domain-randomization----pwm-analog-dolphin_dr_pwm_transfer_20261217json))
 - [Twisty Trials genuine SMG2 pure-policy progression: BC (`85.3 m`) vs iterative DAgger (`129.2 m`, peak `206.9 m`) vs KL-anchored O2O PPO (`32.6 m`) (17 December)](twisty_pure_policy_completion_20261217.json)

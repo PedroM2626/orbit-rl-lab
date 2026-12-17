@@ -218,3 +218,31 @@ Two matched `1,048,576`-control `mask_obs=True` GPU PPO policies (`nominal_ppo` 
 | `nominal_pwm_yaw_neg4.63` (`1.05M` ctrl) | `0.00 / 0.00 m` | `68` (**+79%**) | `0.00 m` | `29.51 m` | `-0.50 m` |
 | `dr_digital_yaw0` (`1.05M` ctrl) | `12.74 / 14.05 m` | `71` | **`11.24 m`** | `27.53 m` | `-0.17 m` |
 | **`dr_pwm_yaw_neg4.63`** (`1.05M` ctrl) | `12.74 / 14.05 m` | **`97`** (new record; beats `strict_rnd_b` `88` @ `400M`) | **`9.29 m`** | **`29.26 m`** | **`+9.41 m`** |
+
+---
+
+## 7. Paired SMG1/SMG2 Dolphin Physics Calibration & First Live SMG2 Closed-Loop Transfer (17 December 2026)
+
+### 7.1 Paired Physics Calibration in `src/level.rs` & `src/sim.rs` (`galaxy_dolphin_paired_calibration_before_20261217.json` vs `galaxy_dolphin_paired_calibration_after_20261217.json`)
+
+Live 30-decision paired maneuvers in patched `Dolphin.exe` revealed three exact horizontal discrepancies: (1) normal jump + air spin (`M3`) lacked horizontal braking (`8.83 m/s` sim vs `2.79 m/s` game), (2) `long_jump_drive` (`DirectionalSpin`) was unset on the imported Galaxy levels (`M4` overshot by `7.8–10.2 m`), and (3) walking off a ledge accelerated to `10.0 m/s` vs `3.99 m/s` in SMG1. Adding opt-in `AirSpinResponse.jump_spin_drive` and `PlayerPhysics.air_fall_max_speed` in `src/level.rs` / `src/sim.rs` (default `None` so all `126/126` existing recordings remain bit-identical) produced:
+
+| Course & Maneuver (30 decisions) | Before `mean_err_3d` (xz) | After `mean_err_3d` (xz) | Reduction |
+| --- | ---: | ---: | ---: |
+| SMG1 `sweet-sweet` `M1_forward_walk` | `1.366 m` (`1.292 m`) | `1.123 m` (`0.421 m`) | `-17.8%` (`-67.4%` xz) |
+| SMG1 `sweet-sweet` `M2_running_jump` | `1.172 m` (`0.842 m`) | `1.081 m` (`0.425 m`) | `-7.8%` (`-49.5%` xz) |
+| **SMG1 `sweet-sweet` `M3_jump_air_spin`** | `1.808 m` (`1.778 m`) | **`0.303 m`** (`0.237 m`) | **`-83.2%` (`6.0×` lower)** |
+| **SMG1 `sweet-sweet` `M4_long_jump_spin`** | `2.259 m` (`2.208 m`) | **`0.318 m`** (`0.260 m`) | **`-85.9%` (`7.1×` lower)** |
+| **SMG2 `twisty` `M3_jump_air_spin`** | `3.853 m` (`3.788 m`) | **`2.345 m`** (`2.275 m`) | **`-39.1%`** |
+| **SMG2 `twisty` `M4_long_jump_spin`** | `3.915 m` (`3.841 m`) | **`1.582 m`** (`1.505 m`) | **`-59.6%`** |
+
+### 7.2 First Live Closed-Loop SMG2 Dolphin Transfer (`SB4E01.s01` & `SB4E01.s03`, `dolphin_smg2_live_transfer_20261217.json`)
+
+Extended [`tools/dolphin_closed_loop.py`](../tools/dolphin_closed_loop.py) with `--course {sweet-sweet,twisty,double-time,center}`, `--calibrated-galaxy-air`, and SMG2 RAM `health/max_health` null-safety, then evaluated a `1.05M`-control `mask_obs=True` DR PPO policy (`24.17 m` sim) **live in patched `Dolphin.exe`** on genuine **Super Mario Galaxy 2 (USA)**:
+
+| Live Dolphin Trial | Course / Savestate | Mode | Decisions Survived | Live Goal Progress | End 3D Disp |
+| --- | --- | --- | ---: | ---: | ---: |
+| `smg1_sweet_dr_pwm_calibrated` | SMG1 `RMGE01.s01` | `--pwm-analog -4.63° + cal` | **`98`** (dead@97; err halved `13.39 → 6.60 m`) | `9.29 m` | `28.86 m` |
+| `smg2_twisty_s01_digital` | SMG2 `SB4E01.s01` | Digital 8-way + cal | `121` (dead@120) | `12.17 m` | `26.74 m` |
+| **`smg2_twisty_s01_pwm`** | **SMG2 `SB4E01.s01`** | **`--pwm-analog` + cal** | **`180 / 180` (0 deaths, limit)** | **`22.71 m`** (**94% of sim!**) | **`22.92 m`** |
+| **`smg2_double_time_s03_pwm_zeroshot`** | **SMG2 `SB4E01.s03` (2×)** | **`--pwm-analog` + cal (zero-shot)** | **`131`** (dead@130) | **`11.34 m`** | **`25.46 m`** |

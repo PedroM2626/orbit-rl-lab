@@ -87,7 +87,9 @@ def observation_from_game(mirror, rays_buf, game_pos_m, prev_pos_m, facing, samp
     raw[0, 3:6] = velocity / 20.0
     raw[0, 9:12] = facing
     raw[0, 12] = 1.0 if sample.grounded else 0.0
-    raw[0, 13] = sample.health / max(sample.max_health, 1)
+    hp = sample.health if sample.health is not None else 3
+    max_hp = sample.max_health if sample.max_health is not None else 3
+    raw[0, 13] = hp / max(max_hp, 1)
     d = goal - centre  # uniform gravity: the tangent frame is the world frame (checked against the simulator)
     raw[0, 18:21] = d / 50.0
     raw[0, 21] = np.linalg.norm(d) / 100.0
@@ -104,7 +106,11 @@ def observation_from_game(mirror, rays_buf, game_pos_m, prev_pos_m, facing, samp
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--course", choices=("sweet-sweet", "twisty", "double-time", "center"), default="sweet-sweet",
+                        help="retail Galaxy course and Dolphin savestate to run")
     parser.add_argument("--level", type=Path, help="level JSON the checkpoint was trained on (default: next to it)")
+    parser.add_argument("--calibrated-galaxy-air", action="store_true",
+                        help="enable Dolphin-calibrated Galaxy air-spin brake, long-jump spin drive, and ledge-fall cap on the mirror")
     parser.add_argument("--harness", type=Path, default=Path("C:/Users/Acer/Downloads/smg-rl"))
     parser.add_argument("--states", type=Path, default=Path("C:/Users/Acer/Downloads/smg-rl/data"))
     parser.add_argument("--dolphin", type=Path,
@@ -135,13 +141,39 @@ def main():
     model.eval()
     torch.manual_seed(args.seed)
 
-    config_file, slot, expected_stage, level_file, variant = COURSES["sweet-sweet"]
+    config_file, slot, expected_stage, level_file, variant = COURSES[args.course]
     sys.path[:0] = [str(args.harness.resolve() / "src")]
     from smg_rl.config import load_config
     from smg_rl.native import NativeDolphin
     from mario_rl import BatchEnv
 
-    level = args.level or args.checkpoint.parent / "sweet_sweet_original_scenario_1_rl.json"
+    level = args.level or (ROOT / "levels" / level_file)
+    if args.calibrated_galaxy_air:
+        import tempfile
+        lvl_obj = json.loads(Path(level).read_text(encoding="utf-8"))
+        pp = lvl_obj.setdefault("player_physics", {})
+        pp["air_fall_max_speed"] = 4.2
+        asr = pp.get("air_spin_response")
+        if isinstance(asr, dict):
+            asr["long_jump_drive"] = {
+                "initial_speed": 1.575,
+                "acceleration_per_control": 0.215,
+                "max_speed": 4.5,
+                "tail_acceleration_per_control": 0.18,
+                "coast_multiplier": 0.96,
+                "measured_directions": True,
+            }
+            asr["jump_spin_drive"] = {
+                "initial_speed": 2.75,
+                "acceleration_per_control": 0.22,
+                "max_speed": 4.5,
+                "tail_acceleration_per_control": 0.15,
+                "coast_multiplier": 0.96,
+                "measured_directions": False,
+            }
+        tmp_lvl = Path(tempfile.gettempdir()) / f"orbit_cal_{args.course}.json"
+        tmp_lvl.write_text(json.dumps(lvl_obj), encoding="utf-8")
+        level = tmp_lvl
     goal = T.goal_position(level, variant)
     max_steps = json.loads(Path(level).read_text(encoding="utf8")).get("max_steps", 18000)
     cfg = load_config(args.harness / "config" / config_file)
@@ -159,7 +191,7 @@ def main():
         if cand_rom.is_file():
             rom_path = cand_rom
         else:
-            nkit = args.states / "Super Mario Galaxy (USA) (En,Fr,Es).nkit.iso"
+            nkit = args.states / ROMS[game_id]
             rom_path = nkit if nkit.is_file() else cand_rom
     cfg["paths"].update(dolphin=str(dolphin_path.resolve()), rom=str(rom_path.resolve()),
                         assets=str(args.states.resolve()),
@@ -221,6 +253,8 @@ def main():
                     if pwm is not None:
                         dolphin_row = pwm.quantize_row(dolphin_row)
                     dolphin.advance(controls(dolphin_row))
+                    # Mirror runs in world frame: camera_yaw_deg cancels the game's camera offset,
+                    # so passing the unrotated world-frame `row` avoids diagonal-normalization bias.
                     mirror.step(row[None])
                     sample = dolphin.memory.sample()
                 game_pos = np.array(sample.position) / 100.0

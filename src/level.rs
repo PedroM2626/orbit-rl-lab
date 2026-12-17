@@ -2333,6 +2333,9 @@ pub struct PlayerPhysics {
     /// Optional base health meter size (defaults to 8 for SM64/DS/Sunshine; set to 3 for authentic Galaxy 3/6 HP).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_health: Option<u32>,
+    /// Optional cap on airborne horizontal speed when walking off a ledge without jumping (calibrated vs Dolphin SMG1/SMG2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub air_fall_max_speed: Option<f32>,
 }
 impl Default for PlayerPhysics {
     fn default() -> Self {
@@ -2384,6 +2387,7 @@ impl Default for PlayerPhysics {
             n64_slope_sliding: false,
             terminal_speed: 65.0,
             max_health: None,
+            air_fall_max_speed: None,
         }
     }
 }
@@ -2448,6 +2452,9 @@ impl PlayerPhysics {
                 .air_wall_rebound
                 .is_none_or(|rebound| rebound.validate())
             && self.max_health.is_none_or(|m| (1..=8).contains(&m))
+            && self
+                .air_fall_max_speed
+                .is_none_or(|s| s.is_finite() && s > 0.0)
     }
 }
 /// Gravity as one step per 30 Hz control, as `Super Mario 64 DS` applies it: the step comes
@@ -2576,6 +2583,9 @@ pub struct AirSpinResponse {
     pub release_speed: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub long_jump_drive: Option<AirSpinLongJumpDrive>,
+    /// Optional horizontal speed brake & cap during a non-long-jump air spin (calibrated vs Dolphin SMG1/SMG2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jump_spin_drive: Option<AirSpinLongJumpDrive>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -2599,19 +2609,25 @@ impl AirSpinResponse {
             && self.tail_controls <= 4
             && self.release_speed.is_finite()
             && self.tail.iter().all(|speed| speed.is_finite())
-            && self.long_jump_drive.is_none_or(|drive| {
-                [
-                    drive.initial_speed,
-                    drive.acceleration_per_control,
-                    drive.max_speed,
-                    drive.tail_acceleration_per_control,
-                    drive.coast_multiplier,
-                ]
-                .into_iter()
-                .all(|speed| speed.is_finite() && speed >= 0.0)
-                    && drive.initial_speed <= drive.max_speed
-                    && drive.coast_multiplier <= 1.0
-            })
+            && self
+                .long_jump_drive
+                .is_none_or(AirSpinResponse::valid_drive)
+            && self
+                .jump_spin_drive
+                .is_none_or(AirSpinResponse::valid_drive)
+    }
+    fn valid_drive(drive: AirSpinLongJumpDrive) -> bool {
+        [
+            drive.initial_speed,
+            drive.acceleration_per_control,
+            drive.max_speed,
+            drive.tail_acceleration_per_control,
+            drive.coast_multiplier,
+        ]
+        .into_iter()
+        .all(|speed| speed.is_finite() && speed >= 0.0)
+            && drive.initial_speed <= drive.max_speed
+            && drive.coast_multiplier <= 1.0
     }
     /// The vertical speed of the `index`th control after the press, or none once the response is over.
     pub fn speed(&self, index: u32) -> Option<f32> {

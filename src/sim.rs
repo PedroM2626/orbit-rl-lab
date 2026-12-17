@@ -5686,6 +5686,38 @@ impl State {
                         vertical = self.up * lift;
                         gscale = 0.0;
                     }
+                } else if let Some(drive) = response
+                    .jump_spin_drive
+                    .filter(|_| !self.air_spin_from_long_jump && self.air_spin_done)
+                {
+                    if sub == 0 {
+                        let carried = self.velocity - self.up * self.velocity.dot(self.up);
+                        long_spin_planar = match self.air_spin_index {
+                            Some(0) => {
+                                let mag = carried.length().min(drive.initial_speed);
+                                carried.normalize_or(self.facing) * mag
+                            }
+                            Some(index) if index < response.lift_controls => (carried
+                                + desired * drive.acceleration_per_control)
+                                .clamp_length_max(drive.max_speed),
+                            Some(_) => (carried + desired * drive.tail_acceleration_per_control)
+                                .clamp_length_max(drive.max_speed),
+                            None => {
+                                (carried * drive.coast_multiplier).clamp_length_max(drive.max_speed)
+                            }
+                        };
+                    }
+                    planar = long_spin_planar;
+                }
+            }
+            if let Some(cap) = physics.air_fall_max_speed {
+                if !self.grounded
+                    && !self.long_jump
+                    && self.air_spin_index.is_none()
+                    && !self.air_spin_done
+                    && vertical.dot(self.up) < -1.0
+                {
+                    planar = planar.clamp_length_max(cap);
                 }
             }
             if let Some(moves) = physics.galaxy_moves {

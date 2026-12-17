@@ -6,13 +6,17 @@ from pathlib import Path
 import sys
 import unittest
 
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
 
 
 class CrossRepoBenchmarksTests(unittest.TestCase):
+    @unittest.skipUnless(torch is not None, "PyTorch required")
     def test_hard_residual_pinn_3d_has_exact_zero_kinematic_residual(self):
         from benchmark_sciml_3d_pinn_mpc import DT, HardResidualPINN3D
 
@@ -43,6 +47,7 @@ class CrossRepoBenchmarksTests(unittest.TestCase):
         self.assertGreater(lev["f_stat"], 0.0)
         self.assertGreater(lev["std_a"], lev["std_b"])
 
+    @unittest.skipUnless(torch is not None, "PyTorch required")
     def test_discrete_qnet_cql_loss_is_finite_and_differentiable(self):
         from benchmark_offline_rl_galaxy import DiscreteQNet
 
@@ -79,6 +84,7 @@ class CrossRepoBenchmarksTests(unittest.TestCase):
         achieved_angle = math.degrees(math.atan2(mean_vec[0], mean_vec[1]))
         self.assertLess(abs(achieved_angle - target_angle), 0.5)
 
+    @unittest.skipUnless(torch is not None, "PyTorch required")
     def test_tdmpc2_lite_latent_dynamics_and_ema(self):
         import torch
         from benchmark_world_models_galaxy import TDMPC2Lite
@@ -99,6 +105,7 @@ class CrossRepoBenchmarksTests(unittest.TestCase):
         m.ema_update(tau=0.05)
         self.assertTrue(torch.isfinite(loss).item())
 
+    @unittest.skipUnless(torch is not None, "PyTorch required")
     def test_drq_random_shift_and_impala_aux_spr(self):
         import torch
         from benchmark_auxiliary_learning_galaxy import ImpalaAuxPolicy, drq_random_shift
@@ -115,6 +122,51 @@ class CrossRepoBenchmarksTests(unittest.TestCase):
         self.assertTrue(torch.isfinite(lp2).all().item())
         self.assertTrue(torch.isfinite(ent).all().item())
         pol.ema_update(tau=0.05)
+
+    def test_calibrated_galaxy_air_spin_brake_and_fall_cap(self):
+        import json
+        import tempfile
+        import numpy as np
+        from mario_rl.env import BatchEnv
+
+        base = ROOT / "levels" / "tutorial.json"
+        lvl = json.loads(base.read_text(encoding="utf-8"))
+        lvl["physics_profile"] = "galaxy"
+        pp = lvl.setdefault("player_physics", {})
+        pp["air_fall_max_speed"] = 4.2
+        pp["air_spin_response"] = {
+            "lift_speed": 7.05,
+            "step": 0.3,
+            "lift_controls": 11,
+            "tail": [3.27, 1.14, -0.78, 0.0],
+            "tail_controls": 3,
+            "release_speed": -1.62,
+            "jump_spin_drive": {
+                "initial_speed": 2.75,
+                "acceleration_per_control": 0.22,
+                "max_speed": 4.5,
+                "tail_acceleration_per_control": 0.15,
+                "coast_multiplier": 0.96,
+                "measured_directions": False,
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "cal_galaxy.json"
+            p.write_text(json.dumps(lvl), encoding="utf-8")
+            with BatchEnv(p, num_envs=1, seed=0) as env:
+                env.reset(0)
+                fwd = np.array([[0.0, -1.0, 0.0, 0.0, 0.0]], dtype=np.float32)
+                jmp = np.array([[0.0, -1.0, 1.0, 0.0, 0.0]], dtype=np.float32)
+                spn = np.array([[0.0, -1.0, 0.0, 0.0, 1.0]], dtype=np.float32)
+                for _ in range(10):
+                    env.step(fwd)
+                for _ in range(4):
+                    env.step(jmp)
+                env.step(spn)
+                env.step(fwd)
+                vel = env.observations[0, 3:6] * 20.0
+                hspeed = float(np.linalg.norm([vel[0], vel[2]]))
+                self.assertLessEqual(hspeed, 4.6)
 
 
 if __name__ == "__main__":

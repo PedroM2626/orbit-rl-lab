@@ -1,0 +1,93 @@
+{
+  "generated_at_utc": "2026-12-17T06:48:25.166482+00:00",
+  "device": "cuda",
+  "smg2_training": {
+    "domain_rand": true,
+    "controls": 1048576,
+    "train_wall_s": 44.66,
+    "sim_eval": {
+      "sim_nominal": {
+        "mean_progress_m": 24.172,
+        "max_progress_m": 24.172
+      },
+      "sim_yaw_neg4.63": {
+        "mean_progress_m": 25.584,
+        "max_progress_m": 25.584
+      }
+    }
+  },
+  "live_trials": {
+    "smg1_sweet_dr_pwm_calibrated": {
+      "course": "sweet-sweet",
+      "decisions_survived": 98,
+      "end": {
+        "decision": 97,
+        "reason": "dead"
+      },
+      "start_goal_distance_m": 293.0,
+      "best_goal_distance_m": 283.71,
+      "max_progress_m": 9.29,
+      "end_3d_disp_m": 28.856,
+      "first30_mean_sim_vs_game_err_m": 2.433,
+      "mean_sim_vs_game_err_m": 6.601,
+      "wall_seconds": 4.37,
+      "pwm_analog": true,
+      "camera_yaw_deg": -4.63,
+      "calibrated_galaxy_air": true
+    },
+    "smg2_twisty_s01_digital": {
+      "course": "twisty",
+      "decisions_survived": 121,
+      "end": {
+        "decision": 120,
+        "reason": "dead"
+      },
+      "start_goal_distance_m": 378.19,
+      "best_goal_distance_m": 366.02,
+      "max_progress_m": 12.17,
+      "end_3d_disp_m": 26.739,
+      "first30_mean_sim_vs_game_err_m": 4.362,
+      "mean_sim_vs_game_err_m": 14.287,
+      "wall_seconds": 4.74,
+      "pwm_analog": false,
+      "camera_yaw_deg": 0.0,
+      "calibrated_galaxy_air": true
+    },
+    "smg2_twisty_s01_pwm": {
+      "course": "twisty",
+      "decisions_survived": 180,
+      "end": {
+        "decision": 180,
+        "reason": "decision_limit"
+      },
+      "start_goal_distance_m": 378.19,
+      "best_goal_distance_m": 355.48,
+      "max_progress_m": 22.71,
+      "end_3d_disp_m": 22.924,
+      "first30_mean_sim_vs_game_err_m": 4.382,
+      "mean_sim_vs_game_err_m": 19.516,
+      "wall_seconds": 6.72,
+      "pwm_analog": true,
+      "camera_yaw_deg": 0.0,
+      "calibrated_galaxy_air": true
+    },
+    "smg2_double_time_s03_pwm_zeroshot": {
+      "course": "double-time",
+      "decisions_survived": 131,
+      "end": {
+        "decision": 130,
+        "reason": "dead"
+      },
+      "start_goal_distance_m": 532.05,
+      "best_goal_distance_m": 520.71,
+      "max_progress_m": 11.34,
+      "end_3d_disp_m": 25.458,
+      "first30_mean_sim_vs_game_err_m": 4.237,
+      "mean_sim_vs_game_err_m": 12.659,
+      "wall_seconds": 6.09,
+      "pwm_analog": true,
+      "camera_yaw_deg": 0.0,
+      "calibrated_galaxy_air": true
+    }
+  }
+}

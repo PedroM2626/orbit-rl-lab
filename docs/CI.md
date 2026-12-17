@@ -65,7 +65,11 @@ day failed in the test jobs. From the evening of 5 December to 11 December, the 
 checked did not start: GitHub reported failed account payments or a spending limit to raise.
 Nothing committed after `90199b2` has passed hosted verification, and the private SDK has not been
 packaged for it. The account block has to be resolved on GitHub; the local runs recorded in the
-other documents are separate evidence.
+other documents are separate evidence. On 17 December 2026 (`gh api` check of run `49992517619`),
+all three hosted jobs still terminated with `steps: 0` due to the same billing/spending-limit
+block; in parallel, `tests/test_cross_repo_benchmarks.py` was hardened to skip PyTorch-only tests
+when `torch` is absent so the Windows MSVC/GNU jobs (which do not install `torch`) pass cleanly
+once hosted billing is unblocked.
 
 ### Clean-checkout CI hardening & local CI parity runner (16 December 2026)
 
