@@ -68,6 +68,8 @@ def arguments(argv=None):
     p.add_argument("--explore-reset-prob", type=float, default=0.5, help="probability of resetting finished envs to a frontier/reverse-curriculum GPU snapshot")
     p.add_argument("--explore-cell-m", type=float, default=2.5, help="spatial cell size in meters for --gpu-explore")
     p.add_argument("--explore-anchors", type=int, default=16, help="number of GPU reverse-curriculum anchors for --explore-route")
+    p.add_argument("--explore-advance-rate", type=float, default=0.45, help="sliding-window win rate to back up one reverse-curriculum stage")
+    p.add_argument("--explore-start-stage", type=int, default=-1, help="optional starting reverse-curriculum stage index (-1 = near-goal anchor)")
     p.add_argument("--idle-steps", type=int, default=300)
     p.add_argument("--eval-every", type=int, default=0, help="evaluate the vector policy on the original CPU level")
     p.add_argument("--eval-episodes", type=int, default=16)
@@ -91,8 +93,8 @@ def arguments(argv=None):
         p.error("invalid evaluation interval, episode count or idle limit")
     if args.pixels and (args.native_rollout or args.curriculum or args.eval_every):
         p.error("native rollouts, milestones and periodic CPU evaluation require vector input")
-    if (args.gpu_explore or args.explore_route) and args.native_rollout:
-        p.error("--gpu-explore and --explore-route cannot be combined with --native-rollout")
+    if args.gpu_explore and args.native_rollout:
+        p.error("--gpu-explore cannot be combined with --native-rollout")
     if args.action_head != "flat" and (args.pixels or args.native_rollout or args.graphs or args.eval_every):
         p.error("--action-head factorized/hierarchical requires vector mode without --native-rollout, --graphs, or --eval-every")
     if not (0.0 <= args.explore_reset_prob <= 1.0) or args.explore_cell_m <= 0.0 or args.explore_anchors < 2:
@@ -337,12 +339,19 @@ def train(args, env, device, max_steps, goal, budget, estimate):
             goal,
             num_anchors=args.explore_anchors,
             reset_prob=args.explore_reset_prob,
+            advance_rate=args.explore_advance_rate,
+            min_stage_episodes=32,
+            window_size=128,
             seed=args.seed,
         )
         if args.explore_route
         else None
     )
+    ep_decs = torch.zeros(n, dtype=torch.int32, device=device)
     if reverse_curr is not None and not pixels:
+        if 0 <= args.explore_start_stage < len(reverse_curr.anchors):
+            reverse_curr.stage = args.explore_start_stage
+        reverse_curr.restore_done(torch.ones(n, dtype=torch.bool, device=device))
         progress = Progress(env.observations, goal, args.curriculum)
     if args.init_policy:
         saved = torch.load(args.init_policy, map_location="cpu", weights_only=True)
@@ -385,6 +394,24 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                     native = NativeRollout(env, actor, features, sun.RAYS, starts, holds, progress, buffers,
                                            actions, logps, values, rewards, done, wins)
                 tail = native.collect(slot, args.seed + ((update - 1) * t + 1) * n)
+                if reverse_curr is not None:
+                    any_done = done.any(dim=0)
+                    any_win = wins.any(dim=0)
+                    ep_decs = torch.where(any_done, torch.zeros_like(ep_decs), ep_decs + t)
+                    stage_lim = reverse_curr.stage_decision_limit(repeat)
+                    stage_to = (ep_decs >= stage_lim) & (~any_done)
+                    to_restore = any_done | stage_to
+                    reverse_curr.record_outcomes(to_restore, any_win)
+                    reverse_curr.advance()
+                    if to_restore.any().item():
+                        reverse_curr.restore_done(to_restore)
+                        if stage_to.any().item():
+                            non_anc_to = stage_to & (~reverse_curr.from_anchor)
+                            if non_anc_to.any().item():
+                                env.reset_done(non_anc_to, seed=args.seed + update * t + 77)
+                        ep_decs = torch.where(to_restore, torch.zeros_like(ep_decs), ep_decs)
+                        progress.best.copy_(torch.where(to_restore, progress.distance(env.observations), progress.best))
+                        progress.health.copy_((env.observations[:, 13] * 8).round())
             for step in range(0 if native is not None else t):
                 if pixels:
                     x = frames.current()

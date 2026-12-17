@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Native-rollout + CUDA Graphs + `bf16` GPU reverse curriculum (`153k–315k ctrl/s`): **100% greedy & 100% sampled full-start star completions** on calibrated SMG1 `Sweet Sweet` (`11 min`) & SMG2 `Twisty Trials` (`5.5 min`) + Center diagnostic (17 December)](native_revcur_galaxy_100pct_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Calibrated SMG1 `sweet_sweet_original.json` 36-anchor GPU reverse curriculum (`0.000000 m` PTX parity, `stage 35 → 29`, `5,590` train wins) + live Dolphin `RMGE01.s01` eval (17 December)](sweet_revcur_36a_dolphin_20261217.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [First pure-policy full-start star completions on calibrated SMG2 `twisty_trials_original.json` (`2/16` stoch wins, `308.5 m` mean, `376.6 m / 378.2 m` det) + live Dolphin `SB4E01.s01` eval (17 December)](twisty_revcur_dolphin_completion_20261217.json)

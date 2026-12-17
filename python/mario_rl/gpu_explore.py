@@ -7,6 +7,7 @@ never conflated with frontier or reverse-curriculum rollouts.
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -188,6 +189,7 @@ class GpuReverseCurriculum:
         reset_prob: float = 0.6,
         advance_rate: float = 0.45,
         min_stage_episodes: int = 16,
+        window_size: int = 128,
         seed: int = 0,
     ):
         if num_anchors < 2 or not (0.0 <= reset_prob <= 1.0):
@@ -198,13 +200,16 @@ class GpuReverseCurriculum:
         self.reset_prob = float(reset_prob)
         self.advance_rate = float(advance_rate)
         self.min_stage_episodes = int(min_stage_episodes)
+        self.window_size = max(int(window_size), self.min_stage_episodes)
         self.rng = random.Random(seed)
         self.anchors: list[object] = []
         self.anchor_steps: list[int] = []
         self.anchor_distances: list[float] = []
+        self.total_route_steps: int = 0
         self.from_anchor = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
         self.stage_episodes = 0
         self.stage_successes = 0
+        self._win_window: deque[int] = deque(maxlen=self.window_size)
         self.spawn_episodes = 0
         self.spawn_successes = 0
         self.total_restores = 0
@@ -215,11 +220,21 @@ class GpuReverseCurriculum:
     @torch.no_grad()
     def _build_anchors(self, num_anchors: int):
         payload = json.loads(self.route_path.read_text(encoding="utf-8"))
-        preset = payload["action_preset"]
-        indices = payload["actions"]
-        root_seed = int(payload.get("root_seed", 0))
-        table = torch.as_tensor(action_table(preset), dtype=torch.float32, device=self.env.device)
-        total_steps = len(indices)
+        root_seed = int(payload.get("root_seed", payload.get("seed", 0)))
+        if "controls" in payload and "actions" not in payload:
+            raw_controls = torch.as_tensor(payload["controls"], dtype=torch.float32, device=self.env.device)
+            total_steps = int(raw_controls.shape[0])
+            action_width = int(raw_controls.shape[1])
+            indices = None
+            table = None
+        else:
+            preset = payload["action_preset"]
+            indices = payload["actions"]
+            table = torch.as_tensor(action_table(preset), dtype=torch.float32, device=self.env.device)
+            raw_controls = None
+            total_steps = len(indices)
+            action_width = int(table.shape[1])
+        self.total_route_steps = total_steps
         if total_steps < 2:
             raise ValueError(f"explore route {self.route_path} has too few actions ({total_steps})")
 
@@ -229,7 +244,7 @@ class GpuReverseCurriculum:
         target_set = set(targets)
 
         self.env.reset(root_seed)
-        action_buf = torch.zeros((self.env.num_envs, table.shape[1]), dtype=torch.float32, device=self.env.device)
+        action_buf = torch.zeros((self.env.num_envs, action_width), dtype=torch.float32, device=self.env.device)
 
         def _capture(step_i: int):
             pos = self.env.observations[0, :3] * 50.0
@@ -240,8 +255,11 @@ class GpuReverseCurriculum:
 
         if 0 in target_set:
             _capture(0)
-        for step_i, act_idx in enumerate(indices, start=1):
-            action_buf[0].copy_(table[int(act_idx)])
+        for step_i in range(1, total_steps + 1):
+            if raw_controls is not None:
+                action_buf[0].copy_(raw_controls[step_i - 1])
+            else:
+                action_buf[0].copy_(table[int(indices[step_i - 1])])
             self.env.step_repeat(action_buf, action_buf, 1)
             if step_i in target_set:
                 _capture(step_i)
@@ -251,14 +269,24 @@ class GpuReverseCurriculum:
         # Reset the batch cleanly for training.
         self.env.reset(root_seed)
 
+    def stage_decision_limit(self, repeat: int = 2) -> int:
+        """Per-stage decision timeout proportional to remaining route length from current anchor."""
+        if self.stage <= 0 or not self.anchor_steps:
+            return 2400
+        rem_ticks = max(160, max(self.total_route_steps, self.anchor_steps[-1] + 80) - self.anchor_steps[self.stage])
+        return max(96, int(1.6 * rem_ticks / max(1, int(repeat))))
+
     @torch.no_grad()
     def record_outcomes(self, done_mask: torch.Tensor, win_mask: torch.Tensor):
         if not done_mask.any().item():
             return
         anchor_done = done_mask & self.from_anchor
         spawn_done = done_mask & ~self.from_anchor
-        self.stage_episodes += int(anchor_done.sum().item())
-        self.stage_successes += int((win_mask & anchor_done).sum().item())
+        if anchor_done.any().item():
+            w_flags = win_mask[anchor_done].cpu().tolist()
+            self._win_window.extend(1 if wf else 0 for wf in w_flags)
+            self.stage_episodes += len(w_flags)
+            self.stage_successes += sum(1 for wf in w_flags if wf)
         self.spawn_episodes += int(spawn_done.sum().item())
         self.spawn_successes += int((win_mask & spawn_done).sum().item())
 
@@ -286,23 +314,27 @@ class GpuReverseCurriculum:
         return len(mapping)
 
     def advance(self) -> bool:
-        """Back up one stage toward spawn when anchor success rate exceeds threshold."""
-        if self.stage <= 0 or self.stage_episodes < self.min_stage_episodes:
+        """Back up one stage toward spawn when sliding-window anchor success rate exceeds threshold."""
+        if self.stage <= 0 or len(self._win_window) < self.min_stage_episodes:
             return False
-        rate = self.stage_successes / max(1, self.stage_episodes)
+        rate = sum(self._win_window) / max(1, len(self._win_window))
         if rate >= self.advance_rate:
             self.stage -= 1
             self.stage_episodes = 0
             self.stage_successes = 0
+            self._win_window.clear()
             return True
         return False
 
     def metrics(self) -> dict:
+        win_rate = round(sum(self._win_window) / len(self._win_window), 4) if self._win_window else 0.0
         return {
             "curriculum_stage": self.stage,
             "curriculum_stages": len(self.anchors),
             "curriculum_anchor_step": self.anchor_steps[self.stage] if self.anchor_steps else 0,
             "curriculum_anchor_dist_m": self.anchor_distances[self.stage] if self.anchor_distances else None,
+            "curriculum_window_win_rate": win_rate,
+            "curriculum_window_n": len(self._win_window),
             "curriculum_restores": self.total_restores,
             "spawn_episodes": self.spawn_episodes,
             "spawn_successes": self.spawn_successes,

@@ -1,0 +1,132 @@
+{
+  "generated_at_utc": "2026-12-17T19:17:05.113859+00:00",
+  "pipeline": "tools/train_accelerated_ppo.py --native-rollout --graphs --precision bf16 --explore-route",
+  "speedup_vs_python_loop": "14.2x - 21.0x (15k -> 213k-315k ctrl/s on RTX 4070 Laptop GPU)",
+  "courses": {
+    "smg1_sweet_sweet_cal_stage1": {
+      "first_stage": 35,
+      "total_stages": 36,
+      "first_anchor_dist_m": 8.815,
+      "final_stage": 10,
+      "final_anchor_dist_m": 235.043,
+      "final_update": 450,
+      "transitions": 58982400,
+      "elapsed_s": 276.95,
+      "sps": 212971,
+      "cuda_peak_mib": 134.66,
+      "nonfinite_grad_norms": 0,
+      "total_train_successes": 22479,
+      "spawn_successes": 0,
+      "spawn_episodes": 25506,
+      "final_eval": null
+    },
+    "smg1_sweet_sweet_cal_final": {
+      "first_stage": 10,
+      "total_stages": 36,
+      "first_anchor_dist_m": 235.043,
+      "final_stage": 0,
+      "final_anchor_dist_m": 293.001,
+      "final_update": 900,
+      "transitions": 117964800,
+      "elapsed_s": 385.66,
+      "sps": 152941,
+      "cuda_peak_mib": 139.19,
+      "nonfinite_grad_norms": 0,
+      "total_train_successes": 24595,
+      "spawn_successes": 19052,
+      "spawn_episodes": 28014,
+      "final_eval": {
+        "eval": "final",
+        "update": 900,
+        "transitions": 117964800,
+        "elapsed_s": 396.845204,
+        "greedy": {
+          "success_rate": 1.0,
+          "death_rate": 0.0,
+          "mean_success_decisions": 715.0,
+          "closest_goal_m_best": 1.2,
+          "closest_goal_m_mean": 1.2
+        },
+        "sampled": {
+          "success_rate": 1.0,
+          "death_rate": 0.0,
+          "mean_success_decisions": 706.625,
+          "closest_goal_m_best": 1.1,
+          "closest_goal_m_mean": 1.2
+        }
+      }
+    },
+    "smg2_twisty_trials_cal_final": {
+      "first_stage": 39,
+      "total_stages": 40,
+      "first_anchor_dist_m": 13.39,
+      "final_stage": 0,
+      "final_anchor_dist_m": 378.207,
+      "final_update": 800,
+      "transitions": 104857600,
+      "elapsed_s": 332.69,
+      "sps": 315177,
+      "cuda_peak_mib": 134.66,
+      "nonfinite_grad_norms": 0,
+      "total_train_successes": 51275,
+      "spawn_successes": 35253,
+      "spawn_episodes": 56319,
+      "final_eval": {
+        "eval": "final",
+        "update": 800,
+        "transitions": 104857600,
+        "elapsed_s": 343.857797,
+        "greedy": {
+          "success_rate": 1.0,
+          "death_rate": 0.0,
+          "mean_success_decisions": 803.0,
+          "closest_goal_m_best": 1.2,
+          "closest_goal_m_mean": 1.2
+        },
+        "sampled": {
+          "success_rate": 1.0,
+          "death_rate": 0.0,
+          "mean_success_decisions": 808.875,
+          "closest_goal_m_best": 1.1,
+          "closest_goal_m_mean": 1.2
+        }
+      }
+    },
+    "smg1_center_of_the_universe_v2": {
+      "first_stage": 47,
+      "total_stages": 48,
+      "first_anchor_dist_m": 513.732,
+      "final_stage": 47,
+      "final_anchor_dist_m": 513.732,
+      "final_update": 1000,
+      "transitions": 131072000,
+      "elapsed_s": 854.76,
+      "sps": 153343,
+      "cuda_peak_mib": 134.66,
+      "nonfinite_grad_norms": 0,
+      "total_train_successes": 0,
+      "spawn_successes": 0,
+      "spawn_episodes": 162566,
+      "final_eval": {
+        "eval": "final",
+        "update": 1000,
+        "transitions": 131072000,
+        "elapsed_s": 927.340813,
+        "greedy": {
+          "success_rate": 0.0,
+          "death_rate": 1.0,
+          "mean_success_decisions": null,
+          "closest_goal_m_best": 587.0,
+          "closest_goal_m_mean": 587.0
+        },
+        "sampled": {
+          "success_rate": 0.0,
+          "death_rate": 0.9375,
+          "mean_success_decisions": null,
+          "closest_goal_m_best": 585.7,
+          "closest_goal_m_mean": 586.9
+        }
+      }
+    }
+  }
+}
