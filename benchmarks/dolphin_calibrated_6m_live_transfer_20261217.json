@@ -1,0 +1,112 @@
+{
+  "generated_at_utc": "2026-12-17T07:34:40.415623+00:00",
+  "device": "cuda",
+  "controls_per_stage": 6291456,
+  "max_decisions": 1000,
+  "training": {
+    "sweet_cal_dr_6m": {
+      "domain_rand": true,
+      "controls": 6291456,
+      "train_wall_s": 197.34,
+      "sim_eval": {
+        "sim_nominal": {
+          "mean_progress_m": 20.82,
+          "max_progress_m": 20.82
+        },
+        "sim_yaw_neg4.63": {
+          "mean_progress_m": 19.678,
+          "max_progress_m": 19.678
+        }
+      }
+    },
+    "twisty_cal_dr_6m": {
+      "domain_rand": true,
+      "controls": 6291456,
+      "train_wall_s": 291.39,
+      "sim_eval": {
+        "sim_nominal": {
+          "mean_progress_m": 111.912,
+          "max_progress_m": 111.912
+        },
+        "sim_yaw_neg4.63": {
+          "mean_progress_m": 110.846,
+          "max_progress_m": 110.846
+        }
+      }
+    }
+  },
+  "live_dolphin_trials": {
+    "smg1_sweet_6m_live_dyn_yaw": {
+      "course": "sweet-sweet",
+      "decisions_survived": 1000,
+      "end": {
+        "decision": 1000,
+        "reason": "decision_limit"
+      },
+      "completed_star": false,
+      "start_goal_distance_m": 293.0,
+      "best_goal_distance_m": 284.55,
+      "max_progress_m": 8.45,
+      "end_3d_disp_m": 8.486,
+      "mean_sim_vs_game_err_m": 12.799,
+      "initial_camera_yaw_deg": -4.63,
+      "final_camera_yaw_deg": -2.48,
+      "yaw_tracker_updates": 1,
+      "wall_seconds": 54.43
+    },
+    "smg2_twisty_6m_live_dyn_yaw": {
+      "course": "twisty",
+      "decisions_survived": 515,
+      "end": {
+        "decision": 514,
+        "reason": "dead"
+      },
+      "completed_star": false,
+      "start_goal_distance_m": 378.19,
+      "best_goal_distance_m": 337.77,
+      "max_progress_m": 40.43,
+      "end_3d_disp_m": 46.923,
+      "mean_sim_vs_game_err_m": 25.361,
+      "initial_camera_yaw_deg": 0.0,
+      "final_camera_yaw_deg": 15.77,
+      "yaw_tracker_updates": 47,
+      "wall_seconds": 27.81
+    },
+    "smg2_double_time_6m_live_zeroshot": {
+      "course": "double-time",
+      "decisions_survived": 1000,
+      "end": {
+        "decision": 1000,
+        "reason": "decision_limit"
+      },
+      "completed_star": false,
+      "start_goal_distance_m": 532.05,
+      "best_goal_distance_m": 524.61,
+      "max_progress_m": 7.44,
+      "end_3d_disp_m": 9.342,
+      "mean_sim_vs_game_err_m": 23.085,
+      "initial_camera_yaw_deg": 0.0,
+      "final_camera_yaw_deg": 8.0,
+      "yaw_tracker_updates": 1,
+      "wall_seconds": 48.85
+    },
+    "smg1_center_live_dyn_yaw_probe": {
+      "course": "center",
+      "decisions_survived": 40,
+      "end": {
+        "decision": 39,
+        "reason": "dead"
+      },
+      "completed_star": false,
+      "start_goal_distance_m": 620.3,
+      "best_goal_distance_m": 618.7,
+      "max_progress_m": 1.6,
+      "end_3d_disp_m": 18.239,
+      "mean_sim_vs_game_err_m": 3.778,
+      "initial_camera_yaw_deg": 223.8,
+      "final_camera_yaw_deg": 223.8,
+      "yaw_tracker_updates": 0,
+      "wall_seconds": 2.28
+    }
+  }
+}

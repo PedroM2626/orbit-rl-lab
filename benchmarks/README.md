@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Extended `6.29M`-control calibrated `mask_obs+DR` training & 1,000-decision live Dolphin transfer with `DynamicCameraYawTracker` (SMG2 `SB4E01.s01` `40.43 m` / `515` dec, SMG1 `RMGE01.s01` & SMG2 `SB4E01.s03` `1,000/1,000` zero-death) (17 December)](dolphin_calibrated_6m_live_transfer_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#73-extended-629m-control-calibrated-dr-training--long-horizon-live-dolphin-transfer-with-dynamiccamerayawtracker-dolphin_calibrated_6m_live_transfer_20261217json))
 - [Paired 4-course SMG1/SMG2 Dolphin physics calibration v2 (`airborne_from_jump`, savestate warmup & yaw: SMG1 `sweet-sweet` `0.558 m` / `M3 0.151 m`, SMG2 `twisty` `0.428 m` / `M3 0.149 m`, SMG2 `double-time` `0.420 m`, SMG1 `center` `6 mm` vertical) (17 December)](galaxy_dolphin_paired_calibration_v2_calibrated_20261217.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#71-paired-physics-calibration-in-srclevelrs--srcsimrs-galaxy_dolphin_paired_calibration_before_20261217json-vs-galaxy_dolphin_paired_calibration_after_20261217json))
 - [First live patched Dolphin SMG2 closed-loop transfer (`SB4E01.s01` `180/180` decisions / `22.71 m`, `SB4E01.s03` zero-shot `131` decisions / `11.34 m`) + calibrated SMG1 (`98` decisions, err halved) (17 December)](dolphin_smg2_live_transfer_20261217.json)

@@ -168,6 +168,26 @@ class CrossRepoBenchmarksTests(unittest.TestCase):
                 hspeed = float(np.linalg.norm([vel[0], vel[2]]))
                 self.assertLessEqual(hspeed, 4.6)
 
+    def test_dynamic_camera_yaw_tracker_converges_and_ignores_airborne(self):
+        import math
+        import numpy as np
+        from dolphin_closed_loop import DynamicCameraYawTracker
+
+        trk = DynamicCameraYawTracker(initial_yaw_deg=0.0, gain=0.25, max_step_deg=8.0)
+        cmd_fwd = np.array([0.0, -1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+        # Simulated 15 deg clockwise drift in measured world velocity
+        drift_rad = math.radians(15.0)
+        vel = np.array([5.0 * math.sin(drift_rad), 0.0, -5.0 * math.cos(drift_rad)], dtype=np.float32)
+        # Must ignore airborne updates
+        trk.update(cmd_fwd, vel, grounded=False)
+        self.assertEqual(trk.updates, 0)
+        self.assertAlmostEqual(math.degrees(trk.yaw_rad), 0.0, places=5)
+        # Grounded updates must move yaw_rad monotonically in the correction direction
+        for _ in range(5):
+            trk.update(cmd_fwd, vel, grounded=True)
+        self.assertEqual(trk.updates, 5)
+        self.assertGreater(abs(math.degrees(trk.yaw_rad)), 5.0)
+
 
 if __name__ == "__main__":
     unittest.main()

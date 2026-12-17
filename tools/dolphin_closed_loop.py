@@ -49,6 +49,45 @@ def rotate_stick(row, yaw_rad):
     return out
 
 
+class DynamicCameraYawTracker:
+    """Online closed-loop camera-yaw tracker driven by grounded RAM velocity vs. commanded stick.
+
+    Compares Mario's measured horizontal velocity heading in world coordinates against the
+    policy's commanded world-frame stick heading whenever Mario is grounded and moving cleanly,
+    updating `yaw_rad` via a bounded exponential moving average to track dynamic SMG1/SMG2
+    camera rotations on curved bridges and moving platforms.
+    """
+
+    def __init__(self, initial_yaw_deg: float = 0.0, gain: float = 0.20, max_step_deg: float = 8.0, min_speed: float = 2.5):
+        self.yaw_rad = math.radians(float(initial_yaw_deg))
+        self.gain = float(gain)
+        self.max_step_rad = math.radians(float(max_step_deg))
+        self.min_speed = float(min_speed)
+        self.updates = 0
+
+    def update(self, cmd_row: np.ndarray, vel_world: np.ndarray, grounded: bool) -> float:
+        if not grounded:
+            return self.yaw_rad
+        cx, cz = float(cmd_row[0]), float(cmd_row[1])
+        if cx * cx + cz * cz < 0.25:
+            return self.yaw_rad
+        vx, vz = float(vel_world[0]), float(vel_world[2])
+        hspeed = math.hypot(vx, vz)
+        if hspeed < self.min_speed:
+            return self.yaw_rad
+        # Stick (cx, cz) maps to world (+X, +Z) directly (forward is cz = -1 -> -Z).
+        cmd_ang = math.atan2(cx, cz)
+        meas_ang = math.atan2(vx, vz)
+        err = math.atan2(math.sin(meas_ang - cmd_ang), math.cos(meas_ang - cmd_ang))
+        # Reject sharp turnarounds (>75 deg) that reflect Mario's turning inertia rather than camera yaw.
+        if abs(err) > math.radians(75.0):
+            return self.yaw_rad
+        step = max(-self.max_step_rad, min(self.max_step_rad, self.gain * err))
+        self.yaw_rad = math.atan2(math.sin(self.yaw_rad + step), math.cos(self.yaw_rad + step))
+        self.updates += 1
+        return self.yaw_rad
+
+
 class SigmaDeltaAnalogBridge:
     """2D first-order Sigma-Delta (PWM) modulator for continuous stick steering over digital WASD IPC.
 
@@ -134,6 +173,8 @@ def main():
                         help="idle Dolphin warmup decisions before closed-loop start (default: per-course measured value)")
     parser.add_argument("--pwm-analog", action="store_true",
                         help="use 2D Sigma-Delta PWM modulation for continuous sub-degree stick steering over digital WASD IPC")
+    parser.add_argument("--dynamic-camera-yaw", action="store_true",
+                        help="adapt camera_yaw_deg online from grounded Dolphin RAM velocity vs commanded stick heading")
     parser.add_argument("--legacy-adapter", action="store_true",
                         help="use fixed repeat/30 dt and stick-only facing instead of scene_frame dt and velocity-derived facing")
     parser.add_argument("--output", type=Path, required=True)
@@ -219,6 +260,7 @@ def main():
               "mask_obs": T.MASK, "repeat": repeat, "greedy": not args.sample,
               "camera_yaw_deg": camera_yaw_deg, "warmup_decisions": warmup_decisions,
               "pwm_analog": bool(args.pwm_analog),
+              "dynamic_camera_yaw": bool(args.dynamic_camera_yaw),
               "legacy_adapter": args.legacy_adapter,
               "state_sha256": state_hash, "rows": []}
     dolphin = None
@@ -234,6 +276,7 @@ def main():
         start_dist = float(np.linalg.norm(start_game + [0, CENTER_OFFSET_Y, 0] - goal))
         best_goal = start_dist
         yaw_rad = math.radians(camera_yaw_deg)
+        yaw_tracker = DynamicCameraYawTracker(camera_yaw_deg) if args.dynamic_camera_yaw else None
         pwm = SigmaDeltaAnalogBridge() if args.pwm_analog else None
         sim_errs = []
         begin = time.perf_counter()
@@ -262,6 +305,8 @@ def main():
                 if (args.legacy_adapter or float(np.linalg.norm([vel[0], vel[2]])) <= 0.25) and (abs(T.ACTIONS[a][0]) + abs(T.ACTIONS[a][1]) > 0):
                     h = np.array([T.ACTIONS[a][0], 0.0, T.ACTIONS[a][1]])
                     facing = h / np.linalg.norm(h)
+                if yaw_tracker is not None:
+                    yaw_rad = yaw_tracker.update(T.ACTIONS[a], vel, bool(sample.grounded))
                 for k in range(repeat):
                     row = (T.ACTIONS if k == 0 else T.HOLD)[a].copy()
                     if T.AIR_CROUCH_MASK and not sample.grounded:  # crouch in the air is a ground pound in the game
@@ -299,6 +344,9 @@ def main():
             result["max_progress_m"] = round(start_dist - best_goal, 2)
             result["mean_sim_vs_game_err_m"] = round(float(np.mean(sim_errs)), 3) if sim_errs else 0.0
             result["max_sim_vs_game_err_m"] = round(float(np.max(sim_errs)), 3) if sim_errs else 0.0
+            if yaw_tracker is not None:
+                result["final_camera_yaw_deg"] = round(math.degrees(yaw_rad), 2)
+                result["yaw_tracker_updates"] = int(yaw_tracker.updates)
             result["wall_seconds"] = time.perf_counter() - begin
     except Exception as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"

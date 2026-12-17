@@ -257,3 +257,16 @@ Extended [`tools/dolphin_closed_loop.py`](../tools/dolphin_closed_loop.py) with 
 | `smg2_twisty_s01_digital` | SMG2 `SB4E01.s01` | Digital 8-way + cal | `121` (dead@120) | `12.17 m` | `26.74 m` |
 | **`smg2_twisty_s01_pwm`** | **SMG2 `SB4E01.s01`** | **`--pwm-analog` + cal** | **`180 / 180` (0 deaths, limit)** | **`22.71 m`** (**94% of sim!**) | **`22.92 m`** |
 | **`smg2_double_time_s03_pwm_zeroshot`** | **SMG2 `SB4E01.s03` (2×)** | **`--pwm-analog` + cal (zero-shot)** | **`131`** (dead@130) | **`11.34 m`** | **`25.46 m`** |
+
+### 7.3 Extended `6.29M`-Control Calibrated DR Training & Long-Horizon Live Dolphin Transfer with `DynamicCameraYawTracker` (`dolphin_calibrated_6m_live_transfer_20261217.json`)
+
+Added an online grounded-velocity camera-yaw tracker (`DynamicCameraYawTracker`, `--dynamic-camera-yaw`) to [`tools/dolphin_closed_loop.py`](../tools/dolphin_closed_loop.py), trained `sweet_cal_dr_6m.pt` (`20.82 m` sim) and `twisty_cal_dr_6m.pt` (**`111.91 m`** sim nominal / `110.85 m` at `-4.63°` yaw — **3.4×** above prior online PPO on Twisty with zero demonstrations) directly under the calibrated Galaxy physics + `mask_obs=True` + ramped DR (`6,291,456` controls/stage), and ran up to `1,000` live closed-loop decisions in patched `Dolphin.exe`:
+
+| Live Dolphin Trial (`1,000` max decisions) | Course / Savestate | Decisions Survived | Live Goal Progress | End 3D Disp | Tracked Yaw (`init → final`, updates) |
+| --- | --- | ---: | ---: | ---: | --- |
+| **`smg1_sweet_6m_live_dyn_yaw`** | SMG1 `RMGE01.s01` | **`1,000 / 1,000`** (0 deaths) | `8.45 m` | `8.49 m` | `-4.63° → -2.48°` (`1`) |
+| **`smg2_twisty_6m_live_dyn_yaw`** | **SMG2 `SB4E01.s01`** | **`515`** (dead@514) | **`40.43 m`** (new live record!) | **`46.92 m`** | `0.00° → +15.77°` (`47`) |
+| **`smg2_double_time_6m_live_zeroshot`** | SMG2 `SB4E01.s03` (2×) | **`1,000 / 1,000`** (0 deaths) | `7.44 m` | `9.34 m` | `0.00° → +8.00°` (`1`) |
+| `smg1_center_live_dyn_yaw_probe` | SMG1 `RMGE01.s03` | `40` (dead@39) | `1.60 m` | `18.24 m` | `223.8° → 223.8°` (`0`) |
+
+- **Honest status:** `completed_star = False` on all 4 live runs; full retail-game completion still requires moving-platform clock phase synchronization against Dolphin RAM and policies that reliably solve the full 293–378 m course under `mask_obs=True` + calibrated physics.
