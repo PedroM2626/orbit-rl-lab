@@ -144,3 +144,26 @@ Trained on a fixed dataset of **32,768 genuine mixed-quality transitions** (50% 
 - **`sweet_sweet_original.json` (`coin_hoard`, 4 colliding `Mario/Luigi` agents, 14,716 retail triangles):** `IPPO` (`40,755 ctrl/s`), `MAPPO` (`37,265 ctrl/s`), `CommMAPPO` (`35,866 ctrl/s`); Elo ratings remained tied near `1000` (`MAPPO 1008.02`, `IPPO/CommMAPPO 1000.00`, `Random 991.98`) at `737k` controls due to sparse 293 m coin spacing.
 - **`twisty_trials_original.json` (`race`, 4 colliding `Mario/Luigi` agents):** `IPPO` (`54,296 ctrl/s`), `CommMAPPO` (`48,612 ctrl/s`), `0/320` scratch wins without reverse curriculum.
 - **Native 3D Retail MARL Visual:** [4-Agent `Mario` vs `Luigi` on genuine SMG1 `sweet_sweet_original.json` (`coin_hoard`, `body_collision=True`) — GIF](media/marl_sweet_sweet_retail_mario_luigi.gif) | [Final Snapshot](screenshots/marl_sweet_sweet_retail_mario_luigi.png)
+
+---
+
+## 5. Completion-Focused Experiments & Live Dolphin Continuous Analog PWM (`a1_a2_twisty_completion_20261217.json` & `dolphin_analog_pwm_probe_20261217.json`)
+
+### 5.1 A1 & A2 on Genuine SMG2 `twisty_trials_original.json` (`spinning_spinning`, 378.2 m)
+
+Using a fresh route-free `2,142`-step star-winning trajectory discovered by `mario-rl explore` in `13.89 s` (`286,985 sps`, [`twisty_explore_20261217.json`](../benchmarks/twisty_explore_20261217.json)):
+- **A1 (`ResidualLNAttnHybridPolicy` + 5-stage GPU Snapshot Reverse Curriculum, `983,040` controls):** reached `best_d = 77.4 m` (stage 0, `tick=1800`), `140.3 m` (stage 1), `192.5 m` (stage 2), `276.4 m` (stage 3), and `4.82 m` net progress at full start (`0/16` wins) — demonstrating that 5 coarse stages spaced 450 ticks apart require denser reverse-curriculum staging or BC/DAgger warmstart on narrow rotating beams.
+- **A2 (Winning-Trajectory Offline RL, `N = 6,284` genuine transitions, 3 seeds `42..44`, full-start unseen-seed eval):**
+  - **`offline_bc_weighted`**: **`84.2 m`** mean full-start progress (`90.7`, `73.9`, `88.1 m`; best `287.5 m`, **2.6×** higher than the best online PPO `hybrid_continuous` `32.86 m`; `0/48` full completions due to compounding covariate shift over 2,142 steps).
+  - **`offline_cql_discrete`**: **`50.3 m`** mean progress (`74.0`, `38.2`, `38.6 m`; `0/48` wins) — complementing Package C by showing that weighted BC beats CQL on high-precision expert demos while CQL beats BC on low-quality mixed datasets.
+
+### 5.2 A3 — Live Patched Dolphin SMG1 Continuous Analog Bridge (`SigmaDeltaAnalogBridge`, `--pwm-analog`)
+
+[`tools/dolphin_closed_loop.py`](../tools/dolphin_closed_loop.py) now includes a 2D first-order Sigma-Delta PWM modulator (`SigmaDeltaAnalogBridge`, verified in [`tests/test_cross_repo_benchmarks.py`](../tests/test_cross_repo_benchmarks.py) to track `-4.63°` sub-degree camera yaw to `< 0.5°` over the 7-bit WASD shared-memory IPC). Live closed-loop trials in genuine **Super Mario Galaxy 1 (`BeltConveyerExGalaxy`, `RMGE01.s01`, 35 decisions)** ([`dolphin_analog_pwm_probe_20261217.json`](../benchmarks/dolphin_analog_pwm_probe_20261217.json)):
+
+| Live Dolphin Trial | Yaw Offset | Mode | End Pos (m) | Measured Heading | Distinct WASD Key Sets |
+| --- | ---: | --- | --- | ---: | ---: |
+| `digital_8way_yaw0` | `0.00°` | Digital 8-way | `[-0.423, -0.630, 12.877]` | `+0.330°` | 1 |
+| `digital_8way_yaw_neg4.63` | `-4.63°` | Digital 8-way | `[-0.423, -0.630, 12.877]` (**bit-identical!**) | `+0.330°` | 1 |
+| **`sigma_delta_pwm_yaw_neg4.63`** | `-4.63°` | **2D Sigma-Delta PWM** | `[-0.281, -0.630, 12.859]` | **`+0.937°`** (`+0.61°` real shift) | **2** |
+| **`sigma_delta_pwm_yaw_pos15.0`** | `+15.00°` | **2D Sigma-Delta PWM** | `[-0.573, +0.450, 11.342]` (stayed on upper deck) | **`-0.351°`** | **4** |

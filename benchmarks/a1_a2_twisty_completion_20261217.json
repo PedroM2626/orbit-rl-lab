@@ -1,0 +1,140 @@
+{
+  "generated_at_utc": "2026-12-17T05:41:25.138707+00:00",
+  "gpu_name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "level": "twisty_trials_original.json",
+  "variant": "spinning_spinning",
+  "retail_local_only": true,
+  "a1_reverse_curriculum_hybrid_attn": {
+    "architecture": "ResidualLNAttnHybridPolicy (Residual+LN+Attn + hybrid_continuous)",
+    "total_controls": 983040,
+    "elapsed_s": 31.28,
+    "controls_per_sec": 31423.0,
+    "stages": [
+      {
+        "stage_idx": 0,
+        "snapshot_tick": 1800,
+        "stage_wins": 0,
+        "stage_episodes": 1662,
+        "stage_best_dist_m": 77.427
+      },
+      {
+        "stage_idx": 1,
+        "snapshot_tick": 1350,
+        "stage_wins": 0,
+        "stage_episodes": 831,
+        "stage_best_dist_m": 140.327
+      },
+      {
+        "stage_idx": 2,
+        "snapshot_tick": 900,
+        "stage_wins": 0,
+        "stage_episodes": 581,
+        "stage_best_dist_m": 192.47
+      },
+      {
+        "stage_idx": 3,
+        "snapshot_tick": 450,
+        "stage_wins": 0,
+        "stage_episodes": 1033,
+        "stage_best_dist_m": 276.424
+      },
+      {
+        "stage_idx": 4,
+        "snapshot_tick": 0,
+        "stage_wins": 0,
+        "stage_episodes": 515,
+        "stage_best_dist_m": 371.651
+      }
+    ],
+    "full_start_eval": {
+      "episodes": 16,
+      "wins": 0,
+      "success_rate": 0.0,
+      "start_goal_dist_m": 378.207,
+      "closest_goal_dist_m_mean": 373.387,
+      "closest_goal_dist_m_best": 373.387,
+      "net_progress_m_mean": 4.82
+    }
+  },
+  "a2_winning_trajectory_offline_rl": {
+    "dataset_transitions": 6284,
+    "expert_trajectory_steps": 2142,
+    "action_preset": "platformer54",
+    "arms": {
+      "offline_bc_weighted": {
+        "wins_total": 0,
+        "net_progress_m_mean": 84.234,
+        "closest_goal_dist_m_best": 287.491,
+        "runs": [
+          {
+            "seed": 42,
+            "episodes": 16,
+            "wins": 0,
+            "success_rate": 0.0,
+            "start_goal_dist_m": 378.207,
+            "closest_goal_dist_m_mean": 287.491,
+            "closest_goal_dist_m_best": 287.491,
+            "net_progress_m_mean": 90.716
+          },
+          {
+            "seed": 43,
+            "episodes": 16,
+            "wins": 0,
+            "success_rate": 0.0,
+            "start_goal_dist_m": 378.207,
+            "closest_goal_dist_m_mean": 304.315,
+            "closest_goal_dist_m_best": 304.315,
+            "net_progress_m_mean": 73.892
+          },
+          {
+            "seed": 44,
+            "episodes": 16,
+            "wins": 0,
+            "success_rate": 0.0,
+            "start_goal_dist_m": 378.207,
+            "closest_goal_dist_m_mean": 290.111,
+            "closest_goal_dist_m_best": 290.111,
+            "net_progress_m_mean": 88.095
+          }
+        ]
+      },
+      "offline_cql_discrete": {
+        "wins_total": 0,
+        "net_progress_m_mean": 50.27,
+        "closest_goal_dist_m_best": 304.171,
+        "runs": [
+          {
+            "seed": 42,
+            "episodes": 16,
+            "wins": 0,
+            "success_rate": 0.0,
+            "start_goal_dist_m": 378.207,
+            "closest_goal_dist_m_mean": 304.171,
+            "closest_goal_dist_m_best": 304.171,
+            "net_progress_m_mean": 74.036
+          },
+          {
+            "seed": 43,
+            "episodes": 16,
+            "wins": 0,
+            "success_rate": 0.0,
+            "start_goal_dist_m": 378.207,
+            "closest_goal_dist_m_mean": 340.05,
+            "closest_goal_dist_m_best": 340.05,
+            "net_progress_m_mean": 38.156
+          },
+          {
+            "seed": 44,
+            "episodes": 16,
+            "wins": 0,
+            "success_rate": 0.0,
+            "start_goal_dist_m": 378.207,
+            "closest_goal_dist_m_mean": 339.588,
+            "closest_goal_dist_m_best": 339.588,
+            "net_progress_m_mean": 38.618
+          }
+        ]
+      }
+    }
+  }
+}

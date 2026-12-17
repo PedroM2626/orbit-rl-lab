@@ -7,6 +7,12 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Live patched Dolphin SMG1 continuous analog 2D Sigma-Delta PWM probe on `BeltConveyerExGalaxy` (`RMGE01.s01`) (17 December)](dolphin_analog_pwm_probe_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#52-a3--live-patched-dolphin-smg1-continuous-analog-bridge-sigmadeltaanalogbridge---pwm-analog))
+- [Completion-focused A1 (`Residual+LN+Attn + hybrid_continuous` GPU reverse curriculum) & A2 (winning-trajectory BC vs CQL) on genuine SMG2 `twisty_trials_original.json` (17 December)](a1_a2_twisty_completion_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#51-a1--a2-on-genuine-smg2-twisty_trials_originaljson-spinning_spinning-3782-m))
+- [Route-free native Rust explore solve of genuine SMG2 `twisty_trials_original.json` (`spinning_spinning`, 2,142 steps in 13.89 s) (17 December)](twisty_explore_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#51-a1--a2-on-genuine-smg2-twisty_trials_originaljson-spinning_spinning-3782-m))
 - [Route-free native Rust explore re-verification of genuine SMG1 `center_of_the_universe_original.json` (`course_before_bowser`, 5,601 steps in 50.0 s) (17 December)](center_explore_reverify_20261217.json)
   (record: [STATUS](../docs/STATUS.md#17-december-2026))
 - [True-3D MARL on genuine SMG1/SMG2 retail stages (`sweet_sweet_original.json` & `twisty_trials_original.json`, heterogeneous `Mario` vs `Luigi`, `body_collision=True`) (17 December)](marl_retail_galaxy_20261217.json)

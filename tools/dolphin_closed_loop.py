@@ -41,6 +41,38 @@ def rotate_stick(row, yaw_rad):
     return out
 
 
+class SigmaDeltaAnalogBridge:
+    """2D first-order Sigma-Delta (PWM) modulator for continuous stick steering over digital WASD IPC.
+
+    Converts any continuous stick vector (sx, sy) in [-1, 1]^2 (e.g. after sub-degree camera-yaw
+    rotation such as -4.63 deg or from a `hybrid_continuous` policy) into per-tick quantized
+    {-1, 0, +1}^2 directions whose running average converges to (sx, sy) with O(1/K) error.
+    """
+
+    def __init__(self, threshold: float = 0.5):
+        self.threshold = float(threshold)
+        self.err_x = 0.0
+        self.err_y = 0.0
+
+    def reset(self) -> None:
+        self.err_x = 0.0
+        self.err_y = 0.0
+
+    def quantize_row(self, row: np.ndarray) -> np.ndarray:
+        out = row.copy()
+        sx = float(np.clip(row[0], -1.0, 1.0))
+        sy = float(np.clip(row[1], -1.0, 1.0))
+        acc_x = self.err_x + sx
+        acc_y = self.err_y + sy
+        qx = 1.0 if acc_x >= self.threshold else (-1.0 if acc_x <= -self.threshold else 0.0)
+        qy = 1.0 if acc_y >= self.threshold else (-1.0 if acc_y <= -self.threshold else 0.0)
+        self.err_x = float(np.clip(acc_x - qx, -1.5, 1.5))
+        self.err_y = float(np.clip(acc_y - qy, -1.5, 1.5))
+        out[0] = qx
+        out[1] = qy
+        return out
+
+
 def observation_from_game(mirror, rays_buf, game_pos_m, prev_pos_m, facing, sample, goal, dt, max_steps, mask,
                           velocity_facing=True):
     raw = mirror.observations[:1].copy()
@@ -77,12 +109,15 @@ def main():
     parser.add_argument("--states", type=Path, default=Path("C:/Users/Acer/Downloads/smg-rl/data"))
     parser.add_argument("--dolphin", type=Path,
                         default=ROOT / "local_assets/dolphin_bridge/smg-rl-dolphin-2609a-native-win64/Dolphin.exe")
+    parser.add_argument("--rom", type=Path, help="explicit path to SMG1 ISO/NKit (fallback: roms/ or --states)")
     parser.add_argument("--graphics", choices=("D3D", "Vulkan"), default="D3D")
     parser.add_argument("--max-decisions", type=int, default=1800)
     parser.add_argument("--sample", action="store_true", help="sample actions instead of greedy")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--camera-yaw-deg", type=float, default=0.0,
                         help="camera-relative stick rotation in degrees applied before sending controls to Dolphin")
+    parser.add_argument("--pwm-analog", action="store_true",
+                        help="use 2D Sigma-Delta PWM modulation for continuous sub-degree stick steering over digital WASD IPC")
     parser.add_argument("--legacy-adapter", action="store_true",
                         help="use fixed repeat/30 dt and stick-only facing instead of scene_frame dt and velocity-derived facing")
     parser.add_argument("--output", type=Path, required=True)
@@ -113,7 +148,20 @@ def main():
     game_id = cfg["game"]["id"]
     state_path = args.states / f"{game_id}.s{slot:02d}"
     state_hash = hashlib.sha256(state_path.read_bytes()).hexdigest()
-    cfg["paths"].update(dolphin=str(args.dolphin.resolve()), rom=str((ROOT / "roms" / ROMS[game_id]).resolve()),
+    dolphin_path = args.dolphin
+    if not dolphin_path.is_file():
+        alt_dolphin = args.harness / ".local" / "native-dolphin" / "Dolphin.exe"
+        if alt_dolphin.is_file():
+            dolphin_path = alt_dolphin
+    rom_path = args.rom
+    if rom_path is None:
+        cand_rom = ROOT / "roms" / ROMS[game_id]
+        if cand_rom.is_file():
+            rom_path = cand_rom
+        else:
+            nkit = args.states / "Super Mario Galaxy (USA) (En,Fr,Es).nkit.iso"
+            rom_path = nkit if nkit.is_file() else cand_rom
+    cfg["paths"].update(dolphin=str(dolphin_path.resolve()), rom=str(rom_path.resolve()),
                         assets=str(args.states.resolve()),
                         user=str(ROOT / "local_assets/dolphin_probe" / state_hash[:16] / "template"),
                         runs=str(args.output.resolve().parent))
@@ -123,7 +171,8 @@ def main():
     result = {"kind": "closed_loop_dolphin", "checkpoint": str(args.checkpoint),
               "checkpoint_sha256": hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
               "mask_obs": T.MASK, "repeat": repeat, "greedy": not args.sample,
-              "camera_yaw_deg": args.camera_yaw_deg, "legacy_adapter": args.legacy_adapter,
+              "camera_yaw_deg": args.camera_yaw_deg, "pwm_analog": bool(args.pwm_analog),
+              "legacy_adapter": args.legacy_adapter,
               "state_sha256": state_hash, "rows": []}
     dolphin = None
     try:
@@ -136,6 +185,7 @@ def main():
         start_dist = float(np.linalg.norm(start_game + [0, CENTER_OFFSET_Y, 0] - goal))
         best_goal = start_dist
         yaw_rad = math.radians(args.camera_yaw_deg)
+        pwm = SigmaDeltaAnalogBridge() if args.pwm_analog else None
         sim_errs = []
         begin = time.perf_counter()
         with BatchEnv(level, variant=variant, num_envs=1, seed=0) as mirror:
@@ -168,6 +218,8 @@ def main():
                     if T.AIR_CROUCH_MASK and not sample.grounded:  # crouch in the air is a ground pound in the game
                         row[3] = 0.0
                     dolphin_row = rotate_stick(row, yaw_rad)
+                    if pwm is not None:
+                        dolphin_row = pwm.quantize_row(dolphin_row)
                     dolphin.advance(controls(dolphin_row))
                     mirror.step(row[None])
                     sample = dolphin.memory.sample()

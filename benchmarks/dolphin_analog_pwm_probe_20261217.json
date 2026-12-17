@@ -1,0 +1,117 @@
+{
+  "generated_at_utc": "2026-12-17T05:42:11.325053+00:00",
+  "dolphin_exe": "Dolphin.exe",
+  "rom": "Super Mario Galaxy (USA) (En,Fr,Es).nkit.iso",
+  "savestate": "RMGE01.s01",
+  "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+  "trials": [
+    {
+      "label": "digital_8way_yaw0",
+      "stage": "BeltConveyerExGalaxy",
+      "yaw_deg": 0.0,
+      "pwm_analog": false,
+      "decisions_run": 35,
+      "dead": false,
+      "start_m": [
+        -0.5,
+        0.45,
+        -0.5
+      ],
+      "end_m": [
+        -0.423,
+        -0.63,
+        12.877
+      ],
+      "disp_m": [
+        0.077,
+        -1.08,
+        13.377
+      ],
+      "horiz_dist_m": 13.377,
+      "measured_heading_deg": 0.33,
+      "distinct_wasd_key_sets": 1,
+      "wall_s": 4.88
+    },
+    {
+      "label": "digital_8way_yaw_neg4.63",
+      "stage": "BeltConveyerExGalaxy",
+      "yaw_deg": -4.63,
+      "pwm_analog": false,
+      "decisions_run": 35,
+      "dead": false,
+      "start_m": [
+        -0.5,
+        0.45,
+        -0.5
+      ],
+      "end_m": [
+        -0.423,
+        -0.63,
+        12.877
+      ],
+      "disp_m": [
+        0.077,
+        -1.08,
+        13.377
+      ],
+      "horiz_dist_m": 13.377,
+      "measured_heading_deg": 0.33,
+      "distinct_wasd_key_sets": 1,
+      "wall_s": 2.97
+    },
+    {
+      "label": "sigma_delta_pwm_yaw_neg4.63",
+      "stage": "BeltConveyerExGalaxy",
+      "yaw_deg": -4.63,
+      "pwm_analog": true,
+      "decisions_run": 35,
+      "dead": false,
+      "start_m": [
+        -0.5,
+        0.45,
+        -0.5
+      ],
+      "end_m": [
+        -0.281,
+        -0.63,
+        12.859
+      ],
+      "disp_m": [
+        0.219,
+        -1.08,
+        13.359
+      ],
+      "horiz_dist_m": 13.361,
+      "measured_heading_deg": 0.937,
+      "distinct_wasd_key_sets": 2,
+      "wall_s": 2.99
+    },
+    {
+      "label": "sigma_delta_pwm_yaw_pos15.0",
+      "stage": "BeltConveyerExGalaxy",
+      "yaw_deg": 15.0,
+      "pwm_analog": true,
+      "decisions_run": 35,
+      "dead": false,
+      "start_m": [
+        -0.5,
+        0.45,
+        -0.5
+      ],
+      "end_m": [
+        -0.573,
+        0.45,
+        11.342
+      ],
+      "disp_m": [
+        -0.073,
+        0.0,
+        11.842
+      ],
+      "horiz_dist_m": 11.842,
+      "measured_heading_deg": -0.351,
+      "distinct_wasd_key_sets": 4,
+      "wall_s": 3.05
+    }
+  ]
+}

@@ -58,6 +58,27 @@ class CrossRepoBenchmarksTests(unittest.TestCase):
         cql_reg.backward()
         self.assertTrue(all(p.grad is not None and torch.isfinite(p.grad).all() for p in q.parameters()))
 
+    def test_sigma_delta_analog_bridge_tracks_subdegree_camera_yaw(self):
+        import math
+        import numpy as np
+        from dolphin_closed_loop import SigmaDeltaAnalogBridge, rotate_stick
+
+        # Target: forward stick [0, 1] rotated by -4.63 deg camera yaw offset
+        yaw_rad = math.radians(-4.63)
+        target = rotate_stick(np.array([0.0, 1.0, 0.0, 0.0, 0.0], dtype=np.float32), yaw_rad)
+        bridge = SigmaDeltaAnalogBridge()
+        accum = np.zeros(2, dtype=np.float64)
+        steps = 200
+        for _ in range(steps):
+            q = bridge.quantize_row(target)
+            self.assertIn(float(q[0]), (-1.0, 0.0, 1.0))
+            self.assertIn(float(q[1]), (-1.0, 0.0, 1.0))
+            accum += q[:2]
+        mean_vec = accum / steps
+        target_angle = math.degrees(math.atan2(target[0], target[1]))
+        achieved_angle = math.degrees(math.atan2(mean_vec[0], mean_vec[1]))
+        self.assertLess(abs(achieved_angle - target_angle), 0.5)
+
 
 if __name__ == "__main__":
     unittest.main()
