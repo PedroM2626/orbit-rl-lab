@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Paired 4-course SMG1/SMG2 Dolphin physics calibration v2 (`airborne_from_jump`, savestate warmup & yaw: SMG1 `sweet-sweet` `0.558 m` / `M3 0.151 m`, SMG2 `twisty` `0.428 m` / `M3 0.149 m`, SMG2 `double-time` `0.420 m`, SMG1 `center` `6 mm` vertical) (17 December)](galaxy_dolphin_paired_calibration_v2_calibrated_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#71-paired-physics-calibration-in-srclevelrs--srcsimrs-galaxy_dolphin_paired_calibration_before_20261217json-vs-galaxy_dolphin_paired_calibration_after_20261217json))
 - [First live patched Dolphin SMG2 closed-loop transfer (`SB4E01.s01` `180/180` decisions / `22.71 m`, `SB4E01.s03` zero-shot `131` decisions / `11.34 m`) + calibrated SMG1 (`98` decisions, err halved) (17 December)](dolphin_smg2_live_transfer_20261217.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#72-first-live-closed-loop-smg2-dolphin-transfer-sb4e01s01--sb4e01s03-dolphin_smg2_live_transfer_20261217json))
 - [Paired SMG1/SMG2 Dolphin physics calibration after `jump_spin_drive` & `air_fall_max_speed` (`M3` `1.808 → 0.303 m`, `M4` `2.259 → 0.318 m`) (17 December)](galaxy_dolphin_paired_calibration_after_20261217.json)

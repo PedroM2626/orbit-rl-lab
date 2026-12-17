@@ -29,6 +29,14 @@ from mario_rl.sensors import body_rays  # noqa: E402
 
 CENTER_OFFSET_Y = 0.6  # simulator body centre above the feet position Dolphin reports (spawn 1.05 vs 0.45)
 
+# Measured live-Dolphin savestate camera yaw & intro input-lockout warmup decisions per course.
+COURSE_CALIBRATION = {
+    "sweet-sweet": {"camera_yaw_deg": -4.63, "warmup_decisions": 0},
+    "center": {"camera_yaw_deg": 223.8, "warmup_decisions": 2},
+    "twisty": {"camera_yaw_deg": 0.0, "warmup_decisions": 5},
+    "double-time": {"camera_yaw_deg": 0.0, "warmup_decisions": 5},
+}
+
 
 def rotate_stick(row, yaw_rad):
     if abs(yaw_rad) < 1e-6:
@@ -120,8 +128,10 @@ def main():
     parser.add_argument("--max-decisions", type=int, default=1800)
     parser.add_argument("--sample", action="store_true", help="sample actions instead of greedy")
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--camera-yaw-deg", type=float, default=0.0,
-                        help="camera-relative stick rotation in degrees applied before sending controls to Dolphin")
+    parser.add_argument("--camera-yaw-deg", type=float, default=None,
+                        help="camera-relative stick rotation in degrees (default: per-course measured value)")
+    parser.add_argument("--warmup-decisions", type=int, default=None,
+                        help="idle Dolphin warmup decisions before closed-loop start (default: per-course measured value)")
     parser.add_argument("--pwm-analog", action="store_true",
                         help="use 2D Sigma-Delta PWM modulation for continuous sub-degree stick steering over digital WASD IPC")
     parser.add_argument("--legacy-adapter", action="store_true",
@@ -200,15 +210,22 @@ def main():
     cfg["parallel"].update(hidden=True, quiet_ui=True, frame_skip=2, graphics_backend=args.graphics,
                            startup_timeout=35, timeout=30)
     cfg["variations"][0]["start_slot"] = slot
+    cal_defaults = COURSE_CALIBRATION.get(args.course, {"camera_yaw_deg": 0.0, "warmup_decisions": 0})
+    camera_yaw_deg = cal_defaults["camera_yaw_deg"] if args.camera_yaw_deg is None else args.camera_yaw_deg
+    warmup_decisions = cal_defaults["warmup_decisions"] if args.warmup_decisions is None else args.warmup_decisions
     result = {"kind": "closed_loop_dolphin", "checkpoint": str(args.checkpoint),
               "checkpoint_sha256": hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
+              "course": args.course,
               "mask_obs": T.MASK, "repeat": repeat, "greedy": not args.sample,
-              "camera_yaw_deg": args.camera_yaw_deg, "pwm_analog": bool(args.pwm_analog),
+              "camera_yaw_deg": camera_yaw_deg, "warmup_decisions": warmup_decisions,
+              "pwm_analog": bool(args.pwm_analog),
               "legacy_adapter": args.legacy_adapter,
               "state_sha256": state_hash, "rows": []}
     dolphin = None
     try:
         dolphin = NativeDolphin(cfg)
+        for _ in range(max(0, warmup_decisions) * repeat):
+            dolphin.advance([])
         initial = dolphin.memory.sample()
         if initial.stage != expected_stage:
             raise RuntimeError(f"Savestate must use {expected_stage}")
@@ -216,7 +233,7 @@ def main():
         start_game = np.array(initial.position) / 100.0
         start_dist = float(np.linalg.norm(start_game + [0, CENTER_OFFSET_Y, 0] - goal))
         best_goal = start_dist
-        yaw_rad = math.radians(args.camera_yaw_deg)
+        yaw_rad = math.radians(camera_yaw_deg)
         pwm = SigmaDeltaAnalogBridge() if args.pwm_analog else None
         sim_errs = []
         begin = time.perf_counter()

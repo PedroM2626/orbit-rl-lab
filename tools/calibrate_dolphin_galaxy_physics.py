@@ -84,6 +84,7 @@ def run_course_maneuvers(
     dolphin_path: Path,
     *,
     camera_yaw_deg: float = 0.0,
+    warmup_decisions: int = 0,
     pwm_analog: bool = True,
     calibrated: bool = False,
     n_dec: int = 30,
@@ -144,6 +145,9 @@ def run_course_maneuvers(
         dolphin = None
         try:
             dolphin = NativeDolphin(cfg)
+            # Advance past savestate intro input-lockout frames (measured per savestate)
+            for _ in range(max(0, warmup_decisions) * 2):
+                dolphin.advance([])
             init = dolphin.memory.sample()
             if init.stage != expected_stage:
                 raise RuntimeError(f"Expected {expected_stage}, got {init.stage}")
@@ -151,7 +155,11 @@ def run_course_maneuvers(
             rows = []
             with BatchEnv(level, variant=variant, num_envs=1, seed=0) as sim:
                 sim.reset(seed=0)
-                # Record initial offset between Dolphin feet+CENTER_OFFSET_Y and sim spawn
+                if calibrated:
+                    # 1 idle settle step resolves static spawn floor-clearance offset (e.g. +0.40 m on Twisty, -0.15 m on Sweet Sweet)
+                    idle = np.zeros((1, 5), dtype=np.float32)
+                    for _ in range(4):
+                        sim.step(idle)
                 g0 = np.array(init.position, dtype=np.float64) / 100.0 + np.array([0.0, CENTER_OFFSET_Y, 0.0])
                 s0 = sim.observations[0, 0:3].astype(np.float64) * 50.0
                 init_offset = g0 - s0
@@ -259,15 +267,20 @@ def main() -> None:
 
     out = args.out or (ROOT / "benchmarks" / f"galaxy_dolphin_paired_calibration_{args.tag}_20261217.json")
     print(f"=== PAIRED DOLPHIN vs SIMULATOR PHYSICS CALIBRATION ({args.tag}, calibrated={args.calibrated}) ===")
-    smg1 = run_course_maneuvers("sweet-sweet", args.harness, args.states, args.dolphin, camera_yaw_deg=-4.63, pwm_analog=True, calibrated=args.calibrated, n_dec=args.n_dec)
-    smg2 = run_course_maneuvers("twisty", args.harness, args.states, args.dolphin, camera_yaw_deg=0.0, pwm_analog=True, calibrated=args.calibrated, n_dec=args.n_dec)
+    smg1 = run_course_maneuvers("sweet-sweet", args.harness, args.states, args.dolphin, camera_yaw_deg=-4.63, warmup_decisions=0, pwm_analog=True, calibrated=args.calibrated, n_dec=args.n_dec)
+    center = run_course_maneuvers("center", args.harness, args.states, args.dolphin, camera_yaw_deg=223.8, warmup_decisions=2 if args.calibrated else 0, pwm_analog=True, calibrated=args.calibrated, n_dec=args.n_dec)
+    smg2 = run_course_maneuvers("twisty", args.harness, args.states, args.dolphin, camera_yaw_deg=0.0, warmup_decisions=5 if args.calibrated else 0, pwm_analog=True, calibrated=args.calibrated, n_dec=args.n_dec)
+    smg2_dt = run_course_maneuvers("double-time", args.harness, args.states, args.dolphin, camera_yaw_deg=0.0, warmup_decisions=5 if args.calibrated else 0, pwm_analog=True, calibrated=args.calibrated, n_dec=args.n_dec)
 
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "tag": args.tag,
+        "calibrated": bool(args.calibrated),
         "n_decisions": args.n_dec,
         "smg1_sweet_sweet": smg1,
+        "smg1_center": center,
         "smg2_twisty_trials": smg2,
+        "smg2_double_time": smg2_dt,
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")

@@ -2084,6 +2084,8 @@ pub struct State {
     #[serde(skip)]
     air_spin_from_long_jump: bool,
     #[serde(skip)]
+    airborne_from_jump: bool,
+    #[serde(skip)]
     directional_spin: Option<galaxy_spin::DirectionalSpin>,
     /// Controls left of a spin on the ground, which holds or slows the walk.
     ground_spin_left: u32,
@@ -2586,6 +2588,7 @@ impl State {
             air_spin_done: false,
             air_spin_pending: false,
             air_spin_from_long_jump: false,
+            airborne_from_jump: false,
             directional_spin: None,
             ground_spin_left: 0,
             landing_resume: None,
@@ -2714,6 +2717,7 @@ impl State {
         self.air_spin_done = false;
         self.air_spin_pending = false;
         self.air_spin_from_long_jump = false;
+        self.airborne_from_jump = false;
         self.directional_spin = None;
         self.ground_spin_left = 0;
         self.landing_resume = None;
@@ -5382,6 +5386,7 @@ impl State {
                                 self.air_spin_pending = false;
                                 self.air_spin_index = None;
                                 self.air_spin_from_long_jump = false;
+                                self.airborne_from_jump = false;
                                 self.directional_spin = None;
                             }
                         }
@@ -5602,6 +5607,7 @@ impl State {
                     self.air_spin_index = None;
                     self.air_spin_pending = false;
                     self.air_spin_from_long_jump = false;
+                    self.airborne_from_jump = false;
                     self.directional_spin = None;
                 } else if sub == 0 {
                     if self.air_spin_pending {
@@ -5710,8 +5716,14 @@ impl State {
                     planar = long_spin_planar;
                 }
             }
+            if self.grounded {
+                self.airborne_from_jump = false;
+            } else if vertical.dot(self.up) > 2.0 {
+                self.airborne_from_jump = true;
+            }
             if let Some(cap) = physics.air_fall_max_speed {
                 if !self.grounded
+                    && !self.airborne_from_jump
                     && !self.long_jump
                     && self.air_spin_index.is_none()
                     && !self.air_spin_done

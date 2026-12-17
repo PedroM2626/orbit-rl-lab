@@ -236,6 +236,17 @@ Live 30-decision paired maneuvers in patched `Dolphin.exe` revealed three exact 
 | **SMG2 `twisty` `M3_jump_air_spin`** | `3.853 m` (`3.788 m`) | **`2.345 m`** (`2.275 m`) | **`-39.1%`** |
 | **SMG2 `twisty` `M4_long_jump_spin`** | `3.915 m` (`3.841 m`) | **`1.582 m`** (`1.505 m`) | **`-59.6%`** |
 
+#### Calibration v2: `airborne_from_jump` Distinction, Savestate Intro-Lockout Warmup & 4-Course Sweep (`galaxy_dolphin_paired_calibration_v2_calibrated_20261217.json`)
+
+Tick-by-tick inspection revealed two further exact sources of residual discrepancy: (a) `air_fall_max_speed` was also clamping descending running jumps (`M2`), resolved by adding a 1-bit `airborne_from_jump` flag in `src/sim.rs` so the cap applies strictly to ledge walk-offs (`M1`); and (b) retail Dolphin savestates carry per-course intro input lockout (`SB4E01.s01`/`s03`: `5` decisions; `RMGE01.s03`: `2` decisions) and camera yaw (`RMGE01.s03` `Center`: `223.8°`), plus static spawn clearance settling. Added `COURSE_CALIBRATION` and `--warmup-decisions` to [`tools/dolphin_closed_loop.py`](../tools/dolphin_closed_loop.py):
+
+| Retail Course & Savestate (30 decisions, v2) | `M1_walk` | `M2_run_jump` | `M3_air_spin` (`y` err) | `M4_lj_spin` (`y` err) | 4-Maneuver Mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **SMG1 `sweet-sweet` (`RMGE01.s01`, yaw `-4.63°`)** | `0.796 m` | `0.931 m` | **`0.151 m`** (`0.006 m`, **-91.6%**) | **`0.353 m`** (`0.026 m`, **-84.4%**) | **`0.558 m`** (**-66.2%**) |
+| **SMG2 `twisty` (`SB4E01.s01`, warmup `5`)** | `1.001 m` | **`0.336 m`** | **`0.149 m`** (`0.023 m`, **-96.1%**) | **`0.224 m`** (`0.039 m`, **-94.3%**) | **`0.428 m`** (**-85.9%**) |
+| **SMG2 `double-time` (`SB4E01.s03`, warmup `5`)** | `0.954 m` | **`0.389 m`** | **`0.121 m`** (`0.012 m`) | **`0.217 m`** (`0.035 m`) | **`0.420 m`** |
+| **SMG1 `center` (`RMGE01.s03`, yaw `223.8°`, warmup `2`)** | `4.088 m` | `2.979 m` | `1.744 m` (`0.006 m`) | `1.265 m` (`0.051 m`, **-72.5%**) | `2.519 m` (dynamic bridge cam) |
+
 ### 7.2 First Live Closed-Loop SMG2 Dolphin Transfer (`SB4E01.s01` & `SB4E01.s03`, `dolphin_smg2_live_transfer_20261217.json`)
 
 Extended [`tools/dolphin_closed_loop.py`](../tools/dolphin_closed_loop.py) with `--course {sweet-sweet,twisty,double-time,center}`, `--calibrated-galaxy-air`, and SMG2 RAM `health/max_health` null-safety, then evaluated a `1.05M`-control `mask_obs=True` DR PPO policy (`24.17 m` sim) **live in patched `Dolphin.exe`** on genuine **Super Mario Galaxy 2 (USA)**:
