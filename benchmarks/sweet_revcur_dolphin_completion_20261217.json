@@ -1,0 +1,51 @@
+{
+  "generated_at_utc": "2026-12-17T16:44:52.367798+00:00",
+  "course": "sweet-sweet",
+  "level": "local_assets\\calibrated_levels\\sweet_sweet_cal.json",
+  "variant": "scenario_1",
+  "domain_rand": true,
+  "num_anchors": 36,
+  "final_stage": 2,
+  "reached_spawn_upd": null,
+  "total_train_wins": 0,
+  "elapsed_s": 1129.66,
+  "best_full_start_eval": {
+    "upd": 560,
+    "det": {
+      "episodes": 16,
+      "deterministic": true,
+      "wins": 0,
+      "win_rate": 0.0,
+      "mean_win_decisions": null,
+      "mean_progress_m": 21.97,
+      "best_progress_m": 21.97,
+      "closest_goal_m": 271.03
+    },
+    "stoch": {
+      "episodes": 16,
+      "deterministic": false,
+      "wins": 0,
+      "win_rate": 0.0,
+      "mean_win_decisions": null,
+      "mean_progress_m": 7.69,
+      "best_progress_m": 27.04,
+      "closest_goal_m": 265.96
+    }
+  },
+  "stage_log": [],
+  "live_dolphin": {
+    "decisions_survived": 135,
+    "end": {
+      "decision": 134,
+      "reason": "dead"
+    },
+    "completed_star": false,
+    "start_goal_distance_m": 293.0,
+    "best_goal_distance_m": 290.53,
+    "max_progress_m": 2.47,
+    "mean_sim_vs_game_err_m": 12.898,
+    "final_camera_yaw_deg": null,
+    "yaw_tracker_updates": 0,
+    "wall_seconds": 3.44
+  }
+}

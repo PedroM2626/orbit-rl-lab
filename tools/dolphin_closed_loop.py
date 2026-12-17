@@ -280,8 +280,11 @@ def main():
         pwm = SigmaDeltaAnalogBridge() if args.pwm_analog else None
         sim_errs = []
         begin = time.perf_counter()
-        with BatchEnv(level, variant=variant, num_envs=1, seed=0) as mirror:
+        with BatchEnv(level, variant=variant, num_envs=1, seed=0) as mirror, \
+                BatchEnv(level, variant=variant, num_envs=1, seed=0) as diag_mirror:
             mirror.reset(seed=0)
+            diag_mirror.reset(seed=0)
+            idle_row = np.zeros((1, 5), dtype=np.float32)
             rays_buf = None
             sample = initial
             prev_scene_frame = initial.scene_frame
@@ -315,12 +318,12 @@ def main():
                     if pwm is not None:
                         dolphin_row = pwm.quantize_row(dolphin_row)
                     dolphin.advance(controls(dolphin_row))
-                    # Mirror runs in world frame: camera_yaw_deg cancels the game's camera offset,
-                    # so passing the unrotated world-frame `row` avoids diagonal-normalization bias.
-                    mirror.step(row[None])
+                    # Keep obs mirror alive at spawn so moving platforms & stage clock NEVER freeze!
+                    mirror.step(idle_row)
+                    diag_mirror.step(row[None])
                     sample = dolphin.memory.sample()
                 game_pos = np.array(sample.position) / 100.0
-                sim_pos = mirror.observations[0, 0:3] * 50.0
+                sim_pos = diag_mirror.observations[0, 0:3] * 50.0
                 sim_err = float(np.linalg.norm(sim_pos - (game_pos + [0, CENTER_OFFSET_Y, 0])))
                 sim_errs.append(sim_err)
                 distance = float(np.linalg.norm(game_pos + [0, CENTER_OFFSET_Y, 0] - goal))

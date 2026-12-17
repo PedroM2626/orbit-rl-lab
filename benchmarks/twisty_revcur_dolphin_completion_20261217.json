@@ -1,0 +1,51 @@
+{
+  "generated_at_utc": "2026-12-17T16:23:23.730378+00:00",
+  "course": "twisty",
+  "level": "local_assets\\calibrated_levels\\twisty_trials_cal.json",
+  "variant": "spinning_spinning",
+  "domain_rand": true,
+  "num_anchors": 8,
+  "final_stage": 0,
+  "reached_spawn_upd": null,
+  "total_train_wins": 295,
+  "elapsed_s": 549.72,
+  "best_full_start_eval": {
+    "upd": 320,
+    "det": {
+      "episodes": 16,
+      "deterministic": true,
+      "wins": 0,
+      "win_rate": 0.0,
+      "mean_win_decisions": null,
+      "mean_progress_m": 258.01,
+      "best_progress_m": 258.01,
+      "closest_goal_m": 120.19
+    },
+    "stoch": {
+      "episodes": 16,
+      "deterministic": false,
+      "wins": 2,
+      "win_rate": 0.125,
+      "mean_win_decisions": 1060.0,
+      "mean_progress_m": 308.47,
+      "best_progress_m": 377.03,
+      "closest_goal_m": 1.18
+    }
+  },
+  "stage_log": [],
+  "live_dolphin": {
+    "decisions_survived": 128,
+    "end": {
+      "decision": 127,
+      "reason": "dead"
+    },
+    "completed_star": false,
+    "start_goal_distance_m": 378.19,
+    "best_goal_distance_m": 351.81,
+    "max_progress_m": 26.38,
+    "mean_sim_vs_game_err_m": 16.809,
+    "final_camera_yaw_deg": null,
+    "yaw_tracker_updates": 0,
+    "wall_seconds": 4.21
+  }
+}

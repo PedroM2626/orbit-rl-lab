@@ -7,6 +7,10 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [First pure-policy full-start star completions on calibrated SMG2 `twisty_trials_original.json` (`2/16` stoch wins, `308.5 m` mean, `376.6 m / 378.2 m` det) + live Dolphin `SB4E01.s01` eval (17 December)](twisty_revcur_dolphin_completion_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
+- [Calibrated SMG1 `sweet_sweet_original.json` GPU reverse-curriculum diagnostic (`3/36` GPU anchors captured due to `gpu_kernels.rs` parity gap) + live Dolphin `RMGE01.s01` eval (17 December)](sweet_revcur_dolphin_completion_20261217.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Extended `6.29M`-control calibrated `mask_obs+DR` training & 1,000-decision live Dolphin transfer with `DynamicCameraYawTracker` (SMG2 `SB4E01.s01` `40.43 m` / `515` dec, SMG1 `RMGE01.s01` & SMG2 `SB4E01.s03` `1,000/1,000` zero-death) (17 December)](dolphin_calibrated_6m_live_transfer_20261217.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#73-extended-629m-control-calibrated-dr-training--long-horizon-live-dolphin-transfer-with-dynamiccamerayawtracker-dolphin_calibrated_6m_live_transfer_20261217json))
 - [Paired 4-course SMG1/SMG2 Dolphin physics calibration v2 (`airborne_from_jump`, savestate warmup & yaw: SMG1 `sweet-sweet` `0.558 m` / `M3 0.151 m`, SMG2 `twisty` `0.428 m` / `M3 0.149 m`, SMG2 `double-time` `0.420 m`, SMG1 `center` `6 mm` vertical) (17 December)](galaxy_dolphin_paired_calibration_v2_calibrated_20261217.json)
