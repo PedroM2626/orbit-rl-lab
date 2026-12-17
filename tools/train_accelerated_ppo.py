@@ -50,6 +50,7 @@ def arguments(argv=None):
     p.add_argument("--rnd", action="store_true", help="Sunshine vector novelty and intrinsic critic")
     p.add_argument("--overlap", action="store_true", help="fit the RND networks during the following rollout")
     p.add_argument("--hold-jump", action="store_true")
+    p.add_argument("--mask-obs", action="store_true", help="zero non-RAM simulator slots (14:17, 24:64) for live Dolphin transfer")
     p.add_argument(
         "--action-head",
         choices=["flat", "factorized", "hierarchical"],
@@ -234,7 +235,8 @@ def checkpoint(args, actor, first, hold, update, total, intrinsic, progress):
     if args.pixels:
         state.update(actions="compact21", channels=args.stack * (3 if args.rgb else 1), size=args.size, vector_dim=0)
     else:
-        state.update(actions=first.tolist(), held_actions=hold.tolist(), repeat=2, mask_obs=False)
+        state.update(actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
+                     mask_obs=bool(args.mask_obs), air_crouch_mask=bool(args.mask_obs))
     if intrinsic:
         intrinsic.join()
         state.update(rnd=intrinsic.rnd.state_dict(), int_value=intrinsic.critic.state_dict(),
@@ -295,6 +297,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         frames = FrameHistory(camera, t, args.stack)
         repeat, gamma = 1, 0.99
     else:
+        sun.MASK = bool(args.mask_obs)
+        sun.AIR_CROUCH_MASK = bool(args.mask_obs)
         first, hold = sun.action_tables(hold_jump=args.hold_jump)
         if structured:
             model = ActionHeadPolicy(

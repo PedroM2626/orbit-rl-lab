@@ -183,6 +183,9 @@ def main():
     ck = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     T.MASK = bool(ck.get("mask_obs", False))
     T.AIR_CROUCH_MASK = bool(ck.get("air_crouch_mask", False))
+    if "actions" in ck and isinstance(ck["actions"], (list, np.ndarray)):
+        T.ACTIONS = np.asarray(ck["actions"], dtype=np.float32)[:, :5]
+        T.HOLD = np.asarray(ck.get("held_actions", ck["actions"]), dtype=np.float32)[:, :5]
     if ck.get("crouch_tap"):
         T.HOLD[:, 3] = 0.0
     repeat = int(ck.get("repeat", 2))

@@ -238,8 +238,8 @@ class GpuReverseCurriculum:
         if total_steps < 2:
             raise ValueError(f"explore route {self.route_path} has too few actions ({total_steps})")
 
-        # Space anchor step indices from 0 up to ~95% of the route (before terminal pickup).
-        end_step = max(1, int(round((total_steps - 1) * 0.95)))
+        # Space anchor step indices from 0 up to ~40 ticks before terminal pickup (or 95% on short routes).
+        end_step = max(1, total_steps - 40) if total_steps >= 800 else max(1, int(round((total_steps - 1) * 0.95)))
         targets = sorted({int(round(i * end_step / (num_anchors - 1))) for i in range(num_anchors)})
         target_set = set(targets)
 
