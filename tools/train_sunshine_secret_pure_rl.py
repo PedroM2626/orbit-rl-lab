@@ -207,6 +207,7 @@ FEATURE_DIM = 64 + len(RAYS) + 2 * len(PERIODS) + 1
 
 
 MASK = False  # --mask-obs: keep only what a real game's RAM + the level geometry can provide
+MASK_CLOCK = False  # --mask-clock: zero episode-clock (slot 17) and sin/cos phase tail for phase-invariant Dolphin transfer
 
 
 class Featurizer:
@@ -229,8 +230,12 @@ class Featurizer:
         sense(directions=RAYS, max_distance=12.0, out=self.rays)
         seconds = (1.0 - raw[:, 17]) * self.max_steps / 30.0
         phase = [f(2 * math.pi * seconds / p) for p in PERIODS for f in (np.sin, np.cos)]
-        return np.concatenate([raw, np.clip(self.rays / 12.0, 0, 1), np.stack(phase, 1), (seconds / 60.0)[:, None]],
-                              axis=1).astype(np.float32)
+        out = np.concatenate([raw, np.clip(self.rays / 12.0, 0, 1), np.stack(phase, 1), (seconds / 60.0)[:, None]],
+                             axis=1).astype(np.float32)
+        if MASK_CLOCK:
+            out[:, 17] = 0.0
+            out[:, 64 + len(RAYS):] = 0.0
+        return out
 
     def from_tensors(self, raw, rays):
         seconds = (1.0 - raw[:, 17:18]) * self.max_steps / 30.0
@@ -242,6 +247,9 @@ class Featurizer:
         if MASK:
             result[:, 14:17] = 0
             result[:, 24:64] = 0
+        if MASK_CLOCK:
+            result[:, 17] = 0
+            result[:, 64 + len(RAYS):] = 0
         return result
 
 

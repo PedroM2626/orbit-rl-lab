@@ -121,7 +121,7 @@ class SigmaDeltaAnalogBridge:
 
 
 def observation_from_game(mirror, rays_buf, game_pos_m, prev_pos_m, facing, sample, goal, dt, max_steps, mask,
-                          velocity_facing=True):
+                          velocity_facing=True, mask_clock=False):
     raw = mirror.observations[:1].copy()
     centre = game_pos_m + np.array([0.0, CENTER_OFFSET_Y, 0.0])
     velocity = (centre - prev_pos_m) / max(dt, 1.0 / 60.0) if prev_pos_m is not None else np.zeros(3)
@@ -147,6 +147,9 @@ def observation_from_game(mirror, rays_buf, game_pos_m, prev_pos_m, facing, samp
     seconds = (1.0 - raw[:, 17]) * max_steps / 30.0
     phase = [f(2 * math.pi * seconds / p) for p in T.PERIODS for f in (np.sin, np.cos)]
     features = np.concatenate([raw, np.clip(rays / 12.0, 0, 1), np.stack(phase, 1), (seconds / 60.0)[:, None]], axis=1)
+    if mask_clock:
+        features[:, 17] = 0.0
+        features[:, 64 + len(T.RAYS):] = 0.0
     return features.astype(np.float32), centre, facing, velocity
 
 
@@ -186,6 +189,7 @@ def main():
 
     ck = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     T.MASK = bool(ck.get("mask_obs", False))
+    mask_clock = bool(ck.get("mask_clock", False))
     T.AIR_CROUCH_MASK = bool(ck.get("air_crouch_mask", False))
     if "actions" in ck and isinstance(ck["actions"], (list, np.ndarray)):
         T.ACTIONS = np.asarray(ck["actions"], dtype=np.float32)[:, :5]
@@ -264,7 +268,7 @@ def main():
     result = {"kind": "closed_loop_dolphin", "checkpoint": str(args.checkpoint),
               "checkpoint_sha256": hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
               "course": args.course,
-              "mask_obs": T.MASK, "repeat": repeat, "greedy": not args.sample,
+              "mask_obs": T.MASK, "mask_clock": mask_clock, "repeat": repeat, "greedy": not args.sample,
               "camera_yaw_deg": camera_yaw_deg, "warmup_decisions": warmup_decisions,
               "pwm_analog": bool(args.pwm_analog),
               "dynamic_camera_yaw": bool(args.dynamic_camera_yaw),
@@ -311,7 +315,7 @@ def main():
                 prev_scene_frame = sample.scene_frame
                 features, centre, facing, vel = observation_from_game(
                     mirror, rays_buf, game_pos, prev, facing, sample, goal, dt, max_steps, T.MASK,
-                    velocity_facing=not args.legacy_adapter)
+                    velocity_facing=not args.legacy_adapter, mask_clock=mask_clock)
                 with torch.no_grad():
                     logits, _ = model(torch.as_tensor(features))
                     a = int(torch.distributions.Categorical(logits=logits).sample() if args.sample else logits.argmax(-1))

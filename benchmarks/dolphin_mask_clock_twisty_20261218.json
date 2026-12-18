@@ -1,0 +1,399 @@
+{
+  "date": "2026-12-18",
+  "experiment": "Clock-invariant (--mask-obs --mask-clock + CUDA-DR) Twisty Trials training and live Dolphin phase-sync evaluation",
+  "training_summary": {
+    "checkpoint": "runs/native_revcur_twisty_mask_clock_dr_v1/latest.pt",
+    "updates": 1600,
+    "transitions": 209715200,
+    "elapsed_s": 1690.7,
+    "mean_sps": 125034,
+    "curriculum_stage": 0,
+    "curriculum_stages": 40,
+    "curriculum_window_win_rate": 0.8984,
+    "spawn_episodes": 108756,
+    "spawn_successes": 56573,
+    "mask_obs": true,
+    "mask_clock": true,
+    "obs_noise": 1.0,
+    "yaw_dr_deg": 5.0,
+    "periodic_evals": [
+      {
+        "eval": "periodic",
+        "update": 400,
+        "transitions": 52428800,
+        "elapsed_s": 555.679211,
+        "greedy": {
+          "success_rate": 0.0,
+          "death_rate": 1.0,
+          "mean_success_decisions": null,
+          "closest_goal_m_best": 334.7,
+          "closest_goal_m_mean": 334.7
+        },
+        "sampled": {
+          "success_rate": 0.0,
+          "death_rate": 1.0,
+          "mean_success_decisions": null,
+          "closest_goal_m_best": 331.4,
+          "closest_goal_m_mean": 335.1
+        }
+      },
+      {
+        "eval": "periodic",
+        "update": 800,
+        "transitions": 104857600,
+        "elapsed_s": 1117.433607,
+        "greedy": {
+          "success_rate": 0.0,
+          "death_rate": 1.0,
+          "mean_success_decisions": null,
+          "closest_goal_m_best": 170.1,
+          "closest_goal_m_mean": 170.1
+        },
+        "sampled": {
+          "success_rate": 0.1875,
+          "death_rate": 0.8125,
+          "mean_success_decisions": 932.3333333333334,
+          "closest_goal_m_best": 1.1,
+          "closest_goal_m_mean": 233.1
+        }
+      },
+      {
+        "eval": "periodic",
+        "update": 1200,
+        "transitions": 157286400,
+        "elapsed_s": 1393.416334,
+        "greedy": {
+          "success_rate": 0.0,
+          "death_rate": 1.0,
+          "mean_success_decisions": null,
+          "closest_goal_m_best": 331.6,
+          "closest_goal_m_mean": 331.6
+        },
+        "sampled": {
+          "success_rate": 0.0625,
+          "death_rate": 0.9375,
+          "mean_success_decisions": 792.0,
+          "closest_goal_m_best": 1.2,
+          "closest_goal_m_mean": 227.6
+        }
+      },
+      {
+        "eval": "final",
+        "update": 1600,
+        "transitions": 209715200,
+        "elapsed_s": 1690.686868,
+        "greedy": {
+          "success_rate": 0.0,
+          "death_rate": 1.0,
+          "mean_success_decisions": null,
+          "closest_goal_m_best": 263.7,
+          "closest_goal_m_mean": 263.7
+        },
+        "sampled": {
+          "success_rate": 0.125,
+          "death_rate": 0.875,
+          "mean_success_decisions": 795.0,
+          "closest_goal_m_best": 1.2,
+          "closest_goal_m_mean": 263.8
+        }
+      }
+    ]
+  },
+  "best_live_dolphin_trial": {
+    "name": "mc_phase_135_greedy",
+    "course": "twisty",
+    "extra": [
+      "--mirror-phase-steps",
+      "135"
+    ],
+    "rc": 0,
+    "wall_s": 17.5,
+    "initial_scene_frame": 128,
+    "mirror_phase_steps": 135,
+    "mask_clock": true,
+    "decisions": 133,
+    "end": {
+      "decision": 132,
+      "reason": "dead"
+    },
+    "start_goal_m": 378.19,
+    "best_goal_m": 335.62,
+    "max_progress_m": 42.57,
+    "mean_sim_err_m": 12.963,
+    "completed_star": false,
+    "error": null
+  },
+  "any_dolphin_star_completed": false,
+  "dolphin_trials": [
+    {
+      "name": "mc_phase_0_greedy",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "0"
+      ],
+      "rc": 0,
+      "wall_s": 27.4,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 0,
+      "mask_clock": true,
+      "decisions": 120,
+      "end": {
+        "decision": 119,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 347.11,
+      "max_progress_m": 31.08,
+      "mean_sim_err_m": 13.307,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_phase_0_sampled_s0",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "0",
+        "--sample",
+        "--seed",
+        "0"
+      ],
+      "rc": 0,
+      "wall_s": 19.6,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 0,
+      "mask_clock": true,
+      "decisions": 122,
+      "end": {
+        "decision": 121,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 350.3,
+      "max_progress_m": 27.89,
+      "mean_sim_err_m": 11.838,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_phase_0_sampled_s7",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "0",
+        "--sample",
+        "--seed",
+        "7"
+      ],
+      "rc": 0,
+      "wall_s": 21.8,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 0,
+      "mask_clock": true,
+      "decisions": 132,
+      "end": {
+        "decision": 131,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 358.34,
+      "max_progress_m": 19.85,
+      "mean_sim_err_m": 16.932,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_sync_sf_greedy",
+      "course": "twisty",
+      "extra": [
+        "--sync-mirror-scene-frame"
+      ],
+      "rc": 0,
+      "wall_s": 20.2,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 64,
+      "mask_clock": true,
+      "decisions": 122,
+      "end": {
+        "decision": 121,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 358.34,
+      "max_progress_m": 19.85,
+      "mean_sim_err_m": 15.779,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_sync_sf_sampled_s0",
+      "course": "twisty",
+      "extra": [
+        "--sync-mirror-scene-frame",
+        "--sample",
+        "--seed",
+        "0"
+      ],
+      "rc": 0,
+      "wall_s": 26.8,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 64,
+      "mask_clock": true,
+      "decisions": 246,
+      "end": {
+        "decision": 245,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 336.11,
+      "max_progress_m": 42.08,
+      "mean_sim_err_m": 24.951,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_phase_45_greedy",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "45"
+      ],
+      "rc": 0,
+      "wall_s": 23.1,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 45,
+      "mask_clock": true,
+      "decisions": 107,
+      "end": {
+        "decision": 106,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 358.06,
+      "max_progress_m": 20.14,
+      "mean_sim_err_m": 15.411,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_phase_90_greedy",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "90"
+      ],
+      "rc": 0,
+      "wall_s": 17.2,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 90,
+      "mask_clock": true,
+      "decisions": 119,
+      "end": {
+        "decision": 118,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 358.78,
+      "max_progress_m": 19.42,
+      "mean_sim_err_m": 6.528,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_phase_135_greedy",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "135"
+      ],
+      "rc": 0,
+      "wall_s": 17.5,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 135,
+      "mask_clock": true,
+      "decisions": 133,
+      "end": {
+        "decision": 132,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 335.62,
+      "max_progress_m": 42.57,
+      "mean_sim_err_m": 12.963,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_phase_180_greedy",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "180"
+      ],
+      "rc": 0,
+      "wall_s": 16.4,
+      "initial_scene_frame": 128,
+      "mirror_phase_steps": 180,
+      "mask_clock": true,
+      "decisions": 123,
+      "end": {
+        "decision": 122,
+        "reason": "dead"
+      },
+      "start_goal_m": 378.19,
+      "best_goal_m": 358.2,
+      "max_progress_m": 19.99,
+      "mean_sim_err_m": 9.369,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_dt_phase_0_zeroshot",
+      "course": "double-time",
+      "extra": [
+        "--mirror-phase-steps",
+        "0"
+      ],
+      "rc": 0,
+      "wall_s": 14.8,
+      "initial_scene_frame": 65,
+      "mirror_phase_steps": 0,
+      "mask_clock": true,
+      "decisions": 75,
+      "end": {
+        "decision": 74,
+        "reason": "dead"
+      },
+      "start_goal_m": 532.05,
+      "best_goal_m": 512.75,
+      "max_progress_m": 19.3,
+      "mean_sim_err_m": 8.039,
+      "completed_star": false,
+      "error": null
+    },
+    {
+      "name": "mc_dt_sync_sf_zeroshot",
+      "course": "double-time",
+      "extra": [
+        "--sync-mirror-scene-frame"
+      ],
+      "rc": 0,
+      "wall_s": 13.7,
+      "initial_scene_frame": 65,
+      "mirror_phase_steps": 32,
+      "mask_clock": true,
+      "decisions": 82,
+      "end": {
+        "decision": 81,
+        "reason": "dead"
+      },
+      "start_goal_m": 532.05,
+      "best_goal_m": 512.03,
+      "max_progress_m": 20.02,
+      "mean_sim_err_m": 4.667,
+      "completed_star": false,
+      "error": null
+    }
+  ]
+}

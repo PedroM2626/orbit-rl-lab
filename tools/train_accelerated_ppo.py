@@ -51,6 +51,7 @@ def arguments(argv=None):
     p.add_argument("--overlap", action="store_true", help="fit the RND networks during the following rollout")
     p.add_argument("--hold-jump", action="store_true")
     p.add_argument("--mask-obs", action="store_true", help="zero non-RAM simulator slots (14:17, 24:64) for live Dolphin transfer")
+    p.add_argument("--mask-clock", action="store_true", help="zero episode-clock (slot 17) and sin/cos time-phase tail so policies rely on geometry/raycast rather than fixed spawn phase")
     p.add_argument("--obs-noise", type=float, default=0.0, help="RAM-calibrated position/velocity observation noise scale inside NativeRollout CUDA graphs")
     p.add_argument("--yaw-dr-deg", type=float, default=0.0, help="per-env stick yaw domain randomization (+/- deg) inside NativeRollout CUDA graphs")
     p.add_argument(
@@ -238,7 +239,8 @@ def checkpoint(args, actor, first, hold, update, total, intrinsic, progress):
         state.update(actions="compact21", channels=args.stack * (3 if args.rgb else 1), size=args.size, vector_dim=0)
     else:
         state.update(actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
-                     mask_obs=bool(args.mask_obs), air_crouch_mask=bool(args.mask_obs))
+                     mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock),
+                     air_crouch_mask=bool(args.mask_obs))
     if intrinsic:
         intrinsic.join()
         state.update(rnd=intrinsic.rnd.state_dict(), int_value=intrinsic.critic.state_dict(),
@@ -300,6 +302,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         repeat, gamma = 1, 0.99
     else:
         sun.MASK = bool(args.mask_obs)
+        sun.MASK_CLOCK = bool(args.mask_clock)
         sun.AIR_CROUCH_MASK = bool(args.mask_obs)
         first, hold = sun.action_tables(hold_jump=args.hold_jump)
         if structured:
