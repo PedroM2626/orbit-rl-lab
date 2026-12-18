@@ -2336,6 +2336,9 @@ pub struct PlayerPhysics {
     /// Optional cap on airborne horizontal speed when walking off a ledge without jumping (calibrated vs Dolphin SMG1/SMG2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub air_fall_max_speed: Option<f32>,
+    /// Press grounded gravity along the floor normal on walkable slopes to match SMG1/SMG2 rotating-prism adhesion (opt-in).
+    #[serde(default)]
+    pub galaxy_floor_stick: bool,
 }
 impl Default for PlayerPhysics {
     fn default() -> Self {
@@ -2388,6 +2391,7 @@ impl Default for PlayerPhysics {
             terminal_speed: 65.0,
             max_health: None,
             air_fall_max_speed: None,
+            galaxy_floor_stick: false,
         }
     }
 }

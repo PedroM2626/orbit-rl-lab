@@ -215,6 +215,7 @@ def main():
         lvl_obj = json.loads(Path(level).read_text(encoding="utf-8"))
         pp = lvl_obj.setdefault("player_physics", {})
         pp["air_fall_max_speed"] = 4.2
+        pp["galaxy_floor_stick"] = True
         asr = pp.get("air_spin_response")
         if isinstance(asr, dict):
             asr["long_jump_drive"] = {

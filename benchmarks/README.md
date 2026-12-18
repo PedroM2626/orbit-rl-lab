@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Paired live Dolphin SMG2 rotating-prism adhesion calibration (`PlayerPhysics.galaxy_floor_stick`: idle tangential speed `3.947 → 0.946 m/s` vs Dolphin `0.785 m/s`, final 3D error **`-87.4%`** `16.703 → 2.108 m`, grounded `29/60 → 56/60`) (18 December)](galaxy_rotating_prism_adhesion_dolphin_20261218.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Clock-invariant `--mask-obs --mask-clock + CUDA-DR` SMG2 `Twisty` (`stage 0/40`, `89.84%` window win rate, `56.6k` spawn wins) & live Dolphin phase-sync eval (`phase = 135` `19.74 → 42.57 m`, `+115.6%`; `--sync-mirror-scene-frame` `246` dec / `42.08 m`) (18 December)](dolphin_mask_clock_twisty_20261218.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Live Dolphin `SB4E01.s01` rotating-gear mirror phase calibration (`--mirror-phase-steps` / `--sync-mirror-scene-frame`, new live SMG2 record **`45.90 m` sampled / `42.58 m` greedy**, SMG1 `Sweet Sweet` **`13.65 m`**) + `Center` v5 & `Sweet` v3 follow-up (18 December)](dolphin_gear_phase_calibration_20261218.json)

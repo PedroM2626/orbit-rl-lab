@@ -1,0 +1,222 @@
+{
+  "date": "2026-12-18",
+  "course": "twisty (SB4E01.s01, SecretAthleticGalaxy)",
+  "mechanism": "RotatePrismStepB (omega = 0.2094 rad/s = 2*pi/30 rad/s; Dolphin measured 0.2082 rad/s)",
+  "change": "PlayerPhysics.galaxy_floor_stick = true (projects grounded gravity along floor_normal on walkable slopes)",
+  "idle_60_steps_metrics": {
+    "dolphin_vx_m_s": 0.785,
+    "sim_before_vx_m_s": 3.947,
+    "sim_after_vx_m_s": 0.946,
+    "mean_3d_err_before_m": 5.55,
+    "mean_3d_err_after_m": 2.132,
+    "mean_3d_err_reduction_pct": 61.6,
+    "final_3d_err_before_m": 16.703,
+    "final_3d_err_after_m": 2.108,
+    "final_3d_err_reduction_pct": 87.4,
+    "grounded_steps_dolphin": "60/60",
+    "grounded_steps_before": "29/60",
+    "grounded_steps_after": "56/60"
+  },
+  "checkpoints": [
+    {
+      "t": 0,
+      "phase": "run_fwd",
+      "sf": 130,
+      "game_feet": [
+        0.0,
+        -11.5,
+        5.0
+      ],
+      "before_feet": [
+        0.0,
+        -11.6499,
+        4.9988
+      ],
+      "after_feet": [
+        0.0,
+        -11.6499,
+        4.9988
+      ],
+      "err_before_m": 0.1499,
+      "err_after_m": 0.1499,
+      "g_grounded": true,
+      "before_grounded": true,
+      "after_grounded": true
+    },
+    {
+      "t": 29,
+      "phase": "run_fwd",
+      "sf": 188,
+      "game_feet": [
+        0.0034,
+        -11.5,
+        0.5647
+      ],
+      "before_feet": [
+        -0.0003,
+        -11.6499,
+        -0.1676
+      ],
+      "after_feet": [
+        -0.0002,
+        -11.6499,
+        -0.1636
+      ],
+      "err_before_m": 0.7475,
+      "err_after_m": 0.7436,
+      "g_grounded": true,
+      "before_grounded": true,
+      "after_grounded": true
+    },
+    {
+      "t": 41,
+      "phase": "jump_gap",
+      "sf": 212,
+      "game_feet": [
+        0.0058,
+        -8.717,
+        -2.5778
+      ],
+      "before_feet": [
+        -0.0003,
+        -8.8669,
+        -3.5596
+      ],
+      "after_feet": [
+        -0.0002,
+        -8.8669,
+        -3.5556
+      ],
+      "err_before_m": 0.9932,
+      "err_after_m": 0.9892,
+      "g_grounded": false,
+      "before_grounded": false,
+      "after_grounded": false
+    },
+    {
+      "t": 59,
+      "phase": "air_fwd",
+      "sf": 248,
+      "game_feet": [
+        0.0616,
+        -11.478,
+        -7.0162
+      ],
+      "before_feet": [
+        0.0879,
+        -11.2692,
+        -7.4388
+      ],
+      "after_feet": [
+        0.0822,
+        -11.267,
+        -7.4034
+      ],
+      "err_before_m": 0.4721,
+      "err_after_m": 0.4414,
+      "g_grounded": true,
+      "before_grounded": true,
+      "after_grounded": true
+    },
+    {
+      "t": 84,
+      "phase": "run_gear",
+      "sf": 298,
+      "game_feet": [
+        0.7708,
+        -11.5508,
+        -13.5028
+      ],
+      "before_feet": [
+        1.1598,
+        -11.5158,
+        -12.1772
+      ],
+      "after_feet": [
+        0.9421,
+        -11.3692,
+        -11.1067
+      ],
+      "err_before_m": 1.3819,
+      "err_after_m": 2.4091,
+      "g_grounded": true,
+      "before_grounded": true,
+      "after_grounded": true
+    },
+    {
+      "t": 100,
+      "phase": "idle_gear",
+      "sf": 330,
+      "game_feet": [
+        1.2754,
+        -11.6506,
+        -14.3267
+      ],
+      "before_feet": [
+        2.8457,
+        -12.6797,
+        -13.3691
+      ],
+      "after_feet": [
+        1.4708,
+        -11.5098,
+        -12.2439
+      ],
+      "err_before_m": 2.1076,
+      "err_after_m": 2.0967,
+      "g_grounded": true,
+      "before_grounded": true,
+      "after_grounded": true
+    },
+    {
+      "t": 120,
+      "phase": "idle_gear",
+      "sf": 370,
+      "game_feet": [
+        1.799,
+        -11.8653,
+        -14.3267
+      ],
+      "before_feet": [
+        5.4773,
+        -15.5196,
+        -13.403
+      ],
+      "after_feet": [
+        2.1013,
+        -11.7663,
+        -12.2681
+      ],
+      "err_before_m": 5.2666,
+      "err_after_m": 2.083,
+      "g_grounded": true,
+      "before_grounded": false,
+      "after_grounded": true
+    },
+    {
+      "t": 144,
+      "phase": "idle_gear",
+      "sf": 418,
+      "game_feet": [
+        2.38,
+        -12.2162,
+        -14.3266
+      ],
+      "before_feet": [
+        8.167,
+        -27.8579,
+        -13.4052
+      ],
+      "after_feet": [
+        2.8342,
+        -12.2411,
+        -12.2679
+      ],
+      "err_before_m": 16.7033,
+      "err_after_m": 2.1084,
+      "g_grounded": true,
+      "before_grounded": false,
+      "after_grounded": false
+    }
+  ]
+}

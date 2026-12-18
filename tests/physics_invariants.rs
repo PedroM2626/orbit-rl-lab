@@ -256,3 +256,51 @@ fn heterogeneous_batch_characters_preserve_distinct_physics_across_resets() {
         max_y[2]
     );
 }
+
+#[test]
+fn galaxy_floor_stick_prevents_artificial_slope_sliding() {
+    // Tilted 22-deg ramp: default Galaxy slides downhill; galaxy_floor_stick=true holds still.
+    let make = |stick: bool| {
+        compile(json!({
+            "schema_version": 1,
+            "id": "galaxy_slope_stick",
+            "name": "Galaxy slope stick test",
+            "physics_profile": "galaxy",
+            "player_physics": {"galaxy_floor_stick": stick},
+            "spawn": {"position": [0.0, 2.0, 0.0]},
+            "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+            "bounds": {"min": [-30.0, -20.0, -30.0], "max": [30.0, 30.0, 30.0]},
+            "platforms": [
+                {"id": "ramp", "position": [0.0, 0.0, 0.0], "size": [20.0, 1.0, 20.0], "rotation": [0.0, 0.0, -0.38]}
+            ]
+        }))
+    };
+    let c_off = make(false);
+    let c_on = make(true);
+    let mut s_off = State::new(&c_off, 0);
+    let mut s_on = State::new(&c_on, 0);
+    // Settle onto the tilted ramp first, then verify zero subsequent idle downhill drift.
+    for _ in 0..20 {
+        s_off.step(&c_off, &[0.0; 5]);
+        s_on.step(&c_on, &[0.0; 5]);
+    }
+    let x_on_landed = s_on.position.x;
+    let x_off_landed = s_off.position.x;
+    for _ in 0..45 {
+        s_off.step(&c_off, &[0.0; 5]);
+        s_on.step(&c_on, &[0.0; 5]);
+    }
+    assert!(s_on.grounded, "sticky Galaxy player should remain grounded");
+    let drift_on = (s_on.position.x - x_on_landed).abs();
+    let drift_off = s_off.position.x - x_off_landed;
+    assert!(
+        drift_on < 0.005,
+        "galaxy_floor_stick should prevent idle downhill drift after landing, got drift={}",
+        drift_on
+    );
+    assert!(
+        drift_off > 1.0,
+        "legacy default must stay unchanged (drifting downhill), got drift={}",
+        drift_off
+    );
+}

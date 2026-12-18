@@ -5811,6 +5811,15 @@ impl State {
             }) {
                 self.velocity = planar * floor.dot(self.up) - self.up * planar.dot(floor);
                 gravity_step = -floor * gravity_step.length();
+            } else if physics.galaxy_floor_stick
+                && self.grounded
+                && !in_water
+                && stays_down
+                && self.floor_normal.dot(self.up) > 0.55
+            {
+                // SMG1/SMG2 grounded slope adhesion: gravity presses Mario into the floor normal
+                // rather than inducing artificial downhill sliding on rotating prisms and curved planets.
+                gravity_step = -self.floor_normal * gravity_step.length();
             }
             if deferred_flight {
                 // Move at the previous control's vertical velocity, with normal collision substeps.
