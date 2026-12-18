@@ -27,7 +27,7 @@ import train_sweet_pure_rl as T  # noqa: E402
 from compare_dolphin import COURSES, ROMS, controls  # noqa: E402
 from mario_rl.sensors import body_rays  # noqa: E402
 
-CENTER_OFFSET_Y = 0.6  # simulator body centre above the feet position Dolphin reports (spawn 1.05 vs 0.45)
+CENTER_OFFSET_Y = 0.45  # simulator body radius above Dolphin feet position (0.1 mm vertical parity vs 150 mm bias at 0.60)
 
 # Measured live-Dolphin savestate camera yaw & intro input-lockout warmup decisions per course.
 COURSE_CALIBRATION = {

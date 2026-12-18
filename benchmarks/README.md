@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Dolphin `CENTER_OFFSET_Y` (`0.60 → 0.45 m`, vertical error `149.9 → 0.1 mm`), SMG1 conveyor parity (`4.800 m/s` exact), and SMG2 settled run (`3.98 cm` at `t = 27`) (18 December)](dolphin_center_offset_and_conveyor_cal_20261218.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Paired live Dolphin SMG2 rotating-prism adhesion calibration (`PlayerPhysics.galaxy_floor_stick`: idle tangential speed `3.947 → 0.946 m/s` vs Dolphin `0.785 m/s`, final 3D error **`-87.4%`** `16.703 → 2.108 m`, grounded `29/60 → 56/60`) (18 December)](galaxy_rotating_prism_adhesion_dolphin_20261218.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Clock-invariant `--mask-obs --mask-clock + CUDA-DR` SMG2 `Twisty` (`stage 0/40`, `89.84%` window win rate, `56.6k` spawn wins) & live Dolphin phase-sync eval (`phase = 135` `19.74 → 42.57 m`, `+115.6%`; `--sync-mirror-scene-frame` `246` dec / `42.08 m`) (18 December)](dolphin_mask_clock_twisty_20261218.json)

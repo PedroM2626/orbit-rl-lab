@@ -1,0 +1,115 @@
+{
+  "date": "2026-12-18",
+  "change": "Fix CENTER_OFFSET_Y from 0.60 -> 0.45 in tools/dolphin_closed_loop.py (0.1 mm vertical parity vs 150 mm bias) + verify SMG1 conveyor speed (4.800 m/s exact) and SMG2 settled run (3.98 cm at t=27)",
+  "paired_probe_measurements": {
+    "sweet_sweet_vertical_err_060_m": 0.1499,
+    "sweet_sweet_vertical_err_045_m": 0.0001,
+    "sweet_sweet_jump_apex_vertical_err_045_m": 0.0001,
+    "sweet_sweet_conveyor_speed_dolphin_m_s": 4.8,
+    "sweet_sweet_conveyor_speed_sim_m_s": 4.8,
+    "twisty_settled_run_err_t27_060_m": 0.1551,
+    "twisty_settled_run_err_t27_045_m": 0.0398
+  },
+  "live_dolphin_trials_after_off045": [
+    {
+      "name": "twisty_v2_greedy_off045",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "0"
+      ],
+      "rc": 0,
+      "wall_s": 23.3,
+      "decisions": 130,
+      "end": {
+        "decision": 129,
+        "reason": "dead"
+      },
+      "best_goal_m": 337.02,
+      "max_progress_m": 41.18,
+      "mean_sim_err_m": 19.364,
+      "completed_star": false
+    },
+    {
+      "name": "twisty_v2_sampled_off045",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "0",
+        "--sample",
+        "--seed",
+        "7"
+      ],
+      "rc": 0,
+      "wall_s": 15.0,
+      "decisions": 113,
+      "end": {
+        "decision": 112,
+        "reason": "dead"
+      },
+      "best_goal_m": 339.32,
+      "max_progress_m": 38.88,
+      "mean_sim_err_m": 7.912,
+      "completed_star": false
+    },
+    {
+      "name": "twisty_mc_phase135_greedy_off045",
+      "course": "twisty",
+      "extra": [
+        "--mirror-phase-steps",
+        "135"
+      ],
+      "rc": 0,
+      "wall_s": 18.7,
+      "decisions": 146,
+      "end": {
+        "decision": 145,
+        "reason": "dead"
+      },
+      "best_goal_m": 339.48,
+      "max_progress_m": 38.71,
+      "mean_sim_err_m": 13.046,
+      "completed_star": false
+    },
+    {
+      "name": "twisty_mc_sync_sampled_off045",
+      "course": "twisty",
+      "extra": [
+        "--sync-mirror-scene-frame",
+        "--sample",
+        "--seed",
+        "0"
+      ],
+      "rc": 0,
+      "wall_s": 14.5,
+      "decisions": 108,
+      "end": {
+        "decision": 107,
+        "reason": "dead"
+      },
+      "best_goal_m": 354.84,
+      "max_progress_m": 23.35,
+      "mean_sim_err_m": 16.046,
+      "completed_star": false
+    },
+    {
+      "name": "sweet_v3_sync_off045",
+      "course": "sweet-sweet",
+      "extra": [
+        "--sync-mirror-scene-frame",
+        "--pwm-analog"
+      ],
+      "rc": 0,
+      "wall_s": 26.9,
+      "decisions": 288,
+      "end": {
+        "decision": 287,
+        "reason": "dead"
+      },
+      "best_goal_m": 281.25,
+      "max_progress_m": 11.76,
+      "mean_sim_err_m": 20.361,
+      "completed_star": false
+    }
+  ]
+}
