@@ -2473,7 +2473,23 @@ impl State {
             one_ups: 0,
             blue_coins: 0,
             stars: 0,
-            time: 0.0,
+            time: {
+                let phase_span = c
+                    .level
+                    .player_physics
+                    .map(|p| p.random_initial_phase_s)
+                    .unwrap_or(0.0);
+                if phase_span > 0.0 && phase_span.is_finite() && seed != 0 {
+                    let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+                    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+                    z ^= z >> 31;
+                    let u = ((z >> 40) as f32) * (1.0 / ((1u32 << 24) as f32));
+                    u * phase_span
+                } else {
+                    0.0
+                }
+            },
             air_time: 0.0,
             walk_phase: 0.0,
             warp_cooldown: 0.0,

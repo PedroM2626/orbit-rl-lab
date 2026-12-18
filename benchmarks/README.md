@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [360° initial platform-phase DR (`PlayerPhysics.random_initial_phase_s`, `--phase-dr-s 30.0`, `306k ctrl/s`): **`100.0%` greedy + `56.25%` sampled (`4.5×` gain)** & **`48.99 m` live Dolphin sampled record** (18 December)](dolphin_phase_dr30_twisty_20261218.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Automatic `best.pt` (`100.0%` greedy @1,000, `790` dec, `325.5k ctrl/s`) under `galaxy_floor_stick + --mask-clock + CUDA-DR` breaking **50.00 m live in Dolphin `SB4E01.s01`** (`mean_sim_err` down to `7.23–8.81 m`) (18 December)](dolphin_stick_bestpt_twisty_20261218.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Retrained SMG2 `Twisty` with `galaxy_floor_stick = true` + `--mask-obs --mask-clock + CUDA-DR` (`316k ctrl/s`, **`100.0%` greedy at update `800`**, `73.8k` spawn wins) & new all-time live Dolphin `SB4E01.s01` record **`46.74 m` greedy** (`Double-Time` `4.01 m` err) (18 December)](dolphin_stick_mask_clock_twisty_20261218.json)

@@ -2339,6 +2339,9 @@ pub struct PlayerPhysics {
     /// Press grounded gravity along the floor normal on walkable slopes to match SMG1/SMG2 rotating-prism adhesion (opt-in).
     #[serde(default)]
     pub galaxy_floor_stick: bool,
+    /// Optional uniform random initial moving-platform phase window in seconds on State::new (opt-in sim-to-real DR).
+    #[serde(default)]
+    pub random_initial_phase_s: f32,
 }
 impl Default for PlayerPhysics {
     fn default() -> Self {
@@ -2392,6 +2395,7 @@ impl Default for PlayerPhysics {
             max_health: None,
             air_fall_max_speed: None,
             galaxy_floor_stick: false,
+            random_initial_phase_s: 0.0,
         }
     }
 }
@@ -2459,6 +2463,8 @@ impl PlayerPhysics {
             && self
                 .air_fall_max_speed
                 .is_none_or(|s| s.is_finite() && s > 0.0)
+            && self.random_initial_phase_s.is_finite()
+            && self.random_initial_phase_s >= 0.0
     }
 }
 /// Gravity as one step per 30 Hz control, as `Super Mario 64 DS` applies it: the step comes

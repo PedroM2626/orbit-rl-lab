@@ -304,3 +304,31 @@ fn galaxy_floor_stick_prevents_artificial_slope_sliding() {
         drift_off
     );
 }
+
+#[test]
+fn random_initial_phase_s_diversifies_platform_phase_without_affecting_default() {
+    let make = |phase_s: f32| {
+        compile(json!({
+            "schema_version": 1,
+            "id": "phase_dr_test",
+            "name": "Initial platform phase DR check",
+            "physics_profile": "galaxy",
+            "player_physics": {"random_initial_phase_s": phase_s},
+            "spawn": {"position": [0.0, 1.0, 0.0]},
+            "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+            "bounds": {"min": [-20.0, -20.0, -20.0], "max": [20.0, 20.0, 20.0]},
+            "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [20.0, 1.0, 20.0]}]
+        }))
+    };
+    let c0 = make(0.0);
+    let c30 = make(30.0);
+    assert_eq!(State::new(&c0, 0).time, 0.0);
+    assert_eq!(State::new(&c0, 99).time, 0.0);
+    let t0 = State::new(&c30, 0).time;
+    let t1 = State::new(&c30, 1).time;
+    let t2 = State::new(&c30, 2).time;
+    assert_eq!(t0, 0.0);
+    assert!((0.0..30.0).contains(&t1) && (0.0..30.0).contains(&t2));
+    assert_ne!(t1, t2);
+    assert_eq!(State::new(&c30, 1).steps, 0);
+}

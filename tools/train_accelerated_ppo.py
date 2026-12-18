@@ -54,6 +54,7 @@ def arguments(argv=None):
     p.add_argument("--mask-clock", action="store_true", help="zero episode-clock (slot 17) and sin/cos time-phase tail so policies rely on geometry/raycast rather than fixed spawn phase")
     p.add_argument("--obs-noise", type=float, default=0.0, help="RAM-calibrated position/velocity observation noise scale inside NativeRollout CUDA graphs")
     p.add_argument("--yaw-dr-deg", type=float, default=0.0, help="per-env stick yaw domain randomization (+/- deg) inside NativeRollout CUDA graphs")
+    p.add_argument("--phase-dr-s", type=float, default=0.0, help="uniform random initial moving-platform phase window in seconds on GPU env resets (sim-to-real phase DR)")
     p.add_argument(
         "--action-head",
         choices=["flat", "factorized", "hierarchical"],
@@ -369,7 +370,9 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                     or saved["args"]["stack"] != args.stack or saved["size"] != args.size):
                 raise ValueError("incompatible pixel policy")
         else:
-            if saved.get("repeat") != 2 or saved.get("mask_obs") or saved.get("air_crouch_mask"):
+            if (saved.get("repeat") != 2
+                    or bool(saved.get("mask_obs", False)) != bool(args.mask_obs)
+                    or bool(saved.get("air_crouch_mask", False)) != bool(args.mask_obs)):
                 raise ValueError("incompatible vector policy")
             for key, table in (("actions", first), ("held_actions", hold)):
                 if key not in saved or not torch.equal(torch.as_tensor(saved[key]), torch.as_tensor(table)):
@@ -617,6 +620,10 @@ def main(argv=None):
     level = args.level
     if not args.pixels:
         level, _ = sun.derived_level(level, args.variant, {**sun.DEFAULT_REWARD, "idle_steps": args.idle_steps}, args.out)
+        if args.phase_dr_s > 0.0:
+            lvl_doc = json.loads(level.read_text(encoding="utf-8-sig"))
+            lvl_doc.setdefault("player_physics", {})["random_initial_phase_s"] = float(args.phase_dr_s)
+            level.write_text(json.dumps(lvl_doc), encoding="utf-8")
     goal = torch.zeros(3, device=device) if args.pixels else torch.tensor(
         sun.goal_position(level, args.variant), dtype=torch.float32, device=device)
     max_steps = json.loads(level.read_text(encoding="utf-8-sig")).get("max_steps", 18000)
