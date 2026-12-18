@@ -390,6 +390,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     native_mib = (geometry + n * stride) / 2**20
     torch.cuda.synchronize()
     start = time.perf_counter()
+    best_eval_rank = None
     try:
       with (args.out / "log.jsonl").open("x", encoding="utf8") as log:
         for update in range(offset + 1, args.updates + 1):
@@ -576,6 +577,24 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 scores = evaluate(args, model, first, hold, max_steps, update, total, start)
                 print(json.dumps(scores), flush=True)
                 print(json.dumps(scores), file=log, flush=True)
+                rank = (
+                    float(scores["greedy"]["success_rate"]),
+                    float(scores["sampled"]["success_rate"]),
+                    -float(scores["greedy"]["closest_goal_m_mean"]),
+                    -float(scores["sampled"]["closest_goal_m_mean"]),
+                )
+                if best_eval_rank is None or rank > best_eval_rank:
+                    best_eval_rank = rank
+                    best_path = args.out / "best.pt"
+                    best_state = dict(
+                        model=actor.model.state_dict(), update=update, transitions=total,
+                        actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
+                        mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock),
+                        air_crouch_mask=bool(args.mask_obs), eval=scores,
+                    )
+                    tmp = best_path.with_suffix(".pt.tmp")
+                    torch.save(best_state, tmp)
+                    tmp.replace(best_path)
         trace(args, args.updates, "finished")
     finally:
         if explore_archive is not None:

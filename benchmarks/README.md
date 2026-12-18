@@ -7,6 +7,8 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Automatic `best.pt` (`100.0%` greedy @1,000, `790` dec, `325.5k ctrl/s`) under `galaxy_floor_stick + --mask-clock + CUDA-DR` breaking **50.00 m live in Dolphin `SB4E01.s01`** (`mean_sim_err` down to `7.23–8.81 m`) (18 December)](dolphin_stick_bestpt_twisty_20261218.json)
+  (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Retrained SMG2 `Twisty` with `galaxy_floor_stick = true` + `--mask-obs --mask-clock + CUDA-DR` (`316k ctrl/s`, **`100.0%` greedy at update `800`**, `73.8k` spawn wins) & new all-time live Dolphin `SB4E01.s01` record **`46.74 m` greedy** (`Double-Time` `4.01 m` err) (18 December)](dolphin_stick_mask_clock_twisty_20261218.json)
   (record: [CROSS_REPO_GALAXY_BENCHMARKS](../docs/CROSS_REPO_GALAXY_BENCHMARKS.md#74-pure-policy-full-start-star-completions-on-calibrated-smg2-twisty-trials--idle-mirror-fix-twisty_revcur_dolphin_completion_20261217json-sweet_revcur_dolphin_completion_20261217json))
 - [Dolphin `CENTER_OFFSET_Y` (`0.60 → 0.45 m`, vertical error `149.9 → 0.1 mm`), SMG1 conveyor parity (`4.800 m/s` exact), and SMG2 settled run (`3.98 cm` at `t = 27`) (18 December)](dolphin_center_offset_and_conveyor_cal_20261218.json)
