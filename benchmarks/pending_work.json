@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "d9773a95a00627357de7e0cb1c483a2e28ee80c73cd3e4d4d240c96cc2af43f2",
+    "benchmarks/course_sequences.json": "586374913e40afff893d280850e31737691249d9a6bfb6f67f939157098a73da",
     "benchmarks/ttc_n64_random_cage_seed_plans_20261201.json": "3ef8d7926ef2b871d9201ed30e17b2d307c27a0577f6b542f6fe8c282ab81e2d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261201.json": "cb93f854f50a8796dc5b28aafd5119d7a5fb1467ffe3d8365f38f5cc12379c28",
     "benchmarks/ttc_n64_random_red_seed_plans_20261201.json": "b0afd24060a8bb974bb5fa94ed8cead0834b23509c71b0a0a02a8c286ef837f1",

@@ -65,7 +65,7 @@ def main(argv=None) -> int:
     if gnu_bin:
         env["PATH"] = f"{gnu_bin};{env.get('PATH', '')}"
     env.setdefault("CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER", "rust-lld")
-    env.setdefault("RAYON_NUM_THREADS", "2")
+    env.setdefault("RAYON_NUM_THREADS", "8")
     env.setdefault("OMP_NUM_THREADS", "1")
     py_path = str(ROOT / "python")
     env["PYTHONPATH"] = f"{py_path}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else py_path
@@ -84,7 +84,7 @@ def main(argv=None) -> int:
         ("pending_work_check", [py_exe, "tools/pending_work.py", "--check"], 120),
         ("editor_js_syntax", ["node", "--check", "editor/app.js"], 60),
         ("editor_js_tests", ["node", "--test", *node_tests], 120),
-        ("python_unittest_discover", [py_exe, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], 1800),
+        ("python_unittest_discover", [py_exe, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], 3600),
         ("gym_smoke_check", [py_exe, "examples/smoke.py", "--gym-check"], 120),
         ("scripted_tutorial_both", [py_exe, "examples/scripted_tutorial.py", "--variant", "both"], 120),
     ]

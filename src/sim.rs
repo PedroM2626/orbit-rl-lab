@@ -5843,7 +5843,8 @@ impl State {
             } else {
                 let delta = self.velocity * DT;
                 let disp = delta.length();
-                if disp > body_radius * 0.45 {
+                let horiz_disp = (delta - self.up * delta.dot(self.up)).length();
+                if horiz_disp > body_radius * 0.55 {
                     let hit_dist = self.ray_distance(c, self.position, delta, disp + body_radius);
                     if hit_dist < disp + body_radius {
                         let stop = (hit_dist - body_radius).max(0.0);
