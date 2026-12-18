@@ -177,6 +177,10 @@ def main():
                         help="adapt camera_yaw_deg online from grounded Dolphin RAM velocity vs commanded stick heading")
     parser.add_argument("--legacy-adapter", action="store_true",
                         help="use fixed repeat/30 dt and stick-only facing instead of scene_frame dt and velocity-derived facing")
+    parser.add_argument("--mirror-phase-steps", type=int, default=0,
+                        help="advance obs mirror idle by N 30Hz simulator steps before closed-loop start to align moving/rotating platforms with Dolphin savestate phase")
+    parser.add_argument("--sync-mirror-scene-frame", action="store_true",
+                        help="auto-advance obs mirror by initial.scene_frame // 2 simulator steps (60Hz -> 30Hz) plus --mirror-phase-steps")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
@@ -288,6 +292,10 @@ def main():
             mirror.reset(seed=0)
             diag_mirror.reset(seed=0)
             idle_row = np.zeros((1, 5), dtype=np.float32)
+            phase_steps = max(0, int(args.mirror_phase_steps) + (int(initial.scene_frame) // 2 if args.sync_mirror_scene_frame else 0))
+            for _ in range(phase_steps):
+                mirror.step(idle_row)
+            result["mirror_phase_steps"] = phase_steps
             rays_buf = None
             sample = initial
             prev_scene_frame = initial.scene_frame

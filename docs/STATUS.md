@@ -3,6 +3,12 @@
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
 This page keeps the earlier entries below as they were written; the newest results come first.
 
+## 18 December 2026
+
+- **`Center` v5, `Sweet Sweet --mask-obs + CUDA-DR` v3, and live Dolphin rotating-gear mirror phase calibration ([`dolphin_gear_phase_calibration_20261218.json`](../benchmarks/dolphin_gear_phase_calibration_20261218.json)):**
+  - Added `--mirror-phase-steps` and `--sync-mirror-scene-frame` to `tools/dolphin_closed_loop.py` and ran a 16-trial live Dolphin sweep across `SB4E01.s01`, `SB4E01.s03`, and `RMGE01.s01`: `Twisty --mask-obs + CUDA-DR` v2 (`phase = 0`) set a new live SMG2 `SB4E01.s01` progress record of **`45.90 m` sampled** (`109` dec) and **`42.58 m` greedy** (`95` dec), while `--sync-mirror-scene-frame` (`phase = 661`) lifted SMG1 `Sweet Sweet` v3 live progress to **`13.65 m`** (`197` dec, `+62.7%`). Nonzero mirror phase shifts on `SB4E01.s01` degraded progress (`17.53–34.16 m`) because they also shift the policy's episode-clock `sin/cos` features out of distribution.
+  - `Center` v5 (`4,200` updates, `550.5M` transitions) stayed at `stage 37/48` (`closest_landing_m = 193.82 m`, Launch Star transition bottleneck), and `Sweet Sweet --mask-obs + CUDA-DR` v3 (`3,500` updates, `--yaw-dr-deg 2.5`) improved `closest_landing_m` from `49.33 m → 39.96 m` at `stage 26/36` without clearing the moving cake gap. **No policy has completed a star live in `Dolphin.exe` yet (`completed_star = False`).**
+
 ## 17 December 2026
 
 - **Cross-repository benchmarks on genuine SMG1 retail stages (`sweet_sweet_original.json` & `center_of_the_universe_original.json`, local disc imports, gitignored; [CROSS_REPO_GALAXY_BENCHMARKS](CROSS_REPO_GALAXY_BENCHMARKS.md)):**
