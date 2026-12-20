@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-20",
+  "experiment": "Representation & Geometric Deep Learning Benchmark (Image 2) on genuine SMG1 sweet_sweet_original.json",
+  "level": "levels/sweet_sweet_original.json",
+  "variant": "scenario_1",
+  "num_seeds": 3,
+  "results": {
+    "MLP": {
+      "mean_progress_m": 20.37,
+      "std_progress_m": 3.3,
+      "peak_progress_m": 23.19,
+      "params": 29462,
+      "transitions_per_seed": 46080,
+      "mean_train_s": 14.51,
+      "per_seed": [
+        23.19,
+        15.73,
+        22.18
+      ]
+    },
+    "CNN": {
+      "mean_progress_m": 17.47,
+      "std_progress_m": 4.28,
+      "peak_progress_m": 23.37,
+      "params": 94182,
+      "transitions_per_seed": 15360,
+      "mean_train_s": 10.46,
+      "per_seed": [
+        23.37,
+        13.32,
+        15.73
+      ]
+    },
+    "GNN": {
+      "mean_progress_m": 16.99,
+      "std_progress_m": 2.04,
+      "peak_progress_m": 19.86,
+      "params": 134806,
+      "transitions_per_seed": 46080,
+      "mean_train_s": 33.25,
+      "per_seed": [
+        19.86,
+        15.37,
+        15.73
+      ]
+    },
+    "Attention": {
+      "mean_progress_m": 15.81,
+      "std_progress_m": 0.62,
+      "peak_progress_m": 16.68,
+      "params": 153622,
+      "transitions_per_seed": 46080,
+      "mean_train_s": 32.6,
+      "per_seed": [
+        16.68,
+        15.37,
+        15.37
+      ]
+    },
+    "Equivariant_GNN": {
+      "mean_progress_m": 15.79,
+      "std_progress_m": 0.6,
+      "peak_progress_m": 16.64,
+      "params": 153048,
+      "transitions_per_seed": 46080,
+      "mean_train_s": 37.0,
+      "per_seed": [
+        15.37,
+        15.37,
+        16.64
+      ]
+    }
+  },
+  "se3_symmetry_audit": {
+    "egnn_max_logit_diff": 5.587935447692871e-09,
+    "egnn_max_value_diff": 6.556510925292969e-07,
+    "egnn_max_steer_equivariance_err": 7.646158337593079e-07
+  },
+  "wall_seconds": 399.4
+}

@@ -1,0 +1,125 @@
+{
+  "date": "2026-12-20",
+  "experiment": "MARL Value Decomposition & Counterfactual Benchmark (IDQN, VDN, QMIX, QPLEX, COMA)",
+  "level": "levels/tutorial.json",
+  "num_arenas": 16,
+  "num_agents": 4,
+  "num_seeds": 3,
+  "results": {
+    "coop_switch": {
+      "idqn": {
+        "mean_eval_team_return": 14.71,
+        "std_eval_team_return": 10.19,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          14.23,
+          27.42,
+          2.48
+        ],
+        "mean_wall_s": 11.74
+      },
+      "vdn": {
+        "mean_eval_team_return": 6.64,
+        "std_eval_team_return": 5.37,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          2.33,
+          3.38,
+          14.21
+        ],
+        "mean_wall_s": 12.78
+      },
+      "qmix": {
+        "mean_eval_team_return": 14.27,
+        "std_eval_team_return": 9.5,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          2.55,
+          14.44,
+          25.83
+        ],
+        "mean_wall_s": 16.84
+      },
+      "qplex": {
+        "mean_eval_team_return": 10.85,
+        "std_eval_team_return": 11.02,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          26.44,
+          2.81,
+          3.31
+        ],
+        "mean_wall_s": 17.73
+      },
+      "coma": {
+        "mean_eval_team_return": 1.83,
+        "std_eval_team_return": 0.2,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          2.01,
+          1.55,
+          1.92
+        ],
+        "mean_wall_s": 18.33
+      }
+    },
+    "race": {
+      "idqn": {
+        "mean_eval_team_return": 2.71,
+        "std_eval_team_return": 0.67,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          3.41,
+          2.92,
+          1.81
+        ],
+        "mean_wall_s": 12.12
+      },
+      "vdn": {
+        "mean_eval_team_return": 9.58,
+        "std_eval_team_return": 9.62,
+        "mean_unlock_or_win_rate": 0.333,
+        "per_seed_return": [
+          23.18,
+          2.46,
+          3.1
+        ],
+        "mean_wall_s": 11.6
+      },
+      "qmix": {
+        "mean_eval_team_return": 0.79,
+        "std_eval_team_return": 0.09,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          0.74,
+          0.71,
+          0.92
+        ],
+        "mean_wall_s": 15.36
+      },
+      "qplex": {
+        "mean_eval_team_return": 0.9,
+        "std_eval_team_return": 0.68,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          0.48,
+          0.36,
+          1.86
+        ],
+        "mean_wall_s": 15.23
+      },
+      "coma": {
+        "mean_eval_team_return": 0.36,
+        "std_eval_team_return": 0.51,
+        "mean_unlock_or_win_rate": 0.0,
+        "per_seed_return": [
+          1.08,
+          0.0,
+          0.0
+        ],
+        "mean_wall_s": 16.06
+      }
+    }
+  },
+  "wall_seconds": 443.6
+}

@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-20",
+  "experiment": "FullDreamer vs BQL (Thompson/UCB) vs NEAT vs CMA-ES vs SymbolicGP on genuine SMG1 sweet_sweet_original.json",
+  "level": "levels/sweet_sweet_original.json",
+  "variant": "scenario_1",
+  "num_seeds": 3,
+  "results": {
+    "FullDreamer": {
+      "mean_progress_m": 8.19,
+      "std_progress_m": 7.49,
+      "peak_progress_m": 19.81,
+      "per_seed": [
+        0.08,
+        18.15,
+        6.35
+      ],
+      "wall_s": 108.3
+    },
+    "BQL_Thompson": {
+      "mean_progress_m": 15.87,
+      "std_progress_m": 0.5,
+      "peak_progress_m": 16.55,
+      "per_seed": [
+        15.7,
+        15.37,
+        16.55
+      ],
+      "wall_s": 22.9
+    },
+    "BQL_UCB": {
+      "mean_progress_m": 0.0,
+      "std_progress_m": 0.0,
+      "peak_progress_m": 0.0,
+      "per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "wall_s": 29.7
+    },
+    "NEAT": {
+      "mean_progress_m": 21.31,
+      "std_progress_m": 1.4,
+      "peak_progress_m": 23.16,
+      "per_seed": [
+        20.97,
+        23.16,
+        19.79
+      ],
+      "wall_s": 154.5,
+      "mean_hidden_nodes": 0.7,
+      "mean_enabled_conns": 85.3
+    },
+    "CMA_ES": {
+      "mean_progress_m": 21.87,
+      "std_progress_m": 1.03,
+      "peak_progress_m": 23.08,
+      "per_seed": [
+        23.08,
+        21.98,
+        20.56
+      ],
+      "wall_s": 8.9
+    },
+    "SymbolicGP": {
+      "mean_progress_m": 23.73,
+      "std_progress_m": 1.13,
+      "peak_progress_m": 24.92,
+      "per_seed": [
+        24.06,
+        22.21,
+        24.92
+      ],
+      "wall_s": 71.5,
+      "best_formulas": {
+        "stick_x": "tanh(dx)",
+        "stick_z": "tanh((pdiv(vy, vy) - 1.30))",
+        "jump": "(if(tanh(gdist) < dz ? 1.96 : (fz + tanh(fx))) > 0)"
+      },
+      "best_total_nodes": 15
+    }
+  },
+  "wall_seconds": 395.7
+}
