@@ -26,18 +26,19 @@ All experiments were executed natively against the compiled Rust physics simulat
 
 ---
 
-## 2. Cross-Reference: Relational GNN vs. MLP vs. Attention vs. 3D-Equivariant EGNN
+## 2. Cross-Reference: Relational GNN vs. MLP vs. CNN vs. Attention vs. 3D-Equivariant EGNN
 
-From [`benchmarks/representations_gdl_20261220.json`](../benchmarks/representations_gdl_20261220.json) (genuine SMG1 Sweet Sweet Galaxy, 3 seeds, `32,768` PPO steps/seed; full analysis in [`docs/ADVANCED_RL_PARADIGMS.md`](ADVANCED_RL_PARADIGMS.md)):
+From [`benchmarks/representations_gdl_20261220.json`](../benchmarks/representations_gdl_20261220.json) (genuine SMG1 Sweet Sweet Galaxy, 3 seeds, `46,080` PPO transitions/seed for vector/graph policies and `15,360` frames/seed for CNN; full analysis in [`docs/ADVANCED_RL_PARADIGMS.md`](ADVANCED_RL_PARADIGMS.md)):
 
-| Representation | Input Modality | Mean Progress (m) | Peak (m) | Parameters |
-|---|---|---:|---:|---:|
-| **MLP** | Flat vector + lidar | `11.15 ± 5.25` | `15.73` | 30,549 |
-| **Entity Attention (Transformer)** | Object tokens | `14.23 ± 1.54` | `15.73` | 53,269 |
-| **Relational GNN (MPNN)** | Object & relation graph | `15.65 ± 1.78` | `17.36` | 59,093 |
-| **3D-Equivariant GNN (EGNN)** | 3D geometric distance graph ($E(3)$-invariant) | **`15.76 ± 1.04`** | **`16.96`** | 36,949 |
+| Representation | Input Modality | Steps / Seed | Mean Progress (m) | Peak (m) | Parameters |
+|---|---|---:|---:|---:|---:|
+| **MLP** | Flat vector + lidar | 46,080 | **`20.37 ± 3.30`** | `23.19` | 29,462 |
+| **CNN** | Native 3D RGB image | 15,360 | `17.47 ± 4.28` | **`23.37`** | 94,182 |
+| **Relational GNN (MPNN)** | Object & relation graph | 46,080 | `16.99 ± 2.04` | `19.86` | 134,806 |
+| **Entity Attention (Transformer)** | Object tokens | 46,080 | `15.81 ± 0.62` | `16.68` | 153,622 |
+| **3D-Equivariant GNN (EGNN)** | 3D geometric distance graph ($E(3)$-invariant) | 46,080 | `15.79 ± 0.60` | `16.64` | 153,048 |
 
-Both graph-structured policies (`Relational GNN` and `EGNN`) outperformed the flat `MLP` baseline by `+4.50 m` to `+4.61 m` while reducing cross-seed variance by over `3×`.
+At this short `46k`-transition budget, the compact `MLP` (`29k` params) converged faster in mean progress (`20.37 m`), whereas `Entity Attention` (`±0.62 m`) and `3D-Equivariant EGNN` (`±0.60 m`, verified exact $SE(3)$ logit invariance to `5.59e-9`) cut cross-seed variance by **`5.5×`** relative to `MLP` (`±3.30 m`). Higher-budget scaling (`1M–10M` transitions) is required to separate asymptotic capacity on longer courses.
 
 ---
 
