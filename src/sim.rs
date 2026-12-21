@@ -4320,14 +4320,20 @@ impl State {
         }
         let pre_pound_reaction = self.air_reaction;
         let pre_pound_long_jump = self.long_jump;
+        // In Galaxy the button that crouches pounds in the air whatever the jump button does, once
+        // the run past a ledge has ended.
+        let galaxy_air = self.galaxy_air_of(physics);
+        let running_on = self
+            .galaxy_coast
+            .is_some_and(|coast| galaxy_air.is_none_or(|air| coast.frames <= air.coast));
         if crouch
             && !self.crouch_held
             && !self.grounded
-            && !jump
+            && (!jump || galaxy_air.is_some())
             && self.pole.is_none()
             && !self.source_flight(physics)
             && self.galaxy_burn.is_none()
-            && self.galaxy_coast.is_none()
+            && !running_on
         {
             self.ground_pound = true;
             self.long_jump = false;

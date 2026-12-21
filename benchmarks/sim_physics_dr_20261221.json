@@ -2,7 +2,7 @@
  "date": "2026-12-21",
  "units": "metres, 30 Hz controls",
  "native_current_physics": {
-  "note": "CPU simulator with the ledge, run-on and air-spin-wall laws (library built 20 Dec 23:34 from the working tree), spawn, seed 7, 64 camera angles, eight-way stick, camera drift; scratch evaluator equivalent to the frozen comparison of ppo_transfer_20261220.json",
+  "note": "CPU simulator with the ledge, run-on and air-spin-wall laws (library built 20 Dec 23:34 from the working tree), spawn, seed 7, 64 camera angles, eight-way stick, camera drift; scratch evaluator equivalent to the frozen comparison of ppo_transfer_20261220.json; measured before the pound fix",
   "twisty_sim-twisty-f_best": {
    "greedy": "59/64",
    "sampled": "61/64"
@@ -38,7 +38,7 @@
     -2.4
    ]
   },
-  "finding": "Three of four starts left the start platform by its left front corner (edge at z = -2.0). In the simulator the same weights take that corner and press jump about six controls after the floor ends, during the run-on past the ledge, and land on the first prism. In Dolphin the network pressed no jump after the floor ended and Mario fell beside the prism. Mario also stood still for about 14 controls at the start of the Dolphin runs while the commands were already held.",
+  "finding": "Three of four starts left the start platform by its left front corner (edge at z = -2.0). Replayed from the recorded states (d1 from control 57), the simulator matched the game within centimetres until control 61, where the network pressed crouch with jump while falling. The game ground-pounded (velocity zero for controls 61-69, then down to -83 m/s by control 80); the simulator ignored the press because the pound required a released jump button and was blocked for the whole fall after a ledge. Mario also stood still for about 14 controls at the start of the Dolphin runs.",
   "first_moving_control": {
    "simulator": 1,
    "dolphin_d1": 15
@@ -54,14 +54,111 @@
    "galaxy_air.fall_entry"
   ],
   "runs": {
-   "twisty": "runs/retail/sim-twisty-g (from sim-twisty-f best.pt, 800 updates, explore reset 0.5)",
-   "sweet_sweet": "runs/retail/sim-sweet-g (from sim-sweet-f best.pt, 800 updates, explore reset 0.5)"
+   "twisty": "runs/retail/sim-twisty-g (from sim-twisty-f best.pt, 800 updates, explore reset 0.5, pound fixed, new routes)",
+   "sweet_sweet": "runs/retail/sim-sweet-g (from sim-sweet-f best.pt, 800 updates, explore reset 0.5, pound fixed, new routes)"
   },
-  "status": "training"
+  "status": "training; Twisty checkpoint scored live below",
+  "native_before_training_with_spread": {
+   "twisty_greedy": "56/64 (3 falls at the start corner, z -4 to -5)",
+   "twisty_sampled": "56/64",
+   "sweet_sweet_greedy": "60/64",
+   "note": "before the pound fix"
+  },
+  "routes": {
+   "twisty": {
+    "controls": 3021,
+    "seconds": 21.05
+   },
+   "sweet_sweet": {
+    "controls": 3514,
+    "seconds": 69.19
+   },
+   "note": "searched again with the pound fix; private files *_explore_p.json"
+  },
+  "twisty_checkpoint_after_~460_updates": {
+   "native_no_spread": {
+    "greedy": "63/64",
+    "sampled": "59/64"
+   },
+   "native_spread_0.4": {
+    "greedy": "60/64",
+    "sampled": "60/64"
+   },
+   "dolphin_greedy": {
+    "result": "0/8",
+    "delays": [
+     0,
+     1,
+     37,
+     149,
+     283,
+     430,
+     611,
+     777
+    ],
+    "progress_m": {
+     "0": 21.64,
+     "1": 39.69,
+     "37": 206.3,
+     "149": 44.14,
+     "283": 10.65,
+     "430": 57.89,
+     "611": 187.7,
+     "777": 12.08
+    },
+    "decisions": {
+     "0": 166,
+     "1": 266,
+     "37": 1295,
+     "149": 414,
+     "283": 107,
+     "430": 393,
+     "611": 1032,
+     "777": 126
+    },
+    "note": "progress is the reduction of straight-line distance to the star; the best earlier simulator-only run reached about 105 m",
+    "early_falls": {
+     "283": "leaving a prism, the game turned and started the fall two controls before the simulator",
+     "777": "the game slid down a steep prism face at about 21 m/s while the simulator held Mario still on it",
+     "0": "the game stopped against the side of a prism that the simulator passed"
+    }
+   }
+  }
  },
  "tests": {
-  "rust": "401 passed, 0 failed, 2 ignored",
-  "python": "119 of 119 files OK (Python 3.10)",
+  "rust": "402 passed, 0 failed, 2 ignored",
+  "python": "119 of 119 files OK (Python 3.10; three GPU files rerun after the kernel compile)",
   "docs_audit": "46 documents, no errors"
+ },
+ "air_pound_in_live_traces": {
+  "definition": "crouch newly pressed in the air after control 15 while moving (speed above 1 m/s), then five controls with zero velocity",
+  "sweet_sweet": "134 of 166 traces",
+  "twisty": "63 of 78 traces",
+  "ttc": "0 of 10 traces",
+  "with_jump_held": "194 of 197 presses",
+  "sources": [
+   "runs/retail/transfer21/**",
+   "runs/retail/live2*/**",
+   "scratch Dolphin runs simtw1, simtw2"
+  ],
+  "center": "6 of 6 traces (runs/retail/live2*-center, recover2*-center)"
+ },
+ "fix": {
+  "rule": "In Galaxy (galaxy_air set), crouch pounds in the air whatever the jump button does, once the run past a ledge has ended",
+  "test": "tests/physics_invariants.rs galaxy_crouch_pounds_in_a_fall_from_a_ledge_even_with_jump_held",
+  "replay_after_fix": "d1 from control 57: pound starts on control 61 as in the game; the simulator falls one control earlier (69 against 70); height error 0.14 m at the press",
+  "native_after_fix": {
+   "twisty_sim-twisty-f_best": {
+    "greedy": "0/64",
+    "sampled": "0/64",
+    "falls": "most at z -4 to -5, the start corner where the Dolphin runs fell"
+   },
+   "setup": "same evaluator, CPU library with the pound fix, no physics spread",
+   "sweet_sweet_sim-sweet-f_best": {
+    "greedy": "0/64",
+    "sampled": "0/64",
+    "falls": "early in the course, z -10 to -35"
+   }
+  }
  }
 }

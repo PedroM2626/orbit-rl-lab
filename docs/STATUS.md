@@ -6,10 +6,13 @@
 one-second position errors on both Wii star courses, with worse outliers
 on Twisty. The fitted profiles remain optional. None of the 36 additional
 simulator-only starts finished in Dolphin or DeSmuME.
-Three of the four greedy Twisty starts fell at the corner where the
-simulated network jumps during the run past a ledge. [Training with varied
-ledge physics](EMULATOR_COMPLETIONS.md#where-the-twisty-network-falls-21-december-2026)
-has started for Twisty and Sweet Sweet.
+Most of these runs died after a ground pound the simulator did not have.
+The networks pressed crouch with jump while falling, which pounds in the
+game. In the simulator it did nothing. The pound now follows the game, and
+[training with it and with varied ledge physics](EMULATOR_COMPLETIONS.md#where-the-twisty-network-falls-21-december-2026)
+continues for Twisty and Sweet Sweet. An intermediate Twisty network still
+finished none of eight Dolphin starts, but it got up to 206 m closer to the
+star. The best earlier simulator-only run got about 105 m closer.
 
 ## 20 December 2026
 

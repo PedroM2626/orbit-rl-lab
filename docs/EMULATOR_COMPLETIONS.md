@@ -205,23 +205,49 @@ The default is zero. The frozen runs predate this experiment.
 The [follow-up report](../benchmarks/sim_physics_dr_20261221.json) looks at the
 four greedy Dolphin starts of Twisty checkpoint 3000. Three left the start
 platform by its left front corner, after 47 to 55 controls. The fourth
-reached the first prism and fell from it after 83 controls. In the
-simulator the same weights take that corner too. About six controls after
-the floor ends, during the run past the ledge, they press jump and land on
-the prism. In Dolphin the network pressed no jump there and Mario fell
-beside the prism. The learned route depends on the most uncertain part of
-the ledge measurements. In Dolphin, Mario also stood still for about 14
-controls while the first commands were held.
+reached the first prism and fell from it after 83 controls.
 
-With the current ledge, run-on and spin-wall laws, the native simulator
-still finishes most starts. Twisty scored 59/64 greedy and 61/64 sampled.
-Sweet Sweet scored 60/64 and 58/64. The setup was the same as above.
+Replayed from the recorded states, the simulator followed the game to within
+a few centimetres until the network pressed crouch together with jump while
+falling. In the game that is a ground pound: Mario hung still for nine
+controls and then dropped at up to 83 m/s. The simulator ignored the press,
+for two reasons. The pound required the jump button to be released, and it
+stayed blocked for the whole fall after Mario ran off a ledge, not only
+while he was still running on. The network had learnt that crouching in a
+fall changes nothing. Across the live traces of the simulator-only networks,
+134 of 166 Sweet Sweet runs and 63 of 78 Twisty runs contain such a press
+(crouch pressed in the air while moving, then five still controls). In 194
+of these 197 presses jump was held too.
+
+Now, in Galaxy, crouch pounds in the air whatever the jump button does,
+once the run past the ledge has ended. A physics invariant covers both
+cases. With the fix, the same Twisty weights scored 0/64 greedy and 0/64
+sampled in the native simulator. Most of these starts fell at the start
+corner, as in Dolphin. The Sweet Sweet weights also scored 0/64 in both
+modes and fell early in the course. The simulator now predicts these
+failures. With the earlier physics the native simulator still finished most
+starts: Twisty 59/64 greedy and 61/64 sampled, Sweet Sweet 60/64 and 58/64.
+The setup was the same as above.
 
 `player_physics.galaxy_air_dr` varies `coast`, `ledge`, `spin_wall` and
-`fall_entry` per run (see [LEVELS](LEVELS.md)). Two runs continue from the
-best Twisty and Sweet Sweet weights with a spread of 0.4. The run past the
-ledge then lasts three to seven frames, so a jump after the floor ends is
-no longer reliable.
+`fall_entry` per run (see [LEVELS](LEVELS.md)). With a spread of 0.4, the
+greedy Twisty network fell from the start corner in 3 of 64 native starts,
+against none without it. The Twisty and Sweet Sweet networks continue training
+with the pound fixed and this spread. Their routes were searched again on the
+fixed physics.
+
+After about 460 updates the Twisty network finished 63/64 greedy and 59/64
+sampled starts in the native simulator without the spread (60/64 and 60/64
+with it). In Dolphin it still finished none of eight greedy starts (delays
+0, 1, 37, 149, 283, 430, 611 and 777). Two starts came much closer to the
+star than before. With delays 37 and 611 the distance to it fell by 206 m
+and 188 m, after 1,295 and 1,032 decisions. The best earlier simulator-only
+run reached about 105 m. Three starts still fell near the first prisms,
+each for a different reason. With delay 283 the game started the fall from
+a prism two controls before the simulator. With delay 777 Mario slid down a
+steep prism face at about 21 m/s, which the simulator does not do. With
+delay 0 the game stopped him against the side of a prism that the simulator
+let him pass.
 
 ### DS input recovery
 

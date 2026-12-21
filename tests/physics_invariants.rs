@@ -562,6 +562,55 @@ fn galaxy_air_spin_against_a_wall_loses_its_lift() {
 }
 
 #[test]
+fn galaxy_crouch_pounds_in_a_fall_from_a_ledge_even_with_jump_held() {
+    let c = galaxy_flight_arena(json!({
+        "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [60.0, 1.0, 60.0]}],
+        "player_physics": {
+            "galaxy_air": {},
+            "galaxy_foot": {},
+            "galaxy_moves": {"backflip_delay": 1, "backflip_hold": 8, "backflip_decay": 0.961,
+                "long_jump_lag": 0.195, "long_jump_lag_forward": 0.082, "long_jump_rise_gain": 0.126,
+                "long_jump_fall_loss": 0.108, "pound_press_speed": 5.52, "pound_hang_controls": 7,
+                "pound_fall": [3.6, 17.79, 30.27, 40.83, 49.806, 57.4356, 63.9208, 69.4331,
+                    74.1187, 78.1014, 81.4867, 84.3642]},
+            "ground_response": {
+                "start_speed": 0.0, "drive": 22.0, "drag": 2.6, "coast_deceleration": 9.0,
+                "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0, "top_speed": 7.8,
+                "crouch_keeps_run_above": 4.0, "undriven_drag": 2.92,
+                "activation": {"delay": 0.061, "rise_time": 0.17, "release_controls": 1, "release_drag": 6.4}
+            }
+        }
+    }));
+    let run = [0., -1., 0., 0., 0.];
+    let both = [0., -1., 1., 1., 0.];
+    let mut s = State::new(&c, 0);
+    while s.grounded || s.steps < 5 {
+        s.step(&c, &run);
+        assert!(s.steps < 300, "he never left the floor");
+    }
+    // Still running on past the ledge: no pound.
+    let mut early = s.clone();
+    early.step(&c, &[0., -1., 0., 1., 0.]);
+    assert!(-early.velocity.z > 5.0, "{}", early.velocity);
+    while s.velocity.y >= 0.0 {
+        s.step(&c, &run);
+        assert!(s.steps < 300, "he never fell");
+    }
+    s.step(&c, &run);
+    let mut plain = s.clone();
+    s.step(&c, &both);
+    s.step(&c, &[0., -1., 0., 1., 0.]);
+    plain.step(&c, &run);
+    plain.step(&c, &run);
+    assert!(
+        s.velocity.length() < 0.5,
+        "the pound holds him: {}",
+        s.velocity
+    );
+    assert!(plain.velocity.y < -1.0, "{}", plain.velocity);
+}
+
+#[test]
 fn galaxy_run_goes_on_past_a_ledge_before_the_fall() {
     let ledge = |extra: Value| {
         let c = galaxy_flight_arena(json!({
