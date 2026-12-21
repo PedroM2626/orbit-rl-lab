@@ -27,6 +27,7 @@ mod galaxy_air;
 mod galaxy_crawl;
 mod galaxy_enemies;
 mod galaxy_fire;
+mod galaxy_flight;
 mod galaxy_spin;
 mod galaxy_walk;
 mod galaxy_yoshi;
@@ -245,7 +246,7 @@ struct MeshDyn {
     float_offset: f32,
     float_rotation: Quat,
 }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Support {
     Platform(usize),
     Mesh(usize),
@@ -2117,6 +2118,11 @@ pub struct State {
     /// The air spin of this flight already cut the speed.
     #[serde(skip)]
     galaxy_spun: bool,
+    /// The flight under the frame law, and the moving floor it left (`galaxy_flight`).
+    #[serde(skip)]
+    galaxy_flight: Option<galaxy_flight::Flight>,
+    #[serde(skip)]
+    galaxy_ride: Option<galaxy_flight::Ride>,
     /// Controls left of a spin on the ground, which holds or slows the walk.
     ground_spin_left: u32,
     galaxy_walk: galaxy_walk::Walk,
@@ -2650,6 +2656,8 @@ impl State {
             galaxy_swing: Default::default(),
             galaxy_lean: None,
             galaxy_spun: false,
+            galaxy_flight: None,
+            galaxy_ride: None,
             ground_spin_left: 0,
             galaxy_walk: Default::default(),
             landing_resume: None,
@@ -2789,6 +2797,8 @@ impl State {
         self.galaxy_swing = Default::default();
         self.ground_spin_left = 0;
         self.galaxy_walk = Default::default();
+        self.galaxy_flight = None;
+        self.galaxy_ride = None;
         self.landing_resume = None;
         self.landing_hold = false;
         self.backflip_hold = false;
@@ -4591,6 +4601,7 @@ impl State {
             if !self.grounded || in_water || self.diving && self.sun_dive.is_none() {
                 self.sun_slide = None;
             }
+            let ride_from = self.position;
             if self.grounded {
                 self.position += self.ground_velocity * DT;
             }
@@ -4647,6 +4658,13 @@ impl State {
                             newp + newq * (local / old_scale * new_scale)
                         };
                 }
+            }
+            if self.grounded {
+                let velocity = (self.position - ride_from) / DT;
+                self.galaxy_ride = self
+                    .support
+                    .filter(|_| velocity.length_squared() > 1e-6)
+                    .map(|support| galaxy_flight::Ride { velocity, support });
             }
             if self.grounded || self.in_water || self.pole.is_some() {
                 self.hover_target = f32::NAN;
@@ -5946,6 +5964,7 @@ impl State {
             if self.grounded || coasting {
                 self.galaxy_lean = None;
                 self.galaxy_spun = false;
+                self.galaxy_flight = None;
             } else if let Some(air) = self.galaxy_air_of(physics).filter(|_| {
                 !launched_jump
                     && !in_water
@@ -5963,15 +5982,23 @@ impl State {
             }) {
                 if self.galaxy_coast.take().is_some() && !self.airborne_from_jump {
                     // The run is over: he starts to fall with what is left of it.
-                    carried_planar *= air.fall_entry;
+                    carried_planar *= air.frame_law.map_or(air.fall_entry, |law| law.drop_share);
                     vertical = Vec3::ZERO;
                 }
                 planar = if sub == 0 || sub == half_control {
                     let lift = physics.air_spin_response.map_or(0, |r| r.lift_controls);
-                    self.galaxy_flight(c, air, carried_planar, desired, rising_speed, lift)
+                    let (planar, rise) = (carried_planar, rising_speed);
+                    match air.frame_law {
+                        Some(law) => {
+                            self.galaxy_frame_flight(c, air, law, planar, desired, rise, lift)
+                        }
+                        None => self.galaxy_flight(c, air, planar, desired, rise, lift),
+                    }
                 } else {
                     carried_planar
                 };
+            } else {
+                self.galaxy_flight = None;
             }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);

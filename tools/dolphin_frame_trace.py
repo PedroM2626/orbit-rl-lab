@@ -8,6 +8,8 @@ decompilation (include/Game/Player/Mario.hpp at the revision pinned by smg-rl):
 movement flags at 0x008, velocity 0x160, front vector 0x208, normalised walk speed
 0x278, the slow-start timer 0x404 and the sink timer 0x735. Galaxy 2 keeps the raw
 bytes only; its layout differs and is found by comparing those bytes with motion.
+Each row also names the hit sensor of the last floor seen below him, which the air
+control compares with the one he jumped from.
 
 The raw bytes come from the user's own disc and stay under runs/ (ignored by Git).
 
@@ -23,6 +25,9 @@ import sys
 import numpy as np
 
 MARIO_BYTES = 0xB00
+# Mario's last floor below: a Triangle, whose hit sensor names the object it belongs to.
+FLOOR_TRIANGLE = {"RMGE01": 0x45C, "SB4E01": 0x458}
+TRIANGLE_SENSOR = 0x8
 # Petari, include/Game/Player/Mario.hpp: (name, offset, struct format).
 RMGE01_FIELDS = (
     ("movement_low", 0x008, ">I"),
@@ -55,9 +60,18 @@ def mario_bytes(memory, actor):
     return pointer, memory.reader.read_bytes(pointer, MARIO_BYTES)
 
 
+def floor_sensor(memory, game, raw):
+    """Pointer to the hit sensor of the last floor seen below Mario (0 without one)."""
+    triangle = struct.unpack_from(">I", raw, FLOOR_TRIANGLE[game])[0]
+    if not 0x80000000 <= triangle < 0x81800000:
+        return 0
+    return struct.unpack(">I", memory.reader.read_bytes(triangle + TRIANGLE_SENSOR, 4))[0]
+
+
 def record(course, source, output, decisions=None):
     from dolphin_robustness import open_dolphin
     from dolphin_telemetry import observe
+    from smg_rl.memory import MemoryFault
 
     rows = [json.loads(line) for line in Path(source).open()]
     if decisions is not None:
@@ -66,7 +80,7 @@ def record(course, source, output, decisions=None):
     emulator, slot, _ = open_dolphin(course, output, 0, frame_skip=1)
     game = emulator.memory.profile.game_id
     fields = RMGE01_FIELDS if game == "RMGE01" else ()
-    raws, frames, mismatches = [], [], 0
+    raws, frames, mismatches, ended = [], [], 0, None
     try:
         emulator.load_slot(slot)
         with (output / "frames.jsonl").open("w") as stream:
@@ -77,17 +91,22 @@ def record(course, source, output, decisions=None):
                     state = observe(emulator)
                     pointer, raw = mario_bytes(emulator.memory, state["actor"])
                     entry = dict(decision=i, frame=2 * i - 1 + half if i else 0, keys=row["keys"],
-                                 mario=pointer, **state, **decode(raw, fields))
+                                 mario=pointer, floor_sensor=floor_sensor(emulator.memory, game, raw),
+                                 **state, **decode(raw, fields))
                     print(json.dumps(entry), file=stream)
                     raws.append(np.frombuffer(raw, np.uint8))
                     frames.append(entry["frame"])
                 # The source trace was taken every two frames: the second frame must match.
                 mismatches += list(state["position"]) != row["position"]
+    except MemoryFault as error:  # the scene closed (death or exit): keep what was recorded
+        if not raws:
+            raise
+        ended = str(error)
     finally:
         emulator.close()
     np.savez_compressed(output / "mario_bytes.npz", frames=np.asarray(frames), raw=np.stack(raws))
     summary = dict(course=course, game=game, source=str(source), decisions=len(rows) - 1,
-                   frames=len(frames), position_mismatches=mismatches,
+                   frames=len(frames), position_mismatches=mismatches, ended=ended,
                    named_fields=["m_" + name for name, *_ in fields])
     (output / "summary.json").write_text(json.dumps(summary, indent=1))
     return summary

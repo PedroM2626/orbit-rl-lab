@@ -1,0 +1,295 @@
+//! The air control of Super Mario Galaxy 1 and 2, frame by frame, as the Petari decompilation
+//! gives it (Mario::doAirWalk, tryJump, trySquatJump, tryDrop and doEnforceJump). Frame traces of
+//! both games match it (tools/check_petari_air.py). The heights keep their own laws.
+//!
+//! Galaxy 2 also shortens the stick by the camera's pitch along the way the camera looks. The
+//! simulator has no camera, so its stick keeps the full length there.
+use super::{CompiledLevel, State, Support};
+use crate::level::{GalaxyAir, GalaxyFlight};
+use glam::Vec3;
+
+/// The moving floor under him: its velocity at his feet and which one it is.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Ride {
+    pub(super) velocity: Vec3,
+    pub(super) support: Support,
+}
+
+/// What kind of frame it is.
+#[derive(Clone, Copy, Debug, Default)]
+struct Frame {
+    long: bool,
+    spin: bool,
+    /// A fall close to a floor.
+    near_floor: bool,
+}
+
+/// One flight, from the frame he leaves the floor.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Flight {
+    /// Level part of the jump vector (Mario + 0x2D4). It moves him on the next frame.
+    speed: Vec3,
+    /// The velocity handed out on the last frame. What contacts changed since goes into `speed`.
+    out: Vec3,
+    /// The way he faced at takeoff, and the speed of the run he left.
+    front: Vec3,
+    run: f32,
+    /// Frames since takeoff or since the spin (Mario + 0x3BC).
+    frames: u32,
+    /// Frames with the stick pulled back (Mario + 0x3CA).
+    pulls: u32,
+    /// The moving floor he jumped from, while it is the last floor seen below him.
+    ride: Option<Support>,
+}
+
+impl Flight {
+    /// Mario::doAirWalk for a jump vector whose vertical part is `rise`; returns the stick it used.
+    fn control(
+        &mut self,
+        law: &GalaxyFlight,
+        stick: Vec3,
+        up: Vec3,
+        rise: f32,
+        frame: Frame,
+    ) -> Vec3 {
+        let mut stick = stick;
+        if !frame.spin {
+            let along = stick.dot(self.front);
+            if along >= 0.0 {
+                let kind = !frame.long as usize;
+                let begin = if self.ride.is_some() {
+                    law.carried_drag_after
+                } else {
+                    law.drag_after[kind]
+                };
+                if self.frames > begin {
+                    self.speed *= law.drag[kind];
+                }
+            } else {
+                if rise > 0.0 || !frame.near_floor {
+                    self.pulls += 1;
+                }
+                let left = law.pull_frames.saturating_sub(self.pulls) as f32;
+                let pull = law.pull * left / law.pull_frames as f32;
+                stick += self.front * (along * (pull - 1.0));
+            }
+            let against = stick
+                .normalize_or_zero()
+                .dot((self.speed + up * rise).normalize_or_zero());
+            if against < 0.0 {
+                self.speed *= 1.0 + law.against * against;
+            }
+        }
+        let gain = if frame.spin {
+            law.spin_acceleration
+        } else {
+            law.acceleration * law.fade_frames / (law.fade_frames + self.frames as f32)
+        };
+        let cap = if frame.spin {
+            law.spin_speed
+        } else {
+            law.top_speed
+        };
+        self.speed = (self.speed + stick * gain).clamp_length_max(cap);
+        self.frames += 1;
+        stick
+    }
+}
+
+/// Share of the floor's velocity that a jump keeps (doEnforceJump).
+fn kept_ride(front: Vec3, ride: Vec3, speed: f32, stick: bool) -> f32 {
+    // The game's limits are 4 and 14 units per frame.
+    const SLOW: f32 = 2.4;
+    const RANGE: f32 = 6.0;
+    if !stick {
+        return 1.0;
+    }
+    let ahead = 1.0 - front.angle_between(ride) / std::f32::consts::FRAC_PI_2;
+    (ahead.max(0.0) + (1.0 - (speed - SLOW) / RANGE).clamp(0.0, 1.0)).min(1.0)
+}
+
+impl State {
+    /// The level velocity of one frame. `planar` is the velocity after the last one, `rise` the
+    /// vertical speed before this frame's gravity and `lift` the controls a spin's lift lasts.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn galaxy_frame_flight(
+        &mut self,
+        c: &CompiledLevel,
+        air: GalaxyAir,
+        law: GalaxyFlight,
+        planar: Vec3,
+        stick: Vec3,
+        rise: f32,
+        lift: u32,
+    ) -> Vec3 {
+        // How far down the game looks for a floor.
+        const LOOK_DOWN: f32 = 25.0;
+        // Other laws may still change the run a little on the control of the takeoff.
+        const SAME_RUN: f32 = 0.5;
+        let up = self.up;
+        let mut flight = self.galaxy_flight.unwrap_or_else(|| {
+            let ride = self.galaxy_ride.take();
+            let jump = self.airborne_from_jump || self.long_jump;
+            let run = self.galaxy_run.map_or(planar, |(run, _)| run);
+            let runs = !self.long_jump && planar.distance_squared(run) < SAME_RUN * SAME_RUN;
+            let mut speed = planar;
+            if jump && runs {
+                speed = run * law.jump_share;
+            }
+            let ahead = if self.long_jump { planar } else { run };
+            let moves = planar.length_squared() > 1e-4;
+            let front = ahead.try_normalize().or(planar.try_normalize());
+            let front = front.filter(|_| moves).unwrap_or(self.facing);
+            let level = |v: Vec3| v - up * v.dot(up);
+            if let Some(ride) = ride {
+                let velocity = level(ride.velocity);
+                let share = if jump && velocity.length_squared() > 1e-8 {
+                    kept_ride(front, velocity, speed.length(), stick != Vec3::ZERO)
+                } else {
+                    1.0
+                };
+                speed += velocity * share;
+            }
+            let mut flight = Flight {
+                speed,
+                out: Vec3::ZERO,
+                front,
+                run: run.length(),
+                frames: 0,
+                pulls: 0,
+                ride: ride.filter(|_| jump).map(|ride| ride.support),
+            };
+            // The frame of the takeoff itself already steers.
+            let frame = Frame {
+                long: self.long_jump,
+                ..Frame::default()
+            };
+            flight.control(&law, stick, up, rise, frame);
+            flight.out = planar;
+            flight
+        });
+        flight.speed += planar - flight.out;
+        let spin = self.air_spin_index.filter(|&index| index <= lift);
+        if let Some(index) = spin {
+            if index == 0 && !self.galaxy_spun {
+                flight.speed = flight.front * (flight.run * law.spin_share);
+                flight.frames = 1;
+                flight.ride = None;
+                self.galaxy_spun = true;
+            }
+            if let Some(wall) = self.spin_wall(c, air, flight.speed) {
+                self.air_spin_index = None;
+                flight.speed = wall * air.spin_bounce;
+            }
+        }
+        if let Some(ride) = flight.ride {
+            let below = self.floor_hit(c, self.position, LOOK_DOWN);
+            if below.is_some_and(|floor| floor.support != Some(ride)) {
+                flight.ride = None;
+            }
+        }
+        let kind = !self.long_jump as usize;
+        let released = !self.long_jump && !self.jump_held && rise > 0.0;
+        let rise = rise - air.frame_drop[kind] * if released { 2.0 } else { 1.0 };
+        let falling = spin.is_none() && rise <= 0.0;
+        let near_floor = falling && stick.dot(flight.front) < 0.0 && {
+            let reach = law.near_floor + self.body_radius();
+            self.ray_distance(c, self.position, -up, reach) < reach
+        };
+        let moving = flight.speed;
+        let lean = flight.control(
+            &law,
+            stick,
+            up,
+            rise,
+            Frame {
+                long: self.long_jump,
+                spin: spin.is_some(),
+                near_floor,
+            },
+        );
+        flight.out = moving + if falling { lean * law.lean } else { Vec3::ZERO };
+        self.galaxy_flight = Some(flight);
+        flight.out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const UNIT: f32 = 0.6;
+
+    fn flight(speed: Vec3, frames: u32) -> Flight {
+        Flight {
+            speed,
+            out: speed,
+            front: Vec3::NEG_Z,
+            run: speed.length(),
+            frames,
+            pulls: 0,
+            ride: None,
+        }
+    }
+    /// The jump vector after `n` frames of a held stick, falling, in units per frame.
+    fn fly(mut state: Flight, stick: Vec3, long: bool, n: usize) -> f32 {
+        let law = GalaxyFlight::default();
+        let frame = Frame {
+            long,
+            ..Frame::default()
+        };
+        for _ in 0..n {
+            state.control(&law, stick, Vec3::Y, -1.0, frame);
+        }
+        state.speed.length() / UNIT
+    }
+
+    #[test]
+    fn matches_the_speeds_of_the_game() {
+        // Straight flights with the stick held ahead, by the constants of the decompilation.
+        let start = Vec3::NEG_Z * 10.0 * UNIT;
+        let gain = |t: u32| 39.0 / (t as f32 + 300.0);
+        let rising = fly(flight(start, 1), Vec3::NEG_Z, false, 1);
+        assert!((rising - (10.0 + gain(1))).abs() < 1e-4);
+        let falling = fly(flight(start, 16), Vec3::NEG_Z, false, 1);
+        assert!((falling - (9.8 + gain(16))).abs() < 1e-4);
+        // A long jump starts to lose speed after 30 frames, and loses half as much.
+        let long = fly(flight(start, 30), Vec3::NEG_Z, true, 1);
+        assert!((long - (10.0 + gain(30))).abs() < 1e-4);
+        let late = fly(flight(start, 31), Vec3::NEG_Z, true, 1);
+        assert!((late - (9.9 + gain(31))).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_floor_that_carried_him_delays_the_loss_of_speed() {
+        let law = GalaxyFlight::default();
+        let mut state = flight(Vec3::NEG_Z * 6.0, 100);
+        state.ride = Some(Support::Platform(0));
+        state.control(&law, Vec3::NEG_Z, Vec3::Y, -1.0, Frame::default());
+        assert!(state.speed.length() > 6.0);
+        state.ride = None;
+        state.control(&law, Vec3::NEG_Z, Vec3::Y, -1.0, Frame::default());
+        assert!(state.speed.length() < 6.0);
+    }
+
+    #[test]
+    fn pulling_back_brakes_less_the_longer_it_lasts() {
+        let start = Vec3::NEG_Z * 10.0 * UNIT;
+        let first = 10.0 - fly(flight(start, 40), Vec3::Z, false, 1);
+        let mut tired = flight(start, 40);
+        tired.pulls = 59;
+        let last = 10.0 - fly(tired, Vec3::Z, false, 1);
+        assert!(first > 0.5 && last < 0.1, "{first} {last}");
+    }
+
+    #[test]
+    fn a_jump_keeps_the_ride_along_its_way() {
+        let ride = Vec3::NEG_Z * 4.8;
+        assert_eq!(kept_ride(Vec3::NEG_Z, ride, 9.0, true), 1.0);
+        assert_eq!(kept_ride(Vec3::Z, ride, 9.0, true), 0.0);
+        assert_eq!(kept_ride(Vec3::Z, ride, 9.0, false), 1.0);
+        // Dolphin, Sweet Sweet: 2.35 of 8 units per frame against a run of 11.06.
+        let share = kept_ride(Vec3::Z, ride, 11.06 * UNIT, true);
+        assert!((share - 2.35 / 8.0).abs() < 1e-3, "{share}");
+    }
+}

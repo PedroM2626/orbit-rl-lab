@@ -19,7 +19,8 @@ decompiled output and frame dumps stay under `local_assets/` and `runs/`, which 
 | [`tools/dolphin_frame_trace.py`](../tools/dolphin_frame_trace.py) | Replays a decision trace one game frame at a time and saves Mario's object every frame |
 | [`tools/check_petari_walk.py`](../tools/check_petari_walk.py) | Predicts each frame's walk speed from the previous frame with the decompiled rule |
 | [`tools/check_petari_jump.py`](../tools/check_petari_jump.py) | Predicts each airborne frame's vertical jump vector from the previous frame with the decompiled gravity |
-| [`tools/compare_galaxy_walk.py`](../tools/compare_galaxy_walk.py) | Window errors of the simulator with laws of the decompilation (walk, fall cap, long-jump launch) |
+| [`tools/check_petari_air.py`](../tools/check_petari_air.py) | Predicts each airborne frame's horizontal jump vector and displacement with the decompiled air control |
+| [`tools/compare_galaxy_walk.py`](../tools/compare_galaxy_walk.py) | Window errors of the simulator with laws of the decompilation (walk, air control, fall cap, long-jump launch) |
 | [`tools/dump_game_memory.py`](../tools/dump_game_memory.py) | Saves the game's main memory (MEM1, 24 MiB) from a course's entry state |
 | [`tools/ghidra_galaxy.py`](../tools/ghidra_galaxy.py) | Imports the memory image in Ghidra, creates functions from a symbol map and decompiles them by name |
 
@@ -138,6 +139,52 @@ next calibration of the private levels, whose hashes the contact reports check. 
 long-jump launch made Sweet Sweet worse, so the simulator's value, which absorbs a
 difference in how the two integrate a frame, stays.
 
-The long jump's horizontal speed is the next law to check: in the Sweet Sweet trace it
-leaves the ground at 16.5 units per frame, gains a little while rising with the stick held,
-and keeps 0.9926 of it per frame after the apex (`Mario::doAirWalk`).
+### Air control, 21 December 2026
+
+`Mario::doAirWalk` changes the horizontal jump vector on every airborne frame. Galaxy 2 has
+the same code with the same constants at 0x8039E770.
+
+- The stick adds 39 / (t + 300) units per frame, `t` being the frames since takeoff. A spin
+  jump gains 65 / 300 instead and is capped at 6.
+- After frame 15 (30 in a long jump) the speed keeps 0.98 (0.99) of itself per frame.
+- If the floor he jumped from was carrying him, that starts at frame 180 instead, for as long
+  as no other floor passes below him.
+- A stick held backwards brakes with a strength of 3 that fades to 0 over 60 frames.
+- On the frames of a fall the displacement also gets 1.95 units along the stick. That extra
+  is not kept.
+
+The simulator had slowed him only with a floor below. The flights that suggested it had left
+a moving floor: over the void its object stays the last floor seen, so the 180 frames apply.
+A flight from a floor at rest loses speed over the void too.
+
+[`tools/check_petari_air.py`](../tools/check_petari_air.py) compares the rule with frame
+traces, within 0.001 units per frame ([record](../benchmarks/petari_air_20261221.json)):
+
+| Course | Game | Traces | Frames checked | Exact |
+|---|---|---:|---:|---:|
+| Sweet Sweet | RMGE01 | 3 | 891 | 884 |
+| Twisty Trials | SB4E01 | 4 | 471 | 469 |
+| Center of the Universe | RMGE01 | 1 | 97 | 97 |
+
+Seven of the nine misses are contacts in one Sweet Sweet run, and one follows a step off a
+moving platform. The last, one Twisty frame, is not explained. The check leaves out frames
+under other rules, such as takeoffs, landings and stuns.
+
+Two details came out of it. The view matrix in memory is one frame late. Galaxy 2 also does
+not flatten the camera's axes, so a stick held forward or back loses the camera's pitch: at 35
+degrees it counts as 0.82.
+
+`galaxy_air.frame_law` brings the rule to the simulator ([fields](LEVELS.md)). It has no
+camera, so the Galaxy 2 stick keeps its full length. Errors over the held-out live traces, in
+windows whose live frames all stay in the air, half a second after the start:
+
+| Course | Windows | Level error, median | Level error, mean | Vertical error, mean |
+|---|---:|---:|---:|---:|
+| Twisty Trials | 389 | 0.339 → 0.246 m | 0.534 → 0.526 m | 1.450 → 1.453 m |
+| Sweet Sweet | 553 | 0.338 → 0.253 m | 0.648 → 0.588 m | 0.990 → 0.977 m |
+| Center | 1,147 | 0.166 → 0.096 m | 0.389 → 0.349 m | 0.712 → 0.704 m |
+
+Over all windows the one-second error hardly moves: 2.126 → 2.163 m on Twisty, 2.765 → 2.788 m
+on Sweet Sweet and 1.341 → 1.315 m on Center. The law therefore stays off by default. The
+vertical error in flight is now the larger one, although the jump gravities match the game's,
+so the next check is which windows cause it: early landings, takeoff times or moving floors.

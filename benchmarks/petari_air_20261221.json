@@ -1,0 +1,938 @@
+{
+ "date": "2026-12-21",
+ "source": {
+  "petari": "Petari bfa933645d969a8f0b4fea24f490370ee85e7c29, src/Game/Player/MarioJump.cpp Mario::doAirWalk, tryJump, trySquatJump, tryDrop; MarioEnforce.cpp doEnforceJump; MarioMove.cpp calcMoveDir; MarioConst.cpp",
+  "ghidra": [
+   "SB4E01 0x8039E770: doAirWalk with the same structure and constants",
+   "SB4E01 0x803A3AB0: calcMoveDir; it does not flatten the camera axes, so the stick loses the camera pitch along the view"
+  ]
+ },
+ "rule": "see the docstring of tools/check_petari_air.py",
+ "camera": "the view matrix read from memory is one frame late: errors were 0.0012 with the same frame, 0.0025 with the one before and under 0.0008 with the one after on tw-b",
+ "tolerance_units_per_frame": 0.001,
+ "frame_checks": [
+  {
+   "trace": "runs\\frames\\sw-a2",
+   "game": "RMGE01",
+   "frames": 173,
+   "checked": 124,
+   "skipped_airborne": 2,
+   "jump_types": {
+    "5": 68,
+    "0": 56
+   },
+   "late_carried": 41,
+   "exact": 124,
+   "displacement_exact": 124,
+   "max_error": 2.9088242397833906e-06,
+   "misses": []
+  },
+  {
+   "trace": "runs\\frames\\sw-b",
+   "game": "RMGE01",
+   "frames": 1261,
+   "checked": 643,
+   "skipped_airborne": 239,
+   "jump_types": {
+    "5": 429,
+    "0": 171,
+    "8": 7,
+    "1": 36
+   },
+   "late_carried": 286,
+   "exact": 636,
+   "displacement_exact": 579,
+   "max_error": 0.6764373184426389,
+   "misses": [
+    {
+     "frame": 941,
+     "type": 0,
+     "timer": 7,
+     "error": 0.6764,
+     "carried": 0,
+     "got": [
+      0.15,
+      -0.0,
+      -2.715
+     ],
+     "want": [
+      0.813,
+      -0.0,
+      -2.847
+     ]
+    },
+    {
+     "frame": 1042,
+     "type": 0,
+     "timer": 40,
+     "error": 0.0762,
+     "carried": 1,
+     "got": [
+      0.678,
+      -0.0,
+      -5.882
+     ],
+     "want": [
+      0.667,
+      -0.0,
+      -5.957
+     ]
+    },
+    {
+     "frame": 1057,
+     "type": 0,
+     "timer": 5,
+     "error": 0.0739,
+     "carried": 1,
+     "got": [
+      0.131,
+      -0.0,
+      0.008
+     ],
+     "want": [
+      0.176,
+      -0.0,
+      -0.051
+     ]
+    },
+    {
+     "frame": 1058,
+     "type": 0,
+     "timer": 6,
+     "error": 0.0874,
+     "carried": 1,
+     "got": [
+      0.078,
+      -0.0,
+      -0.051
+     ],
+     "want": [
+      0.131,
+      -0.0,
+      -0.12
+     ]
+    },
+    {
+     "frame": 1059,
+     "type": 0,
+     "timer": 7,
+     "error": 0.094,
+     "carried": 1,
+     "got": [
+      0.02,
+      -0.0,
+      -0.103
+     ],
+     "want": [
+      0.078,
+      -0.0,
+      -0.178
+     ]
+    },
+    {
+     "frame": 1060,
+     "type": 0,
+     "timer": 8,
+     "error": 0.1098,
+     "carried": 1,
+     "got": [
+      0.043,
+      -0.0,
+      -0.106
+     ],
+     "want": [
+      0.11,
+      -0.0,
+      -0.193
+     ]
+    },
+    {
+     "frame": 1063,
+     "type": 0,
+     "timer": 11,
+     "error": 0.242,
+     "carried": 1,
+     "got": [
+      0.162,
+      -0.0,
+      -0.181
+     ],
+     "want": [
+      0.31,
+      -0.0,
+      -0.373
+     ]
+    }
+   ]
+  },
+  {
+   "trace": "runs\\frames\\sw-c",
+   "game": "RMGE01",
+   "frames": 360,
+   "checked": 124,
+   "skipped_airborne": 189,
+   "jump_types": {
+    "5": 68,
+    "0": 56
+   },
+   "late_carried": 41,
+   "exact": 124,
+   "displacement_exact": 124,
+   "max_error": 2.8099113838241185e-06,
+   "misses": []
+  },
+  {
+   "trace": "runs\\frames\\tw-a2",
+   "game": "SB4E01",
+   "frames": 333,
+   "checked": 121,
+   "skipped_airborne": 14,
+   "jump_types": {
+    "0": 100,
+    "8": 21
+   },
+   "late_carried": 0,
+   "exact": 120,
+   "displacement_exact": 119,
+   "max_error": 0.8426992582629231,
+   "misses": [
+    {
+     "frame": 217,
+     "type": 0,
+     "timer": 1,
+     "error": 0.8427,
+     "carried": 0,
+     "got": [
+      -0.558,
+      0.0,
+      -1.316
+     ],
+     "want": [
+      0.284,
+      0.0,
+      -1.336
+     ]
+    }
+   ]
+  },
+  {
+   "trace": "runs\\frames\\tw-b",
+   "game": "SB4E01",
+   "frames": 533,
+   "checked": 103,
+   "skipped_airborne": 9,
+   "jump_types": {
+    "0": 82,
+    "8": 21
+   },
+   "late_carried": 0,
+   "exact": 103,
+   "displacement_exact": 102,
+   "max_error": 0.0007915557460940614,
+   "misses": []
+  },
+  {
+   "trace": "runs\\frames\\tw-c",
+   "game": "SB4E01",
+   "frames": 693,
+   "checked": 133,
+   "skipped_airborne": 255,
+   "jump_types": {
+    "0": 112,
+    "8": 21
+   },
+   "late_carried": 103,
+   "exact": 132,
+   "displacement_exact": 132,
+   "max_error": 0.1238095164299007,
+   "misses": [
+    {
+     "frame": 452,
+     "type": 0,
+     "timer": 15,
+     "error": 0.1238,
+     "carried": 1,
+     "got": [
+      4.37,
+      0.0,
+      0.0
+     ],
+     "want": [
+      4.493,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "trace": "runs\\frames\\tw-d",
+   "game": "SB4E01",
+   "frames": 297,
+   "checked": 114,
+   "skipped_airborne": 88,
+   "jump_types": {
+    "0": 93,
+    "8": 21
+   },
+   "late_carried": 0,
+   "exact": 114,
+   "displacement_exact": 114,
+   "max_error": 5.146622306891103e-07,
+   "misses": []
+  },
+  {
+   "trace": "runs\\frames\\ce-a",
+   "game": "RMGE01",
+   "frames": 761,
+   "checked": 97,
+   "skipped_airborne": 228,
+   "jump_types": {
+    "0": 97
+   },
+   "late_carried": 0,
+   "exact": 97,
+   "displacement_exact": 97,
+   "max_error": 2.1708029649745713e-06,
+   "misses": []
+  }
+ ],
+ "totals": {
+  "checked": 1459,
+  "exact": 1450,
+  "displacement_exact": 1391
+ },
+ "unexplained": [
+  "SB4E01 tw-a2 frame 217: first frames after walking off a moving platform; the carry of tryDrop is not modelled by the check",
+  "RMGE01 sw-b frames 941-1063: contacts that also change the jump vector",
+  "SB4E01 tw-c frame 452: speed 0.124 units per frame lower on one frame; not explained"
+ ],
+ "displacement_misses": "In sw-b only the sideways part is missing on 55 frames beside x = 700, which fits a contact with a wall",
+ "window_errors": {
+  "method": "tools/compare_galaxy_walk.py --variants petari_air petari_all: accepted contact calibration of 21 December, same held-out live traces, metres; airborne keeps windows whose live frames all stay in the air, after 5, 10 and 15 controls (30 Hz)",
+  "courses": {
+   "twisty": {
+    "traces": 16,
+    "calibrated": {
+     "score": 0.3617,
+     "after_1s": {
+      "n": 1605,
+      "mean": 2.1262,
+      "p90": 4.6106
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 111,
+       "mean": 1.8899,
+       "p90": 4.4324
+      },
+      "run": {
+       "n": 935,
+       "mean": 1.616,
+       "p90": 3.816
+      },
+      "fall": {
+       "n": 111,
+       "mean": 1.9657,
+       "p90": 3.986
+      },
+      "air spin": {
+       "n": 311,
+       "mean": 3.2094,
+       "p90": 6.5543
+      },
+      "long jump": {
+       "n": 51,
+       "mean": 4.7261,
+       "p90": 13.3855
+      },
+      "ground spin": {
+       "n": 49,
+       "mean": 3.3593,
+       "p90": 6.4378
+      },
+      "jump": {
+       "n": 37,
+       "mean": 1.8881,
+       "p90": 3.1845
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 503,
+       "level_mean": 0.1392,
+       "level_median": 0.0684,
+       "vertical_mean": 0.4343,
+       "vertical_median": 0.0555
+      },
+      "10": {
+       "n": 439,
+       "level_mean": 0.3247,
+       "level_median": 0.1763,
+       "vertical_mean": 0.9717,
+       "vertical_median": 0.2252
+      },
+      "15": {
+       "n": 389,
+       "level_mean": 0.5344,
+       "level_median": 0.3391,
+       "vertical_mean": 1.4501,
+       "vertical_median": 0.6083
+      }
+     }
+    },
+    "petari_air": {
+     "score": 0.3623,
+     "after_1s": {
+      "n": 1605,
+      "mean": 2.1631,
+      "p90": 4.7327
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 111,
+       "mean": 1.8842,
+       "p90": 4.4581
+      },
+      "run": {
+       "n": 935,
+       "mean": 1.6261,
+       "p90": 3.8406
+      },
+      "fall": {
+       "n": 111,
+       "mean": 1.9171,
+       "p90": 4.3907
+      },
+      "air spin": {
+       "n": 311,
+       "mean": 3.3608,
+       "p90": 7.4232
+      },
+      "long jump": {
+       "n": 51,
+       "mean": 4.8074,
+       "p90": 13.4231
+      },
+      "ground spin": {
+       "n": 49,
+       "mean": 3.3338,
+       "p90": 6.4639
+      },
+      "jump": {
+       "n": 37,
+       "mean": 2.0447,
+       "p90": 3.1427
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 503,
+       "level_mean": 0.138,
+       "level_median": 0.0557,
+       "vertical_mean": 0.4344,
+       "vertical_median": 0.0557
+      },
+      "10": {
+       "n": 439,
+       "level_mean": 0.3249,
+       "level_median": 0.1281,
+       "vertical_mean": 0.9689,
+       "vertical_median": 0.2115
+      },
+      "15": {
+       "n": 389,
+       "level_mean": 0.5262,
+       "level_median": 0.2464,
+       "vertical_mean": 1.453,
+       "vertical_median": 0.6132
+      }
+     }
+    },
+    "petari_all": {
+     "score": 0.3588,
+     "after_1s": {
+      "n": 1605,
+      "mean": 2.1147,
+      "p90": 4.928
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 111,
+       "mean": 1.6292,
+       "p90": 3.5507
+      },
+      "run": {
+       "n": 935,
+       "mean": 1.6305,
+       "p90": 3.9275
+      },
+      "fall": {
+       "n": 111,
+       "mean": 1.9573,
+       "p90": 4.2847
+      },
+      "air spin": {
+       "n": 311,
+       "mean": 3.3301,
+       "p90": 7.9871
+      },
+      "long jump": {
+       "n": 51,
+       "mean": 3.9281,
+       "p90": 10.3435
+      },
+      "ground spin": {
+       "n": 49,
+       "mean": 3.3495,
+       "p90": 6.3683
+      },
+      "jump": {
+       "n": 37,
+       "mean": 1.9283,
+       "p90": 3.0546
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 503,
+       "level_mean": 0.1307,
+       "level_median": 0.0562,
+       "vertical_mean": 0.3638,
+       "vertical_median": 0.0439
+      },
+      "10": {
+       "n": 439,
+       "level_mean": 0.3207,
+       "level_median": 0.1285,
+       "vertical_mean": 0.8065,
+       "vertical_median": 0.1665
+      },
+      "15": {
+       "n": 389,
+       "level_mean": 0.524,
+       "level_median": 0.2428,
+       "vertical_mean": 1.4924,
+       "vertical_median": 0.4571
+      }
+     }
+    }
+   },
+   "sweet-sweet": {
+    "traces": 8,
+    "calibrated": {
+     "score": 0.4658,
+     "after_1s": {
+      "n": 1196,
+      "mean": 2.7647,
+      "p90": 7.2605
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 107,
+       "mean": 2.1557,
+       "p90": 4.2938
+      },
+      "run": {
+       "n": 226,
+       "mean": 2.6671,
+       "p90": 7.3741
+      },
+      "long jump": {
+       "n": 582,
+       "mean": 2.4271,
+       "p90": 6.5089
+      },
+      "fall": {
+       "n": 138,
+       "mean": 3.8364,
+       "p90": 8.0621
+      },
+      "air spin": {
+       "n": 93,
+       "mean": 4.0285,
+       "p90": 8.4255
+      },
+      "ground spin": {
+       "n": 28,
+       "mean": 3.3884,
+       "p90": 8.0417
+      },
+      "jump": {
+       "n": 22,
+       "mean": 2.8013,
+       "p90": 4.6008
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 744,
+       "level_mean": 0.1375,
+       "level_median": 0.0532,
+       "vertical_mean": 0.2158,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 641,
+       "level_mean": 0.3723,
+       "level_median": 0.1788,
+       "vertical_mean": 0.5861,
+       "vertical_median": 0.0605
+      },
+      "15": {
+       "n": 553,
+       "level_mean": 0.6475,
+       "level_median": 0.3375,
+       "vertical_mean": 0.9896,
+       "vertical_median": 0.2662
+      }
+     }
+    },
+    "petari_air": {
+     "score": 0.467,
+     "after_1s": {
+      "n": 1196,
+      "mean": 2.7883,
+      "p90": 7.3015
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 107,
+       "mean": 2.2184,
+       "p90": 4.6535
+      },
+      "run": {
+       "n": 226,
+       "mean": 2.7816,
+       "p90": 7.3653
+      },
+      "long jump": {
+       "n": 582,
+       "mean": 2.4028,
+       "p90": 6.6228
+      },
+      "fall": {
+       "n": 138,
+       "mean": 3.7447,
+       "p90": 8.1097
+      },
+      "air spin": {
+       "n": 93,
+       "mean": 4.0961,
+       "p90": 8.0953
+      },
+      "ground spin": {
+       "n": 28,
+       "mean": 3.5651,
+       "p90": 7.9454
+      },
+      "jump": {
+       "n": 22,
+       "mean": 3.3112,
+       "p90": 4.7577
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 744,
+       "level_mean": 0.1291,
+       "level_median": 0.0436,
+       "vertical_mean": 0.2173,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 641,
+       "level_mean": 0.3347,
+       "level_median": 0.1339,
+       "vertical_mean": 0.5905,
+       "vertical_median": 0.0605
+      },
+      "15": {
+       "n": 553,
+       "level_mean": 0.5878,
+       "level_median": 0.2534,
+       "vertical_mean": 0.9774,
+       "vertical_median": 0.231
+      }
+     }
+    },
+    "petari_all": {
+     "score": 0.4531,
+     "after_1s": {
+      "n": 1196,
+      "mean": 2.6659,
+      "p90": 7.16
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 107,
+       "mean": 2.2338,
+       "p90": 4.4881
+      },
+      "run": {
+       "n": 226,
+       "mean": 2.5225,
+       "p90": 6.1708
+      },
+      "long jump": {
+       "n": 582,
+       "mean": 2.161,
+       "p90": 5.9809
+      },
+      "fall": {
+       "n": 138,
+       "mean": 3.9891,
+       "p90": 8.0867
+      },
+      "air spin": {
+       "n": 93,
+       "mean": 4.1836,
+       "p90": 8.4979
+      },
+      "ground spin": {
+       "n": 28,
+       "mean": 3.6455,
+       "p90": 7.8897
+      },
+      "jump": {
+       "n": 22,
+       "mean": 3.6375,
+       "p90": 6.2581
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 744,
+       "level_mean": 0.1297,
+       "level_median": 0.0439,
+       "vertical_mean": 0.2165,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 641,
+       "level_mean": 0.3402,
+       "level_median": 0.132,
+       "vertical_mean": 0.588,
+       "vertical_median": 0.0455
+      },
+      "15": {
+       "n": 553,
+       "level_mean": 0.61,
+       "level_median": 0.2613,
+       "vertical_mean": 0.9901,
+       "vertical_median": 0.2306
+      }
+     }
+    }
+   },
+   "center": {
+    "traces": 2,
+    "calibrated": {
+     "score": 0.2722,
+     "after_1s": {
+      "n": 5653,
+      "mean": 1.3407,
+      "p90": 3.6832
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 1218,
+       "mean": 0.7555,
+       "p90": 2.0538
+      },
+      "run": {
+       "n": 2251,
+       "mean": 1.2031,
+       "p90": 3.149
+      },
+      "jump": {
+       "n": 1560,
+       "mean": 1.7754,
+       "p90": 4.071
+      },
+      "fall": {
+       "n": 447,
+       "mean": 2.007,
+       "p90": 6.0669
+      },
+      "long jump": {
+       "n": 101,
+       "mean": 2.2197,
+       "p90": 6.2087
+      },
+      "air spin": {
+       "n": 64,
+       "mean": 0.7196,
+       "p90": 1.6279
+      },
+      "ground spin": {
+       "n": 12,
+       "mean": 1.1539,
+       "p90": 1.926
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 1787,
+       "level_mean": 0.1028,
+       "level_median": 0.0338,
+       "vertical_mean": 0.1947,
+       "vertical_median": 0.09
+      },
+      "10": {
+       "n": 1458,
+       "level_mean": 0.2451,
+       "level_median": 0.1085,
+       "vertical_mean": 0.4394,
+       "vertical_median": 0.18
+      },
+      "15": {
+       "n": 1147,
+       "level_mean": 0.3893,
+       "level_median": 0.1663,
+       "vertical_mean": 0.7115,
+       "vertical_median": 0.2706
+      }
+     }
+    },
+    "petari_air": {
+     "score": 0.2692,
+     "after_1s": {
+      "n": 5653,
+      "mean": 1.3147,
+      "p90": 3.7028
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 1218,
+       "mean": 0.7437,
+       "p90": 2.0244
+      },
+      "run": {
+       "n": 2251,
+       "mean": 1.1721,
+       "p90": 3.1441
+      },
+      "jump": {
+       "n": 1560,
+       "mean": 1.7392,
+       "p90": 4.0732
+      },
+      "fall": {
+       "n": 447,
+       "mean": 1.9967,
+       "p90": 5.5433
+      },
+      "long jump": {
+       "n": 101,
+       "mean": 2.2094,
+       "p90": 6.2087
+      },
+      "air spin": {
+       "n": 64,
+       "mean": 0.7021,
+       "p90": 1.5941
+      },
+      "ground spin": {
+       "n": 12,
+       "mean": 1.1512,
+       "p90": 1.926
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 1787,
+       "level_mean": 0.0965,
+       "level_median": 0.0226,
+       "vertical_mean": 0.1943,
+       "vertical_median": 0.09
+      },
+      "10": {
+       "n": 1458,
+       "level_mean": 0.217,
+       "level_median": 0.0544,
+       "vertical_mean": 0.4372,
+       "vertical_median": 0.1801
+      },
+      "15": {
+       "n": 1147,
+       "level_mean": 0.3488,
+       "level_median": 0.0959,
+       "vertical_mean": 0.7037,
+       "vertical_median": 0.2738
+      }
+     }
+    },
+    "petari_all": {
+     "score": 0.2699,
+     "after_1s": {
+      "n": 5653,
+      "mean": 1.3359,
+      "p90": 3.708
+     },
+     "phases_1s": {
+      "stand": {
+       "n": 1218,
+       "mean": 0.8387,
+       "p90": 2.6915
+      },
+      "run": {
+       "n": 2251,
+       "mean": 1.1775,
+       "p90": 3.1492
+      },
+      "jump": {
+       "n": 1560,
+       "mean": 1.6928,
+       "p90": 4.0814
+      },
+      "fall": {
+       "n": 447,
+       "mean": 2.1189,
+       "p90": 5.6685
+      },
+      "long jump": {
+       "n": 101,
+       "mean": 2.2238,
+       "p90": 6.2087
+      },
+      "air spin": {
+       "n": 64,
+       "mean": 0.8258,
+       "p90": 1.727
+      },
+      "ground spin": {
+       "n": 12,
+       "mean": 1.1862,
+       "p90": 1.6366
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 1787,
+       "level_mean": 0.0964,
+       "level_median": 0.0226,
+       "vertical_mean": 0.1929,
+       "vertical_median": 0.09
+      },
+      "10": {
+       "n": 1458,
+       "level_mean": 0.2168,
+       "level_median": 0.0544,
+       "vertical_mean": 0.436,
+       "vertical_median": 0.1801
+      },
+      "15": {
+       "n": 1147,
+       "level_mean": 0.3508,
+       "level_median": 0.0959,
+       "vertical_mean": 0.7041,
+       "vertical_median": 0.2737
+      }
+     }
+    }
+   }
+  }
+ },
+ "decision": "galaxy_air.frame_law stays optional and off in the shipped and calibrated levels: it lowers the level error in flight on the three courses, but the one-second error hardly changes, because the vertical error in flight is larger"
+}

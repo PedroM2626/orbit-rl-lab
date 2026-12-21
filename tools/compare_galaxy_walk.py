@@ -4,10 +4,13 @@ For each course this takes the accepted calibration report of 21 December 2026
 (benchmarks/physics_20261221/contacts/COURSE.json), applies its changes to the private
 calibrated level, and measures the same held-out live traces as calibrated and with each
 variant of --variants: petari_walk (ground_response.galaxy_walk with the constants of the
-decompilation), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
+decompilation), petari_air (galaxy_air.frame_law, the air control of Mario::doAirWalk),
+petari_air_fall and petari_all (with the fall cap, and with the walk too), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
 and the long-jump launch of mJumpHeight[5] (15 units per frame) taken as 9.0 m/s
 (long_launch_frame) or as 9.14 m/s, the launch of a continuous fall that matches the
 game's per-frame heights under its 0.475 units per frame squared (long_launch_continuous).
+The phases mix flights with landings, so `airborne` repeats the errors, split into level and
+vertical metres, over the windows whose live frames all stay in the air.
 Prints one JSON report. Traces are looked up under --traces (several roots allowed).
 """
 import argparse
@@ -18,7 +21,9 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fit_transfer_physics import COURSES, evaluate, prepare, replace, score  # noqa: E402
+import numpy as np  # noqa: E402
+
+from fit_transfer_physics import COURSES, evaluate, prepare, replace, run, score  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # MarioConst.cpp (mWalkSpeed 13 units per frame = 7.8 m/s, inertias, mSlowStartTime) and the
@@ -45,6 +50,11 @@ def with_walk(level):
     return level
 
 
+def with_air(level):
+    level["player_physics"]["galaxy_air"]["frame_law"] = {}  # the defaults are the game's constants
+    return level
+
+
 def with_physics(**values):
     def change(level):
         level["player_physics"].update(values)
@@ -53,11 +63,44 @@ def with_physics(**values):
 
 
 VARIANTS = {
+    "petari_air": with_air,
+    "petari_air_fall": lambda level: with_physics(terminal_speed=21.0)(with_air(level)),
+    "petari_all": lambda level: with_physics(terminal_speed=21.0)(with_air(with_walk(level))),
     "petari_walk": with_walk,
     "petari_fall": with_physics(terminal_speed=21.0),
     "long_launch_frame": with_physics(long_jump_speed=9.0),
     "long_launch_continuous": with_physics(long_jump_speed=(15 + 0.475 / 2) * 0.6),
 }
+
+
+def split(error, up):
+    """Level and vertical length of a position error."""
+    error, up = np.asarray(error, float), np.asarray(up, float)
+    height = error @ up
+    return float(np.linalg.norm(error - height * up)), float(abs(height))
+
+
+def airborne(probe, level, variant, traces, offset, pool, horizons=(5, 10, 15)):
+    """Errors after `horizons` controls of the windows that never touch a floor in the game."""
+    def one(trace):
+        data, _, phase = trace
+        rows = []
+        for item in run(probe, level, variant, data, phase + offset, 3, horizons):
+            i = item["index"]
+            for h, error in zip(horizons, item["errors"]):
+                if not any(s["grounded"] for s in data[max(i - 1, 0):i + h + 1]):
+                    rows.append((h, *split(error["position"], data[i]["up"])))
+        return rows
+    rows = [row for part in pool.map(one, traces) for row in part]
+    table = {}
+    for h in horizons:
+        errors = np.array([row[1:] for row in rows if row[0] == h])
+        if errors.size:
+            table[h] = dict(n=len(errors), level_mean=float(errors[:, 0].mean()),
+                            level_median=float(np.median(errors[:, 0])),
+                            vertical_mean=float(errors[:, 1].mean()),
+                            vertical_median=float(np.median(errors[:, 1])))
+    return table
 
 
 def compare(course, probe, roots, output, workers, variants=("petari_walk",)):
@@ -74,8 +117,10 @@ def compare(course, probe, roots, output, workers, variants=("petari_walk",)):
         for name, doc in docs:
             path = output / f"{course}_{name}.json"
             path.write_text(json.dumps(doc))
-            table = evaluate(probe, path, variant, traces, report["changes"].get("phase", 0), pool)
+            offset = report["changes"].get("phase", 0)
+            table = evaluate(probe, path, variant, traces, offset, pool)
             out[name] = dict(score=score(table), all=table["all"],
+                             airborne=airborne(probe, path, variant, traces, offset, pool),
                              phases={k: v for k, v in table.items() if k != "all"})
     return dict(course=course, traces=len(traces), **out)
 

@@ -25,6 +25,9 @@ Ghidra now decompiles the Galaxy 2 executable by name
 with the same constants, plus a Yoshi dash and a forced-speed case. The jump gravity of
 both games matched 244 of 245 checked airborne frames; the game's fall cap of 21 m/s
 lowered the Twisty long-jump error from 4.7 to 4.0 m after one second.
+The air control matched 1,450 of 1,459 checked frames. As the optional `galaxy_air.frame_law`
+it lowered the median level error in flight by 25 to 42% after half a second. The
+one-second error hardly changed: the vertical error in flight is larger and comes next.
 
 ## 20 December 2026
 

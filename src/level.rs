@@ -2658,6 +2658,89 @@ pub struct GalaxyAir {
     pub floor_reach: f32,
     /// Gravity multiplier of Cloud Mario on the way down. On the way up he jumps like Mario.
     pub cloud_fall: f32,
+    /// The game's own air control. It replaces every value above for the level speed, except
+    /// `frame_drop`, `ledge`, `coast` and the wall of a spin.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frame_law: Option<GalaxyFlight>,
+}
+/// Air control of Super Mario Galaxy per 60 Hz frame, with the constants of the Petari
+/// decompilation (13 units per frame, his run, are 7.8 m/s). Pairs hold the value of a long
+/// jump, then the one of every other jump. Speeds are in metres per second.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyFlight {
+    /// Speed the stick adds on the first frame. It fades as `fade_frames / (fade_frames + t)`.
+    pub acceleration: f32,
+    pub fade_frames: f32,
+    /// Extra speed along the stick on the frames of a fall.
+    pub lean: f32,
+    /// Speed kept every frame once the flight is older than `drag_after` frames, or older than
+    /// `carried_drag_after` while the moving floor he jumped from is the last one below him.
+    pub drag: [f32; 2],
+    pub drag_after: [u32; 2],
+    pub carried_drag_after: u32,
+    /// Strength of a stick held backwards on its first frame, which fades over `pull_frames`.
+    /// Those frames do not count in a fall nearer than `near_floor` to a floor.
+    pub pull: f32,
+    pub pull_frames: u32,
+    pub near_floor: f32,
+    /// Share of the speed lost every frame against a stick that points straight back.
+    pub against: f32,
+    pub top_speed: f32,
+    /// Speed a spin adds every frame and its top speed.
+    pub spin_acceleration: f32,
+    pub spin_speed: f32,
+    /// Share of the run that a jump, a fall off a ledge and a spin start with.
+    pub jump_share: f32,
+    pub drop_share: f32,
+    pub spin_share: f32,
+}
+impl Default for GalaxyFlight {
+    fn default() -> Self {
+        Self {
+            acceleration: 0.078,
+            fade_frames: 300.0,
+            lean: 1.17,
+            drag: [0.99, 0.98],
+            drag_after: [30, 15],
+            carried_drag_after: 180,
+            pull: 3.0,
+            pull_frames: 60,
+            near_floor: 1.2,
+            against: 0.1,
+            top_speed: 19.2,
+            spin_acceleration: 0.13,
+            spin_speed: 3.6,
+            jump_share: 12.5 / 13.0,
+            drop_share: 2.0 / 13.0,
+            spin_share: 5.0 / 13.0,
+        }
+    }
+}
+impl GalaxyFlight {
+    fn validate(&self) -> bool {
+        self.drag
+            .into_iter()
+            .chain([
+                self.acceleration,
+                self.lean,
+                self.pull,
+                self.near_floor,
+                self.against,
+                self.top_speed,
+                self.spin_acceleration,
+                self.spin_speed,
+                self.jump_share,
+                self.drop_share,
+                self.spin_share,
+            ])
+            .all(|x| x.is_finite() && x >= 0.0)
+            && self.fade_frames.is_finite()
+            && self.fade_frames > 0.0
+            && self.pull_frames > 0
+            && self.drag.into_iter().all(|x| x <= 1.0)
+            && self.against <= 1.0
+    }
 }
 impl Default for GalaxyAir {
     fn default() -> Self {
@@ -2678,6 +2761,7 @@ impl Default for GalaxyAir {
             spin_bounce: 2.1,
             floor_reach: 20.0,
             cloud_fall: 0.5,
+            frame_law: None,
         }
     }
 }
@@ -2705,6 +2789,7 @@ impl GalaxyAir {
             && self.drag.into_iter().all(|x| x <= 1.0)
             && self.reverse <= 1.0
             && self.cloud_fall <= 1.0
+            && self.frame_law.is_none_or(|law| law.validate())
     }
 }
 /// Optional lift of the first spin in a flight, as measured in Super Mario Galaxy.

@@ -307,7 +307,12 @@ impl State {
         heading * speed
     }
     /// The level normal of a wall that an air spin at the level velocity `planar` runs into.
-    fn spin_wall(&self, c: &CompiledLevel, air: GalaxyAir, planar: Vec3) -> Option<Vec3> {
+    pub(super) fn spin_wall(
+        &self,
+        c: &CompiledLevel,
+        air: GalaxyAir,
+        planar: Vec3,
+    ) -> Option<Vec3> {
         let heading = planar.try_normalize()?;
         let wall = self.surface_hit(c, self.position, heading * (2.0 * air.spin_wall))?;
         let facing = -wall.normal.dot(heading);

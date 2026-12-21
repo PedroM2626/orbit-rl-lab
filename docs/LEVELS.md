@@ -563,6 +563,20 @@ The simulated body keeps 0.45 m from walls, so with the default value this
 applies only to states copied from the game. `cloud_fall` scales Cloud
 Mario's gravity on the way down.
 
+`galaxy_air.frame_law` is optional and off by default. It replaces the measured
+level speed in flight with the game's own per-frame rule, from the Petari
+decompilation; `{}` takes the game's constants. Every frame the stick adds
+`acceleration`, which fades as `fade_frames / (fade_frames + t)` over the
+frames `t` since takeoff. After `drag_after` frames (30 in a long jump, 15 in
+other jumps) the speed keeps `drag` of itself per frame, whether or not a floor
+lies below. If a moving floor carried him at takeoff, that waits for
+`carried_drag_after` frames while no other floor passes below him, and the jump
+keeps a share of that floor's speed. A stick held backwards brakes by `pull`,
+which fades over `pull_frames`. The frames of a fall add `lean` along the stick
+to the displacement only. `jump_share`, `drop_share` and `spin_share` give the
+part of the run that a jump, a fall off a ledge and an air spin start with.
+`frame_drop`, `ledge`, `coast`, `spin_wall` and `spin_bounce` still apply.
+
 `player_physics.galaxy_air_dr` (0 by default, below 1) varies the four least
 certain of these measurements for training. Every run draws its own factors
 from `1 - galaxy_air_dr` to `1 + galaxy_air_dr` for `coast`, `ledge`,
