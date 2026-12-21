@@ -196,11 +196,16 @@ class GpuReverseCurriculum:
         standing: int = 0,
         rehearsal_prob: float = 0.0,
         verify_finish: bool = False,
+        cpu_replay: bool = False,
     ):
+        """`cpu_replay` replays the route on the CPU side of the same library and uploads
+        every anchor to the GPU. Rounding can make a long route found on the CPU leave
+        its path on the GPU; the anchors then still cover the whole route."""
         if num_anchors < 2 or not (0.0 <= reset_prob <= 1.0):
             raise ValueError("invalid GpuReverseCurriculum parameters")
         self.env = env
         self.route_path = Path(route_path)
+        self.cpu_replay = bool(cpu_replay)
         self.goal = goal.detach().to(device=env.device, dtype=torch.float32)
         self.reset_prob = float(reset_prob)
         self.advance_rate = float(advance_rate)
@@ -265,9 +270,17 @@ class GpuReverseCurriculum:
 
         self.env.reset(root_seed)
         action_buf = torch.zeros((self.env.num_envs, action_width), dtype=torch.float32, device=self.env.device)
+        cpu = None
+        if self.cpu_replay:
+            cpu = self.env.cpu_mirror()
+            cpu.reset(seed=root_seed)
 
         def _capture(step_i: int):
+            if cpu is not None:
+                self.env.upload(0, cpu, 0)
             pos = self.env.observations[0, :3] * 50.0
+            if cpu is not None:
+                pos = torch.as_tensor(cpu.observations[0, :3] * 50.0, dtype=torch.float32, device=self.env.device)
             dist = float(torch.linalg.vector_norm(pos - self.goal).item())
             self.anchors.append(self.env.snapshot(0))
             self.anchor_steps.append(step_i)
@@ -281,6 +294,29 @@ class GpuReverseCurriculum:
                 action_buf[0].copy_(raw_controls[step_i - 1])
             else:
                 action_buf[0].copy_(table[int(indices[step_i - 1])])
+            if cpu is not None:
+                cpu.step(action_buf[:1].cpu().numpy())
+                done = bool(cpu.terminated[0]) or bool(cpu.truncated[0])
+                if step_i == total_steps or done:
+                    if done and not (cpu.terminated[0] and cpu.state(0)["success"]):
+                        reason = f"Route {self.route_path} stopped at control {step_i}/{total_steps} on the CPU"
+                        if self.verify_finish:
+                            raise ValueError(reason)
+                        warnings.warn(reason, RuntimeWarning, stacklevel=2)
+                    elif self.verify_finish and not done:
+                        raise ValueError(f"Route did not reach the goal after {total_steps} controls")
+                    break
+                if step_i > end_step:
+                    continue
+                waiting |= step_i in target_set
+                if waiting and self.standing:
+                    stood = stood + 1 if cpu.observations[0, 12] > 0.5 else 0
+                if waiting and (not self.standing or stood >= self.standing):
+                    _capture(step_i)
+                    waiting, stood = False, 0
+                if step_i >= end_step and not self.verify_finish:
+                    break
+                continue
             if self.verify_finish and step_i == total_steps:
                 # Use the native success flag, independent of reward scaling.
                 _, _, _, _, success, _ = self.env.step_autoreset(action_buf, action_buf, 1, root_seed)

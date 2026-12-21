@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -187,6 +188,29 @@ class GpuExploreTests(unittest.TestCase):
                         env.restore_many({0: anchor})
                         self.assertGreater(env.observations[0, 12].item(), 0.5)
                 finally:
+                    curr.close()
+
+    def test_anchors_can_come_from_a_cpu_replay_of_the_route(self):
+        level = ROOT / "levels" / "avatar_mario64_lab.json"
+        goal = torch.tensor([20.0, 0.0, 0.0], dtype=torch.float32, device="cuda")
+        route = {"action_preset": "platformer54", "root_seed": 0,
+                 "actions": ([9] * 25 + [1] * 35) * 3}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "route.json"
+            path.write_text(json.dumps(route), encoding="utf-8")
+            with GpuBatchEnv(level, num_envs=4, variant="", seed=0) as env:
+                plain = GpuReverseCurriculum(env, path, goal, num_anchors=6, reset_prob=1.0)
+                curr = GpuReverseCurriculum(env, path, goal, num_anchors=6, reset_prob=1.0,
+                                            cpu_replay=True)
+                try:
+                    self.assertEqual(curr.anchor_steps, plain.anchor_steps)
+                    self.assertEqual(len(curr.anchors), len(plain.anchors))
+                    for a, b in zip(plain.anchors[1:], curr.anchors[1:]):
+                        env.restore_many({0: a, 1: b})
+                        pos = env.observations[:2, :3].cpu().numpy() * 50
+                        self.assertLess(float(np.linalg.norm(pos[0] - pos[1])), 0.05)
+                finally:
+                    plain.close()
                     curr.close()
 
 

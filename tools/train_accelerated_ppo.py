@@ -75,6 +75,7 @@ def arguments(argv=None):
     p.add_argument("--probe", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--native-rollout", action="store_true", help="queue vector decisions in Rust with graph replays")
     p.add_argument("--curriculum", action="store_true", help="gradually unlock grounded distance milestones")
+    p.add_argument("--explore-cpu-replay", action="store_true", help="replay --explore-route on the CPU side of the same library and upload each anchor to the GPU (routes found on the CPU)")
     p.add_argument("--gpu-explore", action="store_true", help="couple a GPU-resident Go-Explore frontier archive directly into the rollout loop")
     p.add_argument("--explore-route", type=Path, help="mario-rl explore JSON route used to build GPU reverse-curriculum anchors")
     p.add_argument("--explore-reset-prob", type=float, default=0.5, help="probability of resetting finished envs to a frontier/reverse-curriculum GPU snapshot")
@@ -376,6 +377,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
             standing=args.standing_anchors,
             rehearsal_prob=args.explore_rehearsal_prob,
             verify_finish=args.verify_explore_finish,
+            cpu_replay=args.explore_cpu_replay,
         )
         if args.explore_route
         else None

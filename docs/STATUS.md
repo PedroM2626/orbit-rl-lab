@@ -13,6 +13,8 @@ game. In the simulator it did nothing. The pound now follows the game, and
 continues for Twisty and Sweet Sweet. An intermediate Twisty network still
 finished none of eight Dolphin starts, but it got up to 206 m closer to the
 star. The best earlier simulator-only run got about 105 m closer.
+Center training restarted on the fixed pound, with starting points along
+a new 8,388-control route that is replayed on the CPU.
 
 ## 20 December 2026
 

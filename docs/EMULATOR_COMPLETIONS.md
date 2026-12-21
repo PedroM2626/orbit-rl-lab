@@ -56,7 +56,9 @@ separate CPU build finished it. Periodic PPO evaluation now uses the host
 library of the training batch. The trainer warns about early termination
 while building anchors. Use `--verify-explore-finish` to require a native
 success on the last control before permitting training. Partial explorations
-can still be used without this option.
+can still be used without this option. `--explore-cpu-replay` builds the
+starting points from a host replay and uploads them to the GPU, which keeps
+the whole of a CPU route even where the two backends round differently.
 
 On the 7,809-control Center discovery, the first CPU/GPU split occurred
 at control 4,078. A reversed stick on an inclined floor gave opposite
@@ -260,6 +262,19 @@ controls Mario was 0.85 m to the side. Before the jump the simulator had
 turned toward the stick faster than the game. The take-off direction, the
 fall from a turning prism and the slide down steep prism faces are the
 next differences to measure.
+
+The Center training started before the pound fix was stopped at update
+4,869 with no win from the start. A new route search on the fixed
+physics reached the entrance before Bowser in 8,388 controls (184 s, 11.7
+million transitions). The GPU kernels of the same library left that route
+at control 3,178. A turn swing on a tilted floor took one frame more on
+the host, and Mario fell at control 3,387 on the GPU. Training from the
+GPU replay would only have had starting points in the first 40% of the
+course. `--explore-cpu-replay` now replays the route on the host side of
+the same library and uploads each starting point to the GPU. The Center
+run resumed from the update-4,869 weights with this option. Its first
+starting point is at control 7,177. The swing split itself is not fixed
+yet.
 
 ### DS input recovery
 
