@@ -1,9 +1,13 @@
-"""Window errors of the Galaxy courses with and without the Petari walk rule.
+"""Window errors of the Galaxy courses with and without laws of the Petari decompilation.
 
 For each course this takes the accepted calibration report of 21 December 2026
 (benchmarks/physics_20261221/contacts/COURSE.json), applies its changes to the private
-calibrated level, and measures the same held-out live traces twice: as calibrated, and
-with ground_response.galaxy_walk set to the constants of the Petari decompilation.
+calibrated level, and measures the same held-out live traces as calibrated and with each
+variant of --variants: petari_walk (ground_response.galaxy_walk with the constants of the
+decompilation), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
+and the long-jump launch of mJumpHeight[5] (15 units per frame) taken as 9.0 m/s
+(long_launch_frame) or as 9.14 m/s, the launch of a continuous fall that matches the
+game's per-frame heights under its 0.475 units per frame squared (long_launch_continuous).
 Prints one JSON report. Traces are looked up under --traces (several roots allowed).
 """
 import argparse
@@ -41,7 +45,22 @@ def with_walk(level):
     return level
 
 
-def compare(course, probe, roots, output, workers):
+def with_physics(**values):
+    def change(level):
+        level["player_physics"].update(values)
+        return level
+    return change
+
+
+VARIANTS = {
+    "petari_walk": with_walk,
+    "petari_fall": with_physics(terminal_speed=21.0),
+    "long_launch_frame": with_physics(long_jump_speed=9.0),
+    "long_launch_continuous": with_physics(long_jump_speed=(15 + 0.475 / 2) * 0.6),
+}
+
+
+def compare(course, probe, roots, output, workers, variants=("petari_walk",)):
     report = json.loads((ROOT / "benchmarks/physics_20261221/contacts" / f"{course}.json").read_text())
     level = ROOT / "local_assets/calibrated_levels" / LEVELS[course]
     if hashlib.sha256(level.read_bytes()).hexdigest() != report["level_sha256"]:
@@ -51,7 +70,8 @@ def compare(course, probe, roots, output, workers):
     variant = COURSES[course][1]
     out = {}
     with ThreadPoolExecutor(workers) as pool:
-        for name, doc in (("calibrated", base), ("petari_walk", with_walk(json.loads(json.dumps(base))))):
+        docs = [("calibrated", base)] + [(v, VARIANTS[v](json.loads(json.dumps(base)))) for v in variants]
+        for name, doc in docs:
             path = output / f"{course}_{name}.json"
             path.write_text(json.dumps(doc))
             table = evaluate(probe, path, variant, traces, report["changes"].get("phase", 0), pool)
@@ -67,9 +87,10 @@ def main():
     p.add_argument("--courses", nargs="+", default=list(LEVELS), choices=list(LEVELS))
     p.add_argument("--traces", nargs="+", type=Path, default=[ROOT / "runs/retail"])
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--variants", nargs="+", default=["petari_walk"], choices=list(VARIANTS))
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    print(json.dumps([compare(c, args.probe, args.traces, args.output, args.workers)
+    print(json.dumps([compare(c, args.probe, args.traces, args.output, args.workers, args.variants)
                       for c in args.courses], indent=1))
 
 

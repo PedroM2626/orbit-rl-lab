@@ -6,6 +6,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 ## December 2026
 
 - [Walk speed from the Petari decompilation: frame checks and window errors](petari_walk_20261221.json)
+- [Jump gravity from the decompilations: frame checks and window errors](petari_jump_20261221.json)
 - [Where the Twisty network falls in Dolphin, current-physics scores and ledge-physics randomization](sim_physics_dr_20261221.json)
 - [Simulator-assisted training, standalone policies and DS intervention trials](sim_transfer_20261220.json)
 

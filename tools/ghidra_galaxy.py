@@ -89,6 +89,7 @@ def ensure_functions(program, table, names):
     space = program.getAddressFactory().getDefaultAddressSpace()
     manager = program.getFunctionManager()
     from ghidra.program.database.function import OverlappingFunctionException
+    from java.lang import IllegalArgumentException
     skipped = []
     tx = program.startTransaction("functions")
     try:
@@ -100,8 +101,8 @@ def ensure_functions(program, table, names):
                 DisassembleCommand(body, body, True).applyTo(program, TaskMonitor.DUMMY)
                 try:
                     manager.createFunction(name, entry, body, SourceType.IMPORTED)
-                except OverlappingFunctionException:
-                    skipped.append(name)  # the map's ranges overlap in a few places
+                except (OverlappingFunctionException, IllegalArgumentException):
+                    skipped.append(name)  # the map overlaps itself or data in a few places
         for name, (start, size) in table.items():
             if program.getSymbolTable().getPrimarySymbol(space.getAddress(start)) is None:
                 program.getSymbolTable().createLabel(space.getAddress(start), name, SourceType.IMPORTED)

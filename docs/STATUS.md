@@ -22,7 +22,9 @@ the optional `ground_response.galaxy_walk`, it lowered the one-second error
 on Twisty and Sweet Sweet and raised it slightly on Center.
 Ghidra now decompiles the Galaxy 2 executable by name
 ([reverse engineering](REVERSE_ENGINEERING.md)): its walk code is Galaxy 1's
-with the same constants, plus a Yoshi dash and a forced-speed case.
+with the same constants, plus a Yoshi dash and a forced-speed case. The jump gravity of
+both games matched 244 of 245 checked airborne frames; the game's fall cap of 21 m/s
+lowered the Twisty long-jump error from 4.7 to 4.0 m after one second.
 
 ## 20 December 2026
 

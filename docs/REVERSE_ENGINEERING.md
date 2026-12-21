@@ -18,7 +18,8 @@ decompiled output and frame dumps stay under `local_assets/` and `runs/`, which 
 |---|---|
 | [`tools/dolphin_frame_trace.py`](../tools/dolphin_frame_trace.py) | Replays a decision trace one game frame at a time and saves Mario's object every frame |
 | [`tools/check_petari_walk.py`](../tools/check_petari_walk.py) | Predicts each frame's walk speed from the previous frame with the decompiled rule |
-| [`tools/compare_galaxy_walk.py`](../tools/compare_galaxy_walk.py) | Window errors of the simulator with and without the decompiled walk rule |
+| [`tools/check_petari_jump.py`](../tools/check_petari_jump.py) | Predicts each airborne frame's vertical jump vector from the previous frame with the decompiled gravity |
+| [`tools/compare_galaxy_walk.py`](../tools/compare_galaxy_walk.py) | Window errors of the simulator with laws of the decompilation (walk, fall cap, long-jump launch) |
 | [`tools/dump_game_memory.py`](../tools/dump_game_memory.py) | Saves the game's main memory (MEM1, 24 MiB) from a course's entry state |
 | [`tools/ghidra_galaxy.py`](../tools/ghidra_galaxy.py) | Imports the memory image in Ghidra, creates functions from a symbol map and decompiles them by name |
 
@@ -95,3 +96,48 @@ threshold, 1.5 forced speed. Galaxy 2 adds two cases on top:
 Neither occurs on the Twisty Trials route, which is why the Galaxy 1 rule matched every
 frame there. The Mario fields move between the games: the speed index is at 0x714 in
 Galaxy 2 and 0x71C in Galaxy 1, the sink timer at 0x72D and 0x735.
+
+### Jump gravity, 21 December 2026
+
+`Mario::procJump` adds `gravity * mGravityJumping[type] * scale` to the jump vector every
+airborne frame. The scale is `mGravityRatioA` (0.5) while the button is still held, for
+digital jumps, after the apex and for jump type 2, and 1 otherwise; the component along
+gravity is then capped at `mMaxDropSpeed` (35 units per frame). Ghidra's decompilation of
+RMGE01 `procJump` (0x802E46A4) has the same condition as Petari: its `connectRatio` is
+computed and never used in both. Galaxy 2 splits `procJump` into helpers; 0x8039A600 adds
+gravity times 0x8039A810 (the type's gravity) times 0x8039AA40 (the 0.5 scale), and the
+constant table reached from the actor (+0x590) holds Galaxy 1's values. The spin jump
+(type 8) falls with `mSpinJumpGravity` (0.25) while its spin flag is 1.
+
+[`tools/check_petari_jump.py`](../tools/check_petari_jump.py) predicts the vertical jump
+vector of every frame where this rule applies:
+
+| Trace | Game | Frames checked | Exact | Jump types |
+|---|---|---:|---:|---|
+| Sweet Sweet | RMGE01 | 124 | 124 | long jump 68, jump 56 |
+| Twisty Trials | SB4E01 | 121 | 120 | jump 100, spin jump 21 |
+
+The one miss is the first frame after Mario walks off a moving platform, where
+`Mario::tryDrop` adds the platform's motion. In Galaxy 2 the movement flags are 4 bytes
+later (0xC) and the jump type, delay and spin flag 4 bytes earlier (0x42C, 0x420, 0x426).
+
+The simulator's jump gravities already equal the game's: 22 units per frame is the 13.2 m/s
+launch, 0.9 units per frame squared the 32.4 m/s² of a held or falling jump, twice that for
+a released one, 0.475 the 17.1 m/s² of the long jump. Two differences were measured over
+one-second windows of the held-out live traces
+([record](../benchmarks/petari_jump_20261221.json)):
+
+| Change | Twisty Trials | Sweet Sweet | Center |
+|---|---:|---:|---:|
+| none (calibrated) | 2.126 m | 2.765 m | 1.341 m |
+| fall cap at the game's 21 m/s (`terminal_speed`, 65 in the simulator) | 2.110 m | 2.765 m | 1.340 m |
+| long-jump launch at the game's 9.0 m/s (9.5 in the simulator) | 2.125 m | 2.789 m | 1.341 m |
+
+The fall cap lowered the Twisty long-jump windows from 4.726 to 3.978 m. It goes into the
+next calibration of the private levels, whose hashes the contact reports check. The game's
+long-jump launch made Sweet Sweet worse, so the simulator's value, which absorbs a
+difference in how the two integrate a frame, stays.
+
+The long jump's horizontal speed is the next law to check: in the Sweet Sweet trace it
+leaves the ground at 16.5 units per frame, gains a little while rising with the stick held,
+and keeps 0.9926 of it per frame after the apex (`Mario::doAirWalk`).
