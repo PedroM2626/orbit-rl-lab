@@ -577,6 +577,21 @@ to the displacement only. `jump_share`, `drop_share` and `spin_share` give the
 part of the run that a jump, a fall off a ledge and an air spin start with.
 `frame_drop`, `ledge`, `coast`, `spin_wall` and `spin_bounce` still apply.
 
+`player_physics.galaxy_shake` (false by default) decides which presses of the
+spin button become a spin. The button shakes an emulated controller, and the
+game asks for a spin when that shake begins. A shake is lost if it begins within
+10 frames of a press of the jump button, or while an earlier shake is still
+being ignored. A spin on the floor holds back the next one for 79 frames, and a
+flight has one spin. Launch stars still take the button itself.
+
+`player_physics.galaxy_jump` is optional; `{}` takes the game's constants.
+`speeds` (13.2, 15.6 and 21.6 m/s) are the launches of the first, second and
+third jump of a sequence, whatever the strength of the stick. The third needs a run of at
+least `third_run` (4.68 m/s). A press on a fall that ends within
+`stored_frames` (4) jumps on the frame after landing. With
+`galaxy_air.frame_law`, gravity acts before the move on every frame except the
+one that takes off, as in the game.
+
 `player_physics.galaxy_air_dr` (0 by default, below 1) varies the four least
 certain of these measurements for training. Every run draws its own factors
 from `1 - galaxy_air_dr` to `1 + galaxy_air_dr` for `coast`, `ledge`,

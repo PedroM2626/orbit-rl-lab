@@ -26,8 +26,12 @@ with the same constants, plus a Yoshi dash and a forced-speed case. The jump gra
 both games matched 244 of 245 checked airborne frames; the game's fall cap of 21 m/s
 lowered the Twisty long-jump error from 4.7 to 4.0 m after one second.
 The air control matched 1,450 of 1,459 checked frames. As the optional `galaxy_air.frame_law`
-it lowered the median level error in flight by 25 to 42% after half a second. The
-one-second error hardly changed: the vertical error in flight is larger and comes next.
+it lowered the median level error in flight by 25 to 42% after half a second.
+The vertical error came mostly from which presses become a spin or a jump. The optional
+[spin request and jump sequence](REVERSE_ENGINEERING.md#spin-request-and-jump-sequence-21-december-2026)
+of the game lowered its median from 0.61 to 0.19 m on Twisty, 0.23 to 0.11 m on Sweet Sweet and
+0.27 to 0.18 m on Center. With the walk speed and the fall cap too, the one-second error
+falls from 2.13 to 1.94 m on Twisty and from 2.76 to 2.52 m on Sweet Sweet; Center stays at 1.33 m.
 
 ## 20 December 2026
 

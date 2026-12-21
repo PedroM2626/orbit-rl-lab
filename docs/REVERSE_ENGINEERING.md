@@ -20,7 +20,8 @@ decompiled output and frame dumps stay under `local_assets/` and `runs/`, which 
 | [`tools/check_petari_walk.py`](../tools/check_petari_walk.py) | Predicts each frame's walk speed from the previous frame with the decompiled rule |
 | [`tools/check_petari_jump.py`](../tools/check_petari_jump.py) | Predicts each airborne frame's vertical jump vector from the previous frame with the decompiled gravity |
 | [`tools/check_petari_air.py`](../tools/check_petari_air.py) | Predicts each airborne frame's horizontal jump vector and displacement with the decompiled air control |
-| [`tools/compare_galaxy_walk.py`](../tools/compare_galaxy_walk.py) | Window errors of the simulator with laws of the decompilation (walk, air control, fall cap, long-jump launch) |
+| [`tools/check_petari_spin.py`](../tools/check_petari_spin.py) | Predicts from the buttons when the emulated controller shakes and when the game asks for a spin |
+| [`tools/compare_galaxy_walk.py`](../tools/compare_galaxy_walk.py) | Window errors of the simulator with laws of the decompilation (walk, air control, spin request, jump sequence, fall cap, long-jump launch) |
 | [`tools/dump_game_memory.py`](../tools/dump_game_memory.py) | Saves the game's main memory (MEM1, 24 MiB) from a course's entry state |
 | [`tools/ghidra_galaxy.py`](../tools/ghidra_galaxy.py) | Imports the memory image in Ghidra, creates functions from a symbol map and decompiles them by name |
 
@@ -188,3 +189,62 @@ Over all windows the one-second error hardly moves: 2.126 → 2.163 m on Twisty,
 on Sweet Sweet and 1.341 → 1.315 m on Center. The law therefore stays off by default. The
 vertical error in flight is now the larger one, although the jump gravities match the game's,
 so the next check is which windows cause it: early landings, takeoff times or moving floors.
+
+### Spin request and jump sequence, 21 December 2026
+
+For every window that stays in the air, the first moment at which the simulator's height leaves
+the game's was found and sorted by cause. On Twisty the largest single one, after small
+differences on the way up, was the spin: the simulator spun on nearly every press in the air,
+and the game on a small part of them. On Sweet Sweet it was the game jumping while the
+simulator stood on the floor.
+
+**Spin.** The game reads no button. It reads the acceleration of the controller, and Dolphin
+turns the button into a shake.
+
+- Dolphin moves the controller 5 cm each way at 6 Hz on three axes. The game filters the
+  acceleration and calls it a shake while it differs by 1 g from the one of 20 samples before.
+- A spin is asked for on the frame a shake begins. It is ignored if the jump button went down in
+  the last 10 frames, or in the 8 frames after a shake seen while the last spin was still
+  counting down.
+- A spin on the floor counts down from 79 frames. A flight clears the count and allows one spin.
+
+**Jumps.** The three jumps of a sequence leave at 22, 26 and 36 units per frame. The third needs a
+run of at least 0.6 of the top speed; otherwise the sequence starts again. A press on a fall that
+ends within 4 frames jumps on the frame after landing. On each frame gravity acts first and the
+move follows, except on the frame that takes off.
+
+[`tools/check_petari_spin.py`](../tools/check_petari_spin.py) compares the spin rule with the
+game's own counters ([record](../benchmarks/petari_spin_jump_20261221.json)):
+
+| Course | Game | Frames | Shake equal, from the buttons | Spins asked | Exact, given the game's shake | Within 1 frame, from the buttons |
+|---|---|---:|---:|---:|---:|---:|
+| Twisty Trials | SB4E01 | 946 | 919 | 15 | 15 | 8 |
+| Sweet Sweet | RMGE01 | 1,247 | 1,240 | 2 | 2 | 1 |
+
+Given the shake, the rule is exact. From the buttons alone it misses spins that follow a single
+frame without shake: that frame depends on the phase of the emulated controller's clock, which no
+trace records. Two spins it predicts did not happen. Sweet Sweet has only two spins in these traces.
+
+`galaxy_shake` and `galaxy_jump` bring both rules to the simulator ([fields](LEVELS.md)). Errors
+over the held-out live traces. These are vertical, half a second after the start, in windows
+whose live frames all stay in the air:
+
+| Course | Windows | Median, air control only | Median, with both | Mean, air control only | Mean, with both |
+|---|---:|---:|---:|---:|---:|
+| Twisty Trials | 389 | 0.613 m | 0.185 m | 1.453 m | 1.050 m |
+| Sweet Sweet | 553 | 0.231 m | 0.105 m | 0.977 m | 0.835 m |
+| Center | 1,147 | 0.274 m | 0.176 m | 0.704 m | 0.660 m |
+
+One-second errors over all windows, on average:
+
+| Course | Calibrated | Air control | Both rules too | Walk speed and 21 m/s fall cap too |
+|---|---:|---:|---:|---:|
+| Twisty Trials | 2.126 m | 2.163 m | 1.971 m | 1.936 m |
+| Sweet Sweet | 2.765 m | 2.788 m | 2.796 m | 2.525 m |
+| Center | 1.341 m | 1.315 m | 1.322 m | 1.332 m |
+
+The rules stay off by default: the accepted calibrations and the trained networks were made
+without them. Not every window improves. Against the air control alone, 117 got better and 31 worse on
+Twisty, 111 and 30 on Sweet Sweet, 239 and 105 on Center. The worst ones follow a spin that the
+unknown phase of the shake moves or drops. Still missing are the jump off a wall, the stop before
+it, spins that lose their lift at once, and launches from moving floors.

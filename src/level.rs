@@ -2375,6 +2375,13 @@ pub struct PlayerPhysics {
     /// Horizontal flight as SMG1/SMG2 compute it every frame (opt-in).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub galaxy_air: Option<GalaxyAir>,
+    /// The spin button shakes an emulated controller and the game's own rules decide whether and
+    /// when that shake becomes a spin (opt-in).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub galaxy_shake: bool,
+    /// Which jump of a sequence he makes, and the button pressed just before landing (opt-in).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub galaxy_jump: Option<GalaxyJump>,
     /// Optional uniform random initial moving-platform phase window in seconds on State::new (opt-in sim-to-real DR).
     #[serde(default)]
     pub random_initial_phase_s: f32,
@@ -2439,6 +2446,8 @@ impl Default for PlayerPhysics {
             galaxy_floor_stick: false,
             galaxy_foot: None,
             galaxy_air: None,
+            galaxy_shake: false,
+            galaxy_jump: None,
             random_initial_phase_s: 0.0,
             galaxy_air_dr: 0.0,
         }
@@ -2510,6 +2519,7 @@ impl PlayerPhysics {
                 .is_none_or(|s| s.is_finite() && s > 0.0)
             && self.galaxy_foot.is_none_or(|foot| foot.validate())
             && self.galaxy_air.is_none_or(|air| air.validate())
+            && self.galaxy_jump.is_none_or(|jump| jump.validate())
             && self.random_initial_phase_s.is_finite()
             && self.random_initial_phase_s >= 0.0
             && (0.0..1.0).contains(&self.galaxy_air_dr)
@@ -2662,6 +2672,34 @@ pub struct GalaxyAir {
     /// `frame_drop`, `ledge`, `coast` and the wall of a spin.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub frame_law: Option<GalaxyFlight>,
+}
+/// The jumps of Super Mario Galaxy, with the constants of the Petari decompilation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyJump {
+    /// Launch speeds of the first, the second and the third jump of a sequence.
+    pub speeds: [f32; 3],
+    /// Slowest run that makes the third one.
+    pub third_run: f32,
+    /// A jump button pressed on a fall that ends within these 60 Hz frames jumps on landing.
+    pub stored_frames: u32,
+}
+impl Default for GalaxyJump {
+    fn default() -> Self {
+        Self {
+            speeds: [13.2, 15.6, 21.6],
+            third_run: 4.68,
+            stored_frames: 4,
+        }
+    }
+}
+impl GalaxyJump {
+    fn validate(&self) -> bool {
+        self.speeds.into_iter().all(|x| x.is_finite() && x > 0.0)
+            && self.third_run.is_finite()
+            && self.third_run >= 0.0
+            && self.stored_frames <= 60
+    }
 }
 /// Air control of Super Mario Galaxy per 60 Hz frame, with the constants of the Petari
 /// decompilation (13 units per frame, his run, are 7.8 m/s). Pairs hold the value of a long
@@ -3798,8 +3836,10 @@ impl Level {
                     p.air_spin_response.is_none()
                         && p.double_jump_response.is_none()
                         && p.galaxy_moves.is_none()
+                        && !p.galaxy_shake
+                        && p.galaxy_jump.is_none()
                 }),
-            "air_spin_response, double_jump_response and galaxy_moves require the galaxy physics profile",
+            "air_spin_response, double_jump_response, galaxy_moves, galaxy_shake and galaxy_jump require the galaxy physics profile",
         )?;
         check(
             self.player_physics

@@ -9,7 +9,8 @@ movement flags at 0x008, velocity 0x160, front vector 0x208, normalised walk spe
 0x278, the slow-start timer 0x404 and the sink timer 0x735. Galaxy 2 keeps the raw
 bytes only; its layout differs and is found by comparing those bytes with motion.
 Each row also names the hit sensor of the last floor seen below him, which the air
-control compares with the one he jumped from.
+control compares with the one he jumped from, and the counters that turn a shake of the
+controller into a spin.
 
 The raw bytes come from the user's own disc and stay under runs/ (ignored by Git).
 
@@ -28,6 +29,14 @@ MARIO_BYTES = 0xB00
 # Mario's last floor below: a Triangle, whose hit sensor names the object it belongs to.
 FLOOR_TRIANGLE = {"RMGE01": 0x45C, "SB4E01": 0x458}
 TRIANGLE_SENSOR = 0x8
+# MarioActor (updateSwingAction and updateControllerSwing): frames until another spin,
+# frames the shake detector is ignored for, shake seen by the detector, spin asked for.
+SWING_FIELDS = {
+    "RMGE01": (("spin_wait", 0x946, ">H"), ("shake_wait", 0xF1C, ">H"),
+               ("shaking", 0xF20, ">B"), ("spin_asked", 0xF00, ">B")),
+    "SB4E01": (("spin_wait", 0xE3E, ">H"), ("shake_wait", 0x100A, ">H"),
+               ("shaking", 0x100E, ">B"), ("spin_asked", 0xFFC, ">B")),
+}
 # Petari, include/Game/Player/Mario.hpp: (name, offset, struct format).
 RMGE01_FIELDS = (
     ("movement_low", 0x008, ">I"),
@@ -58,6 +67,12 @@ def mario_bytes(memory, actor):
     if not 0x80000000 <= pointer < 0x81800000 or pointer % 4:
         raise RuntimeError(f"Mario pointer {pointer:#x} is outside main memory")
     return pointer, memory.reader.read_bytes(pointer, MARIO_BYTES)
+
+
+def swing(memory, game, actor):
+    """The counters that decide whether a shake of the controller becomes a spin."""
+    return {name: struct.unpack(fmt, memory.reader.read_bytes(actor + offset, struct.calcsize(fmt)))[0]
+            for name, offset, fmt in SWING_FIELDS[game]}
 
 
 def floor_sensor(memory, game, raw):
@@ -92,6 +107,7 @@ def record(course, source, output, decisions=None):
                     pointer, raw = mario_bytes(emulator.memory, state["actor"])
                     entry = dict(decision=i, frame=2 * i - 1 + half if i else 0, keys=row["keys"],
                                  mario=pointer, floor_sensor=floor_sensor(emulator.memory, game, raw),
+                                 **swing(emulator.memory, game, state["actor"]),
                                  **state, **decode(raw, fields))
                     print(json.dumps(entry), file=stream)
                     raws.append(np.frombuffer(raw, np.uint8))

@@ -1,0 +1,813 @@
+{
+ "date": "2026-12-21",
+ "source": {
+  "petari": "Petari bfa933645d969a8f0b4fea24f490370ee85e7c29: WPadHVSwing.cpp updateSwing, WPadAcceleration.cpp, MarioActorPad.cpp updateControllerSwing, MarioActor.cpp updateSwingAction, MarioJump.cpp tryJump and procJump, MarioConst.cpp",
+  "ghidra": "SB4E01 0x803CDF80 and 0x803C2D10: the same spin request",
+  "dolphin": "WiimoteEmu/Dynamics.cpp EmulateShake"
+ },
+ "rule": "docs/REVERSE_ENGINEERING.md, Spin request and jump sequence",
+ "spin_checks": [
+  {
+   "trace": "runs/frames/tw-e",
+   "frames": 693,
+   "presses": 34,
+   "spins_asked": 12,
+   "shake_frames_equal": 670,
+   "from_game_shake": {
+    "exact": 12,
+    "extra": 0
+   },
+   "from_buttons": {
+    "within_one_frame": 6,
+    "extra": 1
+   }
+  },
+  {
+   "trace": "runs/frames/tw-f",
+   "frames": 253,
+   "presses": 14,
+   "spins_asked": 3,
+   "shake_frames_equal": 249,
+   "from_game_shake": {
+    "exact": 3,
+    "extra": 0
+   },
+   "from_buttons": {
+    "within_one_frame": 2,
+    "extra": 0
+   }
+  },
+  {
+   "trace": "runs/frames/sw-f",
+   "frames": 887,
+   "presses": 4,
+   "spins_asked": 2,
+   "shake_frames_equal": 882,
+   "from_game_shake": {
+    "exact": 2,
+    "extra": 0
+   },
+   "from_buttons": {
+    "within_one_frame": 1,
+    "extra": 0
+   }
+  },
+  {
+   "trace": "runs/frames/sw-g",
+   "frames": 360,
+   "presses": 3,
+   "spins_asked": 0,
+   "shake_frames_equal": 358,
+   "from_game_shake": {
+    "exact": 0,
+    "extra": 0
+   },
+   "from_buttons": {
+    "within_one_frame": 0,
+    "extra": 1
+   }
+  }
+ ],
+ "spin_limit": "from_buttons misses spins asked when the detector lets go for a single frame: the phase of the emulated controller's 200 Hz clock is not in the buttons",
+ "variants": {
+  "calibrated": "accepted calibration of 21 December 2026",
+  "petari_air": "with galaxy_air.frame_law",
+  "petari_shake": "petari_air with galaxy_shake",
+  "petari_jump": "petari_shake with galaxy_jump",
+  "petari_full": "petari_jump with galaxy_walk and the 21 m/s fall cap"
+ },
+ "window_errors_m": [
+  {
+   "course": "twisty",
+   "traces": 16,
+   "calibrated": {
+    "score": 0.3617,
+    "all": {
+     "1": {
+      "n": 1605,
+      "mean": 0.0451,
+      "p90": 0.0955
+     },
+     "5": {
+      "n": 1605,
+      "mean": 0.252,
+      "p90": 0.6155
+     },
+     "15": {
+      "n": 1605,
+      "mean": 0.9734,
+      "p90": 2.2438
+     },
+     "30": {
+      "n": 1605,
+      "mean": 2.1262,
+      "p90": 4.6106
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 503,
+      "level_mean": 0.1392,
+      "level_median": 0.0684,
+      "vertical_mean": 0.4343,
+      "vertical_median": 0.0555
+     },
+     "10": {
+      "n": 439,
+      "level_mean": 0.3247,
+      "level_median": 0.1763,
+      "vertical_mean": 0.9717,
+      "vertical_median": 0.2252
+     },
+     "15": {
+      "n": 389,
+      "level_mean": 0.5344,
+      "level_median": 0.3391,
+      "vertical_mean": 1.4501,
+      "vertical_median": 0.6083
+     }
+    }
+   },
+   "petari_air": {
+    "score": 0.3623,
+    "all": {
+     "1": {
+      "n": 1605,
+      "mean": 0.0447,
+      "p90": 0.0944
+     },
+     "5": {
+      "n": 1605,
+      "mean": 0.2494,
+      "p90": 0.6125
+     },
+     "15": {
+      "n": 1605,
+      "mean": 0.9663,
+      "p90": 2.2485
+     },
+     "30": {
+      "n": 1605,
+      "mean": 2.1631,
+      "p90": 4.7327
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 503,
+      "level_mean": 0.138,
+      "level_median": 0.0557,
+      "vertical_mean": 0.4344,
+      "vertical_median": 0.0557
+     },
+     "10": {
+      "n": 439,
+      "level_mean": 0.3249,
+      "level_median": 0.1281,
+      "vertical_mean": 0.9689,
+      "vertical_median": 0.2115
+     },
+     "15": {
+      "n": 389,
+      "level_mean": 0.5262,
+      "level_median": 0.2464,
+      "vertical_mean": 1.453,
+      "vertical_median": 0.6132
+     }
+    }
+   },
+   "petari_shake": {
+    "score": 0.3423,
+    "all": {
+     "1": {
+      "n": 1605,
+      "mean": 0.043,
+      "p90": 0.0944
+     },
+     "5": {
+      "n": 1605,
+      "mean": 0.2347,
+      "p90": 0.5724
+     },
+     "15": {
+      "n": 1605,
+      "mean": 0.8903,
+      "p90": 2.2137
+     },
+     "30": {
+      "n": 1605,
+      "mean": 1.9813,
+      "p90": 4.5401
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 503,
+      "level_mean": 0.1274,
+      "level_median": 0.0408,
+      "vertical_mean": 0.3594,
+      "vertical_median": 0.0225
+     },
+     "10": {
+      "n": 439,
+      "level_mean": 0.3152,
+      "level_median": 0.1125,
+      "vertical_mean": 0.7772,
+      "vertical_median": 0.0915
+     },
+     "15": {
+      "n": 389,
+      "level_mean": 0.5163,
+      "level_median": 0.198,
+      "vertical_mean": 1.14,
+      "vertical_median": 0.2097
+     }
+    }
+   },
+   "petari_jump": {
+    "score": 0.3387,
+    "all": {
+     "1": {
+      "n": 1605,
+      "mean": 0.043,
+      "p90": 0.0953
+     },
+     "5": {
+      "n": 1605,
+      "mean": 0.231,
+      "p90": 0.5529
+     },
+     "15": {
+      "n": 1605,
+      "mean": 0.8719,
+      "p90": 2.1689
+     },
+     "30": {
+      "n": 1605,
+      "mean": 1.9711,
+      "p90": 4.5695
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 503,
+      "level_mean": 0.1276,
+      "level_median": 0.0392,
+      "vertical_mean": 0.3471,
+      "vertical_median": 0.0225
+     },
+     "10": {
+      "n": 439,
+      "level_mean": 0.314,
+      "level_median": 0.107,
+      "vertical_mean": 0.7275,
+      "vertical_median": 0.0831
+     },
+     "15": {
+      "n": 389,
+      "level_mean": 0.5087,
+      "level_median": 0.1825,
+      "vertical_mean": 1.0497,
+      "vertical_median": 0.1849
+     }
+    }
+   },
+   "petari_full": {
+    "score": 0.3348,
+    "all": {
+     "1": {
+      "n": 1605,
+      "mean": 0.0412,
+      "p90": 0.0953
+     },
+     "5": {
+      "n": 1605,
+      "mean": 0.2266,
+      "p90": 0.5553
+     },
+     "15": {
+      "n": 1605,
+      "mean": 0.8422,
+      "p90": 2.1965
+     },
+     "30": {
+      "n": 1605,
+      "mean": 1.9363,
+      "p90": 4.7285
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 503,
+      "level_mean": 0.1197,
+      "level_median": 0.0395,
+      "vertical_mean": 0.2715,
+      "vertical_median": 0.0225
+     },
+     "10": {
+      "n": 439,
+      "level_mean": 0.3174,
+      "level_median": 0.1079,
+      "vertical_mean": 0.557,
+      "vertical_median": 0.0605
+     },
+     "15": {
+      "n": 389,
+      "level_mean": 0.5175,
+      "level_median": 0.1858,
+      "vertical_mean": 1.0781,
+      "vertical_median": 0.1337
+     }
+    }
+   }
+  },
+  {
+   "course": "sweet-sweet",
+   "traces": 8,
+   "calibrated": {
+    "score": 0.4658,
+    "all": {
+     "1": {
+      "n": 1196,
+      "mean": 0.0446,
+      "p90": 0.14
+     },
+     "5": {
+      "n": 1196,
+      "mean": 0.299,
+      "p90": 0.7424
+     },
+     "15": {
+      "n": 1196,
+      "mean": 1.2561,
+      "p90": 3.1711
+     },
+     "30": {
+      "n": 1196,
+      "mean": 2.7647,
+      "p90": 7.2605
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 744,
+      "level_mean": 0.1375,
+      "level_median": 0.0532,
+      "vertical_mean": 0.2158,
+      "vertical_median": 0.0119
+     },
+     "10": {
+      "n": 641,
+      "level_mean": 0.3723,
+      "level_median": 0.1788,
+      "vertical_mean": 0.5861,
+      "vertical_median": 0.0605
+     },
+     "15": {
+      "n": 553,
+      "level_mean": 0.6475,
+      "level_median": 0.3375,
+      "vertical_mean": 0.9896,
+      "vertical_median": 0.2662
+     }
+    }
+   },
+   "petari_air": {
+    "score": 0.467,
+    "all": {
+     "1": {
+      "n": 1196,
+      "mean": 0.0447,
+      "p90": 0.1408
+     },
+     "5": {
+      "n": 1196,
+      "mean": 0.296,
+      "p90": 0.7443
+     },
+     "15": {
+      "n": 1196,
+      "mean": 1.2438,
+      "p90": 3.2435
+     },
+     "30": {
+      "n": 1196,
+      "mean": 2.7883,
+      "p90": 7.3015
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 744,
+      "level_mean": 0.1291,
+      "level_median": 0.0436,
+      "vertical_mean": 0.2173,
+      "vertical_median": 0.0119
+     },
+     "10": {
+      "n": 641,
+      "level_mean": 0.3347,
+      "level_median": 0.1339,
+      "vertical_mean": 0.5905,
+      "vertical_median": 0.0605
+     },
+     "15": {
+      "n": 553,
+      "level_mean": 0.5878,
+      "level_median": 0.2534,
+      "vertical_mean": 0.9774,
+      "vertical_median": 0.231
+     }
+    }
+   },
+   "petari_shake": {
+    "score": 0.4577,
+    "all": {
+     "1": {
+      "n": 1196,
+      "mean": 0.0422,
+      "p90": 0.1402
+     },
+     "5": {
+      "n": 1196,
+      "mean": 0.2873,
+      "p90": 0.7303
+     },
+     "15": {
+      "n": 1196,
+      "mean": 1.2188,
+      "p90": 3.2105
+     },
+     "30": {
+      "n": 1196,
+      "mean": 2.7404,
+      "p90": 7.2353
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 744,
+      "level_mean": 0.128,
+      "level_median": 0.0445,
+      "vertical_mean": 0.1972,
+      "vertical_median": 0.0119
+     },
+     "10": {
+      "n": 641,
+      "level_mean": 0.3376,
+      "level_median": 0.1286,
+      "vertical_mean": 0.5548,
+      "vertical_median": 0.045
+     },
+     "15": {
+      "n": 553,
+      "level_mean": 0.6005,
+      "level_median": 0.2514,
+      "vertical_mean": 0.9328,
+      "vertical_median": 0.1552
+     }
+    }
+   },
+   "petari_jump": {
+    "score": 0.4579,
+    "all": {
+     "1": {
+      "n": 1196,
+      "mean": 0.0436,
+      "p90": 0.1404
+     },
+     "5": {
+      "n": 1196,
+      "mean": 0.2815,
+      "p90": 0.7172
+     },
+     "15": {
+      "n": 1196,
+      "mean": 1.2011,
+      "p90": 3.2105
+     },
+     "30": {
+      "n": 1196,
+      "mean": 2.7963,
+      "p90": 7.2269
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 744,
+      "level_mean": 0.1247,
+      "level_median": 0.0445,
+      "vertical_mean": 0.1715,
+      "vertical_median": 0.0119
+     },
+     "10": {
+      "n": 641,
+      "level_mean": 0.3208,
+      "level_median": 0.1248,
+      "vertical_mean": 0.4697,
+      "vertical_median": 0.0238
+     },
+     "15": {
+      "n": 553,
+      "level_mean": 0.5656,
+      "level_median": 0.227,
+      "vertical_mean": 0.8351,
+      "vertical_median": 0.1055
+     }
+    }
+   },
+   "petari_full": {
+    "score": 0.4245,
+    "all": {
+     "1": {
+      "n": 1196,
+      "mean": 0.0435,
+      "p90": 0.1401
+     },
+     "5": {
+      "n": 1196,
+      "mean": 0.27,
+      "p90": 0.6963
+     },
+     "15": {
+      "n": 1196,
+      "mean": 1.1076,
+      "p90": 2.6111
+     },
+     "30": {
+      "n": 1196,
+      "mean": 2.525,
+      "p90": 6.6812
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 744,
+      "level_mean": 0.1242,
+      "level_median": 0.0446,
+      "vertical_mean": 0.1699,
+      "vertical_median": 0.0119
+     },
+     "10": {
+      "n": 641,
+      "level_mean": 0.3165,
+      "level_median": 0.1231,
+      "vertical_mean": 0.4604,
+      "vertical_median": 0.0238
+     },
+     "15": {
+      "n": 553,
+      "level_mean": 0.5635,
+      "level_median": 0.2287,
+      "vertical_mean": 0.8317,
+      "vertical_median": 0.103
+     }
+    }
+   }
+  },
+  {
+   "course": "center",
+   "traces": 2,
+   "calibrated": {
+    "score": 0.2722,
+    "all": {
+     "1": {
+      "n": 5653,
+      "mean": 0.0385,
+      "p90": 0.0732
+     },
+     "5": {
+      "n": 5653,
+      "mean": 0.1909,
+      "p90": 0.4598
+     },
+     "15": {
+      "n": 5653,
+      "mean": 0.7068,
+      "p90": 1.9045
+     },
+     "30": {
+      "n": 5653,
+      "mean": 1.3407,
+      "p90": 3.6832
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 1787,
+      "level_mean": 0.1028,
+      "level_median": 0.0338,
+      "vertical_mean": 0.1947,
+      "vertical_median": 0.09
+     },
+     "10": {
+      "n": 1458,
+      "level_mean": 0.2451,
+      "level_median": 0.1085,
+      "vertical_mean": 0.4394,
+      "vertical_median": 0.18
+     },
+     "15": {
+      "n": 1147,
+      "level_mean": 0.3893,
+      "level_median": 0.1663,
+      "vertical_mean": 0.7115,
+      "vertical_median": 0.2706
+     }
+    }
+   },
+   "petari_air": {
+    "score": 0.2692,
+    "all": {
+     "1": {
+      "n": 5653,
+      "mean": 0.0385,
+      "p90": 0.0721
+     },
+     "5": {
+      "n": 5653,
+      "mean": 0.1888,
+      "p90": 0.4497
+     },
+     "15": {
+      "n": 5653,
+      "mean": 0.6909,
+      "p90": 1.9045
+     },
+     "30": {
+      "n": 5653,
+      "mean": 1.3147,
+      "p90": 3.7028
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 1787,
+      "level_mean": 0.0965,
+      "level_median": 0.0226,
+      "vertical_mean": 0.1943,
+      "vertical_median": 0.09
+     },
+     "10": {
+      "n": 1458,
+      "level_mean": 0.217,
+      "level_median": 0.0544,
+      "vertical_mean": 0.4372,
+      "vertical_median": 0.1801
+     },
+     "15": {
+      "n": 1147,
+      "level_mean": 0.3488,
+      "level_median": 0.0959,
+      "vertical_mean": 0.7037,
+      "vertical_median": 0.2738
+     }
+    }
+   },
+   "petari_shake": {
+    "score": 0.2693,
+    "all": {
+     "1": {
+      "n": 5653,
+      "mean": 0.0385,
+      "p90": 0.0721
+     },
+     "5": {
+      "n": 5653,
+      "mean": 0.1889,
+      "p90": 0.4497
+     },
+     "15": {
+      "n": 5653,
+      "mean": 0.6912,
+      "p90": 1.9045
+     },
+     "30": {
+      "n": 5653,
+      "mean": 1.315,
+      "p90": 3.7028
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 1787,
+      "level_mean": 0.0965,
+      "level_median": 0.0226,
+      "vertical_mean": 0.1943,
+      "vertical_median": 0.09
+     },
+     "10": {
+      "n": 1458,
+      "level_mean": 0.217,
+      "level_median": 0.0544,
+      "vertical_mean": 0.4374,
+      "vertical_median": 0.1801
+     },
+     "15": {
+      "n": 1147,
+      "level_mean": 0.3489,
+      "level_median": 0.0959,
+      "vertical_mean": 0.7026,
+      "vertical_median": 0.2735
+     }
+    }
+   },
+   "petari_jump": {
+    "score": 0.2623,
+    "all": {
+     "1": {
+      "n": 5653,
+      "mean": 0.0356,
+      "p90": 0.0708
+     },
+     "5": {
+      "n": 5653,
+      "mean": 0.1804,
+      "p90": 0.4495
+     },
+     "15": {
+      "n": 5653,
+      "mean": 0.6721,
+      "p90": 1.9008
+     },
+     "30": {
+      "n": 5653,
+      "mean": 1.3216,
+      "p90": 3.5826
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 1787,
+      "level_mean": 0.0968,
+      "level_median": 0.0234,
+      "vertical_mean": 0.1655,
+      "vertical_median": 0.0116
+     },
+     "10": {
+      "n": 1458,
+      "level_mean": 0.217,
+      "level_median": 0.0582,
+      "vertical_mean": 0.3948,
+      "vertical_median": 0.0615
+     },
+     "15": {
+      "n": 1147,
+      "level_mean": 0.3476,
+      "level_median": 0.1,
+      "vertical_mean": 0.6603,
+      "vertical_median": 0.1764
+     }
+    }
+   },
+   "petari_full": {
+    "score": 0.2617,
+    "all": {
+     "1": {
+      "n": 5653,
+      "mean": 0.0356,
+      "p90": 0.0697
+     },
+     "5": {
+      "n": 5653,
+      "mean": 0.1798,
+      "p90": 0.4492
+     },
+     "15": {
+      "n": 5653,
+      "mean": 0.6739,
+      "p90": 1.8647
+     },
+     "30": {
+      "n": 5653,
+      "mean": 1.3323,
+      "p90": 3.5792
+     }
+    },
+    "airborne": {
+     "5": {
+      "n": 1787,
+      "level_mean": 0.0965,
+      "level_median": 0.0234,
+      "vertical_mean": 0.1641,
+      "vertical_median": 0.0115
+     },
+     "10": {
+      "n": 1458,
+      "level_mean": 0.2158,
+      "level_median": 0.0563,
+      "vertical_mean": 0.393,
+      "vertical_median": 0.0593
+     },
+     "15": {
+      "n": 1147,
+      "level_mean": 0.3479,
+      "level_median": 0.0975,
+      "vertical_mean": 0.6581,
+      "vertical_median": 0.1726
+     }
+    }
+   }
+  }
+ ]
+}

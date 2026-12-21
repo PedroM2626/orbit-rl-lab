@@ -5,7 +5,10 @@ For each course this takes the accepted calibration report of 21 December 2026
 calibrated level, and measures the same held-out live traces as calibrated and with each
 variant of --variants: petari_walk (ground_response.galaxy_walk with the constants of the
 decompilation), petari_air (galaxy_air.frame_law, the air control of Mario::doAirWalk),
-petari_air_fall and petari_all (with the fall cap, and with the walk too), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
+petari_air_fall and petari_all (with the fall cap, and with the walk too), shake,
+petari_shake (galaxy_shake, the rule that turns the spin button into a spin, alone and with the
+air control), petari_jump (petari_shake with galaxy_jump, the jump sequence and the press just
+before landing), petari_full (everything), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
 and the long-jump launch of mJumpHeight[5] (15 units per frame) taken as 9.0 m/s
 (long_launch_frame) or as 9.14 m/s, the launch of a continuous fall that matches the
 game's per-frame heights under its 0.475 units per frame squared (long_launch_continuous).
@@ -66,6 +69,11 @@ VARIANTS = {
     "petari_air": with_air,
     "petari_air_fall": lambda level: with_physics(terminal_speed=21.0)(with_air(level)),
     "petari_all": lambda level: with_physics(terminal_speed=21.0)(with_air(with_walk(level))),
+    "petari_shake": lambda level: with_physics(galaxy_shake=True)(with_air(level)),
+    "petari_jump": lambda level: with_physics(galaxy_shake=True, galaxy_jump={})(with_air(level)),
+    "petari_full": lambda level: with_physics(galaxy_shake=True, galaxy_jump={}, terminal_speed=21.0)(
+        with_air(with_walk(level))),
+    "shake": with_physics(galaxy_shake=True),
     "petari_walk": with_walk,
     "petari_fall": with_physics(terminal_speed=21.0),
     "long_launch_frame": with_physics(long_jump_speed=9.0),

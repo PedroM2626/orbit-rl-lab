@@ -28,6 +28,8 @@ mod galaxy_crawl;
 mod galaxy_enemies;
 mod galaxy_fire;
 mod galaxy_flight;
+mod galaxy_jump;
+mod galaxy_shake;
 mod galaxy_spin;
 mod galaxy_walk;
 mod galaxy_yoshi;
@@ -2087,6 +2089,9 @@ pub struct State {
     stepped_from: Option<StepEdge>,
     #[serde(skip)]
     spin_held: bool,
+    /// The shake that asks the game for a spin, under `player_physics.galaxy_shake`.
+    #[serde(skip)]
+    galaxy_shake: galaxy_shake::Shake,
     /// Controls since the first spin of this flight began its lift; none before it and after it ends.
     air_spin_index: Option<u32>,
     /// The flight's spin was spent.
@@ -2094,6 +2099,9 @@ pub struct State {
     air_spin_pending: bool,
     #[serde(skip)]
     air_spin_from_long_jump: bool,
+    /// The jump button went down just before a landing, under `player_physics.galaxy_jump`.
+    #[serde(skip)]
+    jump_stored: bool,
     #[serde(skip)]
     airborne_from_jump: bool,
     #[serde(skip)]
@@ -2639,10 +2647,12 @@ impl State {
             n64_turnaround: Default::default(),
             floor_normal: Vec3::Y,
             spin_held: false,
+            galaxy_shake: Default::default(),
             air_spin_index: None,
             air_spin_done: false,
             air_spin_pending: false,
             air_spin_from_long_jump: false,
+            jump_stored: false,
             airborne_from_jump: false,
             directional_spin: None,
             world_pause: 0,
@@ -2782,10 +2792,12 @@ impl State {
         self.galaxy_burn = None;
         self.n64_jump_ascent = false;
         self.spin_held = false;
+        self.galaxy_shake = Default::default();
         self.air_spin_index = None;
         self.air_spin_done = false;
         self.air_spin_pending = false;
         self.air_spin_from_long_jump = false;
+        self.jump_stored = false;
         self.airborne_from_jump = false;
         self.directional_spin = None;
         self.world_pause = 0;
@@ -3166,6 +3178,21 @@ impl State {
             && self.avatar.power == crate::avatar::PowerUp::None
             && !self.riding_yoshi
             && !self.cloud_form
+    }
+    /// Spends the flight's spin. With `lifts` it starts on the next control that looks for it.
+    fn ask_air_spin(&mut self, response: crate::level::AirSpinResponse, lifts: bool) {
+        self.air_spin_done = true;
+        self.air_spin_pending = lifts;
+        if self.long_jump
+            && response
+                .long_jump_drive
+                .is_some_and(|drive| drive.measured_directions)
+        {
+            let carried = self.velocity - self.up * self.velocity.dot(self.up);
+            self.directional_spin = Some(galaxy_spin::DirectionalSpin::new(
+                carried.normalize_or(self.facing),
+            ));
+        }
     }
     fn interact_spin(&mut self, c: &CompiledLevel) {
         for (j, &i) in c.breakables.iter().enumerate() {
@@ -4244,12 +4271,43 @@ impl State {
             }
         }
         let previous_jump_held = self.jump_held;
-        let jump = action[2] > 0.5 && !previous_jump_held;
+        let mut jump = action[2] > 0.5 && !previous_jump_held;
+        let jump_rule = physics.galaxy_jump.filter(|_| {
+            c.level.physics_profile == "galaxy"
+                && self.avatar.character == crate::avatar::Character::Mario
+                && self.avatar.power == crate::avatar::PowerUp::None
+                && !self.riding_yoshi
+                && !self.cloud_form
+                && !self.in_water
+        });
+        let stored_jump = jump_rule.is_some_and(|rule| self.stored_jump(c, rule, jump));
+        jump |= stored_jump;
         if jump && self.galaxy_burn.is_some_and(|burn| burn.can_jump()) {
             self.galaxy_burn = None;
         }
         let tongue = self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.measured_tongue);
-        let action_edge = action[4] > 0.5 && !self.spin_held && self.galaxy_burn.is_none();
+        let coasts = self.galaxy_air_of(physics).is_some_and(|air| {
+            !self.airborne_from_jump
+                && self.galaxy_coast.is_some_and(|coast| {
+                    // A state copied from the game may fall already.
+                    coast.frames < air.coast
+                        && (self.velocity.dot(self.up) - coast.rise).abs() < 0.3
+                })
+        });
+        let flying = !self.grounded && !coasts;
+        let pressed = action[4] > 0.5 && !self.spin_held && self.galaxy_burn.is_none();
+        let shaken = physics.galaxy_shake && c.level.physics_profile == "galaxy";
+        let action_edge = if shaken {
+            let body = galaxy_shake::Body {
+                flying,
+                landed_spun: self.grounded && self.air_spin_done,
+                able: self.galaxy_burn.is_none() && !(flying && self.air_spin_done),
+            };
+            self.galaxy_shake
+                .control(action[4] > 0.5, action[2] > 0.5, body)
+        } else {
+            pressed
+        };
         if tongue {
             self.yoshi_tongue = match self.yoshi_tongue {
                 Some(move_state) => move_state.advance(),
@@ -4257,17 +4315,17 @@ impl State {
                 None => None,
             };
         }
-        let spin = action[4] > 0.5
-            && !self.spin_held
-            && self.spin_cooldown <= 0.0
-            && self.galaxy_burn.is_none()
+        let spin = action_edge
+            && (shaken || self.spin_cooldown <= 0.0)
             && c.level.physics_profile == "galaxy"
             && !tongue;
         let spin_edge = action_edge && !tongue;
         self.jump_held = action[2] > 0.5;
         self.spin_held = action[4] > 0.5;
         if self.gravity_road.is_none() {
-            if let Some(reward) = self.step_launchers(c, spin) {
+            // The flight of a star was timed from the button.
+            let launch = if shaken { pressed && !tongue } else { spin };
+            if let Some(reward) = self.step_launchers(c, launch) {
                 self.ground_brake = None;
                 self.ground_drive = None;
                 self.air_reaction = None;
@@ -4285,7 +4343,7 @@ impl State {
             return reward;
         }
         if !self.grounded {
-            if self.ground_spin_left > 0 && self.galaxy_coast.is_some() {
+            if self.ground_spin_left > 0 && self.galaxy_coast.is_some() && !shaken {
                 // A spin that began on the floor lifts nobody who walks off with it.
                 self.air_spin_done = true;
             }
@@ -4305,7 +4363,8 @@ impl State {
             && !self.riding_yoshi
         {
             if let Some(spin_response) = physics.ground_response.and_then(|g| g.spin) {
-                self.ground_spin_left = spin_response.controls + 1;
+                // The shake already waited for the control in which the game answers the button.
+                self.ground_spin_left = spin_response.controls + u32::from(!shaken);
             }
         }
         if spin {
@@ -4433,6 +4492,9 @@ impl State {
             // With the double jump measured, a press right after a double jump is an ordinary jump.
             let ordinary =
                 single || (!self.cloud_form && physics.double_jump_response.is_some() && !double);
+            let number = jump_rule.map(|rule| self.galaxy_jump_number(rule, !single, speed));
+            let double = number.map_or(double, |number| number > 1);
+            let ordinary = number.map_or(ordinary, |number| number == 1);
             let strength = action[0] * action[0] + action[1] * action[1];
             if cloud_jump.is_some() && physics.galaxy_air.is_some() {
                 cloud_jump.map(|vertical| (vertical, None))
@@ -4474,7 +4536,33 @@ impl State {
         } else {
             None
         };
-        let jump_substep = if sampled_launch.is_some() {
+        // Every strength of the stick jumps as high.
+        let sampled_launch = match jump_rule {
+            Some(rule) if jump && !crouch && self.grounded => {
+                let speed = (self.velocity - self.up * self.velocity.dot(self.up)).length();
+                let quick = self.time - self.last_landing < physics.combo_seconds;
+                let number = self.galaxy_jump_number(rule, quick, speed);
+                sampled_launch
+                    .or_else(|| {
+                        let level_law = self.galaxy_air_of(physics)?.frame_law;
+                        level_law
+                            .and(stationary_jump)
+                            .map(|vertical| (vertical, None))
+                    })
+                    .map(|(mut vertical, heading)| {
+                        vertical.launch_speed = rule.speeds[number as usize - 1];
+                        if number == 3 {
+                            // Letting go of the button does not cut the third jump.
+                            vertical.release_multiplier = 1.0;
+                        }
+                        (vertical, heading)
+                    })
+            }
+            _ => sampled_launch,
+        };
+        let jump_substep = if stored_jump {
+            0
+        } else if sampled_launch.is_some() {
             half_control
         } else {
             0
@@ -4905,7 +4993,10 @@ impl State {
                         } else {
                             self.last_jump
                         };
-                        self.jump_combo = if self.time - since < physics.combo_seconds
+                        self.jump_combo = if let Some(rule) = jump_rule {
+                            let quick = self.time - self.last_landing < physics.combo_seconds;
+                            self.galaxy_jump_number(rule, quick, speed)
+                        } else if self.time - since < physics.combo_seconds
                             && (c.sunshine
                                 || physics.combo_min_speed == 0.0
                                 || speed > physics.combo_min_speed)
@@ -4936,7 +5027,7 @@ impl State {
                             if self.jump_combo == 3 && speed < physics.triple_min_speed {
                                 self.jump_combo = 1;
                             }
-                            self.ds_triple = self.jump_combo == 3;
+                            self.ds_triple = self.jump_combo == 3 && jump_rule.is_none();
                             if let Some((vertical, heading)) = sampled_launch {
                                 jump_speed = vertical.launch_speed;
                                 let drive = heading.map(|heading| {
@@ -5259,8 +5350,13 @@ impl State {
                     && !self.cloud_form
                     && !c.sunshine
             });
+            // The game steps gravity before the move of every frame but the one that takes off.
+            let framed_flight = jump_rule.is_some() && sampled_flight.is_some();
+            let takes_off = launched_jump && sub == jump_substep;
             let deferred_flight = (lava_flies && !self.grounded)
-                || (measured_flight.is_some() || rebound.is_some() || sampled_flight.is_some())
+                || (measured_flight.is_some()
+                    || rebound.is_some()
+                    || sampled_flight.is_some() && !framed_flight)
                     && discrete_gravity.is_none();
             if measured_ground.is_none() {
                 self.ground_brake = None;
@@ -5811,6 +5907,17 @@ impl State {
                     self.airborne_from_jump = false;
                     self.directional_spin = None;
                 } else if sub == 0 {
+                    let starts = spin_edge
+                        && !self.air_spin_done
+                        && self.air_spin_measured(c, physics)
+                        && !in_water
+                        && self.pole.is_none()
+                        && !self.ground_pound
+                        && !(shaken && !flying);
+                    if starts && shaken {
+                        self.galaxy_coast = None;
+                        self.ask_air_spin(response, true);
+                    }
                     if self.air_spin_pending {
                         // The press control fell as usual; the lift starts on this one.
                         self.air_spin_pending = false;
@@ -5830,25 +5937,8 @@ impl State {
                             vertical = self.up * response.release_speed;
                         }
                     }
-                    if spin_edge
-                        && !self.air_spin_done
-                        && self.air_spin_measured(c, physics)
-                        && !in_water
-                        && self.pole.is_none()
-                        && !self.ground_pound
-                    {
-                        self.air_spin_done = true;
-                        self.air_spin_pending = !coasting;
-                        if self.long_jump
-                            && response
-                                .long_jump_drive
-                                .is_some_and(|drive| drive.measured_directions)
-                        {
-                            let carried = self.velocity - self.up * self.velocity.dot(self.up);
-                            self.directional_spin = Some(galaxy_spin::DirectionalSpin::new(
-                                carried.normalize_or(self.facing),
-                            ));
-                        }
+                    if starts && !shaken {
+                        self.ask_air_spin(response, !coasting);
                     }
                 }
                 if let Some(speed) = self.air_spin_index.and_then(|index| response.speed(index)) {
@@ -6038,6 +6128,13 @@ impl State {
             if !self.grounded && (lava_flies || n64_burn_drive.is_some_and(|(_, _, r)| r.is_some()))
             {
                 gscale = 0.0;
+            }
+            if framed_flight {
+                gravity_dt = if sub % half_control == 0 && !takes_off {
+                    half_control as f32 * DT
+                } else {
+                    0.0
+                };
             }
             let mut gravity_step = gravity * gravity_dt * gscale;
             // Not leaving the floor; resolving a contact leaves rounding either way.
@@ -6604,6 +6701,10 @@ impl State {
             if self.grounded {
                 if !previously_grounded {
                     self.last_landing = self.time;
+                    if jump_rule.is_some() && (self.air_spin_done || !self.airborne_from_jump) {
+                        // Only an ordinary jump counts for the next one.
+                        self.jump_combo = 0;
+                    }
                     if let Some(forward) = wind_landing_forward.take() {
                         self.velocity =
                             self.facing * forward + self.up * self.velocity.dot(self.up);
@@ -6680,7 +6781,11 @@ impl State {
             }
             self.wall_timer = (self.wall_timer - DT).max(0.0);
             self.invulnerable = (self.invulnerable - DT).max(0.0);
-            self.spin_cooldown = (self.spin_cooldown - DT).max(0.0);
+            self.spin_cooldown = if shaken {
+                0.6 * self.galaxy_shake.wait as f32 / galaxy_shake::WAIT as f32
+            } else {
+                (self.spin_cooldown - DT).max(0.0)
+            };
             self.time += DT;
             if self.grounded {
                 self.air_time = 0.0;
