@@ -25,9 +25,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "python"), str(ROOT / "examples")]
 import train_sweet_pure_rl as T  # noqa: E402
 from compare_dolphin import COURSES, ROMS, controls  # noqa: E402
+from calibrate_emulator_start import BODY_RADIUS, align_start  # noqa: E402
+from mario_rl.rollout import crouch_masked_in_air  # noqa: E402
 from mario_rl.sensors import body_rays  # noqa: E402
 
-CENTER_OFFSET_Y = 0.45  # simulator body radius above Dolphin feet position (0.1 mm vertical parity vs 150 mm bias at 0.60)
+CENTER_OFFSET_Y = BODY_RADIUS
 
 # Measured live-Dolphin savestate camera yaw & intro input-lockout warmup decisions per course.
 COURSE_CALIBRATION = {
@@ -159,6 +161,8 @@ def main():
     parser.add_argument("--course", choices=("sweet-sweet", "twisty", "double-time", "center"), default="sweet-sweet",
                         help="retail Galaxy course and Dolphin savestate to run")
     parser.add_argument("--level", type=Path, help="level JSON the checkpoint was trained on (default: next to it)")
+    parser.add_argument("--retail-physics", action="store_true",
+                        help="use measured air and floor responses for Twisty, Sweet Sweet or Center")
     parser.add_argument("--calibrated-galaxy-air", action="store_true",
                         help="enable Dolphin-calibrated Galaxy air-spin brake, long-jump spin drive, and ledge-fall cap on the mirror")
     parser.add_argument("--harness", type=Path, default=Path("C:/Users/Acer/Downloads/smg-rl"))
@@ -181,7 +185,9 @@ def main():
     parser.add_argument("--legacy-adapter", action="store_true",
                         help="use fixed repeat/30 dt and stick-only facing instead of scene_frame dt and velocity-derived facing")
     parser.add_argument("--mirror-phase-steps", type=int, default=0,
-                        help="advance obs mirror idle by N 30Hz simulator steps before closed-loop start to align moving/rotating platforms with Dolphin savestate phase")
+                        help="advance both simulator mirrors by N idle steps to align platform phase")
+    parser.add_argument("--align-grounded-start", action="store_true",
+                        help="after phase pre-roll, settle both mirrors at the measured Dolphin start within 1 mm")
     parser.add_argument("--sync-mirror-scene-frame", action="store_true",
                         help="auto-advance obs mirror by initial.scene_frame // 2 simulator steps (60Hz -> 30Hz) plus --mirror-phase-steps")
     parser.add_argument("--output", type=Path, required=True)
@@ -190,7 +196,7 @@ def main():
     ck = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     T.MASK = bool(ck.get("mask_obs", False))
     mask_clock = bool(ck.get("mask_clock", False))
-    T.AIR_CROUCH_MASK = bool(ck.get("air_crouch_mask", False))
+    T.AIR_CROUCH_MASK = crouch_masked_in_air(ck)
     if "actions" in ck and isinstance(ck["actions"], (list, np.ndarray)):
         T.ACTIONS = np.asarray(ck["actions"], dtype=np.float32)[:, :5]
         T.HOLD = np.asarray(ck.get("held_actions", ck["actions"]), dtype=np.float32)[:, :5]
@@ -210,33 +216,16 @@ def main():
     from mario_rl import BatchEnv
 
     level = args.level or (ROOT / "levels" / level_file)
-    if args.calibrated_galaxy_air:
+    if args.retail_physics or args.calibrated_galaxy_air:
         import tempfile
+        from calibrate_retail_routes import calibrated
+        if args.retail_physics and args.course == "double-time":
+            parser.error("Double Time has no measured retail profile")
         lvl_obj = json.loads(Path(level).read_text(encoding="utf-8"))
-        pp = lvl_obj.setdefault("player_physics", {})
-        pp["air_fall_max_speed"] = 4.2
-        pp["galaxy_floor_stick"] = True
-        asr = pp.get("air_spin_response")
-        if isinstance(asr, dict):
-            asr["long_jump_drive"] = {
-                "initial_speed": 1.575,
-                "acceleration_per_control": 0.215,
-                "max_speed": 4.5,
-                "tail_acceleration_per_control": 0.18,
-                "coast_multiplier": 0.96,
-                "measured_directions": True,
-            }
-            asr["jump_spin_drive"] = {
-                "initial_speed": 2.75,
-                "acceleration_per_control": 0.22,
-                "max_speed": 4.5,
-                "tail_acceleration_per_control": 0.15,
-                "coast_multiplier": 0.96,
-                "measured_directions": False,
-            }
-        tmp_lvl = Path(tempfile.gettempdir()) / f"orbit_cal_{args.course}.json"
-        tmp_lvl.write_text(json.dumps(lvl_obj), encoding="utf-8")
-        level = tmp_lvl
+        calibrated(lvl_obj, args.course, foot=args.retail_physics)
+        profile_dir = tempfile.TemporaryDirectory(prefix="orbit_cal_")
+        level = Path(profile_dir.name) / level_file
+        level.write_text(json.dumps(lvl_obj), encoding="utf-8")
     goal = T.goal_position(level, variant)
     max_steps = json.loads(Path(level).read_text(encoding="utf8")).get("max_steps", 18000)
     cfg = load_config(args.harness / "config" / config_file)
@@ -266,7 +255,7 @@ def main():
     cal_defaults = COURSE_CALIBRATION.get(args.course, {"camera_yaw_deg": 0.0, "warmup_decisions": 0})
     camera_yaw_deg = cal_defaults["camera_yaw_deg"] if args.camera_yaw_deg is None else args.camera_yaw_deg
     warmup_decisions = cal_defaults["warmup_decisions"] if args.warmup_decisions is None else args.warmup_decisions
-    result = {"kind": "closed_loop_dolphin", "checkpoint": str(args.checkpoint),
+    result = {"kind": "closed_loop_dolphin", "retail_physics": args.retail_physics, "checkpoint": str(args.checkpoint),
               "checkpoint_sha256": hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
               "course": args.course,
               "mask_obs": T.MASK, "mask_clock": mask_clock, "repeat": repeat, "greedy": not args.sample,
@@ -281,6 +270,8 @@ def main():
         for _ in range(max(0, warmup_decisions) * repeat):
             dolphin.advance([])
         initial = dolphin.memory.sample()
+        from center_course import CenterCourse
+        course_goal = CenterCourse() if args.course == "center" else None
         if initial.stage != expected_stage:
             raise RuntimeError(f"Savestate must use {expected_stage}")
         result["initial"] = initial.to_dict()
@@ -298,8 +289,17 @@ def main():
             diag_mirror.reset(seed=0)
             idle_row = np.zeros((1, 5), dtype=np.float32)
             phase_steps = max(0, int(args.mirror_phase_steps) + (int(initial.scene_frame) // 2 if args.sync_mirror_scene_frame else 0))
+            if args.retail_physics and args.sync_mirror_scene_frame:
+                from calibrate_retail_routes import route_phase
+                phase_steps = max(0, route_phase(args.course, initial.to_dict()) + args.mirror_phase_steps)
+            if args.align_grounded_start:
+                alignment = align_start(diag_mirror, initial.position, minimum_steps=phase_steps)
+                phase_steps = alignment["steps"]
+                result["start_alignment"] = alignment
             for _ in range(phase_steps):
                 mirror.step(idle_row)
+                if not args.align_grounded_start:
+                    diag_mirror.step(idle_row)
             result["mirror_phase_steps"] = phase_steps
             rays_buf = None
             sample = initial
@@ -338,6 +338,8 @@ def main():
                     mirror.step(idle_row)
                     diag_mirror.step(row[None])
                     sample = dolphin.memory.sample()
+                    if course_goal and course_goal.update(sample.to_dict()):
+                        break
                 game_pos = np.array(sample.position) / 100.0
                 sim_pos = diag_mirror.observations[0, 0:3] * 50.0
                 sim_err = float(np.linalg.norm(sim_pos - (game_pos + [0, CENTER_OFFSET_Y, 0])))
@@ -351,6 +353,10 @@ def main():
                                        "vel_m_s": [round(float(v), 2) for v in vel],
                                        "grounded": sample.grounded, "health": sample.health, "dead": sample.dead,
                                        "complete": sample.complete, "goal_m": round(distance, 1)})
+                if course_goal and course_goal.passed == len(course_goal.gates):
+                    result["rows"][-1]["course_complete"] = True
+                    ended = {"decision": i, "reason": "course_before_bowser"}
+                    break
                 if sample.complete:
                     ended = {"decision": i, "reason": "complete"}
                     break
@@ -373,6 +379,8 @@ def main():
     finally:
         if dolphin is not None:
             dolphin.close()
+        if args.retail_physics or args.calibrated_galaxy_air:
+            profile_dir.cleanup()
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result), encoding="utf-8")
     print(f"Wrote {args.output} decisions={len(result['rows'])} end={result.get('end')} "

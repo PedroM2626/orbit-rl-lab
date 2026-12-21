@@ -1,5 +1,6 @@
 """Regression tests for grouped vector decisions, rewards and recovery."""
 import json
+import math
 from pathlib import Path
 from types import SimpleNamespace
 import hashlib
@@ -16,11 +17,55 @@ except ImportError:
     torch = None
 
 if torch is not None:
-    from mario_rl.rollout import Progress, NativeRollout
+    from mario_rl.rollout import Progress, NativeRollout, crouch_masked_in_air, eight_way
     from mario_rl.accelerated import Actor
     from mario_rl.gpu import GpuBatchEnv, default_library
     from mario_rl.training_state import SETTINGS, write_state, read_state, check_settings
     import train_sunshine_secret_pure_rl as sun
+
+
+@unittest.skipUnless(torch is not None, "needs PyTorch")
+class StickTests(unittest.TestCase):
+    def test_gpu_training_evaluation_uses_matching_physics(self):
+        import train_accelerated_ppo as trainer
+        args = SimpleNamespace(hidden=16, seed=10, level="unused", variant="test",
+                               eval_episodes=1, updates=1)
+        first, hold = sun.action_tables()
+        model = sun.Policy(sun.FEATURE_DIM, len(first), 16)
+        with patch.object(sun, "evaluate", return_value=({"success_rate": 0}, None)) as evaluate:
+            trainer.evaluate(args, model, first, hold, 100, 1, 10, 0, library="matching-build")
+        self.assertEqual(len(evaluate.call_args_list), 2)
+        for call in evaluate.call_args_list:
+            self.assertEqual(call.kwargs["library"], "matching-build")
+
+    def test_only_the_old_trainers_masked_the_crouch_in_the_air(self):
+        self.assertTrue(crouch_masked_in_air({"air_crouch_mask": True}))
+        self.assertFalse(crouch_masked_in_air({"air_crouch_mask": True, "mask_clock": False}))
+        self.assertFalse(crouch_masked_in_air({"air_crouch_mask": False}))
+        self.assertFalse(crouch_masked_in_air({}))
+
+    def test_eight_way_stick_matches_the_retail_keys_and_keeps_the_heading(self):
+        from dolphin_policies import Stick
+        turn, heading = .3, 1.0
+        camera = ((math.cos(turn), 0., math.sin(turn)), (0., 1., 0.), (0., 0., 1.))
+        retail, error = Stick(), torch.zeros((2, 2))
+        cos, sin = torch.full((2,), math.cos(turn)), torch.full((2,), math.sin(turn))
+        total = torch.zeros(2)
+        for _ in range(40):
+            control = torch.tensor([[math.cos(heading), math.sin(heading), 1., 0., 0.], [0., 0., 0., 1., 0.]])
+            eight_way(control, error, cos, sin)
+            keys = retail(dict(gravity=(0., -1., 0.), camera=camera), (math.cos(heading), 0., math.sin(heading)))
+            x = ("d" in keys) - ("a" in keys)
+            y = ("s" in keys) - ("w" in keys)  # up on the stick is away from the camera
+            length = math.hypot(x, y)
+            expected = ((x * math.cos(turn) - y * math.sin(turn)) / length,
+                        (x * math.sin(turn) + y * math.cos(turn)) / length)
+            self.assertAlmostEqual(control[0, 0].item(), expected[0], places=5)
+            self.assertAlmostEqual(control[0, 1].item(), expected[1], places=5)
+            self.assertEqual(control[0, 2:].tolist(), [1., 0., 0.])
+            self.assertEqual(control[1].tolist(), [0., 0., 0., 1., 0.])
+            total += control[0, :2]
+        self.assertAlmostEqual(math.atan2(total[1], total[0]), heading, delta=.03)
 
 
 @unittest.skipUnless(torch is not None, "needs PyTorch")

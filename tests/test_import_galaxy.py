@@ -449,9 +449,9 @@ class RailAndFollowerTests(unittest.TestCase):
         self.assertFalse(motion["path_loop"])
         pauses = motion["path_pauses"]
         self.assertAlmostEqual(pauses[0]["distance"], 0.0)
-        self.assertAlmostEqual(pauses[0]["seconds"], 0.5)
+        self.assertAlmostEqual(pauses[0]["seconds"], 62 / 60)  # arrives and leaves: twice the time
         self.assertAlmostEqual(pauses[1]["distance"], 10.0)
-        self.assertAlmostEqual(pauses[1]["seconds"], 1.0)
+        self.assertAlmostEqual(pauses[1]["seconds"], 122 / 60)
         self.assertEqual(level["import_report"]["mapped"]["gravity_followers"], 1)
         # The carrier's own SW_B is consumed as the run signal, so it is not reported as unported.
         self.assertFalse(any("SW_B start" in w for w in level["import_report"]["warnings"]))

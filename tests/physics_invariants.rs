@@ -9,6 +9,25 @@ fn compile(v: Value) -> CompiledLevel {
     CompiledLevel::new(serde_json::from_value::<Level>(v).unwrap(), "").unwrap()
 }
 
+#[test]
+fn ds_policy_without_y_walks_slower_than_the_running_default() {
+    fn travel(walking: bool) -> f32 {
+        let mut level = flat_arena("mario64_ds");
+        level["player_physics"] = json!({"ds_motion": true, "ds_walk_only": walking});
+        let c = compile(level);
+        let mut s = State::new(&c, 0);
+        for _ in 0..10 {
+            s.step(&c, &[0.0; 5]);
+        }
+        for _ in 0..50 {
+            s.step(&c, &[0., -1., 0., 0., 0.]);
+        }
+        -s.position.z
+    }
+    let (walk, run) = (travel(true), travel(false));
+    assert!(walk > 0. && walk < run, "walk={walk} run={run}");
+}
+
 fn flat_arena(profile: &str) -> Value {
     json!({
         "schema_version": 1,
@@ -331,4 +350,354 @@ fn random_initial_phase_s_diversifies_platform_phase_without_affecting_default()
     assert!((0.0..30.0).contains(&t1) && (0.0..30.0).contains(&t2));
     assert_ne!(t1, t2);
     assert_eq!(State::new(&c30, 1).steps, 0);
+}
+
+#[test]
+fn galaxy_foot_walks_over_a_step_and_stops_at_a_wall() {
+    let make = |foot: Value| {
+        compile(json!({
+            "schema_version": 1,
+            "id": "galaxy_foot",
+            "name": "Galaxy foot contact",
+            "physics_profile": "galaxy",
+            "player_physics": foot,
+            "spawn": {"position": [0.0, 0.5, 0.0]},
+            "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+            "bounds": {"min": [-60.0, -20.0, -30.0], "max": [60.0, 30.0, 30.0]},
+            "platforms": [
+                {"id": "floor", "position": [0.0, -0.5, 0.0], "size": [40.0, 1.0, 20.0]},
+                {"id": "step", "position": [12.0, -0.2, 0.0], "size": [14.0, 1.0, 20.0]},
+                {"id": "wall", "position": [18.0, 1.0, 0.0], "size": [2.0, 2.0, 20.0]}
+            ]
+        }))
+    };
+    let level = make(json!({"galaxy_floor_stick": true, "galaxy_foot": {}}));
+    let mut foot = State::new(&level, 0);
+    for _ in 0..20 {
+        foot.step(&level, &[0.0; 5]);
+    }
+    for _ in 0..150 {
+        foot.step(&level, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+        assert!(foot.grounded, "the foot keeps its floor over the step");
+    }
+    assert!(
+        (foot.position.y - 0.75).abs() < 0.01,
+        "the foot stands on the step, got {}",
+        foot.position
+    );
+    assert!(
+        (foot.position.x - 16.55).abs() < 0.05,
+        "the wall still stops the body, got {}",
+        foot.position
+    );
+}
+
+#[test]
+fn galaxy_foot_rides_a_rotating_slab_without_losing_it() {
+    let level = compile(json!({
+        "schema_version": 1,
+        "id": "galaxy_foot_slab",
+        "name": "Galaxy foot on a turning slab",
+        "physics_profile": "galaxy",
+        "player_physics": {"galaxy_floor_stick": true, "galaxy_foot": {}},
+        "spawn": {"position": [3.0, 1.0, 0.0]},
+        "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+        "bounds": {"min": [-30.0, -20.0, -30.0], "max": [30.0, 30.0, 30.0]},
+        "platforms": [
+            {"id": "slab", "position": [0.0, 0.0, 0.0], "size": [20.0, 1.0, 20.0],
+             "motion": {"kind": "rotate", "axis": [0.0, 0.0, 1.0], "speed": 0.2, "phase": 0.0}}
+        ]
+    }));
+    let mut state = State::new(&level, 0);
+    for _ in 0..10 {
+        state.step(&level, &[0.0; 5]);
+    }
+    for _ in 0..60 {
+        state.step(&level, &[0.0; 5]);
+        assert!(state.grounded, "the slab drops away from under the foot");
+    }
+    // The point carried by the slab, seen from its centre, keeps its distance.
+    let foot = state.position - glam::Vec3::Y * 0.45;
+    let expected = (3.0_f32.powi(2) + 0.5_f32.powi(2)).sqrt();
+    assert!(
+        (foot.length() - expected).abs() < 0.05,
+        "the foot slid on the slab: {} against {}",
+        foot.length(),
+        expected
+    );
+}
+
+/// A Galaxy arena with the measured flight, a long floor and, past z = -30, the void.
+fn galaxy_flight_arena(extra: Value) -> CompiledLevel {
+    let mut level = flat_arena("galaxy");
+    level["bounds"] = json!({"min": [-200.0, -90.0, -200.0], "max": [200.0, 90.0, 200.0]});
+    level["platforms"][0]["size"] = json!([60.0, 1.0, 300.0]);
+    level["player_physics"] = json!({
+        "galaxy_air": {},
+        "long_jump_speed": 9.5, "long_jump_forward": 10.0, "long_jump_multiplier": 0.0,
+        "long_jump_preserve_speed": true,
+        "long_jump_gravity_scale": 17.1 / 25.0, "air_gravity_scale": 32.4 / 25.0,
+        "ground_response": {
+            "start_speed": 0.0, "drive": 22.0, "drag": 2.6, "coast_deceleration": 9.0,
+            "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0, "top_speed": 7.8,
+            "crouch_keeps_run_above": 4.0, "undriven_drag": 2.92,
+            "activation": {"delay": 0.061, "rise_time": 0.17, "release_controls": 1, "release_drag": 6.4}
+        }
+    });
+    for (key, value) in extra.as_object().unwrap() {
+        level[key] = value.clone();
+    }
+    compile(level)
+}
+
+/// Runs to full speed, then long jumps. Returns the level speed and the height speed of every
+/// control until he lands or 90 controls have passed, and the state.
+fn long_jump(c: &CompiledLevel) -> (Vec<(f32, f32)>, State, f32) {
+    let mut s = State::new(c, 0);
+    for _ in 0..80 {
+        s.step(c, &[0., -1., 0., 0., 0.]);
+    }
+    for _ in 0..3 {
+        s.step(c, &[0., -1., 0., 1., 0.]);
+    }
+    let run = -s.velocity.z;
+    s.step(c, &[0., -1., 1., 1., 0.]);
+    assert!(!s.grounded, "the long jump did not start");
+    let mut flight = Vec::new();
+    while !s.grounded && flight.len() < 90 {
+        flight.push((-s.velocity.z, s.velocity.y));
+        s.step(c, &[0., -1., 0., 0., 0.]);
+    }
+    (flight, s, run)
+}
+
+#[test]
+fn galaxy_flight_leans_at_the_top_and_only_slows_over_a_floor() {
+    let floor = long_jump(&galaxy_flight_arena(json!({}))).0;
+    let top = floor.iter().position(|step| step.1 <= 0.0).unwrap();
+    // The stick adds 0.0765 m/s a frame on the way up, then 1.16 m/s once around the top.
+    assert!((floor[5].0 - floor[4].0 - 0.153).abs() < 0.01, "{floor:?}");
+    let around = floor[top + 1].0 - floor[top - 3].0;
+    assert!((1.0..1.9).contains(&around), "{around} {floor:?}");
+    assert!(
+        floor.last().unwrap().0 < floor[top + 2].0,
+        "a floor below slows him: {floor:?}"
+    );
+    let void = long_jump(&galaxy_flight_arena(json!({
+        "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [60.0, 1.0, 34.0]}]
+    })))
+    .0;
+    let top = void.iter().position(|step| step.1 <= 0.0).unwrap();
+    assert!(
+        void[top + 20].0 > void[top + 2].0 + 2.0,
+        "nothing slows him over the void: {void:?}"
+    );
+}
+
+#[test]
+fn galaxy_landing_goes_on_with_the_run_of_the_takeoff() {
+    let c = galaxy_flight_arena(json!({}));
+    let (flight, mut s, run) = long_jump(&c);
+    assert!(flight.last().unwrap().0 > 10.0);
+    for _ in 0..2 {
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+    }
+    let landed = -s.velocity.z;
+    assert!(
+        landed < run && landed > 0.6 * run,
+        "run {run} landed {landed}"
+    );
+    for _ in 0..40 {
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+    }
+    assert!(-s.velocity.z > 7.3, "he runs again: {}", -s.velocity.z);
+}
+
+#[test]
+fn galaxy_air_spin_against_a_wall_loses_its_lift() {
+    // Runs at a wall, jumps and spins: the peak height and the level velocity after the spin.
+    let flight = |wall: bool| {
+        let mut platforms =
+            vec![json!({"id": "floor", "position": [0.0, -0.5, 0.0], "size": [60.0, 1.0, 60.0]})];
+        if wall {
+            platforms.push(
+                json!({"id": "wall", "position": [0.0, 3.0, -1.25], "size": [10.0, 6.0, 1.0]}),
+            );
+        }
+        let c = galaxy_flight_arena(json!({"platforms": platforms}));
+        let mut level = c.level.clone();
+        let mut physics = serde_json::to_value(level.player_physics).unwrap();
+        physics["galaxy_foot"] = json!({});
+        physics["galaxy_air"]["spin_wall"] = json!(0.6);
+        physics["air_spin_response"] = json!({"lift_speed": 7.05, "step": 0.3, "lift_controls": 11,
+            "tail": [3.27, 1.14, -0.78, 0.0], "tail_controls": 3, "release_speed": -1.62});
+        level.player_physics = serde_json::from_value(physics).unwrap();
+        let c = compile(serde_json::to_value(level).unwrap());
+        let mut s = State::new(&c, 0);
+        for _ in 0..6 {
+            s.step(&c, &[0., -1., 0., 0., 0.]);
+        }
+        let floor = s.position.y;
+        s.step(&c, &[0., -1., 1., 0., 0.]);
+        let mut peak = 0.0f32;
+        let mut after = Vec3::ZERO;
+        for control in 0..60 {
+            let spin = if control == 3 { 1.0 } else { 0.0 };
+            s.step(&c, &[0., -1., 1., 0., spin]);
+            if control == 5 {
+                after = s.velocity;
+            }
+            peak = peak.max(s.position.y - floor);
+            if s.grounded {
+                break;
+            }
+        }
+        (peak, after)
+    };
+    let (open, _) = flight(false);
+    let (blocked, after) = flight(true);
+    assert!(blocked < open - 1.0, "{blocked} {open}");
+    // He is thrown back from the wall.
+    assert!(after.z > 1.0, "{after}");
+}
+
+#[test]
+fn galaxy_run_goes_on_past_a_ledge_before_the_fall() {
+    let ledge = |extra: Value| {
+        let c = galaxy_flight_arena(json!({
+            "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [60.0, 1.0, 60.0]}],
+            "player_physics": extra
+        }));
+        let mut s = State::new(&c, 0);
+        while s.grounded || s.steps < 5 {
+            s.step(&c, &[0., -1., 0., 0., 0.]);
+            assert!(s.steps < 300, "he never left the floor");
+        }
+        (c, s)
+    };
+    let physics = galaxy_flight_arena(json!({})).level.player_physics;
+    let mut physics = serde_json::to_value(physics).unwrap();
+    physics["galaxy_foot"] = json!({});
+    let (c, mut s) = ledge(physics.clone());
+    for _ in 0..2 {
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+        let run = -s.velocity.z;
+        assert!(
+            !s.grounded && s.velocity.y == 0.0 && run > 7.5,
+            "{}",
+            s.velocity
+        );
+    }
+    let mut jump = s.clone();
+    jump.step(&c, &[0., -1., 1., 0., 0.]);
+    assert!(
+        jump.velocity.y > 5.0,
+        "he can still jump: {}",
+        jump.velocity
+    );
+    for _ in 0..3 {
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+    }
+    // 0.15 of the run is left, and the stick leans him by 1.16 m/s.
+    let left = -s.velocity.z;
+    assert!(
+        (2.2..2.7).contains(&left) && s.velocity.y < -0.5,
+        "{}",
+        s.velocity
+    );
+    // The edge of a floor at rest carries him while it is within reach of his feet.
+    let mut edge = physics.clone();
+    edge["galaxy_air"]["coast"] = json!(0);
+    let (c, mut s) = ledge(edge);
+    s.step(&c, &[0., -1., 0., 0., 0.]);
+    assert!(s.velocity.y == 0.0, "{}", s.velocity);
+    let mut none = physics;
+    none["galaxy_air"]["coast"] = json!(0);
+    none["galaxy_air"]["ledge"] = json!(0.0);
+    let (c, mut s) = ledge(none);
+    s.step(&c, &[0., -1., 0., 0., 0.]);
+    assert!(s.velocity.y < 0.0, "{}", s.velocity);
+}
+
+#[test]
+fn galaxy_run_turns_faster_and_faster_until_it_circles() {
+    let mut physics =
+        serde_json::to_value(galaxy_flight_arena(json!({})).level.player_physics).unwrap();
+    physics["ground_response"]["turn"] =
+        json!({"min_speed": 3.0, "steps": vec![0.1; 12], "swing": {}});
+    let c = galaxy_flight_arena(json!({"player_physics": physics}));
+    let mut s = State::new(&c, 0);
+    for _ in 0..60 {
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+    }
+    let heading = |s: &State| s.velocity.x.atan2(-s.velocity.z).to_degrees();
+    let turn = |s: &mut State, stick: [f32; 2]| {
+        let before = heading(s);
+        s.step(&c, &[stick[0], stick[1], 0., 0., 0.]);
+        (heading(s) - before + 540.0).rem_euclid(360.0) - 180.0
+    };
+    // Measured in the game: degrees a control for a stick a right angle to the side.
+    for expected in [0.0, 5.3, 8.2, 10.3, 12.1, 13.6, 15.0, 16.2] {
+        let turned = turn(&mut s, [1.0, 0.0]);
+        assert!((turned - expected).abs() < 0.15, "{turned} for {expected}");
+    }
+    // At full rate a stick far behind starts a circle that ignores it while it stays away.
+    for _ in 0..12 {
+        let behind = (heading(&s) - 160.0).to_radians();
+        turn(&mut s, [behind.sin(), -behind.cos()]);
+    }
+    for away in [160.0f32, -120.0, 90.0, -60.0] {
+        let stick = (heading(&s) + away).to_radians();
+        let turned = turn(&mut s, [stick.sin(), -stick.cos()]);
+        assert!((turned.abs() - 13.75).abs() < 0.1, "{turned} at {away}");
+    }
+    let stick = (heading(&s)).to_radians();
+    for _ in 0..4 {
+        turn(&mut s, [stick.sin(), -stick.cos()]);
+    }
+    assert!(turn(&mut s, [stick.sin(), -stick.cos()]).abs() < 0.1);
+    assert!(
+        s.velocity.length() > 7.5,
+        "no speed is lost: {}",
+        s.velocity
+    );
+}
+
+#[test]
+fn cloud_flower_stops_the_world_while_mario_changes() {
+    let c = galaxy_flight_arena(json!({
+        "cloud": {"change_controls": 32},
+        "collectibles": [
+            {"id": "flower", "position": [0.0, 0.6, -4.0], "kind": "cloud_flower", "radius": 0.75}
+        ]
+    }));
+    let mut s = State::new(&c, 0);
+    while !s.cloud_form {
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+        assert!(s.steps < 200, "he never reached the flower");
+    }
+    let (time, place, steps) = (s.time, s.position, s.steps);
+    for _ in 0..32 {
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+    }
+    assert_eq!((s.time, s.position, s.steps), (time, place, steps + 32));
+    s.step(&c, &[0., -1., 0., 0., 0.]);
+    assert!(s.time > time && s.position != place);
+}
+
+#[test]
+fn a_copy_follows_a_running_game_and_keeps_its_clock() {
+    let level: Level = serde_json::from_value(flat_arena("galaxy")).unwrap();
+    let mut batch = mario_rl::sim::Batch::new(level, "", 1, 0).unwrap();
+    let mut obs = vec![0.0; mario_rl::sim::OBS_DIM];
+    let (mut reward, mut ended, mut cut) = ([0.0], [0], [0]);
+    for i in 0..60 {
+        let pose = [0.5 * i as f32, -15.0, 3.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+        batch.follow(0, &pose, true, &mut obs).unwrap();
+        assert!((obs[0] * 50.0 - 0.5 * i as f32).abs() < 1e-3);
+        batch.step(&[0.0; 5], &mut obs, &mut reward, &mut ended, &mut cut);
+    }
+    assert!((batch.states[0].time - 2.0).abs() < 1e-3);
+    let sideways = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0];
+    assert!(batch.follow(0, &sideways, true, &mut obs).is_err());
 }

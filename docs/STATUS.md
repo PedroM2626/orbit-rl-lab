@@ -1,5 +1,37 @@
 # Implemented content and fidelity limits
 
+## 21 December 2026
+
+[Physics and transfer checks](EMULATOR_COMPLETIONS.md) found lower mean
+one-second position errors on both Wii star courses, with worse outliers
+on Twisty. The fitted profiles remain optional. None of the 36 additional
+simulator-only starts finished in Dolphin or DeSmuME.
+Three of the four greedy Twisty starts fell at the corner where the
+simulated network jumps during the run past a ledge. [Training with varied
+ledge physics](EMULATOR_COMPLETIONS.md#where-the-twisty-network-falls-21-december-2026)
+has started for Twisty and Sweet Sweet.
+
+## 20 December 2026
+
+[Transfer trials](EMULATOR_COMPLETIONS.md) recorded finishes on all four
+courses with decision trees trained on demonstrations and simulation.
+Center ends at the entrance following the climb. Under injected errors the
+DS controller needed planner assistance for three successful runs.
+[Simulator-only PPO](../benchmarks/ppo_transfer_20261220.json) still failed
+in both emulators despite high native success on the two Wii star courses.
+
+[Controller validation](EMULATOR_COMPLETIONS.md) now uses the course before Bowser.
+CenterRunner passed both delayed entries. ClockTracker collected DS star 4 on three
+delayed starts and two of three repeats with injected button holds. The DS8 state
+uses the fast clock. See the [measurements](../benchmarks/emulator_recovery_20261220.json).
+
+## 19 December 2026
+
+[Retail policy results](EMULATOR_COMPLETIONS.md) include an entry-to-Grand-Star Dolphin
+completion, two other Wii stars and DS star 4. The measurements distinguish fixed-start
+imitation, visual agents and controller tests under delayed starts. The native physics
+comparison uses short rollouts along the four successful routes.
+
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
 This page keeps the earlier entries below as they were written; the newest results come first.
 

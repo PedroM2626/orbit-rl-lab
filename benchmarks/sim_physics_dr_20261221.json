@@ -1,0 +1,67 @@
+{
+ "date": "2026-12-21",
+ "units": "metres, 30 Hz controls",
+ "native_current_physics": {
+  "note": "CPU simulator with the ledge, run-on and air-spin-wall laws (library built 20 Dec 23:34 from the working tree), spawn, seed 7, 64 camera angles, eight-way stick, camera drift; scratch evaluator equivalent to the frozen comparison of ppo_transfer_20261220.json",
+  "twisty_sim-twisty-f_best": {
+   "greedy": "59/64",
+   "sampled": "61/64"
+  },
+  "sweet_sweet_sim-sweet-f_best": {
+   "greedy": "60/64",
+   "sampled": "58/64"
+  }
+ },
+ "twisty_live_failure": {
+  "traces": "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d{0,1,8,37}_n0.0_s0.jsonl",
+  "last_grounded_control": {
+   "d0": 83,
+   "d1": 55,
+   "d8": 48,
+   "d37": 47
+  },
+  "last_grounded_position_xz": {
+   "d0": [
+    -4.0,
+    -5.3
+   ],
+   "d1": [
+    -5.2,
+    -2.4
+   ],
+   "d8": [
+    -4.8,
+    -2.5
+   ],
+   "d37": [
+    -4.5,
+    -2.4
+   ]
+  },
+  "finding": "Three of four starts left the start platform by its left front corner (edge at z = -2.0). In the simulator the same weights take that corner and press jump about six controls after the floor ends, during the run-on past the ledge, and land on the first prism. In Dolphin the network pressed no jump after the floor ended and Mario fell beside the prism. Mario also stood still for about 14 controls at the start of the Dolphin runs while the commands were already held.",
+  "first_moving_control": {
+   "simulator": 1,
+   "dolphin_d1": 15
+  }
+ },
+ "physics_randomization": {
+  "option": "player_physics.galaxy_air_dr / train_accelerated_ppo.py --galaxy-air-dr",
+  "spread": 0.4,
+  "varied": [
+   "galaxy_air.coast",
+   "galaxy_air.ledge",
+   "galaxy_air.spin_wall",
+   "galaxy_air.fall_entry"
+  ],
+  "runs": {
+   "twisty": "runs/retail/sim-twisty-g (from sim-twisty-f best.pt, 800 updates, explore reset 0.5)",
+   "sweet_sweet": "runs/retail/sim-sweet-g (from sim-sweet-f best.pt, 800 updates, explore reset 0.5)"
+  },
+  "status": "training"
+ },
+ "tests": {
+  "rust": "401 passed, 0 failed, 2 ignored",
+  "python": "119 of 119 files OK (Python 3.10)",
+  "docs_audit": "46 documents, no errors"
+ }
+}

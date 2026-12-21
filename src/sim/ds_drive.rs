@@ -453,7 +453,7 @@ impl State {
         };
         driven.mario.control(ds_motion::Input {
             magnitude,
-            run: true,
+            run: !physics.ds_walk_only,
             jump,
             crouch,
             wanted: if magnitude > 0 {

@@ -468,6 +468,29 @@ pub unsafe extern "C" fn mrl_restore(
         )
     })
 }
+/// Puts Mario of environment `index` where another program has him, for a copy that follows a
+/// running game. `pose` is position, velocity and up, three floats each, in metres. Everything
+/// else, the mechanisms' clock included, stays as it is, and an ended episode goes on.
+/// # Safety
+/// Valid batch; `pose` has 9 floats and obs has 64 floats for this environment.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_follow(
+    batch: *mut Batch,
+    index: usize,
+    pose: *const f32,
+    grounded: i32,
+    obs: *mut f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if pose.is_null() || obs.is_null() {
+            return Err("null pose or observations".into());
+        }
+        let pose = std::slice::from_raw_parts(pose, 9);
+        let out = std::slice::from_raw_parts_mut(obs, OBS_DIM);
+        batch.follow(index, pose, grounded != 0, out)
+    })
+}
 /// Live reload for editors: copies environment `index` of `snapshot` (taken from a
 /// batch built from an earlier version of the level) into `batch`, which is built from
 /// the edited level. Kinematics, clock, score and every per-object table whose object

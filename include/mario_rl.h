@@ -19,6 +19,9 @@ void mrl_destroy(void *handle);
 void *mrl_snapshot(const void *handle, size_t index);
 void mrl_snapshot_destroy(void *snapshot);
 int mrl_restore(void *handle, const void *snapshot, const uint8_t *mask, float *observations);
+/* For a copy that follows a running game: puts environment `index` at pose[9] = position, velocity
+ * and up (metres) and keeps its mechanisms' clock. An ended episode goes on. observations: 64 floats. */
+int mrl_follow(void *handle, size_t index, const float *pose, int grounded, float *observations);
 /* Live reload (level editors): moves environment `index` of a snapshot taken from an
  * EARLIER version of the level into this batch, which was built from the edited level.
  * Position, velocity, clock, score and each per-object table whose object count is

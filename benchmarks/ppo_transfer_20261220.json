@@ -1,0 +1,722 @@
+{
+  "seed": 7,
+  "native_trials_per_mode": 64,
+  "library_sha256": "d6dec908b0005086153fb640fab46268997efcc2235b3e82c3d9bd46e38561fe",
+  "courses": {
+    "twisty": {
+      "model_sha256": "059b6651ae514a07d6f74c00f4d5ae1f66cbafc4aa75f990923a918593e5f0b3",
+      "level_sha256": "5a60435653419004aa4a53b37477ef74f8cc49e9e673e3e0e6456a246c7080ee",
+      "adjacent_training_log": {
+        "update": 2151,
+        "transitions": 281935872,
+        "curriculum_stage": 0,
+        "curriculum_stages": 21,
+        "spawn_successes": 146497
+      },
+      "native": {
+        "greedy": 63,
+        "sampled": 57
+      },
+      "initial": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 141,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 15.24,
+          "position": [
+            -599.7364501953125,
+            -3448.361328125,
+            -998.9346313476562
+          ],
+          "trace": "runs/retail/live20-twisty/w0/d0_n0.0_s0.jsonl",
+          "sha256": "124cc682bbd1a3c3e6dd490c2543704ba9b4974be0d0c2c5d41157844cfef047"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 153,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 16.01,
+          "position": [
+            -408.8878173828125,
+            -3353.369873046875,
+            -993.357666015625
+          ],
+          "trace": "runs/retail/live20c-twisty/w0/d1_n0.0_s0.jsonl",
+          "sha256": "9d4a1308d8c18299bf539f5fe6d6183fc7bfb072696f1efb1809795728b6f5a9"
+        },
+        {
+          "delay": 2,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 139,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 15.24,
+          "position": [
+            -599.7364501953125,
+            -3448.361328125,
+            -998.9346313476562
+          ],
+          "trace": "runs/retail/live20c-twisty/w0/d2_n0.0_s0.jsonl",
+          "sha256": "9552d8d4f685b2dd6b5c78ceee29752cb6599177c1f6bee7827c3cb743546daa"
+        },
+        {
+          "delay": 4,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 137,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 15.24,
+          "position": [
+            -599.7364501953125,
+            -3448.361328125,
+            -998.9346313476562
+          ],
+          "trace": "runs/retail/live20c-twisty/w0/d4_n0.0_s0.jsonl",
+          "sha256": "c336a11c1c26a7b5c41b46744025d61b21cfffba8018cfe2c2fdfd1a95c4be7c"
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 138,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 20.27,
+          "position": [
+            -615.2962036132812,
+            -3504.517333984375,
+            -1507.49755859375
+          ],
+          "trace": "runs/retail/live20c-twisty/w0/d8_n0.0_s0.jsonl",
+          "sha256": "9717ee20759168eea7cd9cded4f24d98b679814d7313d282a506b9b3f67381bd"
+        },
+        {
+          "delay": 16,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 95,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 13.07,
+          "position": [
+            -527.9420166015625,
+            -3430.080322265625,
+            -780.5604858398438
+          ],
+          "trace": "runs/retail/live20c-twisty/w0/d16_n0.0_s0.jsonl",
+          "sha256": "df663aa722f72fca9dfefd89eba613a514dd163a4ca1b14d45422a703c8ed1c0"
+        },
+        {
+          "delay": 21,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 103,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 16.43,
+          "position": [
+            -559.3970947265625,
+            -3375.96923828125,
+            -1118.1793212890625
+          ],
+          "trace": "runs/retail/live20c-twisty/w0/d21_n0.0_s0.jsonl",
+          "sha256": "4c78ef5940b5580076962faa2e266eee9735938807c1ea983c2dd77ce6970868"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 89,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 13.2,
+          "position": [
+            -572.8530883789062,
+            -3302.51025390625,
+            -794.8439331054688
+          ],
+          "trace": "runs/retail/live20-twisty/w0/d37_n0.0_s0.jsonl",
+          "sha256": "f7b8a12c27197d2fb397eaf3b84eb7e54708a562f732aecbb5298a54f6a1767b"
+        },
+        {
+          "delay": 42,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 162,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 19.36,
+          "position": [
+            -636.9033813476562,
+            -3312.893310546875,
+            -1249.2066650390625
+          ],
+          "trace": "runs/retail/live20c-twisty/w0/d42_n0.0_s0.jsonl",
+          "sha256": "50b64ef7590273b6d6657db3c2a67d6fee0e1a1e39abd19024fe19914ac39224"
+        },
+        {
+          "delay": 75,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 71,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.05,
+          "position": [
+            -602.446533203125,
+            -3397.364501953125,
+            -273.3848571777344
+          ],
+          "trace": "runs/retail/live20c-twisty/w0/d75_n0.0_s0.jsonl",
+          "sha256": "1dce270e61239115e8d7b7e4e6bec53fbe2c551bf116a46d3a548eed010f0cdc"
+        }
+      ],
+      "sync_held": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 141,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 15.24,
+          "position": [
+            -599.7364501953125,
+            -3448.361328125,
+            -998.9346313476562
+          ],
+          "trace": "runs/retail/live20sync-twisty/w0/d0_n0.0_s0.jsonl",
+          "sha256": "124cc682bbd1a3c3e6dd490c2543704ba9b4974be0d0c2c5d41157844cfef047"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 99,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 10.57,
+          "position": [
+            -498.4784851074219,
+            -3492.716796875,
+            -529.8764038085938
+          ],
+          "trace": "runs/retail/live20sync-twisty/w0/d1_n0.0_s0.jsonl",
+          "sha256": "86783361b9739315c6cdebdd7bf2b043941ad2927281e2dd9c0f3c548ba3e0d4"
+        },
+        {
+          "delay": 2,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 139,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 15.24,
+          "position": [
+            -599.7364501953125,
+            -3448.361328125,
+            -998.9346313476562
+          ],
+          "trace": "runs/retail/live20sync-twisty/w0/d2_n0.0_s0.jsonl",
+          "sha256": "9552d8d4f685b2dd6b5c78ceee29752cb6599177c1f6bee7827c3cb743546daa"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 89,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 13.2,
+          "position": [
+            -572.8530883789062,
+            -3302.51025390625,
+            -794.8439331054688
+          ],
+          "trace": "runs/retail/live20sync-twisty/w0/d37_n0.0_s0.jsonl",
+          "sha256": "8d2b8e02a77df04bed742539bb7770de1a9cbc037d673ce5646e1357872e3737"
+        }
+      ]
+    },
+    "sweet": {
+      "model_sha256": "d437bc908558557297e28b33ce18fea97336196cd1e60323a3ed01bd57f4f093",
+      "level_sha256": "9dd85fca18e2ac7dc7182f8416d44d126c234dbca6ae233ba2eda7312d1256be",
+      "adjacent_training_log": {
+        "update": 1107,
+        "transitions": 145096704,
+        "curriculum_stage": 0,
+        "curriculum_stages": 5,
+        "spawn_successes": 89005
+      },
+      "native": {
+        "greedy": 62,
+        "sampled": 59
+      },
+      "initial": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1118,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 27.63,
+          "position": [
+            512.5703735351562,
+            -756.4149169921875,
+            -6697.0029296875
+          ],
+          "trace": "runs/retail/live20-sweet/w0/d0_n0.0_s0.jsonl",
+          "sha256": "722e160e2062e99e9dae654d470337b3d8f27442c8c1bc4da1505190be6bf901"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 576,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 0,
+          "progress": 31.21,
+          "position": [
+            976.9412231445312,
+            -50.00019836425781,
+            -7215.130859375
+          ],
+          "trace": "runs/retail/live20c-sweet/w0/d1_n0.0_s0.jsonl",
+          "sha256": "19cfefa4530210d097855f90c80ad27ce8f956ebc3571ead7f7196f5db7f2351"
+        },
+        {
+          "delay": 2,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 404,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 1,
+          "progress": 24.42,
+          "position": [
+            646.2513427734375,
+            -872.4971923828125,
+            -5511.421875
+          ],
+          "trace": "runs/retail/live20c-sweet/w0/d2_n0.0_s0.jsonl",
+          "sha256": "4a16ceb741104bfb8d73a03c6f9fba6ce055b5a1ff9df0b35653242f40e3afc2"
+        },
+        {
+          "delay": 4,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 569,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 34.6,
+          "position": [
+            1284.7066650390625,
+            -930.040283203125,
+            -7405.400390625
+          ],
+          "trace": "runs/retail/live20c-sweet/w0/d4_n0.0_s0.jsonl",
+          "sha256": "415c6542ed2701b89ec4eaaed1f6b74a8face7228491ab89e216d10d0e054698"
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 580,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 39.46,
+          "position": [
+            1772.3873291015625,
+            -937.9904174804688,
+            -7411.57080078125
+          ],
+          "trace": "runs/retail/live20c-sweet/w0/d8_n0.0_s0.jsonl",
+          "sha256": "f04ffb96e3d4a710fafaa42b679b4b53b0b290697e3f44666b3f05f95e863f42"
+        },
+        {
+          "delay": 16,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 136,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 10.43,
+          "position": [
+            50.613037109375,
+            -797.9346923828125,
+            -2473.015625
+          ],
+          "trace": "runs/retail/live20c-sweet/w0/d16_n0.0_s0.jsonl",
+          "sha256": "bb1e99a8fc548e7ba8cc53f5432511c19b356b7a0da6b274671a8833e8ff99f1"
+        },
+        {
+          "delay": 21,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 136,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 10.13,
+          "position": [
+            29.25508689880371,
+            -797.9346923828125,
+            -2396.660888671875
+          ],
+          "trace": "runs/retail/live20c-sweet/w0/d21_n0.0_s0.jsonl",
+          "sha256": "f80bff7cda02797e0646afb46b3729ceef53e35cfd26f1209443bb33fc64718a"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 68,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 9.23,
+          "position": [
+            383.7266845703125,
+            -774.225830078125,
+            -1539.4146728515625
+          ],
+          "trace": "runs/retail/live20-sweet/w0/d37_n0.0_s0.jsonl",
+          "sha256": "96de761cfbf09d8b3db04ef5fe769fc1ad04acd11addd6b7187c6faca3639231"
+        },
+        {
+          "delay": 42,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 70,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 11.05,
+          "position": [
+            535.2172241210938,
+            -774.225830078125,
+            -1686.3538818359375
+          ],
+          "trace": "runs/retail/live20c-sweet/w0/d42_n0.0_s0.jsonl",
+          "sha256": "03ddb52da8fd68d03a396a93c2b65e53e910d21e51f824d09e8b55beb76dc768"
+        },
+        {
+          "delay": 75,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 293,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 26.35,
+          "position": [
+            656.732666015625,
+            -912.6727294921875,
+            -6320.48193359375
+          ],
+          "trace": "runs/retail/live20c-sweet/w0/d75_n0.0_s0.jsonl",
+          "sha256": "29f91ac8e6e296fb1e84b5eda0956714c6241a997f4b70ac8c1474b5c79069c0"
+        }
+      ],
+      "sync_held": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 717,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 27.63,
+          "position": [
+            298.6739807128906,
+            -780.5714721679688,
+            -6756.96142578125
+          ],
+          "trace": "runs/retail/live20sync-sweet/w0/d0_n0.0_s0.jsonl",
+          "sha256": "41f94c45b332a4324c6fd719c723e7d9d806140fd62a1bdfe661cb235c89f899"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 698,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 1,
+          "progress": 32.07,
+          "position": [
+            1180.1964111328125,
+            -811.283447265625,
+            -7137.7998046875
+          ],
+          "trace": "runs/retail/live20sync-sweet/w0/d1_n0.0_s0.jsonl",
+          "sha256": "421df6f7fc40d55ef11dea067b79ac2db0f65b0da6cf0a2d70a955fe9b9b9dfa"
+        },
+        {
+          "delay": 2,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 404,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 1,
+          "progress": 24.42,
+          "position": [
+            646.2513427734375,
+            -872.4971923828125,
+            -5511.421875
+          ],
+          "trace": "runs/retail/live20sync-sweet/w0/d2_n0.0_s0.jsonl",
+          "sha256": "4a16ceb741104bfb8d73a03c6f9fba6ce055b5a1ff9df0b35653242f40e3afc2"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 68,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 9.23,
+          "position": [
+            383.7266845703125,
+            -774.225830078125,
+            -1539.4146728515625
+          ],
+          "trace": "runs/retail/live20sync-sweet/w0/d37_n0.0_s0.jsonl",
+          "sha256": "96de761cfbf09d8b3db04ef5fe769fc1ad04acd11addd6b7187c6faca3639231"
+        }
+      ]
+    },
+    "ttc": {
+      "model_sha256": "00f23545d490d3d4c4940ab9fc643d1f53435857385b03b32ac60b607e1c3cb1",
+      "level_sha256": "9afbea8e88b5eb9bb8396e3edb055b2a59a3bbedaad3b1364ec59c305abc290c",
+      "adjacent_training_log": {
+        "update": 1335,
+        "transitions": 174981120,
+        "curriculum_stage": 77,
+        "curriculum_stages": 87,
+        "spawn_successes": 0
+      },
+      "native": {
+        "greedy": 0,
+        "sampled": 0
+      },
+      "initial": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 12000,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": 1.58,
+          "position": [
+            1517.2353515625,
+            -4710.0,
+            -238.11181640625
+          ],
+          "trace": "runs/retail/live20b-ttc/w0/d0_n0.0_s0.jsonl",
+          "sha256": "0c60cf075ec5a5f52c4e89103f76d25d54ca80fdc5d471b277214135af9aa5dc"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 12000,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": 1.59,
+          "position": [
+            1516.602783203125,
+            -4710.0,
+            -234.8515625
+          ],
+          "trace": "runs/retail/live20b-ttc/w0/d37_n0.0_s0.jsonl",
+          "sha256": "1e6cb8f286f3d3bd6b86020f941a2c379f330947152192cd37dc3965eb716090"
+        }
+      ]
+    }
+  }
+}

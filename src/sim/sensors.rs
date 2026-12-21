@@ -1,7 +1,7 @@
 //! Read-only geometry distance sensors; not a renderer or future-state oracle.
-use super::{Batch, CompiledLevel, State};
-use crate::collision::{Aabb, Shape};
-use glam::Vec3;
+use super::{Batch, CompiledLevel, State, Support};
+use crate::collision::{Aabb, Shape, SurfaceProps};
+use glam::{Quat, Vec3};
 use rayon::prelude::*;
 
 fn hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
@@ -65,6 +65,14 @@ fn hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
             (0.0..=1.0).contains(&t).then_some(t)
         }
     }
+}
+/// A floor found under a point.
+pub(super) struct FloorHit {
+    pub distance: f32,
+    pub normal: Vec3,
+    pub support: Option<Support>,
+    pub velocity: Vec3,
+    pub props: SurfaceProps,
 }
 /// How far to the side the floor query looks again, to catch a seam.
 const NUDGE: f32 = 2e-5;
@@ -213,16 +221,11 @@ impl State {
         margin: f32,
     ) -> (f32, bool, bool, Vec3) {
         let delta = direction.normalize_or_zero() * range;
-        let around = |from: Vec3, ray: Vec3, margin: f32| Aabb {
-            min: from.min(from + ray) - Vec3::splat(margin),
-            max: from.max(from + ray) + Vec3::splat(margin),
-        };
-        let bounds = around(origin, delta, margin);
         let mut nearest = 1.0_f32;
         let mut near = false;
         let mut burns = false;
         let mut wind = Vec3::ZERO;
-        let mut test = |shape: &Shape, o: Vec3, d: Vec3| {
+        self.cast_shapes(c, origin, delta, margin, |shape, o, d, _| {
             near = true;
             if let Some(t) = hit(shape, o, d) {
                 if t <= nearest {
@@ -236,9 +239,100 @@ impl State {
                     }
                 }
             }
+        });
+        (nearest * range, near, burns, wind)
+    }
+    /// The floor on the line from `origin` down to `origin - up * range`.
+    pub(super) fn floor_hit(
+        &self,
+        c: &CompiledLevel,
+        origin: Vec3,
+        range: f32,
+    ) -> Option<FloorHit> {
+        self.surface_hit(c, origin, -self.up * range)
+    }
+    /// The first surface on the line from `origin` to `origin + delta`, with the normal of the side
+    /// it is met from.
+    pub(super) fn surface_hit(
+        &self,
+        c: &CompiledLevel,
+        origin: Vec3,
+        delta: Vec3,
+    ) -> Option<FloorHit> {
+        let range = delta.length();
+        let mut nearest = 1.0_f32;
+        let mut found = None;
+        self.cast_shapes(c, origin, delta, 0.0, |shape, o, d, place| {
+            let Some(t) = hit(shape, o, d).filter(|&t| t <= nearest) else {
+                return;
+            };
+            let (rotation, scale, support) = place;
+            let point = o + d * t;
+            let (normal, props, surface) = match shape {
+                Shape::Triangle {
+                    props,
+                    surface_velocity,
+                    ..
+                } => (
+                    shape.face_normal(scale).unwrap_or(self.up),
+                    *props,
+                    *surface_velocity,
+                ),
+                Shape::Box {
+                    center,
+                    half,
+                    rotation,
+                } => {
+                    let local = rotation.conjugate() * (point - *center) / *half;
+                    let axis = local.abs().max_position();
+                    let mut face = Vec3::ZERO;
+                    face[axis] = local[axis].signum();
+                    (*rotation * face, Default::default(), Vec3::ZERO)
+                }
+                Shape::Sphere { center, .. } => (
+                    (point - *center).normalize_or_zero(),
+                    Default::default(),
+                    Vec3::ZERO,
+                ),
+            };
+            let mut normal = rotation * normal;
+            if normal.dot(delta) > 0.0 {
+                normal = -normal;
+            }
+            let surface = match support {
+                Some(Support::Mesh(j)) => self.mesh_surface_velocity(c, j),
+                _ => surface,
+            };
+            nearest = t;
+            found = Some(FloorHit {
+                distance: t * range,
+                normal,
+                support,
+                velocity: surface,
+                props,
+            });
+        });
+        found
+    }
+    /// Every solid near a ray, with the ray in the shape's frame and that frame's
+    /// rotation, scale and support.
+    #[inline(always)]
+    fn cast_shapes(
+        &self,
+        c: &CompiledLevel,
+        origin: Vec3,
+        delta: Vec3,
+        margin: f32,
+        mut test: impl FnMut(&Shape, Vec3, Vec3, (Quat, Vec3, Option<Support>)),
+    ) {
+        let still = (Quat::IDENTITY, Vec3::ONE, None);
+        let around = |from: Vec3, ray: Vec3, margin: f32| Aabb {
+            min: from.min(from + ray) - Vec3::splat(margin),
+            max: from.max(from + ray) + Vec3::splat(margin),
         };
+        let bounds = around(origin, delta, margin);
         c.bvh.query_near(self.near.as_deref(), bounds, |shape| {
-            test(shape, origin, delta)
+            test(shape, origin, delta, still)
         });
         for (j, &i) in c.moving.iter().enumerate() {
             if bounds.overlaps(c.moving_bounds[j]) {
@@ -246,6 +340,7 @@ impl State {
                     &Shape::platform(&c.level.platforms[i], self.time * c.time_scale),
                     origin,
                     delta,
+                    (Quat::IDENTITY, Vec3::ONE, Some(Support::Platform(i))),
                 );
             }
         }
@@ -261,9 +356,14 @@ impl State {
                     let local = q.conjugate() * (origin - p) / scale;
                     let ray = q.conjugate() * delta / scale;
                     let reach = margin / scale.abs().min_element().max(1e-6);
-                    local_bvh.query(around(local, ray, reach), |shape| test(shape, local, ray));
+                    let place = (q, scale, Some(Support::Collapse(j)));
+                    local_bvh.query(around(local, ray, reach), |shape| {
+                        test(shape, local, ray, place)
+                    });
                 } else {
-                    m.bvh.query(bounds, |shape| test(shape, origin, delta));
+                    let place = (Quat::IDENTITY, Vec3::ONE, Some(Support::Collapse(j)));
+                    m.bvh
+                        .query(bounds, |shape| test(shape, origin, delta, place));
                 }
             }
         });
@@ -277,8 +377,10 @@ impl State {
             let local = (q.conjugate() * (origin - p)) / scale;
             let ray = (q.conjugate() * delta) / scale;
             let reach = margin / scale.abs().min_element().max(1e-6);
-            m.local_bvh
-                .query(around(local, ray, reach), |shape| test(shape, local, ray));
+            let place = (q, scale, Some(Support::Mesh(j)));
+            m.local_bvh.query(around(local, ray, reach), |shape| {
+                test(shape, local, ray, place)
+            });
         });
         if self.cloud_form {
             for cloud in &self.cloud_platforms {
@@ -293,10 +395,10 @@ impl State {
                     },
                     origin,
                     delta,
+                    still,
                 );
             }
         }
-        (nearest * range, near, burns, wind)
     }
 }
 /// Origin and axes of the rays fixed in a character's own frame.

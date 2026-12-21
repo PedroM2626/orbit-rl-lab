@@ -1,0 +1,232 @@
+{
+  "twisty": {
+    "course": "twisty",
+    "decisions": 1737,
+    "reference_decisions": 1737,
+    "neutral_tail": 0,
+    "max_position_error": 0.0,
+    "trajectory_matches": true,
+    "game_complete": true,
+    "launch_checkpoint_reached": false,
+    "terminal": {
+      "keys": [
+        "w",
+        "jump"
+      ],
+      "position": [
+        -2818.742431640625,
+        -319.5,
+        -37178.35546875
+      ],
+      "scenario": 1,
+      "stage": "SecretAthleticGalaxy",
+      "actor": 2166529088,
+      "actor_nerve": 2155695668,
+      "scene_nerve": 2155696920,
+      "scene_frame": 0,
+      "dead": false,
+      "complete": true,
+      "health": null,
+      "max_health": null,
+      "grounded": null,
+      "purple_coins": null
+    },
+    "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+    "inputs_sha256": "559fac006e332ff4b9236e88daaa10778617e09a1ab82fd64be3969ef828dd1c",
+    "trace_sha256": "c10f6b5a235b674b1965be62b0f2bef7c4d000e48643a905220fc6f706feeb9d",
+    "emulator": "Dolphin",
+    "frames_per_decision": 2,
+    "calibration": {
+      "level": "twisty_trials_original.json",
+      "variant": "spinning_spinning",
+      "start": {
+        "initial_error_m": 0.399999809265136,
+        "aligned_error_m": 0.0001000178424804612,
+        "steps": 1,
+        "position_m": [
+          -1.4481567944812923e-08,
+          -11.04990005493164,
+          5.000003814697266
+        ]
+      },
+      "goal_id": "powerstar_acc9c64ef42d",
+      "goal_position_m": [
+        -28.5,
+        -1.5,
+        -372.0
+      ],
+      "terminal_origin_to_goal_m": 1.7371174776846061
+    }
+  },
+  "sweet-sweet": {
+    "course": "sweet-sweet",
+    "decisions": 1734,
+    "reference_decisions": 1734,
+    "neutral_tail": 0,
+    "max_position_error": 0.0,
+    "trajectory_matches": true,
+    "game_complete": true,
+    "launch_checkpoint_reached": false,
+    "terminal": {
+      "keys": [
+        "w",
+        "jump"
+      ],
+      "position": [
+        26630.78125,
+        1100.7999267578125,
+        -11937.060546875
+      ],
+      "scenario": 1,
+      "stage": "BeltConveyerExGalaxy",
+      "actor": 2164967084,
+      "actor_nerve": 2154426424,
+      "scene_nerve": 2154437592,
+      "scene_frame": 1,
+      "dead": false,
+      "complete": true,
+      "health": 3,
+      "max_health": 3,
+      "grounded": false,
+      "purple_coins": null
+    },
+    "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+    "inputs_sha256": "5469b108be39d13a8a944b9910ecdbc1a27786ee14b03afc7ca980e27182be4b",
+    "trace_sha256": "195cc4fe296ff324eb2367d3804a5028af0a871bf7a476eb67e28e46bdcfce0a",
+    "emulator": "Dolphin",
+    "frames_per_decision": 2,
+    "calibration": {
+      "level": "sweet_sweet_original.json",
+      "variant": "scenario_1",
+      "start": {
+        "initial_error_m": 0.1499998378753662,
+        "aligned_error_m": 9.98783111572088e-05,
+        "steps": 3,
+        "position_m": [
+          -0.5,
+          0.9000999927520752,
+          -0.5
+        ]
+      },
+      "goal_id": "powerstar_3bd95d506317",
+      "goal_position_m": [
+        266.83052734375,
+        12.6,
+        -119.876201171875
+      ],
+      "terminal_origin_to_goal_m": 1.7502354569962413
+    }
+  },
+  "ttc": {
+    "course": "ttc",
+    "decisions": 2725,
+    "reference_decisions": 2674,
+    "neutral_tail": 51,
+    "max_position_error": 0.0008158570410133477,
+    "trajectory_matches": true,
+    "game_complete": true,
+    "launch_checkpoint_reached": false,
+    "terminal": {
+      "keys": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "position": [
+        2262.028076171875,
+        6885.69287109375,
+        2347.35205078125
+      ],
+      "course": 4043112707,
+      "complete": true
+    },
+    "state_sha256": "bf011d9375da073607b05333d7d103d71cc76cb058c6a71d80dd3e415bfab2f6",
+    "inputs_sha256": "1e64eaa4cc80860de1128c0fcc0907a1f2821bf24067b4d7c2c495558f770ddb",
+    "trace_sha256": "f7302dd3a52c5743f92d180f7c2cd6d6c01e2367c39e1e2f2826be1ea6c032e7",
+    "emulator": "DeSmuME",
+    "frames_per_decision": 4,
+    "calibration": {
+      "level": "ttc_ds_original.json",
+      "variant": "star_4_slow",
+      "start": {
+        "initial_error_m": 17.10000076293945,
+        "aligned_error_m": 0.0001014711669720632,
+        "steps": 32,
+        "position_m": [
+          14.699999809265137,
+          -46.649898529052734,
+          1.28000009059906
+        ]
+      },
+      "goal_id": "ds_ttc_star_4_a0_t1_002",
+      "goal_position_m": [
+        23.5,
+        71.45,
+        23.5
+      ],
+      "terminal_origin_to_goal_m": 2.7383618847531723
+    }
+  },
+  "center": {
+    "course": "center",
+    "decisions": 15750,
+    "reference_decisions": 7103,
+    "neutral_tail": 0,
+    "max_position_error": 0.0,
+    "trajectory_matches": true,
+    "game_complete": true,
+    "launch_checkpoint_reached": true,
+    "terminal": {
+      "keys": [
+        "w",
+        "jump"
+      ],
+      "error": 0.0,
+      "position": [
+        140496.6875,
+        36842.46484375,
+        129949.6953125
+      ],
+      "scenario": 1,
+      "stage": "KoopaBattleVs3Galaxy",
+      "actor": 2165007212,
+      "actor_nerve": 2154426424,
+      "scene_nerve": 2154437596,
+      "scene_frame": 0,
+      "dead": false,
+      "complete": true,
+      "health": 2,
+      "max_health": 3,
+      "grounded": false,
+      "purple_coins": null
+    },
+    "state_sha256": "7ab2b25c76a85d12ed23e2852eab6f8657289e6cfa85248289564131dabb6d09",
+    "inputs_sha256": "dee9f80709837d5100799c52b3255bbdf97eeec853e5818f6f39edbd71eaac4e",
+    "trace_sha256": "49498903865b31d5190256b7a7ca5efa84465f848aadbe0b23c54825d6bce456",
+    "emulator": "Dolphin",
+    "frames_per_decision": 2,
+    "finish_sha256": "84be316d1b8c1683d62d7accc2133078be0537a05add0b1ca8fa563658534e27",
+    "calibration": {
+      "level": "center_of_the_universe_original.json",
+      "variant": "scenario_1",
+      "start": {
+        "initial_error_m": 0.20269195556640085,
+        "aligned_error_m": 0.00010101318358834988,
+        "steps": 4,
+        "position_m": [
+          149.5,
+          -40.552589416503906,
+          1150.0
+        ]
+      },
+      "goal_id": "grandstar_27833872140c",
+      "goal_position_m": [
+        1406.08625,
+        370.974609375,
+        1299.50078125
+      ],
+      "terminal_origin_to_goal_m": 2.7848367686350572
+    }
+  }
+}

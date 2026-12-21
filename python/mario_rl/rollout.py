@@ -3,6 +3,15 @@ import math
 import torch
 
 
+def crouch_masked_in_air(saved):
+    """Whether a checkpoint was trained with the crouch button ignored in the air.
+
+    Earlier files of `train_accelerated_ppo.py`, the only ones with `mask_clock`, say so by mistake:
+    its rollout never did it.
+    """
+    return bool(saved.get("air_crouch_mask")) and "mask_clock" not in saved
+
+
 class Progress:
     """Only reward new grounded progress within the current episode."""
 
@@ -49,6 +58,24 @@ class Progress:
             self.reached.zero_()
 
 
+def eight_way(control, error, cos, sin):
+    """Replace the stick heading by one of eight directions of a camera turned by (cos, sin).
+
+    Retail games read the stick from keys. `error` carries the rounding to the next control, as
+    `Stick` in tools/dolphin_policies.py does, and is updated in place.
+    """
+    x, y = control[:, 0], control[:, 1]
+    length = torch.sqrt(x * x + y * y)
+    on = length > 0.1
+    scale = 1.0 / length.clamp(min=0.1)
+    target = torch.stack(((x * cos + y * sin) * scale, (y * cos - x * sin) * scale), 1) + error
+    angle = torch.round(torch.atan2(target[:, 1], target[:, 0]) / (math.pi / 4)) * (math.pi / 4)
+    chosen = torch.stack((torch.cos(angle), torch.sin(angle)), 1)
+    error.copy_((target - chosen).clamp(-0.5, 0.5) * on.unsqueeze(1))
+    control[:, 0].copy_((chosen[:, 0] * cos - chosen[:, 1] * sin) * on)
+    control[:, 1].copy_((chosen[:, 0] * sin + chosen[:, 1] * cos) * on)
+
+
 class NativeRollout:
     """Capture two fixed-address graphs. Rust schedules physics and sensors
     between them, and checks the whole group before the optimizer can run.
@@ -56,7 +83,8 @@ class NativeRollout:
 
     @torch.no_grad()
     def __init__(self, env, actor, features, directions, starts, holds, progress, buffers,
-                 actions, logps, values, rewards, done, wins, *, obs_noise: float = 0.0, yaw_dr_deg: float = 0.0):
+                 actions, logps, values, rewards, done, wins, *, obs_noise: float = 0.0, yaw_dr_deg: float = 0.0,
+                 eight_way_stick: bool = False):
         # Raw CUDA graph addresses must remain live even if the caller releases
         # its references to the policy or action tables.
         self.bindings = (actor, starts, holds, progress, buffers, actions, logps, values, rewards, done, wins)
@@ -65,6 +93,10 @@ class NativeRollout:
         self.features = features
         self.obs_noise = float(obs_noise)
         self.yaw_dr_rad = math.radians(float(yaw_dr_deg))
+        self.eight_way = bool(eight_way_stick)
+        self.stick_error = torch.zeros((n, 2), dtype=torch.float32, device=env.device)
+        self.cos_camera = torch.ones(n, dtype=torch.float32, device=env.device)
+        self.sin_camera = torch.zeros(n, dtype=torch.float32, device=env.device)
         self.cos_y = torch.ones(n, dtype=torch.float32, device=env.device)
         self.sin_y = torch.zeros(n, dtype=torch.float32, device=env.device)
         self.rays = env.sense_body(directions, 12.0)
@@ -98,6 +130,9 @@ class NativeRollout:
             if self.yaw_dr_rad > 0.0:
                 _rot2d(self.first)
                 _rot2d(self.held)
+            if self.eight_way:
+                for control in (self.first, self.held):
+                    eight_way(control, self.stick_error, self.cos_camera, self.sin_camera)
 
         def finish():
             result = progress.step(env.observations, env.rewards, env.terminated, env.truncated,
@@ -133,6 +168,11 @@ class NativeRollout:
             ang = (torch.rand_like(self.cos_y) * 2.0 - 1.0) * self.yaw_dr_rad
             self.cos_y.copy_(torch.cos(ang))
             self.sin_y.copy_(torch.sin(ang))
+        if self.eight_way:
+            ang = torch.rand_like(self.cos_camera) * (2.0 * math.pi)
+            self.cos_camera.copy_(torch.cos(ang))
+            self.sin_camera.copy_(torch.sin(ang))
+            self.stick_error.zero_()
 
     @torch.no_grad()
     def collect(self, slot, seed):

@@ -1,0 +1,795 @@
+{
+  "controls_hz": 30,
+  "goal": "course_before_bowser",
+  "full_runs": {
+    "centerRun": {
+      "course": "center",
+      "policy": "dolphin_policies:CenterRunner:runs/retail/stairs.model",
+      "trials": 2,
+      "completed": 2,
+      "completion_95ci": [
+        0.3424,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8603,
+          "errors": 0,
+          "complete": true,
+          "game_complete": false,
+          "dead": false,
+          "health": 2,
+          "progress": null,
+          "position": [
+            60608.625,
+            35397.4609375,
+            129950.078125
+          ],
+          "trace": "runs/retail/centerRun/w0/d1_n0.0_s0.jsonl",
+          "sha256": "e9370ed61039a8a03852a61f7ad9772fc7865f97e7c648336e0bea6c491be055",
+          "relocations": null
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8567,
+          "errors": 0,
+          "complete": true,
+          "game_complete": false,
+          "dead": false,
+          "health": 2,
+          "progress": null,
+          "position": [
+            60608.625,
+            35397.4609375,
+            129950.078125
+          ],
+          "trace": "runs/retail/centerRun/w1/d37_n0.0_s0.jsonl",
+          "sha256": "352c9e3f87b3e769d791eb8483d68559253563ccdae28999e7990fa7c52b0060",
+          "relocations": null
+        }
+      ]
+    },
+    "stairs61": {
+      "course": "center",
+      "policy": "dolphin_policies:Defender:runs/retail/center-zf61-early.policy.json",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 7925,
+          "errors": 0,
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 0,
+          "progress": 0.8605,
+          "position": [
+            39687.7109375,
+            22833.255859375,
+            132710.5
+          ],
+          "trace": "runs/retail/stairs61/w0/d0_n0.0_s0.jsonl",
+          "sha256": "9f3ebe15aecc0b4b9215f30f10f74ea7e6c23e2ea05cfb26f8b72a74e5974020",
+          "relocations": 1
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 6577,
+          "errors": 0,
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 0,
+          "progress": 0.7796,
+          "position": [
+            39232.71875,
+            18678.509765625,
+            136158.78125
+          ],
+          "trace": "runs/retail/stairs61/w1/d37_n0.0_s0.jsonl",
+          "sha256": "d3cdded8d2f8501962eeea12067509c0c7ca96503e0625ca1b5d6a3571d3c884",
+          "relocations": 0
+        },
+        {
+          "delay": 599,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 4984,
+          "errors": 0,
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 0,
+          "progress": 0.6828,
+          "position": [
+            37773.828125,
+            12173.1103515625,
+            133523.265625
+          ],
+          "trace": "runs/retail/stairs61/w2/d599_n0.0_s0.jsonl",
+          "sha256": "e07246872f7aab02aae7f8337735109b3424da34881229fb1c2685c64097493a",
+          "relocations": 0
+        },
+        {
+          "delay": 820,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 6706,
+          "errors": 0,
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 0,
+          "progress": 0.801,
+          "position": [
+            37741.22265625,
+            20887.193359375,
+            135084.359375
+          ],
+          "trace": "runs/retail/stairs61/w3/d820_n0.0_s0.jsonl",
+          "sha256": "f59f5e4a366572ab79b8aee9c0d217326997fb5b4fe05faecc21a5da5692e439",
+          "relocations": 0
+        }
+      ]
+    },
+    "clockM2": {
+      "course": "ttc",
+      "policy": "dolphin_policies:ClockTracker:runs/retail/ttc-M2.policy.json",
+      "trials": 3,
+      "completed": 3,
+      "completion_95ci": [
+        0.4385,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 2,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8090,
+          "errors": 0,
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": 1.0,
+          "position": [
+            2216.67138671875,
+            6885.698974609375,
+            2321.233154296875
+          ],
+          "trace": "runs/retail/clockM2/w0/d2_n0.0_s0.jsonl",
+          "sha256": "b2fe631b76f008cff47904f9af51a82d357696a4e68bd71e9d2a2fc2ab17fda6",
+          "relocations": 4,
+          "initial_mechanism_clock": 276
+        },
+        {
+          "delay": 16,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8076,
+          "errors": 0,
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": 1.0,
+          "position": [
+            2216.67138671875,
+            6885.698974609375,
+            2321.233154296875
+          ],
+          "trace": "runs/retail/clockM2/w1/d16_n0.0_s0.jsonl",
+          "sha256": "efa2d0b8928ffd6cc93246d4bac8f03a9a39efb60fb529189c0cbd5786807a2a",
+          "relocations": 4,
+          "initial_mechanism_clock": 290
+        },
+        {
+          "delay": 42,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8050,
+          "errors": 0,
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": 1.0,
+          "position": [
+            2216.67138671875,
+            6885.698974609375,
+            2321.233154296875
+          ],
+          "trace": "runs/retail/clockM2/w2/d42_n0.0_s0.jsonl",
+          "sha256": "ce2aadafcdaf2b97d33491130812fddc492600e698782233765f017e2f24f8a4",
+          "relocations": 4,
+          "initial_mechanism_clock": 316
+        }
+      ]
+    },
+    "clockM2noise": {
+      "course": "ttc",
+      "policy": "dolphin_policies:ClockTracker:runs/retail/ttc-M2.policy.json",
+      "trials": 3,
+      "completed": 2,
+      "completion_95ci": [
+        0.2077,
+        0.9385
+      ],
+      "rows": [
+        {
+          "delay": 2,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 17079,
+          "errors": 96,
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 0.0,
+          "position": [
+            -359.323486328125,
+            -4709.9873046875,
+            1170.412109375
+          ],
+          "trace": "runs/retail/clockM2noise/w0/d2_n0.003_s77.jsonl",
+          "sha256": "d5413a3b34e394c22256a8c25ffa866c30f9a5189b8b7d525aa909b1ebe965bd",
+          "relocations": 10,
+          "initial_mechanism_clock": 276
+        },
+        {
+          "delay": 16,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 8085,
+          "errors": 30,
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": 1.0,
+          "position": [
+            2213.358642578125,
+            6885.69970703125,
+            2323.4111328125
+          ],
+          "trace": "runs/retail/clockM2noise/w1/d16_n0.003_s77.jsonl",
+          "sha256": "ef9746b9f4579dc1147e8f2d4ed50529a5bf90e616dc8fdc5bd9869545aa5f01",
+          "relocations": 1,
+          "initial_mechanism_clock": 290
+        },
+        {
+          "delay": 42,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 8062,
+          "errors": 34,
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": 1.0,
+          "position": [
+            2213.2275390625,
+            6885.698974609375,
+            2328.8330078125
+          ],
+          "trace": "runs/retail/clockM2noise/w2/d42_n0.003_s77.jsonl",
+          "sha256": "89ac13152d8ce9a2c1feec058554436110639aa9b9237b3896051010728a7426",
+          "relocations": 3,
+          "initial_mechanism_clock": 316
+        }
+      ]
+    }
+  },
+  "late_section": {
+    "61": {
+      "base": {
+        "trials": 12,
+        "passed": 9,
+        "hits": 12
+      },
+      "late4": {
+        "trials": 12,
+        "passed": 6,
+        "hits": 18
+      },
+      "s6": {
+        "trials": 12,
+        "passed": 7,
+        "hits": 15
+      },
+      "early4": {
+        "trials": 12,
+        "passed": 9,
+        "hits": 8
+      }
+    },
+    "62": {
+      "base": {
+        "trials": 12,
+        "passed": 1,
+        "hits": 32
+      },
+      "late4": {
+        "trials": 12,
+        "passed": 2,
+        "hits": 30
+      },
+      "s6": {
+        "trials": 12,
+        "passed": 4,
+        "hits": 24
+      },
+      "early4": {
+        "trials": 12,
+        "passed": 1,
+        "hits": 32
+      }
+    },
+    "63": {
+      "base": {
+        "trials": 12,
+        "passed": 5,
+        "hits": 19
+      },
+      "late4": {
+        "trials": 12,
+        "passed": 3,
+        "hits": 27
+      },
+      "s6": {
+        "trials": 12,
+        "passed": 5,
+        "hits": 20
+      },
+      "early4": {
+        "trials": 12,
+        "passed": 5,
+        "hits": 22
+      }
+    }
+  },
+  "physics": {
+    "ttc": {
+      "course": "ttc",
+      "variant": "star_4_fast",
+      "samples": 4099,
+      "preroll": 274,
+      "previous_phase": 83,
+      "previous_variant": "star_4_slow",
+      "base": {
+        "all": {
+          "1": {
+            "count": 777,
+            "median_m": 0.0271,
+            "p90_m": 0.2584,
+            "mean_m": 0.1052
+          },
+          "5": {
+            "count": 777,
+            "median_m": 0.2321,
+            "p90_m": 1.0219,
+            "mean_m": 0.4039
+          },
+          "15": {
+            "count": 777,
+            "median_m": 1.2086,
+            "p90_m": 3.465,
+            "mean_m": 1.5887
+          },
+          "30": {
+            "count": 777,
+            "median_m": 3.1493,
+            "p90_m": 6.9299,
+            "mean_m": 3.508
+          }
+        }
+      },
+      "previous": {
+        "all": {
+          "1": {
+            "count": 777,
+            "median_m": 0.0202,
+            "p90_m": 0.2832,
+            "mean_m": 0.1051
+          },
+          "5": {
+            "count": 777,
+            "median_m": 0.0707,
+            "p90_m": 1.0573,
+            "mean_m": 0.3036
+          },
+          "15": {
+            "count": 777,
+            "median_m": 0.2558,
+            "p90_m": 2.4378,
+            "mean_m": 0.9664
+          },
+          "30": {
+            "count": 777,
+            "median_m": 0.6912,
+            "p90_m": 4.715,
+            "mean_m": 1.8012
+          }
+        },
+        "hardest_previous_decile": {
+          "1": {
+            "count": 78,
+            "median_m": 0.0301,
+            "p90_m": 0.338,
+            "mean_m": 0.1444
+          },
+          "5": {
+            "count": 78,
+            "median_m": 1.0488,
+            "p90_m": 1.7587,
+            "mean_m": 0.9113
+          },
+          "15": {
+            "count": 78,
+            "median_m": 4.1628,
+            "p90_m": 6.5023,
+            "mean_m": 4.0676
+          },
+          "30": {
+            "count": 78,
+            "median_m": 7.3238,
+            "p90_m": 10.9589,
+            "mean_m": 8.176
+          }
+        }
+      },
+      "calibrated": {
+        "all": {
+          "1": {
+            "count": 777,
+            "median_m": 0.0168,
+            "p90_m": 0.2589,
+            "mean_m": 0.0973
+          },
+          "5": {
+            "count": 777,
+            "median_m": 0.0607,
+            "p90_m": 1.0705,
+            "mean_m": 0.2951
+          },
+          "15": {
+            "count": 777,
+            "median_m": 0.2779,
+            "p90_m": 2.6002,
+            "mean_m": 0.9861
+          },
+          "30": {
+            "count": 777,
+            "median_m": 0.6153,
+            "p90_m": 5.8566,
+            "mean_m": 1.8162
+          }
+        },
+        "hardest_previous_decile": {
+          "1": {
+            "count": 78,
+            "median_m": 0.0252,
+            "p90_m": 0.2956,
+            "mean_m": 0.1223
+          },
+          "5": {
+            "count": 78,
+            "median_m": 1.0488,
+            "p90_m": 1.4552,
+            "mean_m": 0.8571
+          },
+          "15": {
+            "count": 78,
+            "median_m": 4.1868,
+            "p90_m": 6.377,
+            "mean_m": 3.9404
+          },
+          "30": {
+            "count": 78,
+            "median_m": 7.2077,
+            "p90_m": 11.2579,
+            "mean_m": 7.6623
+          }
+        }
+      }
+    },
+    "center": {
+      "course": "center",
+      "variant": "course_before_bowser",
+      "samples": 8711,
+      "preroll": 251,
+      "previous_phase": 251,
+      "previous_variant": "course_before_bowser",
+      "base": {
+        "all": {
+          "1": {
+            "count": 1712,
+            "median_m": 0.0955,
+            "p90_m": 0.4751,
+            "mean_m": 0.3592
+          },
+          "5": {
+            "count": 1712,
+            "median_m": 0.3984,
+            "p90_m": 1.1118,
+            "mean_m": 0.7079
+          },
+          "15": {
+            "count": 1712,
+            "median_m": 1.5216,
+            "p90_m": 4.5688,
+            "mean_m": 2.0591
+          },
+          "30": {
+            "count": 1712,
+            "median_m": 2.7125,
+            "p90_m": 7.4135,
+            "mean_m": 3.5516
+          }
+        }
+      },
+      "previous": {
+        "all": {
+          "1": {
+            "count": 1712,
+            "median_m": 0.0639,
+            "p90_m": 0.3639,
+            "mean_m": 0.3179
+          },
+          "5": {
+            "count": 1712,
+            "median_m": 0.3757,
+            "p90_m": 1.0687,
+            "mean_m": 0.673
+          },
+          "15": {
+            "count": 1712,
+            "median_m": 1.54,
+            "p90_m": 4.5003,
+            "mean_m": 2.036
+          },
+          "30": {
+            "count": 1712,
+            "median_m": 2.6366,
+            "p90_m": 7.3236,
+            "mean_m": 3.4325
+          }
+        },
+        "hardest_previous_decile": {
+          "1": {
+            "count": 172,
+            "median_m": 0.2589,
+            "p90_m": 12.8706,
+            "mean_m": 2.0023
+          },
+          "5": {
+            "count": 172,
+            "median_m": 0.9062,
+            "p90_m": 12.9117,
+            "mean_m": 2.6804
+          },
+          "15": {
+            "count": 172,
+            "median_m": 4.6596,
+            "p90_m": 12.9117,
+            "mean_m": 5.9151
+          },
+          "30": {
+            "count": 172,
+            "median_m": 8.8855,
+            "p90_m": 15.1643,
+            "mean_m": 10.536
+          }
+        }
+      },
+      "calibrated": {
+        "all": {
+          "1": {
+            "count": 1712,
+            "median_m": 0.0688,
+            "p90_m": 0.4551,
+            "mean_m": 0.1905
+          },
+          "5": {
+            "count": 1712,
+            "median_m": 0.3749,
+            "p90_m": 0.8503,
+            "mean_m": 0.4252
+          },
+          "15": {
+            "count": 1712,
+            "median_m": 1.0102,
+            "p90_m": 3.0437,
+            "mean_m": 1.3582
+          },
+          "30": {
+            "count": 1712,
+            "median_m": 1.9019,
+            "p90_m": 5.9834,
+            "mean_m": 2.628
+          }
+        },
+        "hardest_previous_decile": {
+          "1": {
+            "count": 172,
+            "median_m": 0.4499,
+            "p90_m": 0.5545,
+            "mean_m": 0.3444
+          },
+          "5": {
+            "count": 172,
+            "median_m": 0.5868,
+            "p90_m": 1.3427,
+            "mean_m": 0.7721
+          },
+          "15": {
+            "count": 172,
+            "median_m": 2.6145,
+            "p90_m": 5.1008,
+            "mean_m": 2.8456
+          },
+          "30": {
+            "count": 172,
+            "median_m": 7.3567,
+            "p90_m": 10.3838,
+            "mean_m": 6.0739
+          }
+        }
+      }
+    }
+  },
+  "segments": {
+    "from_section_30": {
+      "trace": "runs/retail/lastAscent/trace.jsonl",
+      "sha256": "67864c4d06f5028dbd9b1c8efb0f2e13e57cd11060aa5d7b465656c15751849e",
+      "decisions": 2257,
+      "complete": true,
+      "initial_health": 3,
+      "health": 3,
+      "lowest_health": 3
+    },
+    "landing2/0": {
+      "trace": "runs/retail/landing2/0.jsonl",
+      "sha256": "acff8f9fd99fc7960b1c8b14210279da160921be062e92a3f3a61fdfdd980a17",
+      "decisions": 1221,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing2/17": {
+      "trace": "runs/retail/landing2/17.jsonl",
+      "sha256": "20fee67dbadf06b7fddcce6cb823e07cba47220deb13d8dab5fae22e1910ae4c",
+      "decisions": 1209,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing2/55": {
+      "trace": "runs/retail/landing2/55.jsonl",
+      "sha256": "0435d03af535e77ce21cc2c2da9828bbb42a2c98791a8c4a4a95ca45ce18cebd",
+      "decisions": 842,
+      "complete": false,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing3/0": {
+      "trace": "runs/retail/landing3/0.jsonl",
+      "sha256": "acff8f9fd99fc7960b1c8b14210279da160921be062e92a3f3a61fdfdd980a17",
+      "decisions": 1221,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing3/17": {
+      "trace": "runs/retail/landing3/17.jsonl",
+      "sha256": "20fee67dbadf06b7fddcce6cb823e07cba47220deb13d8dab5fae22e1910ae4c",
+      "decisions": 1209,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing3/55": {
+      "trace": "runs/retail/landing3/55.jsonl",
+      "sha256": "0435d03af535e77ce21cc2c2da9828bbb42a2c98791a8c4a4a95ca45ce18cebd",
+      "decisions": 842,
+      "complete": false,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing4/55": {
+      "trace": "runs/retail/landing4/55.jsonl",
+      "sha256": "998ca1d957a55da4a013e614e28989c71b38957b3c732b7614dea88e86533235",
+      "decisions": 1404,
+      "complete": false,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing5/0": {
+      "trace": "runs/retail/landing5/0.jsonl",
+      "sha256": "acff8f9fd99fc7960b1c8b14210279da160921be062e92a3f3a61fdfdd980a17",
+      "decisions": 1221,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing5/17": {
+      "trace": "runs/retail/landing5/17.jsonl",
+      "sha256": "20fee67dbadf06b7fddcce6cb823e07cba47220deb13d8dab5fae22e1910ae4c",
+      "decisions": 1209,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landing5/55": {
+      "trace": "runs/retail/landing5/55.jsonl",
+      "sha256": "8fda5a01aa2ab4054c73d6730c75ee8def568a94ad5fc0a443f706950c6f9128",
+      "decisions": 1425,
+      "complete": false,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landingAlt0/55": {
+      "trace": "runs/retail/landingAlt0/55.jsonl",
+      "sha256": "8f6c37b2099c14f4405a735a41e4bf373106cb3d337a971765680d570d045128",
+      "decisions": 1283,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landingAlt1/55": {
+      "trace": "runs/retail/landingAlt1/55.jsonl",
+      "sha256": "f459bc55eaa789df4591cd701d71067043e7e0e5f825dfca5bd7330513ce5e8a",
+      "decisions": 1352,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landingAlt2/55": {
+      "trace": "runs/retail/landingAlt2/55.jsonl",
+      "sha256": "f59dbf5cf5a40bbeba4c8688e688accee075d4e2bfc111e723bd38d5664d3f3d",
+      "decisions": 1490,
+      "complete": false,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    },
+    "landingAlt3/55": {
+      "trace": "runs/retail/landingAlt3/55.jsonl",
+      "sha256": "3b202f9bcd1734b7b71f21da3ab12ff039bb6df15aa2b345a10f2abeb8a78f9c",
+      "decisions": 1285,
+      "complete": true,
+      "initial_health": 2,
+      "health": 2,
+      "lowest_health": 2
+    }
+  }
+}

@@ -1,0 +1,2076 @@
+{
+  "units": "meters, seconds, 30 Hz controls",
+  "physics": {
+    "twisty": {
+      "course": "twisty",
+      "changes": {
+        "phase": -2,
+        "galaxy_air.coast": 3,
+        "galaxy_air.ledge": 0.3,
+        "galaxy_air.spin_wall": 0.6,
+        "ground_response.drive": 21.0,
+        "ground_response.drag": 2.5
+      },
+      "fit_score": [
+        0.48176139908471927,
+        0.30062936656855516
+      ],
+      "fit": [
+        "runs/retail/live20c-twisty/w0/d1_n0.0_s0.jsonl",
+        "runs/retail/live20c-twisty/w0/d16_n0.0_s0.jsonl",
+        "runs/retail/live20c-twisty/w0/d2_n0.0_s0.jsonl",
+        "runs/retail/live20c-twisty/w0/d21_n0.0_s0.jsonl",
+        "runs/retail/live20c-twisty/w0/d4_n0.0_s0.jsonl",
+        "runs/retail/live20c-twisty/w0/d42_n0.0_s0.jsonl",
+        "runs/retail/live20c-twisty/w0/d75_n0.0_s0.jsonl",
+        "runs/retail/live20c-twisty/w0/d8_n0.0_s0.jsonl"
+      ],
+      "check": [
+        "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d0_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d1_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d37_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d8_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-twisty-f/3000/sample7/w0/d0_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-twisty-f/3000/sample7/w0/d1_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-twisty-f/3000/sample7/w0/d37_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-twisty-f/3000/sample7/w0/d8_n0.0_s0.jsonl"
+      ],
+      "before": {
+        "all": {
+          "1": {
+            "n": 325,
+            "mean": 0.05225282088522076,
+            "p90": 0.11120330480836925
+          },
+          "5": {
+            "n": 325,
+            "mean": 0.42515489393153266,
+            "p90": 1.4681772214814908
+          },
+          "15": {
+            "n": 325,
+            "mean": 1.6731892550697864,
+            "p90": 4.474153347854404
+          },
+          "30": {
+            "n": 325,
+            "mean": 4.367592619093803,
+            "p90": 9.320331632509893
+          }
+        },
+        "stand": {
+          "1": {
+            "n": 36,
+            "mean": 0.052819344034100296,
+            "p90": 0.15135662021781782
+          },
+          "5": {
+            "n": 36,
+            "mean": 0.2056704834776718,
+            "p90": 0.4561321649888169
+          },
+          "15": {
+            "n": 36,
+            "mean": 0.9443046942628145,
+            "p90": 1.6590597934786189
+          },
+          "30": {
+            "n": 36,
+            "mean": 1.853038095747412,
+            "p90": 3.0445418844065477
+          }
+        },
+        "run": {
+          "1": {
+            "n": 205,
+            "mean": 0.03172922161831814,
+            "p90": 0.09292773160337357
+          },
+          "5": {
+            "n": 205,
+            "mean": 0.36709414293470866,
+            "p90": 1.4959679717367205
+          },
+          "15": {
+            "n": 205,
+            "mean": 1.6285254236076399,
+            "p90": 4.807722215975991
+          },
+          "30": {
+            "n": 205,
+            "mean": 4.697477052686735,
+            "p90": 10.006659716821417
+          }
+        },
+        "fall": {
+          "1": {
+            "n": 26,
+            "mean": 0.03600500244774932,
+            "p90": 0.0759739887812092
+          },
+          "5": {
+            "n": 26,
+            "mean": 0.5014490947229694,
+            "p90": 1.2656745941955814
+          },
+          "15": {
+            "n": 26,
+            "mean": 1.961507263491081,
+            "p90": 3.658554705898096
+          },
+          "30": {
+            "n": 26,
+            "mean": 4.746202446225014,
+            "p90": 7.2858060612094935
+          }
+        },
+        "air spin": {
+          "1": {
+            "n": 21,
+            "mean": 0.21560974536528815,
+            "p90": 0.3620607189809217
+          },
+          "5": {
+            "n": 21,
+            "mean": 1.0329428456456422,
+            "p90": 2.0715667155993103
+          },
+          "15": {
+            "n": 21,
+            "mean": 3.4019629199241113,
+            "p90": 6.118295249498885
+          },
+          "30": {
+            "n": 21,
+            "mean": 5.903288504743117,
+            "p90": 9.622379948263946
+          }
+        },
+        "ground spin": {
+          "1": {
+            "n": 7,
+            "mean": 0.04465608427911388,
+            "p90": 0.07817541090800499
+          },
+          "5": {
+            "n": 7,
+            "mean": 0.30357157451767003,
+            "p90": 0.6967677553941851
+          },
+          "15": {
+            "n": 7,
+            "mean": 1.3010717530473739,
+            "p90": 2.275612922541192
+          },
+          "30": {
+            "n": 7,
+            "mean": 4.026345237047399,
+            "p90": 6.042349932690698
+          }
+        },
+        "jump": {
+          "1": {
+            "n": 17,
+            "mean": 0.07691104751573306,
+            "p90": 0.2760787984998189
+          },
+          "5": {
+            "n": 17,
+            "mean": 0.5787026698873695,
+            "p90": 1.2002839815897646
+          },
+          "15": {
+            "n": 17,
+            "mean": 1.4930643578339133,
+            "p90": 2.5219625831104757
+          },
+          "30": {
+            "n": 17,
+            "mean": 3.675924050359629,
+            "p90": 6.86486247170289
+          }
+        },
+        "long jump": {
+          "1": {
+            "n": 13,
+            "mean": 0.11478191205231733,
+            "p90": 0.37215693106009834
+          },
+          "5": {
+            "n": 13,
+            "mean": 0.6788062453747685,
+            "p90": 1.4895791640857043
+          },
+          "15": {
+            "n": 13,
+            "mean": 1.4626015800746548,
+            "p90": 2.675120300066937
+          },
+          "30": {
+            "n": 13,
+            "mean": 3.97922971083825,
+            "p90": 6.243629800724798
+          }
+        }
+      },
+      "after": {
+        "all": {
+          "1": {
+            "n": 325,
+            "mean": 0.049846003575296144,
+            "p90": 0.11637253544775839
+          },
+          "5": {
+            "n": 325,
+            "mean": 0.4294165833083665,
+            "p90": 1.3906047785729938
+          },
+          "15": {
+            "n": 325,
+            "mean": 1.6452870812430644,
+            "p90": 4.305684921480618
+          },
+          "30": {
+            "n": 325,
+            "mean": 4.119211547258754,
+            "p90": 9.541734844164544
+          }
+        },
+        "stand": {
+          "1": {
+            "n": 36,
+            "mean": 0.047543214028373915,
+            "p90": 0.1414037018851291
+          },
+          "5": {
+            "n": 36,
+            "mean": 0.19830652678141839,
+            "p90": 0.44321711571674716
+          },
+          "15": {
+            "n": 36,
+            "mean": 0.9240762178054305,
+            "p90": 1.6388007527599866
+          },
+          "30": {
+            "n": 36,
+            "mean": 1.6991094310141643,
+            "p90": 3.2301936382239482
+          }
+        },
+        "run": {
+          "1": {
+            "n": 205,
+            "mean": 0.028439305880095047,
+            "p90": 0.09292769678594963
+          },
+          "5": {
+            "n": 205,
+            "mean": 0.3692736110019996,
+            "p90": 1.4107477461680424
+          },
+          "15": {
+            "n": 205,
+            "mean": 1.5736433168670145,
+            "p90": 4.488444255663507
+          },
+          "30": {
+            "n": 205,
+            "mean": 4.345733865884198,
+            "p90": 10.14160395956002
+          }
+        },
+        "fall": {
+          "1": {
+            "n": 26,
+            "mean": 0.04810516234924337,
+            "p90": 0.07669070745955914
+          },
+          "5": {
+            "n": 26,
+            "mean": 0.565204744764215,
+            "p90": 1.1513314083467445
+          },
+          "15": {
+            "n": 26,
+            "mean": 2.1195978976896495,
+            "p90": 3.937488264285329
+          },
+          "30": {
+            "n": 26,
+            "mean": 4.376389132358311,
+            "p90": 6.710827928982291
+          }
+        },
+        "air spin": {
+          "1": {
+            "n": 21,
+            "mean": 0.21304869044380523,
+            "p90": 0.3620607189809217
+          },
+          "5": {
+            "n": 21,
+            "mean": 1.021977628741683,
+            "p90": 2.0715667155993103
+          },
+          "15": {
+            "n": 21,
+            "mean": 3.3811198257123287,
+            "p90": 6.118360507128974
+          },
+          "30": {
+            "n": 21,
+            "mean": 6.265919328344116,
+            "p90": 9.752039038413798
+          }
+        },
+        "ground spin": {
+          "1": {
+            "n": 7,
+            "mean": 0.03363267088058931,
+            "p90": 0.07817813113892469
+          },
+          "5": {
+            "n": 7,
+            "mean": 0.293005298034474,
+            "p90": 0.6918365294281441
+          },
+          "15": {
+            "n": 7,
+            "mean": 1.1837555473298136,
+            "p90": 2.261398767254379
+          },
+          "30": {
+            "n": 7,
+            "mean": 3.5001941488872697,
+            "p90": 6.056957910705361
+          }
+        },
+        "jump": {
+          "1": {
+            "n": 17,
+            "mean": 0.07617503285948557,
+            "p90": 0.2760787984998189
+          },
+          "5": {
+            "n": 17,
+            "mean": 0.5735193419200185,
+            "p90": 1.1763124068671198
+          },
+          "15": {
+            "n": 17,
+            "mean": 1.5207753071070416,
+            "p90": 2.519802603956385
+          },
+          "30": {
+            "n": 17,
+            "mean": 3.813793435569208,
+            "p90": 6.771628678182348
+          }
+        },
+        "long jump": {
+          "1": {
+            "n": 13,
+            "mean": 0.10793667510420657,
+            "p90": 0.34043501111405977
+          },
+          "5": {
+            "n": 13,
+            "mean": 0.6740419145655038,
+            "p90": 1.5079915336177558
+          },
+          "15": {
+            "n": 13,
+            "mean": 1.4309343748649455,
+            "p90": 2.676841589062905
+          },
+          "30": {
+            "n": 13,
+            "mean": 3.999546157914968,
+            "p90": 6.2525626485258
+          }
+        }
+      }
+    },
+    "sweet": {
+      "course": "sweet-sweet",
+      "changes": {
+        "phase": 2,
+        "galaxy_air.coast": 3,
+        "long_jump_forward": 9.8
+      },
+      "fit_score": [
+        0.436953770552278,
+        0.42993263835556383
+      ],
+      "fit": [
+        "runs/retail/live20c-sweet/w0/d1_n0.0_s0.jsonl",
+        "runs/retail/live20c-sweet/w0/d16_n0.0_s0.jsonl",
+        "runs/retail/live20c-sweet/w0/d2_n0.0_s0.jsonl",
+        "runs/retail/live20c-sweet/w0/d21_n0.0_s0.jsonl",
+        "runs/retail/live20c-sweet/w0/d4_n0.0_s0.jsonl",
+        "runs/retail/live20c-sweet/w0/d42_n0.0_s0.jsonl",
+        "runs/retail/live20c-sweet/w0/d75_n0.0_s0.jsonl",
+        "runs/retail/live20c-sweet/w0/d8_n0.0_s0.jsonl"
+      ],
+      "check": [
+        "runs/retail/transfer21/sim-sweet-f/3000/greedy/w0/d0_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-sweet-f/3000/greedy/w0/d1_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-sweet-f/3000/greedy/w0/d37_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-sweet-f/3000/greedy/w0/d8_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-sweet-f/3000/sample7/w0/d0_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-sweet-f/3000/sample7/w0/d1_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-sweet-f/3000/sample7/w0/d37_n0.0_s0.jsonl",
+        "runs/retail/transfer21/sim-sweet-f/3000/sample7/w0/d8_n0.0_s0.jsonl"
+      ],
+      "before": {
+        "all": {
+          "1": {
+            "n": 589,
+            "mean": 0.026708485128842923,
+            "p90": 0.04583234635195096
+          },
+          "5": {
+            "n": 589,
+            "mean": 0.2518404299136419,
+            "p90": 0.5560593780749801
+          },
+          "15": {
+            "n": 589,
+            "mean": 1.1927690993150257,
+            "p90": 2.494661361460578
+          },
+          "30": {
+            "n": 589,
+            "mean": 3.0882555936848677,
+            "p90": 6.548578252100519
+          }
+        },
+        "stand": {
+          "1": {
+            "n": 48,
+            "mean": 0.02374436207426099,
+            "p90": 0.024643203383868727
+          },
+          "5": {
+            "n": 48,
+            "mean": 0.20337481663197857,
+            "p90": 0.32876607826789556
+          },
+          "15": {
+            "n": 48,
+            "mean": 1.1307520186130189,
+            "p90": 2.0233735053235895
+          },
+          "30": {
+            "n": 48,
+            "mean": 3.225351799388395,
+            "p90": 6.146783107161161
+          }
+        },
+        "run": {
+          "1": {
+            "n": 68,
+            "mean": 0.0193145820348985,
+            "p90": 0.04583234635195096
+          },
+          "5": {
+            "n": 68,
+            "mean": 0.14749249812774606,
+            "p90": 0.34719679299421974
+          },
+          "15": {
+            "n": 68,
+            "mean": 0.6907417387279163,
+            "p90": 1.9117536693019341
+          },
+          "30": {
+            "n": 68,
+            "mean": 2.028782590583961,
+            "p90": 4.661787178140689
+          }
+        },
+        "long jump": {
+          "1": {
+            "n": 454,
+            "mean": 0.023193487028124047,
+            "p90": 0.03801292721646771
+          },
+          "5": {
+            "n": 454,
+            "mean": 0.24828215670414797,
+            "p90": 0.5474940050556364
+          },
+          "15": {
+            "n": 454,
+            "mean": 1.1953721720995367,
+            "p90": 2.50158729976442
+          },
+          "30": {
+            "n": 454,
+            "mean": 3.0786081095417446,
+            "p90": 6.516003367032911
+          }
+        },
+        "air spin": {
+          "1": {
+            "n": 14,
+            "mean": 0.12798393927756102,
+            "p90": 0.4559135332745293
+          },
+          "5": {
+            "n": 14,
+            "mean": 0.7751710151794212,
+            "p90": 1.519911707867345
+          },
+          "15": {
+            "n": 14,
+            "mean": 3.057500353372351,
+            "p90": 5.41362119836784
+          },
+          "30": {
+            "n": 14,
+            "mean": 7.37249912617199,
+            "p90": 10.427575417025512
+          }
+        },
+        "ground spin": {
+          "1": {
+            "n": 5,
+            "mean": 0.191311704459337,
+            "p90": 0.33013904612836875
+          },
+          "5": {
+            "n": 5,
+            "mean": 0.9940077583836716,
+            "p90": 1.5587781017939653
+          },
+          "15": {
+            "n": 5,
+            "mean": 3.158098657844893,
+            "p90": 4.360422090340382
+          },
+          "30": {
+            "n": 5,
+            "mean": 5.061074530334996,
+            "p90": 7.72729466886595
+          }
+        }
+      },
+      "after": {
+        "all": {
+          "1": {
+            "n": 589,
+            "mean": 0.027105194345653966,
+            "p90": 0.045077810617546656
+          },
+          "5": {
+            "n": 589,
+            "mean": 0.26353861913653404,
+            "p90": 0.6194316214896581
+          },
+          "15": {
+            "n": 589,
+            "mean": 1.215626731340842,
+            "p90": 2.558919649140308
+          },
+          "30": {
+            "n": 589,
+            "mean": 2.999555213297527,
+            "p90": 6.385823755608201
+          }
+        },
+        "stand": {
+          "1": {
+            "n": 48,
+            "mean": 0.02404884463284741,
+            "p90": 0.02464389725639894
+          },
+          "5": {
+            "n": 48,
+            "mean": 0.20414970888647352,
+            "p90": 0.328767120662623
+          },
+          "15": {
+            "n": 48,
+            "mean": 1.0427473069045343,
+            "p90": 2.0209113085693606
+          },
+          "30": {
+            "n": 48,
+            "mean": 3.0425893864109352,
+            "p90": 6.320134714824254
+          }
+        },
+        "run": {
+          "1": {
+            "n": 68,
+            "mean": 0.020157380451933344,
+            "p90": 0.044109371202855324
+          },
+          "5": {
+            "n": 68,
+            "mean": 0.14139180167307658,
+            "p90": 0.34719831604548274
+          },
+          "15": {
+            "n": 68,
+            "mean": 0.6614356844191208,
+            "p90": 1.9217656758523132
+          },
+          "30": {
+            "n": 68,
+            "mean": 1.9864685838657925,
+            "p90": 4.777932263902224
+          }
+        },
+        "long jump": {
+          "1": {
+            "n": 454,
+            "mean": 0.02354973432665089,
+            "p90": 0.03801292721646771
+          },
+          "5": {
+            "n": 454,
+            "mean": 0.26480348664850895,
+            "p90": 0.5520485060412637
+          },
+          "15": {
+            "n": 454,
+            "mean": 1.2539108361902653,
+            "p90": 2.5614084194055415
+          },
+          "30": {
+            "n": 454,
+            "mean": 3.042471304630984,
+            "p90": 6.437597039933887
+          }
+        },
+        "air spin": {
+          "1": {
+            "n": 14,
+            "mean": 0.12798393927756102,
+            "p90": 0.4559135332745293
+          },
+          "5": {
+            "n": 14,
+            "mean": 0.7585427867176635,
+            "p90": 1.519911707867345
+          },
+          "15": {
+            "n": 14,
+            "mean": 2.55936548566872,
+            "p90": 3.688577482798537
+          },
+          "30": {
+            "n": 14,
+            "mean": 5.647811516487053,
+            "p90": 9.236649349508289
+          }
+        },
+        "ground spin": {
+          "1": {
+            "n": 5,
+            "mean": 0.191311704459337,
+            "p90": 0.33013904612836875
+          },
+          "5": {
+            "n": 5,
+            "mean": 0.9940072357256543,
+            "p90": 1.5587771893548485
+          },
+          "15": {
+            "n": 5,
+            "mean": 3.173602211619128,
+            "p90": 4.360422453590839
+          },
+          "30": {
+            "n": 5,
+            "mean": 5.052506569671814,
+            "p90": 7.72729466886595
+          }
+        }
+      }
+    }
+  },
+  "parity": {
+    "center21": {
+      "variant": "course_before_bowser",
+      "seed": 0,
+      "route": "center21_explore.json",
+      "controls": 7799,
+      "level_sha256": "3ef15d1ec0218297dd49cc7475485a848beb969e29a858a8a6b6d178e24dc846",
+      "library_sha256": "0aa0413820fb4dd149991568cca211e9f743fb19bc1eb2ea2a3e02f7f7999cbe",
+      "route_sha256": "849e2f9ff447382df504dabe04f28109ebeb2415baf020b1995efa0da8e58a42",
+      "first_difference": null,
+      "max_position_m": 0.0,
+      "max_velocity_mps": 0.0,
+      "tolerance": 0.001,
+      "steps": 421,
+      "cpu_win": false,
+      "gpu_win": false,
+      "route_compatible": false
+    },
+    "center23": {
+      "variant": "course_before_bowser",
+      "seed": 0,
+      "route": "center23_explore.json",
+      "controls": 7809,
+      "level_sha256": "3ef15d1ec0218297dd49cc7475485a848beb969e29a858a8a6b6d178e24dc846",
+      "library_sha256": "144f555db5c557a6353113e0f55475272865aae5ce387dda280d912ce026778c",
+      "route_sha256": "9f991f99d5a84d5f41dd8b446ff21896803304ad1b76e076dd42099015e5ae7a",
+      "first_difference": {
+        "step": 4078,
+        "position_m": 0.011482818983495235,
+        "velocity_mps": 0.40372949838638306,
+        "grounded": [
+          true,
+          true
+        ]
+      },
+      "max_position_m": 33.9835319519043,
+      "max_velocity_mps": 65.00145721435547,
+      "tolerance": 0.001,
+      "steps": 4317,
+      "cpu_win": false,
+      "gpu_win": false,
+      "route_compatible": false,
+      "note": "Window stopped on GPU death at 4317. cpu_win is false at cutoff. Separate full CPU replay reached goal at 7809.",
+      "cpu_finish_separate": 7809
+    },
+    "ttc": {
+      "variant": "star_4_fast",
+      "seed": 1,
+      "route": "clock274_actions.json",
+      "controls": 2664,
+      "level_sha256": "a45f2f0dc6872945474f9330d0f6fa58fde67d99c9a4b3f072aed71de36320bf",
+      "library_sha256": "0aa0413820fb4dd149991568cca211e9f743fb19bc1eb2ea2a3e02f7f7999cbe",
+      "route_sha256": "f159ec7d6921f9f8a656338cae09370b9d63b4be3b1a56f7e228ae711ad1dca2",
+      "first_difference": null,
+      "max_position_m": 0.0,
+      "max_velocity_mps": 2.980232238769531e-07,
+      "tolerance": 0.001,
+      "steps": 2664,
+      "cpu_win": true,
+      "gpu_win": true,
+      "route_compatible": true
+    },
+    "ttc23": {
+      "variant": "star_4_fast",
+      "seed": 1,
+      "route": "clock274_actions.json",
+      "controls": 2664,
+      "level_sha256": "a45f2f0dc6872945474f9330d0f6fa58fde67d99c9a4b3f072aed71de36320bf",
+      "library_sha256": "144f555db5c557a6353113e0f55475272865aae5ce387dda280d912ce026778c",
+      "route_sha256": "f159ec7d6921f9f8a656338cae09370b9d63b4be3b1a56f7e228ae711ad1dca2",
+      "first_difference": null,
+      "max_position_m": 0.0,
+      "max_velocity_mps": 2.980232238769531e-07,
+      "tolerance": 0.001,
+      "steps": 2664,
+      "cpu_win": true,
+      "gpu_win": true,
+      "route_compatible": true
+    }
+  },
+  "tests": {
+    "transfer21/sim-sweet-f/3000/greedy": {
+      "course": "sweet-sweet",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/transfer21/sim-sweet-f/3000/latest.pt@greedy",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 418,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 36.83,
+          "position": [
+            1340.2445068359375,
+            -831.1776733398438,
+            -8361.623046875
+          ],
+          "trace": "runs/retail/transfer21/sim-sweet-f/3000/greedy/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "91b13d760288886b530b5b78da9b41da92b1d47ed01ddcf04f0e1007fd48a9d0"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 441,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 24.6,
+          "position": [
+            661.6296997070312,
+            -844.1124877929688,
+            -5476.19775390625
+          ],
+          "trace": "runs/retail/transfer21/sim-sweet-f/3000/greedy/w0/d1_n0.0_s0.jsonl",
+          "trace_sha256": "4801a2feb5054b08c8b00a2fd487737f36aa7b035061bb87fa42fa68ae2b0284"
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 367,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 27.23,
+          "position": [
+            635.373291015625,
+            -789.3318481445312,
+            -6683.14990234375
+          ],
+          "trace": "runs/retail/transfer21/sim-sweet-f/3000/greedy/w0/d8_n0.0_s0.jsonl",
+          "trace_sha256": "133289b4daed78cd24e1c5757b02df14debfd83e859921d2a5040bc0e9c52524"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 78,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 10.17,
+          "position": [
+            519.298828125,
+            -754.60986328125,
+            -1342.3336181640625
+          ],
+          "trace": "runs/retail/transfer21/sim-sweet-f/3000/greedy/w0/d37_n0.0_s0.jsonl",
+          "trace_sha256": "b66b92532b3eb2872ca4856bd03d52cb902153d69e6f302da0d514a1f252c163"
+        }
+      ],
+      "model_sha256": "6a3479efafb47955ab161b610957976ae9c99023bfa2878943043f92ed2e9c51"
+    },
+    "transfer21/sim-twisty-f/3000/greedy": {
+      "course": "twisty",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/transfer21/sim-twisty-f/3000/latest.pt@greedy",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 141,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 11.38,
+          "position": [
+            -526.2590942382812,
+            -3340.773193359375,
+            -641.45849609375
+          ],
+          "trace": "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "a3cef1ff96239d4a1098af4f1e793dcb48936a94bc180e3546a5269de721355d"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 81,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.63,
+          "position": [
+            -524.8511962890625,
+            -3457.293212890625,
+            -328.92352294921875
+          ],
+          "trace": "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d1_n0.0_s0.jsonl",
+          "trace_sha256": "b5baac8cee35ad29b51a1d2b2b9e01435be13ae0eb2abb921475c067aa371e99"
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 73,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.43,
+          "position": [
+            -495.90008544921875,
+            -3453.693359375,
+            -311.1437683105469
+          ],
+          "trace": "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d8_n0.0_s0.jsonl",
+          "trace_sha256": "ac3f7c74d9ae4daa2f91916eee9d71fd97ab5f0d707e7ca88a417d1832b6518d"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 71,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.33,
+          "position": [
+            -520.6354370117188,
+            -3442.11865234375,
+            -302.5555419921875
+          ],
+          "trace": "runs/retail/transfer21/sim-twisty-f/3000/greedy/w0/d37_n0.0_s0.jsonl",
+          "trace_sha256": "2876f38dd3457c26627c71cc42b22baf021f1bc0a5c5fe47c6e829d8d67cf6bd"
+        }
+      ],
+      "model_sha256": "749c9e533b6f5eedfe6cffdb7de0a82037cbde400b5e546d34535c738d1cb9b2"
+    },
+    "live23-sweet": {
+      "course": "sweet-sweet",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/transfer21/sim-sweet-f/3000/latest.pt",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 519,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 53.55,
+          "position": [
+            3120.361572265625,
+            -919.2429809570312,
+            -7917.63232421875
+          ],
+          "trace": "runs/retail/live23-sweet/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "3f6310b6696c90653ec52f4acf53b367557f2a84ebf0cdd25f0a8d93304de9d7"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 369,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 33.41,
+          "position": [
+            1260.617919921875,
+            -757.9204711914062,
+            -7109.96728515625
+          ],
+          "trace": "runs/retail/live23-sweet/w0/d1_n0.0_s0.jsonl",
+          "trace_sha256": "9c70f6febcb4ef69badac87d345c49f1d5a49f0392f2e03c6fddedea87a77ada"
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 386,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 37.62,
+          "position": [
+            1468.0059814453125,
+            -773.1506958007812,
+            -8548.181640625
+          ],
+          "trace": "runs/retail/live23-sweet/w0/d8_n0.0_s0.jsonl",
+          "trace_sha256": "a1d747ac165d72075977dbb6ab4d8e4d4f3b8853edffd1a5d342da902d4fb4c3"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 78,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 10.17,
+          "position": [
+            519.298828125,
+            -754.60986328125,
+            -1342.3336181640625
+          ],
+          "trace": "runs/retail/live23-sweet/w0/d37_n0.0_s0.jsonl",
+          "trace_sha256": "b66b92532b3eb2872ca4856bd03d52cb902153d69e6f302da0d514a1f252c163"
+        }
+      ],
+      "model_sha256": "6a3479efafb47955ab161b610957976ae9c99023bfa2878943043f92ed2e9c51"
+    },
+    "live23-ttc": {
+      "course": "ttc",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/ttc-init274/initial.pt@greedy+contact",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 77,
+          "decisions": 115,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 1.25,
+          "position": [
+            1483.671875,
+            -5518.566162109375,
+            -394.216796875
+          ],
+          "trace": "runs/retail/live23-ttc/w0/d0_n0.0_s77.jsonl",
+          "trace_sha256": "327e1cd8623d8a6949a55d447fbceaa97bd78c2f48b9fdd29016ec2a21358e07",
+          "redecisions": 2
+        },
+        {
+          "delay": 0,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 115,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 1.25,
+          "position": [
+            1483.671875,
+            -5518.566162109375,
+            -394.216796875
+          ],
+          "trace": "runs/retail/live23-ttc/w0/d0_n0.003_s77.jsonl",
+          "trace_sha256": "327e1cd8623d8a6949a55d447fbceaa97bd78c2f48b9fdd29016ec2a21358e07",
+          "redecisions": 2
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 77,
+          "decisions": 107,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 1.29,
+          "position": [
+            1485.099853515625,
+            -5518.566162109375,
+            -377.529541015625
+          ],
+          "trace": "runs/retail/live23-ttc/w0/d8_n0.0_s77.jsonl",
+          "trace_sha256": "c7ee491d5dd3e66f94b772f1bdf493199fd6b8d8b8b44c0e6b447ce9ce60e151",
+          "redecisions": 2
+        },
+        {
+          "delay": 8,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 107,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 1.29,
+          "position": [
+            1485.099853515625,
+            -5518.566162109375,
+            -377.529541015625
+          ],
+          "trace": "runs/retail/live23-ttc/w0/d8_n0.003_s77.jsonl",
+          "trace_sha256": "c7ee491d5dd3e66f94b772f1bdf493199fd6b8d8b8b44c0e6b447ce9ce60e151",
+          "redecisions": 2
+        }
+      ],
+      "model_sha256": "f8e7e86d8fb663dd6db7e5cf1c4197f6341e4366b5e916fc9e2cd0464173c300"
+    },
+    "live23-twisty": {
+      "course": "twisty",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/transfer21/sim-twisty-f/3000/latest.pt",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 141,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 11.38,
+          "position": [
+            -526.260009765625,
+            -3340.77734375,
+            -641.4574584960938
+          ],
+          "trace": "runs/retail/live23-twisty/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "6f25b8360dd09a63ebde10281b9439c8885ca3fb5ef57e31b2c72be5da16d3d6"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 81,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.55,
+          "position": [
+            -509.1627197265625,
+            -3467.193603515625,
+            -323.0443115234375
+          ],
+          "trace": "runs/retail/live23-twisty/w0/d1_n0.0_s0.jsonl",
+          "trace_sha256": "d452676ac62e0da47a19bc7c6da273ad59849a19ae76cd6a94eeb6c310686e33"
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 75,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.64,
+          "position": [
+            -530.1968383789062,
+            -3461.793212890625,
+            -330.15509033203125
+          ],
+          "trace": "runs/retail/live23-twisty/w0/d8_n0.0_s0.jsonl",
+          "trace_sha256": "b4088d1642a93a121eb941bb01a63ac60aace2a3f154337508f0f63598b59a58"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 73,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.42,
+          "position": [
+            -528.32568359375,
+            -3449.250244140625,
+            -313.9843444824219
+          ],
+          "trace": "runs/retail/live23-twisty/w0/d37_n0.0_s0.jsonl",
+          "trace_sha256": "89398fe0d327b4cbafdb68aacfad8cad1da78186648a13baa6cb07c5a4c2d105"
+        }
+      ],
+      "model_sha256": "749c9e533b6f5eedfe6cffdb7de0a82037cbde400b5e546d34535c738d1cb9b2"
+    },
+    "live24-sweet": {
+      "course": "sweet-sweet",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/transfer21/sim-sweet-f/3000/latest.pt@greedy+contact",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 358,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 27.63,
+          "position": [
+            645.9822998046875,
+            -873.8341674804688,
+            -6648.50341796875
+          ],
+          "trace": "runs/retail/live24-sweet/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "6553c9b54bb19009df5f059182b392d97a627ef9e5cb9b2debca4a34c24765f4",
+          "redecisions": 5
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 369,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 26.9,
+          "position": [
+            642.8683471679688,
+            -758.1099853515625,
+            -6684.5068359375
+          ],
+          "trace": "runs/retail/live24-sweet/w0/d1_n0.0_s0.jsonl",
+          "trace_sha256": "cee9d27238240fa36c072663947213534f7a281130d2fdd0cc4e907e47dbffec",
+          "redecisions": 3
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 385,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 26.48,
+          "position": [
+            651.30224609375,
+            -756.6738891601562,
+            -6324.04248046875
+          ],
+          "trace": "runs/retail/live24-sweet/w0/d8_n0.0_s0.jsonl",
+          "trace_sha256": "89d7966dfd6d01caca2f93988fe41a2d4aa96024efee5fc08ea5194867c170fb",
+          "redecisions": 6
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 78,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 9.69,
+          "position": [
+            475.2776794433594,
+            -902.317626953125,
+            -1320.179443359375
+          ],
+          "trace": "runs/retail/live24-sweet/w0/d37_n0.0_s0.jsonl",
+          "trace_sha256": "84dfcecff03ede379e7089ddceccaaf64e466e07aa932fe010c4dafb033ba624",
+          "redecisions": 1
+        }
+      ],
+      "model_sha256": "6a3479efafb47955ab161b610957976ae9c99023bfa2878943043f92ed2e9c51"
+    },
+    "live24-twisty": {
+      "course": "twisty",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/transfer21/sim-twisty-f/3000/latest.pt@greedy+contact",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 265,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 17.88,
+          "position": [
+            589.2965087890625,
+            -3360.487060546875,
+            -1318.7109375
+          ],
+          "trace": "runs/retail/live24-twisty/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "b5401aa283ed8b6cfe5439b0f4a1555547ce22e79a5ee395060dc64dcdfed2b2",
+          "redecisions": 6
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 80,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.41,
+          "position": [
+            -500.49462890625,
+            -3457.293212890625,
+            -308.8160705566406
+          ],
+          "trace": "runs/retail/live24-twisty/w0/d1_n0.0_s0.jsonl",
+          "trace_sha256": "a4d90f893cc0cc43fdc66374e6d1161f578915db0ad4b8d99020b2df25d80417",
+          "redecisions": 1
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 75,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.64,
+          "position": [
+            -530.1968383789062,
+            -3461.793212890625,
+            -330.15509033203125
+          ],
+          "trace": "runs/retail/live24-twisty/w0/d8_n0.0_s0.jsonl",
+          "trace_sha256": "c5da433cccac9ebbf6bde3aa47cf6bc93e3798e1e59c02fba502d54a804e725d",
+          "redecisions": 0
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 73,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 8.42,
+          "position": [
+            -528.32568359375,
+            -3449.250244140625,
+            -313.9843444824219
+          ],
+          "trace": "runs/retail/live24-twisty/w0/d37_n0.0_s0.jsonl",
+          "trace_sha256": "8a0d96e73957a6cda0dccbdbd86e90f2b155754c3152aa5d8bbad8dae567ccf9",
+          "redecisions": 0
+        }
+      ],
+      "model_sha256": "749c9e533b6f5eedfe6cffdb7de0a82037cbde400b5e546d34535c738d1cb9b2"
+    },
+    "noise23-ttc": {
+      "course": "ttc",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/ttc-init274/initial.pt@greedy+contact",
+      "trials": 4,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.4899
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.03,
+          "seed": 77,
+          "decisions": 115,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 1.25,
+          "position": [
+            1483.671875,
+            -5518.566162109375,
+            -394.216796875
+          ],
+          "trace": "runs/retail/noise23-ttc/w0/d0_n0.03_s77.jsonl",
+          "trace_sha256": "327e1cd8623d8a6949a55d447fbceaa97bd78c2f48b9fdd29016ec2a21358e07",
+          "redecisions": 2
+        },
+        {
+          "delay": 0,
+          "noise": 0.03,
+          "seed": 88,
+          "decisions": 105,
+          "errors": 12,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 1.32,
+          "position": [
+            1703.67138671875,
+            -5532.190673828125,
+            -782.005615234375
+          ],
+          "trace": "runs/retail/noise23-ttc/w0/d0_n0.03_s88.jsonl",
+          "trace_sha256": "7e9457ebfa5603a47e8a024c0a1227a6f5dd62e695017e9b16cc7b12aa4ac39e",
+          "redecisions": 10
+        },
+        {
+          "delay": 8,
+          "noise": 0.03,
+          "seed": 77,
+          "decisions": 92,
+          "errors": 3,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 1.32,
+          "position": [
+            1478.693359375,
+            -5569.801513671875,
+            -680.820556640625
+          ],
+          "trace": "runs/retail/noise23-ttc/w0/d8_n0.03_s77.jsonl",
+          "trace_sha256": "d280ff643c015e2dd4223347aa89165d058f2e82204fae6ae5afef98b62f1389",
+          "redecisions": 4
+        },
+        {
+          "delay": 8,
+          "noise": 0.03,
+          "seed": 88,
+          "decisions": 108,
+          "errors": 5,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 1.28,
+          "position": [
+            1475.9462890625,
+            -5518.566162109375,
+            -364.50537109375
+          ],
+          "trace": "runs/retail/noise23-ttc/w0/d8_n0.03_s88.jsonl",
+          "trace_sha256": "71511ce4803d304d1f182eed426cef8b87560b72fc8a18aa0f7606b60e2f57a7",
+          "redecisions": 7
+        }
+      ],
+      "model_sha256": "f8e7e86d8fb663dd6db7e5cf1c4197f6341e4366b5e916fc9e2cd0464173c300"
+    },
+    "recover23-center": {
+      "course": "center",
+      "policy": "sim_local_policy:LocalPolicy:runs/retail/center23.npz",
+      "trials": 2,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.6576
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 3002,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 0.06095530797797413,
+          "position": [
+            17080.591796875,
+            -5982.6884765625,
+            117519.296875
+          ],
+          "trace": "runs/retail/recover23-center/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "decea68adf302b6c78c06c0c405026301fb4457437218c8dcb17ddbfa2444eb2",
+          "index": 477,
+          "recoveries": 12
+        },
+        {
+          "delay": 21,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1173,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 0.05391215264438468,
+          "position": [
+            17158.6171875,
+            -5846.80712890625,
+            117118.1484375
+          ],
+          "trace": "runs/retail/recover23-center/w0/d21_n0.0_s0.jsonl",
+          "trace_sha256": "8da7433c7213d1074b809b24c3a988926f1f6e0d05adc86807af0a64ee91bcbb",
+          "index": 422,
+          "recoveries": 3
+        }
+      ],
+      "model_sha256": "6db800fd2e88cb27382cc4b1a6f12476c075fafca9bd98969155bb9027584c58"
+    },
+    "recover23-ttc": {
+      "course": "ttc",
+      "policy": "sim_local_policy:LocalPolicy:runs/retail/ttc274.npz",
+      "trials": 3,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.5615
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 3499,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 0.1524024024024024,
+          "position": [
+            753.147705078125,
+            -5519.71923828125,
+            323.518798828125
+          ],
+          "trace": "runs/retail/recover23-ttc/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "3dbaa92a8a44b380794f2cecb29cdd59160a40fdd79fa5c6af816fbbcb0ab049",
+          "index": 407,
+          "recoveries": 5
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 3800,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": 0.09722222222222222,
+          "position": [
+            977.796142578125,
+            -4610.7470703125,
+            1828.76708984375
+          ],
+          "trace": "runs/retail/recover23-ttc/w0/d1_n0.0_s0.jsonl",
+          "trace_sha256": "2b8f1ef4b341ab2e94c0093ca5b60bca86407610bdf51bcf5853dc27a6bc19b6",
+          "index": 82,
+          "recoveries": 10
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 3800,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": 0.054804804804804805,
+          "position": [
+            983.683349609375,
+            -4630.9951171875,
+            1822.889892578125
+          ],
+          "trace": "runs/retail/recover23-ttc/w0/d8_n0.0_s0.jsonl",
+          "trace_sha256": "32079aaf310e458dc8a457f938dad8da3d171c009bd8b3dd943c9a71eef0898e",
+          "index": 86,
+          "recoveries": 10
+        }
+      ],
+      "model_sha256": "b6e25173eea6a9e6bc549fcba6be53432379ff544cd909c991053bf9f8a45f5f"
+    },
+    "recover24-center": {
+      "course": "center",
+      "policy": "sim_local_policy:LocalPolicy:runs/retail/center23.npz",
+      "trials": 2,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.6576
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1307,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 1,
+          "progress": 0.06441285695991804,
+          "position": [
+            17446.490234375,
+            -5845.56689453125,
+            117691.34375
+          ],
+          "trace": "runs/retail/recover24-center/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "3e4f01cc8ce324b88c63015d70d51863f3b105ec8d1b728a5663966c1977f949",
+          "index": 504,
+          "recoveries": 2
+        },
+        {
+          "delay": 21,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1173,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 0.05391215264438468,
+          "position": [
+            17158.6171875,
+            -5846.80712890625,
+            117118.1484375
+          ],
+          "trace": "runs/retail/recover24-center/w0/d21_n0.0_s0.jsonl",
+          "trace_sha256": "8da7433c7213d1074b809b24c3a988926f1f6e0d05adc86807af0a64ee91bcbb",
+          "index": 422,
+          "recoveries": 3
+        }
+      ],
+      "model_sha256": "6db800fd2e88cb27382cc4b1a6f12476c075fafca9bd98969155bb9027584c58"
+    },
+    "recover24-ttc": {
+      "course": "ttc",
+      "policy": "sim_local_policy:LocalPolicy:runs/retail/ttc274.npz",
+      "trials": 3,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.5615
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1827,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 0.1569069069069069,
+          "position": [
+            1040.594482421875,
+            -5574.403564453125,
+            -107.32177734375
+          ],
+          "trace": "runs/retail/recover24-ttc/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "5456f15b8426e42b9ed49affc902509008dfd3d3479a97b9ba8f05ed618a815e",
+          "index": 419,
+          "recoveries": 1,
+          "first_15_controls_over_1m": {
+            "control": 129,
+            "index": 127,
+            "grounded": false,
+            "position_m": [
+              10.977294921875,
+              -40.40882568359375,
+              16.8604833984375
+            ],
+            "distance_m": 1.8990949707969946
+          }
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1960,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 0.1662912912912913,
+          "position": [
+            1523.74560546875,
+            -5526.758544921875,
+            -759.255615234375
+          ],
+          "trace": "runs/retail/recover24-ttc/w0/d1_n0.0_s0.jsonl",
+          "trace_sha256": "19ea1383fdb1145826a59e0692dc5e80236c298318e00993bbf5e9751a03cf41",
+          "index": 444,
+          "recoveries": 2,
+          "first_15_controls_over_1m": {
+            "control": 128,
+            "index": 127,
+            "grounded": false,
+            "position_m": [
+              10.95177490234375,
+              -40.357180175781245,
+              16.86419921875
+            ],
+            "distance_m": 1.8456040709374086
+          }
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 2739,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": 0.16704204204204204,
+          "position": [
+            1306.951171875,
+            -5538.041748046875,
+            -478.571533203125
+          ],
+          "trace": "runs/retail/recover24-ttc/w0/d8_n0.0_s0.jsonl",
+          "trace_sha256": "7fc929af005f24c12f1c231b0ed0074ae05eb0089d1f32159d9d59450c8b41a5",
+          "index": 446,
+          "recoveries": 2,
+          "first_15_controls_over_1m": {
+            "control": 90,
+            "index": 79,
+            "grounded": false,
+            "position_m": [
+              10.105595703125,
+              -44.44453857421875,
+              17.9599951171875
+            ],
+            "distance_m": 1.0701933788576272
+          }
+        }
+      ],
+      "model_sha256": "b6e25173eea6a9e6bc549fcba6be53432379ff544cd909c991053bf9f8a45f5f"
+    },
+    "recover25-center": {
+      "course": "center",
+      "policy": "sim_local_policy:LocalPolicy:runs/retail/center25.npz",
+      "trials": 2,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.6576
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1307,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 1,
+          "progress": 0.06441285695991804,
+          "position": [
+            17446.490234375,
+            -5845.56689453125,
+            117691.34375
+          ],
+          "trace": "runs/retail/recover25-center/w0/d0_n0.0_s0.jsonl",
+          "trace_sha256": "3e4f01cc8ce324b88c63015d70d51863f3b105ec8d1b728a5663966c1977f949",
+          "index": 504,
+          "recoveries": 2,
+          "first_15_controls_over_1m": {
+            "control": 25,
+            "index": 27,
+            "grounded": false,
+            "position_m": [
+              151.69046875,
+              -38.973190944790844,
+              1150.544921875
+            ],
+            "distance_m": 1.0566101087130244
+          }
+        },
+        {
+          "delay": 21,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1173,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 0.05391215264438468,
+          "position": [
+            17158.6171875,
+            -5846.80712890625,
+            117118.1484375
+          ],
+          "trace": "runs/retail/recover25-center/w0/d21_n0.0_s0.jsonl",
+          "trace_sha256": "8da7433c7213d1074b809b24c3a988926f1f6e0d05adc86807af0a64ee91bcbb",
+          "index": 422,
+          "recoveries": 3,
+          "first_15_controls_over_1m": {
+            "control": 26,
+            "index": 28,
+            "grounded": false,
+            "position_m": [
+              151.82080078125,
+              -38.80144045650959,
+              1150.70296875
+            ],
+            "distance_m": 1.0068704092170784
+          }
+        }
+      ],
+      "model_sha256": "6f2963c04387d978ddffe2a7331a81d0991fbd3cd884b505ffd7f3b1ed5363a7"
+    }
+  },
+  "center_discovery": {
+    "archive_cells": 88886,
+    "discovered_star": true,
+    "discovered_steps": 7809,
+    "level": "center_retail.json",
+    "max_purple_coins": 0,
+    "max_red_coins": 0,
+    "max_signals": 24,
+    "max_y_m": 363.8999938964844,
+    "min_dist_m": 4.179999828338623,
+    "sps": 57852.9,
+    "transitions": 10222600,
+    "variant": "course_before_bowser",
+    "wall_seconds": 176.7
+  },
+  "center_repair": {
+    "start": 6992,
+    "horizon": 16,
+    "stride": 3,
+    "threshold_m": 0.08,
+    "source": "center23_explore.json",
+    "output": "center25_explore.json",
+    "changed_controls": [
+      {
+        "step": 6998,
+        "old": 27,
+        "new": 6
+      },
+      {
+        "step": 7001,
+        "old": 27,
+        "new": 6
+      },
+      {
+        "step": 7004,
+        "old": 22,
+        "new": 7
+      },
+      {
+        "step": 7007,
+        "old": 22,
+        "new": 4
+      },
+      {
+        "step": 7010,
+        "old": 22,
+        "new": 4
+      },
+      {
+        "step": 7013,
+        "old": 22,
+        "new": 5
+      },
+      {
+        "step": 7016,
+        "old": 22,
+        "new": 4
+      },
+      {
+        "step": 7019,
+        "old": 46,
+        "new": 22
+      }
+    ],
+    "cpu_feedback_finish": 7809
+  }
+}

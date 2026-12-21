@@ -389,10 +389,10 @@ class ActionLog:
 
 @torch.no_grad()
 def evaluate(model, level, variant, episodes, seed, device, greedy, cap, repeat, max_steps, record=False,
-             native_success=False):
+             native_success=False, library=None):
     """From the canonical spawn only. Returns metrics and (optionally) the per-control action rows of env 0."""
     goal = goal_position(level, variant)
-    with BatchEnv(level, variant=variant, num_envs=episodes, seed=seed) as env:
+    with BatchEnv(level, variant=variant, num_envs=episodes, seed=seed, library=library) as env:
         env.reset(seed=seed)
         feat = Featurizer(episodes, max_steps)
         done = np.zeros(episodes, bool)

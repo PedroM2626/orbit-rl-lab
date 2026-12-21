@@ -31,6 +31,23 @@ class GalaxyResponses(unittest.TestCase):
         self.assertEqual(action(["a", "d", "w", "s"], heading=(1, 0)).tolist(), [0, 0, 0, 0, 0])
 
     @unittest.skipUnless(_find_library(None).is_file(), "needs a built native library")
+    def test_copy_follows_a_running_game_without_stopping_its_clock(self):
+        level = ROOT / "levels/avatar_mario64_lab.json"
+        with BatchEnv(str(level), variant="mario", num_envs=1, seed=0) as env:
+            if not hasattr(env._lib, "mrl_follow"):
+                self.skipTest("the native library predates mrl_follow")
+            env.reset(seed=0)
+            for step in range(30):
+                env.follow([step * .5, 60, 2], [1, 0, 0], True)
+                np.testing.assert_allclose(env.observations[0, :3] * 50, [step * .5, 60, 2], atol=1e-3)
+                env.step(np.zeros((1, 5), np.float32))
+            self.assertAlmostEqual(env.state(0)["time"], 1., places=4)
+            with self.assertRaises(IndexError):
+                env.follow([0, 0, 0], [0, 0, 0], True, index=1)
+            with self.assertRaises(ValueError):
+                env.follow([0, 0], [0, 0, 0], True)
+
+    @unittest.skipUnless(_find_library(None).is_file(), "needs a built native library")
     def test_crawl_horizontal_steps_match_both_games(self):
         report = json.loads((ROOT / "benchmarks/galaxy_crawl_20261205.json").read_text(encoding="utf-8"))
         level = add_measured_responses({

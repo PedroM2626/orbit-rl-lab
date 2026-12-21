@@ -39,6 +39,8 @@ PURPLE_COIN_STAR_COUNT = 100
 # Mario Wiki (external, not read from the disc). Galaxy 2 provides CometLimitTimer.
 EXTERNAL_COMET_LIMIT_SECONDS = {("FactoryGalaxy", 5): 180}
 CONTROL_HZ = 30
+# Seconds the moving lights have run when Mario's entry state begins, as measured in the game.
+CARRIER_START = {"KoopaBattleVs3Galaxy": 380 / 60}
 # LiveActorUtil registers these resources in separate collision keepers.
 # MarioCollision / Collision::checkStrikeBallToMap queries keeper 0 only.
 AUXILIARY_COLLISION_CATEGORIES = {"sunshade": 1, "watersurface": 2, "movelimit": 3}
@@ -569,6 +571,10 @@ class GalaxyImporter:
         row = obj["record"]
         if obj["table_type"] != "mappartsinfo":
             return None
+        if obj["name"].startswith("LavaFloatingStep"):
+            # These do not use the generic rotation fields. They sink under Mario (src/sim/lava_step.rs).
+            return {"kind": "rotate", "axis": apply(obj["rotation"], (0.0, -1.0, 0.0)), "speed": 0.0,
+                    "phase": 0.0, "lava_step": True}
         speed = angular_speed(row)
         path = self._rail(obj)
         if speed == 0 and path is None:
@@ -634,6 +640,10 @@ class GalaxyImporter:
                 ordered = sorted(points, key=lambda r: int(r.get("id", 0)))
                 pauses = []
                 for k, frames in stops:
+                    if k in (0, len(ordered) - 1):
+                        # At an end the mover stops on arrival and again as it leaves. The lights of
+                        # Bowser's Galaxy Generator stand there twice the rail's time and two frames.
+                        frames = 2 * frames + 2
                     position = mul(add(obj["zone_translation"], apply(obj["zone_rotation"], vector(ordered[k], "pnt0"))), self.scale)
                     pauses.append({"distance": project_rail(curve, position)[0], "seconds": frames / 60.0})
                 motion["path_pauses"] = pauses
@@ -1324,7 +1334,9 @@ class GalaxyImporter:
                 elif run is not None and run not in written:
                     self.warnings.append(f"{field['id']}: carrier switch {run} has no ported writer; field kept at its authored position")
                 else:
-                    field["follow"] = {"motion": motion, **({"run_signal": run} if run else {})}
+                    start = CARRIER_START.get(self.galaxy, 0)
+                    field["follow"] = {"motion": motion, **({"run_signal": run} if run else {}),
+                                       **({"start_seconds": start} if start else {})}
                     mapped["gravity_followers"] += 1
             if unhandled:
                 self.warnings.append(f"{field['id']}: gravity attachments {unhandled} retained as metadata only")

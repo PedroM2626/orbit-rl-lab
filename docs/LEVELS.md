@@ -544,6 +544,41 @@ uses `release_speed_multiplier` once per 60 Hz frame. A lateral or partial stick
 switches back to ordinary air steering while the vertical response continues.
 [Running-jump measurements](IMPORT_GALAXY.md#forward-running-jumps).
 
+`player_physics.galaxy_air` is optional with the `galaxy` profile. It holds
+the air steering measured in the retail Twisty Trials and Sweet Sweet runs
+(frame by frame at 60 Hz). Missing fields keep the measured defaults.
+`acceleration`, `lean`, `drag` and `frame_drop` have one value for long jumps
+and one for other jumps. `lean` adds speed along the stick from the top of the
+jump on, and `drag` slows him only while a floor lies within `floor_reach`
+metres below. Leaving a floor at rest without a jump, the edge carries him
+while it is within `ledge` metres (0.55) of his feet. He then runs on for
+`coast` frames (5): no gravity, the run keeps its speed, the stick still
+turns it and a jump is still possible. The fall then starts with
+`fall_entry` (0.15) of the run plus the stick lean, capped at `fall_speed`.
+The edge of a moving floor does not carry him. `spin_entry`,
+`spin_acceleration` and `spin_speed` shape the level speed of an air spin. A
+spin that runs into a wall closer than `spin_wall` (0.43 m from the body's
+centre) loses its lift and is thrown off the wall at `spin_bounce` (2.1 m/s).
+The simulated body keeps 0.45 m from walls, so with the default value this
+applies only to states copied from the game. `cloud_fall` scales Cloud
+Mario's gravity on the way down.
+
+`player_physics.galaxy_air_dr` (0 by default, below 1) varies the four least
+certain of these measurements for training. Every run draws its own factors
+from `1 - galaxy_air_dr` to `1 + galaxy_air_dr` for `coast`, `ledge`,
+`spin_wall` and `fall_entry`. Runs with seed 0 keep the measured values, as do
+the offline probes. `tools/train_accelerated_ppo.py --galaxy-air-dr 0.4` sets it
+on the training copy of the level.
+
+`ground_response.turn.swing` is optional. It replaces the turn rate on the
+ground with a measured swing. The stick is read one frame late. Frame n of a
+turn swings `rate * sqrt(n / frames)` radians, at most `rate`. A stick that
+changes sides by less than 90 degrees starts the count again. At the full rate,
+a stick more than `circle_angle` radians away starts a circle at `circle_rate`
+per frame. The circle ignores the stick until the heading is within
+`circle_end` radians of it. Speed is kept throughout. Retail calibrations add
+`"swing": {}` to every measured turn.
+
 `player_physics.long_jump_response` is optional with the `mario64` profile.
 During a long jump, the takeoff direction defines forward and sideways.
 `drive`, `coast_deceleration` and `limit_deceleration` are in m/s².

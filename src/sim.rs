@@ -23,6 +23,7 @@ mod ds_thwomp;
 mod flip_panel;
 mod float_on_sea;
 mod fruit_boat;
+mod galaxy_air;
 mod galaxy_crawl;
 mod galaxy_enemies;
 mod galaxy_fire;
@@ -32,6 +33,7 @@ mod gravity_road;
 mod launch;
 mod lava_boost;
 mod lava_prominence;
+mod lava_step;
 mod n64_slope;
 mod n64_turnaround;
 mod normal_lift;
@@ -221,6 +223,7 @@ struct MeshDyn {
     sand: sand_block::Sand,
     fruit_boat: fruit_boat::Boat,
     float_on_sea: float_on_sea::FloatOnSea,
+    lava_step: lava_step::LavaStep,
     /// Seconds of motion played (the level clock for free-running meshes).
     clock: f32,
     sample_frame: u64,
@@ -2053,6 +2056,12 @@ pub struct State {
     /// Set only during the contacts of the ported walk.
     #[serde(skip)]
     walk_floor: Option<WalkFloor>,
+    /// Foot contact of the current control (`player_physics.galaxy_foot`), outside water.
+    #[serde(skip)]
+    foot_rules: Option<crate::level::GalaxyFoot>,
+    /// Height of the floor the foot stands on, during the contacts of a Galaxy walk.
+    #[serde(skip)]
+    foot_floor: Option<f32>,
     /// Whether the current contact pass reached `resolve`.
     #[serde(skip)]
     resolved: bool,
@@ -2087,6 +2096,26 @@ pub struct State {
     airborne_from_jump: bool,
     #[serde(skip)]
     directional_spin: Option<galaxy_spin::DirectionalSpin>,
+    /// Controls left of a pause that stops the whole world.
+    #[serde(skip)]
+    world_pause: u32,
+    /// The run that a Galaxy jump interrupted, and how far its drive had built up.
+    #[serde(skip)]
+    galaxy_run: Option<(Vec3, Option<GroundDrive>)>,
+    /// Controls that a run has spent with crouch held.
+    #[serde(skip)]
+    galaxy_crouch: u32,
+    galaxy_swing: galaxy_air::Swing,
+    /// The run that goes on past a ledge, none while he flies or falls (`galaxy_air`).
+    galaxy_coast: Option<galaxy_air::Coast>,
+    /// This run's factors on the uncertain Galaxy air measurements (`galaxy_air_dr`).
+    galaxy_air_draw: [f32; 4],
+    /// Stick of the last frame on the way down, which carries the extra speed of `galaxy_air`.
+    #[serde(skip)]
+    galaxy_lean: Option<Vec3>,
+    /// The air spin of this flight already cut the speed.
+    #[serde(skip)]
+    galaxy_spun: bool,
     /// Controls left of a spin on the ground, which holds or slows the walk.
     ground_spin_left: u32,
     /// The walking velocity a landing resumes with on the next control (Galaxy keeps still for the rest of the landing control).
@@ -2589,6 +2618,8 @@ impl State {
             ds_touch: None,
             passing_ledge: false,
             walk_floor: None,
+            foot_rules: None,
+            foot_floor: None,
             resolved: false,
             near: None,
             stepped_from: None,
@@ -2606,6 +2637,17 @@ impl State {
             air_spin_from_long_jump: false,
             airborne_from_jump: false,
             directional_spin: None,
+            world_pause: 0,
+            galaxy_run: None,
+            galaxy_crouch: 0,
+            galaxy_coast: None,
+            galaxy_air_draw: galaxy_air::draw(
+                c.level.player_physics.map_or(0.0, |p| p.galaxy_air_dr),
+                seed,
+            ),
+            galaxy_swing: Default::default(),
+            galaxy_lean: None,
+            galaxy_spun: false,
             ground_spin_left: 0,
             landing_resume: None,
             landing_hold: false,
@@ -2735,6 +2777,13 @@ impl State {
         self.air_spin_from_long_jump = false;
         self.airborne_from_jump = false;
         self.directional_spin = None;
+        self.world_pause = 0;
+        self.galaxy_run = None;
+        self.galaxy_crouch = 0;
+        self.galaxy_lean = None;
+        self.galaxy_spun = false;
+        self.galaxy_coast = None;
+        self.galaxy_swing = Default::default();
         self.ground_spin_left = 0;
         self.landing_resume = None;
         self.landing_hold = false;
@@ -3183,6 +3232,7 @@ impl State {
                 self.cloud_form = !self.in_water;
                 if self.cloud_form {
                     self.avatar.power = crate::avatar::PowerUp::Cloud;
+                    self.world_pause = c.level.cloud.unwrap_or_default().change_controls;
                 }
                 self.cloud_charges = if self.in_water {
                     0
@@ -3324,7 +3374,11 @@ impl State {
             let run = gate.run.is_none_or(|s| self.signals[s]);
             if run {
                 if !self.follow_on[i] {
-                    self.follow_clock[i] = 0.0;
+                    self.follow_clock[i] = if self.steps == 0 {
+                        follow.start_seconds
+                    } else {
+                        0.0
+                    };
                 }
                 self.follow_clock[i] += DT * c.time_scale;
                 self.field_offset[i] = follow
@@ -3610,16 +3664,30 @@ impl State {
         let (drive_rate, drag) = partial.map_or((response.drive, response.drag), |point| {
             (point.drive, point.drag)
         });
-        let acceleration = |speed: f32| (drive_rate - drag * speed).max(0.0);
-        let direction = desired.normalize();
         let dt = grip * CONTROL_DT;
+        let gained = |speed: f32| match response.undriven_drag {
+            Some(loss) => (drive_rate * gain - (loss + (drag - loss) * gain) * speed) * dt,
+            None => (drive_rate - drag * speed).max(0.0) * dt * gain,
+        };
+        let direction = desired.normalize();
         if speed < 0.0001 {
             let start = (response.start_speed * gain).min(target_speed);
-            return direction * (start + acceleration(start) * dt * gain).min(target_speed);
+            return direction * (start + gained(start)).clamp(0.0, target_speed);
         }
         let heading = planar / speed;
         let alignment = heading.dot(direction);
         if let Some(turn) = response.turn.filter(|turn| speed >= turn.min_speed) {
+            if let Some(law) = turn.swing {
+                let kept = if speed > target_speed {
+                    (speed - response.coast_deceleration * dt).max(target_speed)
+                } else {
+                    (speed + gained(speed)).min(target_speed)
+                };
+                self.facing = self
+                    .galaxy_swing
+                    .late_frame(law, self.up, heading, direction);
+                return self.facing * kept;
+            }
             if alignment < 0.9995 {
                 // Galaxy swings the heading in growing steps and does not slow down for it.
                 let step = turn.steps[(self.turn_index as usize).min(turn.steps.len() - 1)];
@@ -3640,7 +3708,7 @@ impl State {
                 let kept = if speed > target_speed {
                     (speed - response.coast_deceleration * dt).max(target_speed)
                 } else {
-                    (speed + acceleration(speed) * dt * gain).min(target_speed)
+                    (speed + gained(speed)).min(target_speed)
                 };
                 self.facing = swung;
                 return swung * kept;
@@ -3664,7 +3732,7 @@ impl State {
         let speed = if speed > target_speed {
             (speed - response.coast_deceleration * dt).max(target_speed)
         } else {
-            (speed + acceleration(speed) * dt * gain).min(target_speed)
+            (speed + gained(speed)).min(target_speed)
         };
         heading * speed
     }
@@ -4068,6 +4136,13 @@ impl State {
         if self.done() {
             return 0.0;
         }
+        if self.world_pause > 0 {
+            // Mario changes form: neither he nor the platforms move.
+            self.world_pause -= 1;
+            self.steps += 1;
+            self.truncated = self.steps >= c.max_steps;
+            return 0.0;
+        }
         if self.yoshi_panic.is_some() {
             self.update_yoshi_panic(c);
         }
@@ -4182,11 +4257,17 @@ impl State {
             return reward;
         }
         if !self.grounded {
+            if self.ground_spin_left > 0 && self.galaxy_coast.is_some() {
+                // A spin that began on the floor lifts nobody who walks off with it.
+                self.air_spin_done = true;
+            }
             self.ground_spin_left = 0;
         } else if let Some(resume) = self.landing_resume.take() {
             let up = self.up;
             self.velocity = resume + up * self.velocity.dot(up);
-            self.landing_hold = true;
+            self.landing_hold = physics
+                .ground_response
+                .is_none_or(|ground| ground.undriven_drag.is_none());
         }
         if spin_edge
             && self.grounded
@@ -4246,6 +4327,7 @@ impl State {
             && self.pole.is_none()
             && !self.source_flight(physics)
             && self.galaxy_burn.is_none()
+            && self.galaxy_coast.is_none()
         {
             self.ground_pound = true;
             self.long_jump = false;
@@ -4280,7 +4362,9 @@ impl State {
         let cloud_jump = c.level.cloud.filter(|_| self.cloud_form).and_then(|cloud| {
             cloud.stationary_jump.map(|mut jump| {
                 // The Cloud form applies its configured gravity factor later in the step.
-                jump.gravity_scale /= cloud.gravity_scale;
+                if physics.galaxy_air.is_none() {
+                    jump.gravity_scale /= cloud.gravity_scale;
+                }
                 jump
             })
         });
@@ -4316,7 +4400,9 @@ impl State {
             let ordinary =
                 single || (!self.cloud_form && physics.double_jump_response.is_some() && !double);
             let strength = action[0] * action[0] + action[1] * action[1];
-            if (ordinary || double) && speed <= 0.1 && strength <= 0.001 {
+            if cloud_jump.is_some() && physics.galaxy_air.is_some() {
+                cloud_jump.map(|vertical| (vertical, None))
+            } else if (ordinary || double) && speed <= 0.1 && strength <= 0.001 {
                 if double {
                     physics
                         .double_jump_response
@@ -4400,6 +4486,7 @@ impl State {
                 && !self.avatar.metal()
                 && self.avatar.power != crate::avatar::PowerUp::Ice;
             self.in_water = in_water;
+            self.foot_rules = physics.galaxy_foot.filter(|_| !in_water);
             if in_water {
                 self.yoshi_flight = None;
                 self.galaxy_burn = None;
@@ -4450,6 +4537,7 @@ impl State {
             }
             let mut vertical = self.up * self.velocity.dot(self.up);
             let mut planar = self.velocity - vertical;
+            let mut carried_planar = planar;
             // Unless something else has taken the velocity over since, a walk along a slope
             // hands back the level speed it came from.
             let walking_floor = self
@@ -4458,6 +4546,21 @@ impl State {
                 .filter(|&floor| self.velocity.dot(floor).abs() < 1e-3);
             if let Some(floor) = walking_floor {
                 planar /= floor.dot(self.up);
+                vertical = Vec3::ZERO;
+            }
+            if let Some(foot) = self.foot_rules.filter(|_| self.grounded) {
+                // The walk keeps its speed along the slope.
+                let along = self.velocity.normalize_or_zero();
+                let mut heading = planar.normalize_or_zero();
+                let wanted = desired.normalize_or_zero();
+                if let Some(drift) = self.cross_slope_drift(foot, wanted) {
+                    // A drifting run still heads across the slope.
+                    let (ahead, aside) = (along.dot(wanted), along.dot(drift));
+                    if ahead > 0.0 && aside > 0.0 && aside < 1.5 * ahead * drift.length_squared() {
+                        heading = wanted;
+                    }
+                }
+                planar = heading * self.velocity.length();
                 vertical = Vec3::ZERO;
             }
             let mut speed = planar.length();
@@ -5032,8 +5135,19 @@ impl State {
             let sunshine_ground = c.sunshine && self.grounded && !in_water && !sliding;
             let sunshine_swim = c.sunshine && in_water;
             // Galaxy's walk was measured with Mario; Luigi keeps his own traction.
+            let coast = self
+                .galaxy_air_of(physics)
+                .filter(|_| !in_water && !launched_jump && !self.grounded)
+                .and_then(|air| {
+                    let rise = vertical.dot(self.up);
+                    self.galaxy_coasts(c, air, rise, sub % half_control == 0)
+                });
+            let coasting = coast.is_some();
+            if let Some(rise) = coast {
+                vertical = self.up * rise;
+            }
             let measured_ground = physics.ground_response.filter(|_| {
-                self.grounded
+                (self.grounded || coasting)
                     && !in_water
                     && !sliding
                     && !self.diving
@@ -5242,9 +5356,28 @@ impl State {
                         self.ground_brake = None;
                         self.ground_drive = None;
                         velocity
+                    } else if let Some(loss) = response.undriven_drag {
+                        self.galaxy_run_velocity(
+                            response,
+                            loss,
+                            planar,
+                            desired,
+                            crouch && keeps,
+                            [ground_max, ground_grip],
+                        )
                     } else {
                         self.ground_velocity(response, planar, desired, ground_max, ground_grip)
                     };
+                } else if sub == half_control && response.undriven_drag.is_some() {
+                    // A landing in the first frame of a control runs on in the second.
+                    if let Some(resume) = self.landing_resume.take() {
+                        planar = resume;
+                    } else if let Some(law) = response.turn.and_then(|turn| turn.swing) {
+                        planar = self.galaxy_swing.second_frame(law, self.up, planar);
+                        if let Some((run, _)) = &mut self.galaxy_run {
+                            *run = planar;
+                        }
+                    }
                 }
                 if desired.length_squared() > 0.001 && !reversing {
                     let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
@@ -5536,7 +5669,17 @@ impl State {
                 vertical = self.up * vy;
                 gscale = 0.0;
             }
-            if self.cloud_form {
+            if coasting {
+                gscale = 0.0;
+            }
+            if sub == half_control {
+                self.galaxy_swing.stick = desired.normalize_or_zero();
+            }
+            if let Some(air) = physics.galaxy_air.filter(|_| self.cloud_form) {
+                if !self.grounded && !in_water && vertical.dot(self.up) <= 0.0 {
+                    gscale *= air.cloud_fall;
+                }
+            } else if self.cloud_form {
                 let cloud = c.level.cloud.unwrap_or_default();
                 if !self.grounded && !in_water && vertical.dot(self.up) <= 0.0 {
                     gscale = cloud
@@ -5632,7 +5775,7 @@ impl State {
                         self.air_spin_index = Some(0);
                         self.air_spin_from_long_jump =
                             self.long_jump && response.long_jump_drive.is_some();
-                        if self.air_spin_from_long_jump {
+                        if self.air_spin_from_long_jump || physics.galaxy_air.is_some() {
                             self.long_jump = false;
                             self.launch_lag = 0.0;
                         }
@@ -5653,7 +5796,7 @@ impl State {
                         && !self.ground_pound
                     {
                         self.air_spin_done = true;
-                        self.air_spin_pending = true;
+                        self.air_spin_pending = !coasting;
                         if self.long_jump
                             && response
                                 .long_jump_drive
@@ -5757,7 +5900,10 @@ impl State {
                     }
                 }
             }
-            if let Some(moves) = physics.galaxy_moves {
+            if let Some(moves) = physics
+                .galaxy_moves
+                .filter(|_| physics.galaxy_air.is_none())
+            {
                 if self.long_jump
                     && !self.grounded
                     && sub == 0
@@ -5772,6 +5918,36 @@ impl State {
                     };
                     planar += planar.normalize_or_zero() * gain;
                 }
+            }
+            if self.grounded || coasting {
+                self.galaxy_lean = None;
+                self.galaxy_spun = false;
+            } else if let Some(air) = self.galaxy_air_of(physics).filter(|_| {
+                !launched_jump
+                    && !in_water
+                    && !self.ground_pound
+                    && !self.backflip_hold
+                    && !self.riding_yoshi
+                    && self.launch_lag == 0.0
+                    && self.pole.is_none()
+                    && self.launcher.is_none()
+                    && self.galaxy_burn.is_none()
+                    && matches!(
+                        self.avatar.power,
+                        crate::avatar::PowerUp::None | crate::avatar::PowerUp::Cloud
+                    )
+            }) {
+                if self.galaxy_coast.take().is_some() && !self.airborne_from_jump {
+                    // The run is over: he starts to fall with what is left of it.
+                    carried_planar *= air.fall_entry;
+                    vertical = Vec3::ZERO;
+                }
+                planar = if sub == 0 || sub == half_control {
+                    let lift = physics.air_spin_response.map_or(0, |r| r.lift_controls);
+                    self.galaxy_flight(c, air, carried_planar, desired, rising_speed, lift)
+                } else {
+                    carried_planar
+                };
             }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
@@ -5820,7 +5996,14 @@ impl State {
             // only presses him into it, whether he runs or stands. So does the DS game.
             let ds_ground = ds_drive.filter(|drive| drive.vertical.is_none() && !in_water);
             let n64_slope_ground = physics.n64_slope_sliding && self.grounded && !in_water;
-            if let Some(floor) = walking_floor.filter(|_| {
+            let foot_walks = self.foot_rules.is_some() && self.grounded && stays_down;
+            if let Some(foot) = self.foot_rules.filter(|_| foot_walks) {
+                let heading = planar.normalize_or_zero();
+                let along = heading - self.floor_normal * heading.dot(self.floor_normal)
+                    + self.cross_slope_drift(foot, heading).unwrap_or(Vec3::ZERO);
+                self.velocity = along.normalize_or_zero() * planar.length();
+                gravity_step = Vec3::ZERO;
+            } else if let Some(floor) = walking_floor.filter(|_| {
                 (sunshine_ground || ds_ground.is_some() || n64_slope_ground)
                     && self.grounded
                     && stays_down
@@ -6093,6 +6276,10 @@ impl State {
                 });
             if let Some(edge) = &mut self.stepped_from {
                 edge.touching = false;
+            }
+            self.foot_floor = None;
+            if let Some(foot) = self.foot_rules {
+                self.stand_on_foot(c, foot, foot_walks, previous_position, incoming);
             }
             let broad = Aabb::sphere(self.position, body_radius + 0.6);
             if dashing {
@@ -6374,6 +6561,17 @@ impl State {
                         self.velocity = self.up * self.velocity.dot(self.up);
                         self.landing_resume = None;
                         self.ground_drive = None;
+                    } else if self.galaxy_coast.is_some() {
+                        // He never stopped running.
+                    } else if let Some((response, loss)) = physics
+                        .ground_response
+                        .and_then(|ground| Some((ground, ground.undriven_drag?)))
+                    {
+                        let up = self.up;
+                        let planar = self.velocity - up * self.velocity.dot(up);
+                        self.velocity = up * self.velocity.dot(up);
+                        self.landing_resume =
+                            Some(self.galaxy_landing(response, loss, planar, crouch));
                     } else if let Some([scale, offset]) =
                         physics.ground_response.and_then(|g| g.landing_map)
                     {
@@ -6415,6 +6613,13 @@ impl State {
                 }
                 self.coyote = if c.sunshine && self.sunshine_forced_slip(c) {
                     0.0
+                } else if let Some(air) = self.galaxy_air_of(physics) {
+                    self.galaxy_coast = Some(galaxy_air::Coast {
+                        frames: 0,
+                        rise: self.velocity.dot(self.up),
+                        at_rest: self.ground_velocity.length_squared() < 1e-6,
+                    });
+                    air.coast as f32 / 60.0
                 } else {
                     0.10
                 };
@@ -6994,6 +7199,55 @@ impl State {
         Some((normal, depth))
     }
 
+    /// Downhill drift for a level `heading` straight across the floor's slope.
+    fn cross_slope_drift(&self, foot: crate::level::GalaxyFoot, heading: Vec3) -> Option<Vec3> {
+        let normal = self.floor_normal;
+        let down = normal * normal.dot(self.up) - self.up;
+        let slope = down.length();
+        let across = heading != Vec3::ZERO && heading.dot(normal).abs() < 0.03 * slope;
+        (slope > 0.05 && across).then(|| down * foot.cross_slope_drift)
+    }
+
+    /// Find the floor on the line through the feet, as the Galaxy walk and landing do.
+    fn stand_on_foot(
+        &mut self,
+        c: &CompiledLevel,
+        foot: crate::level::GalaxyFoot,
+        walking: bool,
+        before: Vec3,
+        incoming: f32,
+    ) {
+        let radius = self.body_radius();
+        let feet = self.position - self.up * radius;
+        let (above, below) = if walking {
+            (foot.step_up, foot.step_down)
+        } else if incoming <= 0.0 {
+            // From where the feet were. The margin catches a floor that rose to meet them.
+            (
+                (before - self.position).dot(self.up).max(0.0) + 0.15,
+                2.0 * COLLISION_SKIN,
+            )
+        } else {
+            return;
+        };
+        let Some(floor) = self.floor_hit(c, feet + self.up * above, above + below) else {
+            return;
+        };
+        if floor.normal.dot(self.up) <= 0.55 {
+            return;
+        }
+        self.position += self.up * (above - floor.distance);
+        self.grounded = true;
+        self.floor_normal = floor.normal;
+        self.support = floor.support;
+        self.ground_velocity = floor.velocity;
+        self.ground_props = floor.props;
+        self.foot_floor = Some((self.position - self.up * radius).dot(self.up));
+        if !walking {
+            self.velocity -= self.up * self.velocity.dot(self.up);
+        }
+    }
+
     fn resolve(
         &mut self,
         normal: Vec3,
@@ -7004,6 +7258,25 @@ impl State {
     ) {
         self.resolved = true;
         let slope = normal.dot(self.up);
+        let mut depth = depth;
+        if let Some(foot) = self.foot_rules {
+            // Floors belong to the foot line. The body meets walls above a step.
+            if slope > 0.55 {
+                return;
+            }
+            let radius = self.body_radius();
+            let point = self.position.dot(self.up) - slope * (radius - depth);
+            if self
+                .foot_floor
+                .is_some_and(|height| point < height + foot.step_up)
+            {
+                return;
+            }
+            depth -= radius - foot.wall_radius;
+            if depth <= 0.0 {
+                return;
+            }
+        }
         // The walk and its falls test walls as the source does, so the sphere passes the
         // ledge they are leaving instead of sliding off it.
         if slope > -0.05 && slope < 0.999 {
@@ -7053,7 +7326,7 @@ impl State {
         put3(out, 3, self.velocity / 20.0);
         put3(out, 6, self.up);
         put3(out, 9, self.facing);
-        out[12] = self.grounded as u8 as f32;
+        out[12] = (self.grounded || self.galaxy_on_edge()) as u8 as f32;
         out[13] = self.health as f32 / (self.max_health.max(1) as f32);
         out[14] = self.coins as f32 / 100.0;
         out[15] = self.red_coins as f32 / 8.0;
@@ -7236,6 +7509,8 @@ impl State {
     /// scales the body into the block nor leaves it hanging.
     fn carry_offset(&self, c: &CompiledLevel, support: Option<Support>) -> Vec3 {
         match support {
+            // The floor carries the foot, not the body above it.
+            Some(_) if self.foot_rules.is_some() => self.up * self.body_radius(),
             Some(Support::Mesh(j))
                 if c.level.meshes[c.moving_meshes[j].mesh]
                     .motion
@@ -7313,6 +7588,17 @@ impl State {
                 return (
                     mesh.position + Vec3::Y * d.float_on_sea.y_offset,
                     d.float_on_sea.rotation,
+                );
+            }
+            if motion.lava_step {
+                return (
+                    mesh.position + motion.axis * d.lava_step.depth,
+                    Quat::from_euler(
+                        EulerRot::XYZ,
+                        mesh.rotation.x,
+                        mesh.rotation.y,
+                        mesh.rotation.z,
+                    ),
                 );
             }
             if motion.rail_block.is_some() {
@@ -7404,6 +7690,9 @@ impl State {
             }
             if motion.float_on_sea.is_some() {
                 return mesh.position + Vec3::Y * d.float_on_sea.y_offset;
+            }
+            if motion.lava_step {
+                return mesh.position + motion.axis * d.lava_step.depth;
             }
             if let Some(spec) = &motion.ds_thwomp {
                 return Vec3::new(mesh.position.x, d.ds_thwomp.position(spec), mesh.position.z);
@@ -7656,6 +7945,17 @@ impl State {
                     d.acc -= CONTROL_DT;
                     d.float_on_sea
                         .tick(spec, mesh.position, default_rot, feet, standing);
+                }
+                continue;
+            }
+            if motion.lava_step {
+                let standing =
+                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= 0.5 * CONTROL_DT - 1e-6 {
+                    d.acc -= 0.5 * CONTROL_DT;
+                    d.lava_step.tick(standing);
                 }
                 continue;
             }
@@ -8658,6 +8958,29 @@ pub struct Snapshot {
     state: State,
 }
 impl Batch {
+    /// Puts Mario at a pose (position, velocity, up) without touching the mechanisms.
+    pub fn follow(
+        &mut self,
+        index: usize,
+        pose: &[f32],
+        grounded: bool,
+        obs: &mut [f32],
+    ) -> Result<(), String> {
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        let [position, velocity, up] = [0, 3, 6].map(|i| Vec3::from_slice(&pose[i..i + 3]));
+        if !(position.is_finite() && velocity.is_finite() && (up.length() - 1.0).abs() < 1e-3) {
+            return Err("invalid pose".into());
+        }
+        state.position = position;
+        state.velocity = velocity;
+        state.up = up;
+        state.grounded = grounded;
+        state.health = state.health.max(1);
+        state.terminated = false;
+        state.truncated = false;
+        state.observe(&self.compiled, obs);
+        Ok(())
+    }
     pub fn goal_position(&self) -> Vec3 {
         self.compiled
             .goal

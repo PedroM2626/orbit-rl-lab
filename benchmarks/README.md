@@ -5,6 +5,16 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## December 2026
 
+- [Where the Twisty network falls in Dolphin, current-physics scores and ledge-physics randomization](sim_physics_dr_20261221.json)
+- [Simulator-assisted training, standalone policies and DS intervention trials](sim_transfer_20261220.json)
+
+- [Course-only Center, DS delays and button errors](emulator_recovery_20261220.json)
+- [Earlier recovery trials and calibration of the four courses](route_recovery_20261219.json)
+
+- [Retail controllers and four-route physics comparison](retail_policies_20261219.json)
+
+- [Four retail emulator completions and native start alignment](emulator_completions_20261218.json) with [local replay instructions](../docs/EMULATOR_COMPLETIONS.md) and [Center inputs after the launch checkpoint](center_dolphin_finish.json).
+
 Newest first. Each report names its own level, build and limits.
 
 - [360° initial platform-phase DR (`PlayerPhysics.random_initial_phase_s`, `--phase-dr-s 30.0`, `306k ctrl/s`): **`100.0%` greedy + `56.25%` sampled (`4.5×` gain)** & **`48.99 m` live Dolphin sampled record** (18 December)](dolphin_phase_dr30_twisty_20261218.json)

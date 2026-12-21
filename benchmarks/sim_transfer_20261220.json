@@ -1,0 +1,1251 @@
+{
+  "training": {
+    "center": {
+      "course": "center",
+      "demonstration": 8710,
+      "simulated": 5273,
+      "changed": 3376,
+      "fit_errors": 0,
+      "nominal_errors": 0,
+      "leaves": 3348,
+      "mean_simulator_cost_gain": 0.17656744157069976,
+      "model": "runs/retail/tr2-center/policy.json",
+      "sha256": "5da19efa85e33837e67434c935b107bfa4061d479ea360643db7855a9eae6e5c",
+      "expert": "runs/retail/full-center/trace.jsonl",
+      "expert_sha256": "68f87f65e2b345b84352613eff2c0b4abe43b0e4f22eb0101d37d509a150be50"
+    },
+    "twisty": {
+      "course": "twisty",
+      "demonstration": 1737,
+      "simulated": 1663,
+      "changed": 1007,
+      "fit_errors": 0,
+      "nominal_errors": 0,
+      "leaves": 865,
+      "mean_simulator_cost_gain": 0.050024310133979746,
+      "model": "runs/retail/tr3-twisty/policy.json",
+      "sha256": "a64d50b7964a400ebe190b6dcb978f355ce138ad0842dee360822b9fbbd8dd41",
+      "expert": "runs/retail/full-twisty/trace.jsonl",
+      "expert_sha256": "19879101d7421d21728a16d3d6e6e326605f9d0970b0737bd8a983087550ef55"
+    },
+    "sweet-sweet": {
+      "course": "sweet-sweet",
+      "demonstration": 1734,
+      "simulated": 1615,
+      "changed": 885,
+      "fit_errors": 0,
+      "nominal_errors": 0,
+      "leaves": 744,
+      "mean_simulator_cost_gain": 0.03391844711089673,
+      "model": "runs/retail/tr2-sweet-sweet/policy.json",
+      "sha256": "a9e09b65ed28ad834e30c5197314277a67366dd27aae45abd229eeeda61260a4",
+      "expert": "runs/retail/full-sweet-sweet/trace.jsonl",
+      "expert_sha256": "6e6d726a29bc46012e98c5663d6826c6baf591fa4bf4bac21d4912c7708c1711"
+    },
+    "ttc": {
+      "course": "ttc",
+      "demonstration": 8090,
+      "simulated": 2356,
+      "changed": 1620,
+      "fit_errors": 0,
+      "nominal_errors": 0,
+      "leaves": 2846,
+      "mean_simulator_cost_gain": 0.12676098948044673,
+      "model": "runs/retail/tr3-ttc/policy.json",
+      "sha256": "205957c5687d3789f943851d92af7441a2edee906806b45ac419b7bc57fbf4da",
+      "expert": "runs/retail/clockM2/w0/d2_n0.0_s0.jsonl",
+      "expert_sha256": "b2fe631b76f008cff47904f9af51a82d357696a4e68bd71e9d2a2fc2ab17fda6"
+    }
+  },
+  "evaluations": {
+    "playCenter": {
+      "course": "center",
+      "policy": "sim_transfer:TransferPolicy:runs/retail/tr2-center/policy.json",
+      "trials": 1,
+      "completed": 1,
+      "completion_95ci": [
+        0.2065,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 21,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8689,
+          "errors": 0,
+          "falls": null,
+          "goal": "course_before_bowser",
+          "complete": true,
+          "game_complete": false,
+          "dead": false,
+          "health": 2,
+          "progress": null,
+          "position": [
+            60608.625,
+            35397.4609375,
+            129950.078125
+          ],
+          "trace": "runs/retail/playCenter/w0/d21_n0.0_s0.jsonl",
+          "sha256": "ae99254a53d1aadb4b591b07bfd903246f3ee79b887697e7783b4169f388c90a"
+        }
+      ],
+      "model_sha256": "5da19efa85e33837e67434c935b107bfa4061d479ea360643db7855a9eae6e5c"
+    },
+    "playReactive": {
+      "course": "center",
+      "policy": "sim_transfer:TransferPolicy:runs/retail/tr2-center/policy.json",
+      "trials": 4,
+      "completed": 2,
+      "completion_95ci": [
+        0.15,
+        0.85
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8710,
+          "errors": 0,
+          "falls": null,
+          "goal": "course_before_bowser",
+          "complete": true,
+          "game_complete": false,
+          "dead": false,
+          "health": 2,
+          "progress": null,
+          "position": [
+            60608.625,
+            35397.4609375,
+            129950.078125
+          ],
+          "trace": "runs/retail/playReactive/w0/d0_n0.0_s0.jsonl",
+          "sha256": "c0e59321ea216b8afcfab37c439f58f4fac7656dc920996d8b537d2a01b54608"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8673,
+          "errors": 0,
+          "falls": null,
+          "goal": "course_before_bowser",
+          "complete": true,
+          "game_complete": false,
+          "dead": false,
+          "health": 2,
+          "progress": null,
+          "position": [
+            60608.625,
+            35397.4609375,
+            129950.078125
+          ],
+          "trace": "runs/retail/playReactive/w1/d37_n0.0_s0.jsonl",
+          "sha256": "769130640bdcaddcaeb3c5a0c21146a70d682b1d2550fbce2984414fbe0ea006"
+        },
+        {
+          "delay": 599,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 491,
+          "errors": 0,
+          "falls": null,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": null,
+          "position": [
+            17770.7890625,
+            -5855.03515625,
+            116635.59375
+          ],
+          "trace": "runs/retail/playReactive/w2/d599_n0.0_s0.jsonl",
+          "sha256": "dd2d819113e3ce6a943a7a0504202c526a713490caca94e51e2e0cc4b3b35738"
+        },
+        {
+          "delay": 820,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 650,
+          "errors": 0,
+          "falls": null,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": null,
+          "position": [
+            17793.34375,
+            -5852.56494140625,
+            116646.9609375
+          ],
+          "trace": "runs/retail/playReactive/w3/d820_n0.0_s0.jsonl",
+          "sha256": "de87c46c551c8943daaa4a40e7639670cad0ab6c6fc718b1c1e7a161d234a8b9"
+        }
+      ],
+      "model_sha256": "5da19efa85e33837e67434c935b107bfa4061d479ea360643db7855a9eae6e5c"
+    },
+    "playTw": {
+      "course": "twisty",
+      "policy": "sim_transfer:TransferPolicy:runs/retail/tr-twisty/policy.json",
+      "trials": 1,
+      "completed": 1,
+      "completion_95ci": [
+        0.2065,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1736,
+          "errors": 0,
+          "falls": null,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            -2818.742431640625,
+            -319.5,
+            -37178.35546875
+          ],
+          "trace": "runs/retail/playTw/w0/d1_n0.0_s0.jsonl",
+          "sha256": "5485fc94c249661ff54de5f4a6b7fe7fad7124c4c737d4170ec0a9644e17be7a"
+        }
+      ],
+      "model_sha256": "a64d50b7964a400ebe190b6dcb978f355ce138ad0842dee360822b9fbbd8dd41"
+    },
+    "playSweet": {
+      "course": "sweet-sweet",
+      "policy": "sim_transfer:TransferPolicy:runs/retail/tr2-sweet-sweet/policy.json",
+      "trials": 1,
+      "completed": 1,
+      "completion_95ci": [
+        0.2065,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1726,
+          "errors": 0,
+          "falls": null,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": 3,
+          "progress": null,
+          "position": [
+            26630.78125,
+            1100.7999267578125,
+            -11937.060546875
+          ],
+          "trace": "runs/retail/playSweet/w0/d8_n0.0_s0.jsonl",
+          "sha256": "93f528e9d0e25b02aca98b8c36ad9df666faf4b62aff432fa48a39425bb6c82f"
+        }
+      ],
+      "model_sha256": "a9e09b65ed28ad834e30c5197314277a67366dd27aae45abd229eeeda61260a4"
+    },
+    "playDS": {
+      "course": "ttc",
+      "policy": "sim_transfer:TransferPolicy:runs/retail/tr-ttc/policy.json",
+      "trials": 2,
+      "completed": 2,
+      "completion_95ci": [
+        0.3424,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 16,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8076,
+          "errors": 0,
+          "falls": null,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            2216.67138671875,
+            6885.698974609375,
+            2321.233154296875
+          ],
+          "trace": "runs/retail/playDS/w0/d16_n0.0_s0.jsonl",
+          "sha256": "609b43ad81be6193f6183f71cacbcaf4ec16c6c44cc35c58144e3658cd8cebc1"
+        },
+        {
+          "delay": 42,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8050,
+          "errors": 0,
+          "falls": null,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            2216.67138671875,
+            6885.698974609375,
+            2321.233154296875
+          ],
+          "trace": "runs/retail/playDS/w1/d42_n0.0_s0.jsonl",
+          "sha256": "5864ea1848edcd976fa8a9e0682d036d5c7f78598243d28cd2178c57a0cd81ee"
+        }
+      ],
+      "model_sha256": "675be206b2df9afbfe728140a9a7607174988ce5d8aa9e462903cf8079b929ed"
+    },
+    "playDSfast": {
+      "course": "ttc",
+      "policy": "sim_transfer:TransferPolicy:runs/retail/tr3-ttc/policy.json",
+      "trials": 3,
+      "completed": 3,
+      "completion_95ci": [
+        0.4385,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8092,
+          "errors": 0,
+          "falls": null,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            2216.67138671875,
+            6885.698974609375,
+            2321.233154296875
+          ],
+          "trace": "runs/retail/playDSfast/w0/d0_n0.0_s0.jsonl",
+          "sha256": "b9822540b382e1f10fb9d45662db71527661735e1fccea9cc040799d662f3bfd"
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8084,
+          "errors": 0,
+          "falls": null,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            2216.67138671875,
+            6885.698974609375,
+            2321.233154296875
+          ],
+          "trace": "runs/retail/playDSfast/w1/d8_n0.0_s0.jsonl",
+          "sha256": "170855499c06684f9fbe988bb20062578a4ba8ece6886aec12063af073b106f3"
+        },
+        {
+          "delay": 21,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 8071,
+          "errors": 0,
+          "falls": null,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            2216.67138671875,
+            6885.698974609375,
+            2321.233154296875
+          ],
+          "trace": "runs/retail/playDSfast/w2/d21_n0.0_s0.jsonl",
+          "sha256": "ff2d644fd23fa322370a16bb6deb11d866138821c8de9ee4270a62770c78c4f7"
+        }
+      ],
+      "model_sha256": "205957c5687d3789f943851d92af7441a2edee906806b45ac419b7bc57fbf4da"
+    },
+    "playDSerror": {
+      "course": "ttc",
+      "policy": "sim_transfer:TransferPolicy:runs/retail/tr-ttc/policy.json",
+      "trials": 1,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.7935
+      ],
+      "rows": [
+        {
+          "delay": 16,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 10500,
+          "errors": 13,
+          "falls": null,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            -761.208740234375,
+            -4709.998046875,
+            -483.60693359375
+          ],
+          "trace": "runs/retail/playDSerror/w0/d16_n0.003_s77.jsonl",
+          "sha256": "aae333a0a8fe85d18130b87c9a97a2cf2554a7df3ef22a3829ceb4ccd5b1bdeb"
+        }
+      ],
+      "model_sha256": "675be206b2df9afbfe728140a9a7607174988ce5d8aa9e462903cf8079b929ed"
+    },
+    "retry_clock": {
+      "course": "ttc",
+      "policy": "dolphin_policies:RetryClock:runs/retail/ttc-M2.policy.json",
+      "trials": 3,
+      "completed": 3,
+      "completion_95ci": [
+        0.4385,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 2,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 8041,
+          "errors": 26,
+          "falls": 1,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": 1.0,
+          "position": [
+            2223.58935546875,
+            6885.70263671875,
+            2346.66796875
+          ],
+          "trace": "runs/retail/retry_clock/w0/d2_n0.003_s77.jsonl",
+          "sha256": "404d12eca0c185961467bff1b1dae76e86b344651d4a83850692ce8f3ca2b3f6"
+        },
+        {
+          "delay": 16,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 8022,
+          "errors": 41,
+          "falls": 0,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": 1.0,
+          "position": [
+            2244.284423828125,
+            6885.689697265625,
+            2341.6513671875
+          ],
+          "trace": "runs/retail/retry_clock/w1/d16_n0.003_s77.jsonl",
+          "sha256": "add0de42595a6c5d12c838ff1eddf0c746479204510f1b00abb3d82f78cea328"
+        },
+        {
+          "delay": 42,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 9852,
+          "errors": 46,
+          "falls": 5,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": 1.0,
+          "position": [
+            2216.584716796875,
+            6885.6982421875,
+            2333.279296875
+          ],
+          "trace": "runs/retail/retry_clock/w2/d42_n0.003_s77.jsonl",
+          "sha256": "71cef5e2edfc6e7dbb6ff2b875518917b2cc6160b0d291da4487435c4575fe9e"
+        }
+      ]
+    },
+    "guardDS": {
+      "course": "ttc",
+      "policy": "sim_transfer:AssistedClock:runs/retail/tr3-ttc/policy.json|runs/retail/ttc-M2.policy.json",
+      "trials": 3,
+      "completed": 3,
+      "completion_95ci": [
+        0.4385,
+        1.0
+      ],
+      "rows": [
+        {
+          "delay": 2,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 8041,
+          "errors": 26,
+          "falls": 1,
+          "assisted": 3555,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            2223.58935546875,
+            6885.70263671875,
+            2346.66796875
+          ],
+          "trace": "runs/retail/guardDS/w0/d2_n0.003_s77.jsonl",
+          "sha256": "bbcc4637e73f6e20acfa2198b26a822ad158a317efa9ca7809874e2c25cdf355"
+        },
+        {
+          "delay": 16,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 8022,
+          "errors": 41,
+          "falls": 0,
+          "assisted": 3564,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            2244.284423828125,
+            6885.689697265625,
+            2341.6513671875
+          ],
+          "trace": "runs/retail/guardDS/w1/d16_n0.003_s77.jsonl",
+          "sha256": "75e65ae7ab41061ba215131842fa47ae34f6fc96aaab96a0f3bd08e5b8041a4e"
+        },
+        {
+          "delay": 42,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 9852,
+          "errors": 46,
+          "falls": 5,
+          "assisted": 4857,
+          "goal": "game_complete",
+          "complete": true,
+          "game_complete": true,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            2216.584716796875,
+            6885.6982421875,
+            2333.279296875
+          ],
+          "trace": "runs/retail/guardDS/w2/d42_n0.003_s77.jsonl",
+          "sha256": "208648c31205eff4063c9e764bade5abdff5c4d08cc3dac9ef4593da275d817e"
+        }
+      ],
+      "model_sha256": "205957c5687d3789f943851d92af7441a2edee906806b45ac419b7bc57fbf4da"
+    },
+    "backupDS": {
+      "course": "ttc",
+      "policy": "sim_transfer:AssistedClock:runs/retail/tr3-ttc/policy.json|runs/retail/ttc-M2.policy.json",
+      "trials": 3,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.5615
+      ],
+      "rows": [
+        {
+          "delay": 2,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 7734,
+          "errors": 41,
+          "falls": 4,
+          "assisted": 6086,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": null,
+          "position": [
+            -1984.529052734375,
+            -1296.34375,
+            289.59423828125
+          ],
+          "trace": "runs/retail/backupDS/w0/d2_n0.003_s77.jsonl",
+          "sha256": "4c1d9a5d1b0e17c7dfe06db0857f75f02b21ec2e93c72be76a015e7c27be5104"
+        },
+        {
+          "delay": 16,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 22000,
+          "errors": 42,
+          "falls": 3,
+          "assisted": 5679,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": null,
+          "position": [
+            -1984.5419921875,
+            1530.0,
+            -89.8388671875
+          ],
+          "trace": "runs/retail/backupDS/w1/d16_n0.003_s77.jsonl",
+          "sha256": "3497d7e2a11047f7685b30bf13970d8c855029084a2dd06a5ae86c56e62268dc"
+        },
+        {
+          "delay": 42,
+          "noise": 0.003,
+          "seed": 77,
+          "decisions": 2972,
+          "errors": 23,
+          "falls": 3,
+          "assisted": 2216,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": null,
+          "progress": null,
+          "position": [
+            50.74658203125,
+            -5556.8974609375,
+            -378.739501953125
+          ],
+          "trace": "runs/retail/backupDS/w2/d42_n0.003_s77.jsonl",
+          "sha256": "e26e11406f601119d7446415c133f826c2f57cdbbe276f9e3861681c1e88fa3e"
+        }
+      ],
+      "model_sha256": "205957c5687d3789f943851d92af7441a2edee906806b45ac419b7bc57fbf4da"
+    }
+  },
+  "ppo": {
+    "twisty": {
+      "end": {
+        "decision": 221,
+        "reason": "dead"
+      },
+      "checkpoint": "runs\\dolphin_dr_transfer\\twisty_dr_ppo.pt",
+      "checkpoint_sha256": "ab6eb1d735911a2e25b1b4ad857d9be217f395e2b6248c4ec337aa6288f3d250",
+      "course": "twisty",
+      "best_goal_distance_m": 370.3,
+      "max_progress_m": 7.9,
+      "repeat": 2
+    },
+    "sweet-sweet": {
+      "end": {
+        "decision": 90,
+        "reason": "dead"
+      },
+      "checkpoint": "runs\\dolphin_dr_transfer\\dr_ppo.pt",
+      "checkpoint_sha256": "62bb1e2d56004475dff17826b64bd385e67e9445320f1710ddb4e0c40e4ffe3e",
+      "course": "sweet-sweet",
+      "best_goal_distance_m": 291.29,
+      "max_progress_m": 1.71,
+      "repeat": 2
+    }
+  },
+  "physics": {
+    "course": "ttc",
+    "variant": "star_4_fast",
+    "samples": 4099,
+    "preroll": 274,
+    "previous_phase": 274,
+    "previous_variant": "star_4_fast",
+    "base": {
+      "all": {
+        "1": {
+          "count": 777,
+          "median_m": 0.0271,
+          "p90_m": 0.2584,
+          "mean_m": 0.1052
+        },
+        "5": {
+          "count": 777,
+          "median_m": 0.2321,
+          "p90_m": 1.0219,
+          "mean_m": 0.4039
+        },
+        "15": {
+          "count": 777,
+          "median_m": 1.2086,
+          "p90_m": 3.465,
+          "mean_m": 1.5887
+        },
+        "30": {
+          "count": 777,
+          "median_m": 3.1493,
+          "p90_m": 6.9299,
+          "mean_m": 3.508
+        }
+      },
+      "fall": {
+        "1": {
+          "count": 283,
+          "median_m": 0.043,
+          "p90_m": 0.5407,
+          "mean_m": 0.1955
+        },
+        "5": {
+          "count": 283,
+          "median_m": 0.2699,
+          "p90_m": 1.4362,
+          "mean_m": 0.5139
+        },
+        "15": {
+          "count": 283,
+          "median_m": 1.3189,
+          "p90_m": 3.6616,
+          "mean_m": 1.7055
+        },
+        "30": {
+          "count": 283,
+          "median_m": 2.7494,
+          "p90_m": 6.7418,
+          "mean_m": 3.2711
+        }
+      },
+      "jump": {
+        "1": {
+          "count": 21,
+          "median_m": 0.0047,
+          "p90_m": 0.0047,
+          "mean_m": 0.0052
+        },
+        "5": {
+          "count": 21,
+          "median_m": 0.0336,
+          "p90_m": 0.0336,
+          "mean_m": 0.1436
+        },
+        "15": {
+          "count": 21,
+          "median_m": 0.7308,
+          "p90_m": 0.7309,
+          "mean_m": 0.9442
+        },
+        "30": {
+          "count": 21,
+          "median_m": 3.8409,
+          "p90_m": 3.8409,
+          "mean_m": 3.9544
+        }
+      },
+      "run": {
+        "1": {
+          "count": 339,
+          "median_m": 0.0282,
+          "p90_m": 0.0769,
+          "mean_m": 0.0515
+        },
+        "5": {
+          "count": 339,
+          "median_m": 0.2372,
+          "p90_m": 0.6098,
+          "mean_m": 0.3273
+        },
+        "15": {
+          "count": 339,
+          "median_m": 1.2375,
+          "p90_m": 2.6281,
+          "mean_m": 1.4128
+        },
+        "30": {
+          "count": 339,
+          "median_m": 3.2643,
+          "p90_m": 6.2212,
+          "mean_m": 3.4581
+        }
+      },
+      "stand": {
+        "1": {
+          "count": 134,
+          "median_m": 0.0101,
+          "p90_m": 0.2706,
+          "mean_m": 0.066
+        },
+        "5": {
+          "count": 134,
+          "median_m": 0.1647,
+          "p90_m": 1.0531,
+          "mean_m": 0.406
+        },
+        "15": {
+          "count": 134,
+          "median_m": 1.111,
+          "p90_m": 4.9633,
+          "mean_m": 1.8884
+        },
+        "30": {
+          "count": 134,
+          "median_m": 3.237,
+          "p90_m": 9.0401,
+          "mean_m": 4.0647
+        }
+      }
+    },
+    "previous": {
+      "all": {
+        "1": {
+          "count": 777,
+          "median_m": 0.0168,
+          "p90_m": 0.2589,
+          "mean_m": 0.0973
+        },
+        "5": {
+          "count": 777,
+          "median_m": 0.0607,
+          "p90_m": 1.0705,
+          "mean_m": 0.2951
+        },
+        "15": {
+          "count": 777,
+          "median_m": 0.2779,
+          "p90_m": 2.6002,
+          "mean_m": 0.9861
+        },
+        "30": {
+          "count": 777,
+          "median_m": 0.6153,
+          "p90_m": 5.8566,
+          "mean_m": 1.8162
+        }
+      },
+      "fall": {
+        "1": {
+          "count": 283,
+          "median_m": 0.0255,
+          "p90_m": 0.491,
+          "mean_m": 0.1831
+        },
+        "5": {
+          "count": 283,
+          "median_m": 0.0862,
+          "p90_m": 1.2942,
+          "mean_m": 0.3691
+        },
+        "15": {
+          "count": 283,
+          "median_m": 0.3389,
+          "p90_m": 2.5627,
+          "mean_m": 0.9934
+        },
+        "30": {
+          "count": 283,
+          "median_m": 0.5752,
+          "p90_m": 4.0332,
+          "mean_m": 1.5395
+        }
+      },
+      "jump": {
+        "1": {
+          "count": 21,
+          "median_m": 0.0162,
+          "p90_m": 0.0163,
+          "mean_m": 0.0125
+        },
+        "5": {
+          "count": 21,
+          "median_m": 0.2831,
+          "p90_m": 0.3238,
+          "mean_m": 0.3879
+        },
+        "15": {
+          "count": 21,
+          "median_m": 1.8468,
+          "p90_m": 1.9399,
+          "mean_m": 1.9606
+        },
+        "30": {
+          "count": 21,
+          "median_m": 6.1708,
+          "p90_m": 7.2077,
+          "mean_m": 6.0875
+        }
+      },
+      "run": {
+        "1": {
+          "count": 339,
+          "median_m": 0.0126,
+          "p90_m": 0.0625,
+          "mean_m": 0.0383
+        },
+        "5": {
+          "count": 339,
+          "median_m": 0.0305,
+          "p90_m": 0.35,
+          "mean_m": 0.1413
+        },
+        "15": {
+          "count": 339,
+          "median_m": 0.0406,
+          "p90_m": 1.2498,
+          "mean_m": 0.4743
+        },
+        "30": {
+          "count": 339,
+          "median_m": 0.0875,
+          "p90_m": 2.5518,
+          "mean_m": 1.0689
+        }
+      },
+      "stand": {
+        "1": {
+          "count": 134,
+          "median_m": 0.0203,
+          "p90_m": 0.2782,
+          "mean_m": 0.0785
+        },
+        "5": {
+          "count": 134,
+          "median_m": 0.2,
+          "p90_m": 1.3665,
+          "mean_m": 0.5132
+        },
+        "15": {
+          "count": 134,
+          "median_m": 1.1793,
+          "p90_m": 6.2379,
+          "mean_m": 2.1128
+        },
+        "30": {
+          "count": 134,
+          "median_m": 2.7616,
+          "p90_m": 8.5157,
+          "mean_m": 3.6217
+        }
+      },
+      "hardest_previous_decile": {
+        "1": {
+          "count": 78,
+          "median_m": 0.0315,
+          "p90_m": 0.4063,
+          "mean_m": 0.1622
+        },
+        "5": {
+          "count": 78,
+          "median_m": 1.0506,
+          "p90_m": 1.6666,
+          "mean_m": 0.9306
+        },
+        "15": {
+          "count": 78,
+          "median_m": 5.3549,
+          "p90_m": 6.5689,
+          "mean_m": 4.2696
+        },
+        "30": {
+          "count": 78,
+          "median_m": 7.4534,
+          "p90_m": 11.2579,
+          "mean_m": 8.3768
+        }
+      }
+    },
+    "calibrated": {
+      "all": {
+        "1": {
+          "count": 777,
+          "median_m": 0.0137,
+          "p90_m": 0.1911,
+          "mean_m": 0.0923
+        },
+        "5": {
+          "count": 777,
+          "median_m": 0.0608,
+          "p90_m": 0.7324,
+          "mean_m": 0.27
+        },
+        "15": {
+          "count": 777,
+          "median_m": 0.2779,
+          "p90_m": 1.9399,
+          "mean_m": 0.7857
+        },
+        "30": {
+          "count": 777,
+          "median_m": 0.4695,
+          "p90_m": 4.1232,
+          "mean_m": 1.4821
+        }
+      },
+      "fall": {
+        "1": {
+          "count": 283,
+          "median_m": 0.0255,
+          "p90_m": 0.491,
+          "mean_m": 0.1831
+        },
+        "5": {
+          "count": 283,
+          "median_m": 0.0862,
+          "p90_m": 1.2942,
+          "mean_m": 0.3691
+        },
+        "15": {
+          "count": 283,
+          "median_m": 0.3389,
+          "p90_m": 2.5627,
+          "mean_m": 0.9934
+        },
+        "30": {
+          "count": 283,
+          "median_m": 0.5611,
+          "p90_m": 4.0332,
+          "mean_m": 1.5313
+        }
+      },
+      "jump": {
+        "1": {
+          "count": 21,
+          "median_m": 0.0162,
+          "p90_m": 0.0163,
+          "mean_m": 0.0125
+        },
+        "5": {
+          "count": 21,
+          "median_m": 0.2831,
+          "p90_m": 0.3238,
+          "mean_m": 0.3879
+        },
+        "15": {
+          "count": 21,
+          "median_m": 1.8468,
+          "p90_m": 1.9399,
+          "mean_m": 1.9606
+        },
+        "30": {
+          "count": 21,
+          "median_m": 6.1708,
+          "p90_m": 7.2077,
+          "mean_m": 6.0875
+        }
+      },
+      "run": {
+        "1": {
+          "count": 339,
+          "median_m": 0.0124,
+          "p90_m": 0.0624,
+          "mean_m": 0.0367
+        },
+        "5": {
+          "count": 339,
+          "median_m": 0.0305,
+          "p90_m": 0.35,
+          "mean_m": 0.1336
+        },
+        "15": {
+          "count": 339,
+          "median_m": 0.0406,
+          "p90_m": 1.2175,
+          "mean_m": 0.4113
+        },
+        "30": {
+          "count": 339,
+          "median_m": 0.0875,
+          "p90_m": 2.5023,
+          "mean_m": 0.8947
+        }
+      },
+      "stand": {
+        "1": {
+          "count": 134,
+          "median_m": 0.0105,
+          "p90_m": 0.152,
+          "mean_m": 0.0536
+        },
+        "5": {
+          "count": 134,
+          "median_m": 0.2,
+          "p90_m": 1.3272,
+          "mean_m": 0.3871
+        },
+        "15": {
+          "count": 134,
+          "median_m": 0.6234,
+          "p90_m": 2.6013,
+          "mean_m": 1.1104
+        },
+        "30": {
+          "count": 134,
+          "median_m": 1.7814,
+          "p90_m": 4.5827,
+          "mean_m": 2.1427
+        }
+      },
+      "hardest_previous_decile": {
+        "1": {
+          "count": 78,
+          "median_m": 0.0163,
+          "p90_m": 0.4063,
+          "mean_m": 0.1157
+        },
+        "5": {
+          "count": 78,
+          "median_m": 0.5272,
+          "p90_m": 1.6666,
+          "mean_m": 0.7118
+        },
+        "15": {
+          "count": 78,
+          "median_m": 1.8468,
+          "p90_m": 6.2642,
+          "mean_m": 2.4932
+        },
+        "30": {
+          "count": 78,
+          "median_m": 6.3201,
+          "p90_m": 8.4583,
+          "mean_m": 5.3058
+        }
+      }
+    }
+  },
+  "physics_validation": {
+    "clockM2/w0": {
+      "original": {
+        "1": {
+          "count": 1087,
+          "median_m": 0.0002,
+          "p90_m": 0.1,
+          "mean_m": 0.0597
+        },
+        "5": {
+          "count": 1087,
+          "median_m": 0.0008,
+          "p90_m": 0.7442,
+          "mean_m": 0.1929
+        },
+        "15": {
+          "count": 1087,
+          "median_m": 0.003,
+          "p90_m": 1.8583,
+          "mean_m": 0.5313
+        },
+        "30": {
+          "count": 1087,
+          "median_m": 0.0158,
+          "p90_m": 3.7295,
+          "mean_m": 0.9492
+        }
+      },
+      "updated": {
+        "1": {
+          "count": 1087,
+          "median_m": 0.0002,
+          "p90_m": 0.125,
+          "mean_m": 0.0626
+        },
+        "5": {
+          "count": 1087,
+          "median_m": 0.0008,
+          "p90_m": 0.7416,
+          "mean_m": 0.1897
+        },
+        "15": {
+          "count": 1087,
+          "median_m": 0.003,
+          "p90_m": 1.8583,
+          "mean_m": 0.5281
+        },
+        "30": {
+          "count": 1087,
+          "median_m": 0.0158,
+          "p90_m": 3.717,
+          "mean_m": 0.946
+        }
+      }
+    },
+    "retry_clock/w2": {
+      "original": {
+        "1": {
+          "count": 1346,
+          "median_m": 0.0001,
+          "p90_m": 0.0659,
+          "mean_m": 0.0489
+        },
+        "5": {
+          "count": 1346,
+          "median_m": 0.0026,
+          "p90_m": 0.6904,
+          "mean_m": 0.1848
+        },
+        "15": {
+          "count": 1346,
+          "median_m": 0.014,
+          "p90_m": 1.8097,
+          "mean_m": 0.474
+        },
+        "30": {
+          "count": 1346,
+          "median_m": 0.0299,
+          "p90_m": 3.4683,
+          "mean_m": 0.8234
+        }
+      },
+      "updated": {
+        "1": {
+          "count": 1346,
+          "median_m": 0.0001,
+          "p90_m": 0.08,
+          "mean_m": 0.0518
+        },
+        "5": {
+          "count": 1346,
+          "median_m": 0.0026,
+          "p90_m": 0.6904,
+          "mean_m": 0.1824
+        },
+        "15": {
+          "count": 1346,
+          "median_m": 0.014,
+          "p90_m": 1.8215,
+          "mean_m": 0.4714
+        },
+        "30": {
+          "count": 1346,
+          "median_m": 0.0299,
+          "p90_m": 3.4486,
+          "mean_m": 0.8205
+        }
+      }
+    }
+  }
+}

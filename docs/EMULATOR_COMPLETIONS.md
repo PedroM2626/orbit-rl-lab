@@ -1,0 +1,501 @@
+# Retail emulator replays
+
+## Physics and controller checks, 20 December 2026
+
+The [calibration report](../benchmarks/transfer_physics_20261220.json)
+contains the inputs, selected parameters, error by movement type, and emulator
+results. Across 36 additional starts, none reached the goal. Eight earlier
+greedy starts are included as controls. Models did not learn from the
+emulator. Calibration uses its telemetry, so these are transfer experiments
+on known starting slots.
+
+The fit uses eight earlier traces per course. Measurements below use eight
+other traces per course from checkpoint 3000. Each window starts at the
+observed pose and runs freely for 30 controls (one second). The windows
+overlap. Values are position errors in metres.
+
+| Course | Windows | Mean before | Mean after | P90 before | P90 after |
+|---|---:|---:|---:|---:|---:|
+| Twisty | 325 | 4.37 | 4.12 | 9.32 | 9.54 |
+| Sweet Sweet | 589 | 3.09 | 3.00 | 6.55 | 6.39 |
+
+The fitted profiles remain optional. Twisty's tail error increased. Sweet
+Sweet's average long-jump error at 15 controls increased from 1.20 to 1.25 m.
+At four identical start delays (0, 1, 8, 37), Sweet Sweet's best reduction
+in distance to the star improved from 36.83 to 53.55 m. This metric does
+not measure arc length along the course.
+
+Use `tools/fit_transfer_physics.py` with separate `--fit` and `--check`
+trace lists and a new output directory. Set `MARIO_RL_TRANSFER_PROFILE`
+to that directory only for the corresponding course. The directory
+holds both the level copy and the timing offset. Set the environment
+variable in the test process only. The default levels are unchanged.
+
+In the report, `live23` uses the fitted Wii profiles. `live24` adds
+`@greedy+contact`, which lets the same network reconsider a held action
+after a contact change. This improved the best greedy Twisty advance
+from 11.38 to 17.88 m but reduced Sweet Sweet's best to 27.63 m.
+The DS network used contact recovery in both `live23-ttc` and
+`noise23-ttc`. The higher hold probability of 0.03 changed 20 commands
+in four starts. The simulator mirror applied the delivered controls.
+
+For the local controllers, `recover23` looks for a nearby support after
+a fall. `recover24` excludes recently retried landings. Its maximum
+matched index in the simulator sequence increased on the three DS starts
+but all ended in death. The local policy's progress field is a fraction
+of the simulator sequence. It cannot establish a finish. Center still
+requires all three ordered gates and stops before the battle.
+
+### Rechecking simulator compatibility
+
+`tools/verify_transfer_route.py LEVEL VARIANT ROUTE --library GPU_LIBRARY`
+uses the host and device entry points of one library. A matching failure
+means the route cannot be reused. For example, both backends of the older
+GPU build fell on control 421 of a 7,799-control Center route, while a
+separate CPU build finished it. Periodic PPO evaluation now uses the host
+library of the training batch. The trainer warns about early termination
+while building anchors. Use `--verify-explore-finish` to require a native
+success on the last control before permitting training. Partial explorations
+can still be used without this option.
+
+On the 7,809-control Center discovery, the first CPU/GPU split occurred
+at control 4,078. A reversed stick on an inclined floor gave opposite
+turns from a near-zero lateral component. Both backends now continue an
+existing turn or choose a fixed side within eight float epsilons. This
+also changed a later reversal on the host. The original sequence fell at
+7,109 under the new rule.
+
+To recover the discovery, supply an archive made by `sim_local_policy.py`
+on the original simulator build. Run the following on the updated build.
+The repair tool compares candidate controls with the old simulated poses.
+It writes a new sequence only after the simulator confirms success.
+
+```sh
+python tools/repair_transfer_route.py LEVEL OLD_ROUTE OLD_ARCHIVE NEW_ROUTE --start 6992
+python tools/verify_transfer_route.py LEVEL course_before_bowser NEW_ROUTE --library GPU_LIBRARY
+python tools/sim_local_policy.py LEVEL course_before_bowser NEW_ROUTE NEW_ARCHIVE
+```
+
+The search changed eight controls between 6,998 and 7,019. The refitted
+feedback policy reached the entrance in 7,809 simulator controls on CPU.
+In Dolphin both `recover25-center` starts ended before the repaired section,
+at the same matched indices as `recover24-center`.
+
+For each recorded position, the report measures distance to the nearest
+simulated centre within 30 samples either side of the controller index.
+The first 15 consecutive samples more than one metre away started at
+controls 25 and 26 for `recover25-center`, and 129, 128 and 90 for
+`recover24-ttc` (delays 0, 1 and 8). All five deviations started in
+the air. This compares closed-loop paths and includes steering errors.
+It does not isolate a particular physics parameter.
+
+## Simulator-only follow-up, 20 December 2026
+
+The [follow-up trials](../benchmarks/sim_only_followup_20261220.json)
+record 64 emulator starts, including retests of the same delays and
+weights across adapter revisions. None finished. These are diagnostic
+trials, not independent samples of success probability.
+
+| Course | Starts | Observations |
+|---|---:|---|
+| Twisty Trials | 20 | Checkpoint 2700 reduced the distance to the goal by 105.29 m at delay 1 with sampling seed 7. |
+| Sweet Sweet | 20 | The policy now uses the same seven-control belt phase correction as the physics probe. |
+| Center | 5 | The goal requires all three entrance gates in order. The camera preview does not count. |
+| Tick Tock Clock DS | 19 | The controller resumed movement after a frozen clock at the sign. It subsequently fell. |
+
+The PPO weights and the local policies used simulator data exclusively.
+The level calibration and controller fixes used observations of the real
+games. No emulator trajectory supplies training labels to these tools.
+The results include multiple versions of the same controller. For DS,
+`local274` is the clock-aligned baseline, `local275` defers an early
+takeoff, `local276` retries an ignored edge, and `local277` and `local278`
+test vertical and three-dimensional drift checks respectively.
+`live274` and `live275` test the initialized network before and after
+acknowledging the sign dialogue. The latter pauses inference and confirms
+the dialogue every twelve controls until gameplay resumes.
+
+The Center discovery run took 11,430,866 transitions. Its 7,799-control
+route finished on the CPU and failed at control 421 on the GPU. The
+older 7,808-control route still works with its matching simulator build.
+That build reached anchor 7,741 on the GPU. The whole-course timeout
+now scales with discovery length, including stage zero.
+
+The DS search used the initial mechanism phase of 274 controls. It found
+a 2,664-control route after 4,562,755 transitions. The local policy
+reproduced that win on the native simulator with the original seed.
+`tools/sim_local_policy.py` verifies a simulator win before fitting a
+local policy. `tools/initialize_sim_actor.py` initializes PPO from simulator
+exploration using the training observation format. Matching training labels
+is not equivalent to a win.
+
+`tools/evaluate_sim_checkpoints.py --watch` copies new PPO checkpoints
+with a full-start training win at stage zero. It checks the exact update
+in the training log, tries greedy and sampled inference, and records model
+and trace hashes for verified wins. The watcher stops per course after a
+win, the final checkpoint, or one hour without new log entries.
+
+## Simulator-assisted transfer, 20 December 2026
+
+The [training and replay report](../benchmarks/sim_transfer_20261220.json)
+separates standalone policies, planner assistance and simulator-only PPO.
+All models and recordings are private local files. The report includes
+hashes so a model can be matched to the trial that actually used it.
+
+Training combines 20,271 demonstrated decisions with 10,907 simulated
+states. The Rust probe starts at observed states, applies two controls
+perpendicular to the original direction and evaluates alternative steering
+directions. Each branch scores position and velocity over three controls
+and penalizes deaths. The remaining two actions come from the demonstration.
+6,888 branch examples favor a different steering choice. Buttons other than
+direction are retained from the expert. The DS training branches omit run
+transitions because the selected native profile models walking.
+
+One decision tree per course learns both sets, with five times the sample
+weight on the demonstrations. TransferPolicy reads live movement, pose,
+camera and contact information. No reference trajectory or emulator save
+is loaded by the decision tree. The harness loads the initial state once
+per trial. These are demonstration-assisted results on the same starting
+slots, with extensive overlap between training and evaluation trajectories.
+
+| Course | Delay in 30 Hz controls | Standalone outcome |
+|---|---|---|
+| Twisty Trials | 1 | Star in 1,736 controls |
+| Sweet Sweet | 8 | Star in 1,726 controls |
+| Center | 0, 21, 37 | All three reached the boss entrance after the climb |
+| Center | 599, 820 | Both died before the climb |
+| Tick Tock Clock | 0, 8, 21 | All three collected star 4 and left the course |
+
+The Center comparison at 0, 37, 599 and 820 improved from 0/4 for Defender
+to 2/4 for the learned controller. The separate delay 21 test also succeeded.
+The two independently trained simulator-only PPO checkpoints died after
+91 decisions on Sweet Sweet and 222 on Twisty. These runs do not establish
+transfer from simulator-only training.
+
+### Simulator-only checkpoints after the Galaxy physics changes
+
+The [frozen checkpoint comparison](../benchmarks/ppo_transfer_20261220.json)
+uses the same weights in the native simulator and the emulator. Each native
+batch started at spawn with seed 7, 64 camera angles, eight-way stick
+quantization and camera drift. The greedy batch always takes the highest
+scoring action. The sampled batch draws actions from the network.
+
+| Course | Native greedy | Native sampled | Emulator greedy |
+|---|---:|---:|---:|
+| Twisty Trials | 63/64 | 57/64 | 0/10 |
+| Sweet Sweet | 62/64 | 59/64 | 0/10 |
+| Tick Tock Clock | 0/64 | 0/64 | 0/2 |
+
+The Wii delays were 0, 1, 2, 4, 8, 16, 21, 37, 42 and 75. A second pass
+with the mirror pose updated even on held controls and filtered crouches
+also applied to the mirror scored 0/4 on each course (0, 1, 2 and 37).
+Sweet Sweet reached 1,118 controls in the first pass. Survival time alone
+does not indicate a finish. The DS checkpoint still trained near the end
+of the route at stage 77 of 87 (stage 0 starts at spawn). Neither native
+batch could finish from spawn. The DS emulator limit was 12,000 controls.
+
+For a new reverse curriculum run, `--explore-rehearsal-prob 0.25` allocates
+one quarter of anchor resets on average to easier anchors after a full
+window without wins. The initial range of three grows to six after eight
+winless windows, then by three every four windows. Their wins cannot
+advance the stage. A win from the current or harder anchors resets the range.
+The default is zero. The frozen runs predate this experiment.
+
+### Where the Twisty network falls, 21 December 2026
+
+The [follow-up report](../benchmarks/sim_physics_dr_20261221.json) looks at the
+four greedy Dolphin starts of Twisty checkpoint 3000. Three left the start
+platform by its left front corner, after 47 to 55 controls. The fourth
+reached the first prism and fell from it after 83 controls. In the
+simulator the same weights take that corner too. About six controls after
+the floor ends, during the run past the ledge, they press jump and land on
+the prism. In Dolphin the network pressed no jump there and Mario fell
+beside the prism. The learned route depends on the most uncertain part of
+the ledge measurements. In Dolphin, Mario also stood still for about 14
+controls while the first commands were held.
+
+With the current ledge, run-on and spin-wall laws, the native simulator
+still finishes most starts. Twisty scored 59/64 greedy and 61/64 sampled.
+Sweet Sweet scored 60/64 and 58/64. The setup was the same as above.
+
+`player_physics.galaxy_air_dr` varies `coast`, `ledge`, `spin_wall` and
+`fall_entry` per run (see [LEVELS](LEVELS.md)). Two runs continue from the
+best Twisty and Sweet Sweet weights with a spread of 0.4. The run past the
+ledge then lasts three to seven frames, so a jump after the floor ends is
+no longer reliable.
+
+### DS input recovery
+
+With delays 2, 16 and 42, seed 77 and hold probability 0.003, RetryClock
+finished 3/3 with 26, 41 and 46 changed commands. The earlier version that
+returned control to the tree after brief agreement finished 0/3. AssistedClock
+now uses the planner on every disagreement after the first changed command.
+It finished 3/3 with 3,555/8,041, 3,564/8,022 and 4,857/9,852 commands
+overridden. These are assisted runs. An earlier standalone tree failed the
+single noisy trial at delay 16. The clean-delay results above do not
+establish independent recovery under noise.
+
+Run in the DS environment with a fresh destination directory.
+
+```powershell
+python tools/dolphin_robustness.py ttc "sim_transfer:AssistedClock:runs/retail/tr3-ttc/policy.json|runs/retail/ttc-M2.policy.json" runs/retail/recheck-guard --delays 2 16 42 --noise 0.003 --seeds 77 --limit 22000 --workers 3
+```
+
+The DS upper hand uses a fitted initial yaw of 72 degrees in the fast-clock
+profile. With the same clock reading of 274, one-second p90 error over
+777 windows fell from 5.857 to 4.123 m. Median error fell from 0.615 to
+0.470 m. On two other routes (1,087 and 1,346 windows, excluding runs with
+the Y button down within a window), the p90 reductions were much smaller,
+3.730 to 3.717 m and 3.468 to 3.449 m.
+
+### Reproducing the learned controller runs
+
+Build the native probe and fit using the repository environment with NumPy
+and scikit-learn. Run the final command in the smg-rl environment for Wii
+or the mario64ds-rl environment for DS. Replace the paths with fresh output
+directories on subsequent runs. The example uses the locally recorded
+Center demonstration. Training stops at the entrance even for a longer file.
+
+```powershell
+cargo build --release --locked --target-dir target/lava --example probe_dynamics
+python tools/sim_transfer.py center runs/retail/full-center/trace.jsonl runs/fit-center
+python tools/dolphin_robustness.py center sim_transfer:TransferPolicy:runs/fit-center/policy.json runs/check-transfer --workers 2 --delays 0 37 599 820 --limit 10500
+```
+
+For the DS training trace use the successful two-frame telemetry in
+`runs/retail/clockM2/w0/d2_n0.0_s0.jsonl`. The earlier four-frame visual
+agent logs have different fields and timing.
+
+## Current course goals and recovery, 20 December 2026
+
+The [recovery report](../benchmarks/emulator_recovery_20261220.json) separates
+full entry trials from practice states. All delays below use two frames per
+control. Recordings, entry states, models and games remain private and local.
+
+| Controller | Test | Completions |
+|---|---|---:|
+| CenterRunner | Dolphin, delays 1 and 37 | 2/2 |
+| Defender | Dolphin, delays 0, 37, 599 and 820 | 0/4 |
+| ClockTracker M2 | DeSmuME, delays 2, 16 and 42 | 3/3 |
+| ClockTracker M2 | Same delays with button holds, seed 77 | 2/3 |
+
+**Center** ends after the final climb. The movie puts the player at the exit
+before the climb, so CenterCourse requires two ordered stair gates before the
+arrival pose. Logs report course_complete separately from the game's complete
+flag. CenterRunner uses an imitation tree through the launch, acknowledges
+dialogue and steers from the live position. The two runs took 8,603 and 8,567
+active controls with two health points left. Both delays fit inside the
+demonstration's initial idle period. The earlier boss runs below are historical.
+
+On the late lava ascent, reference 61 with the section 30 platform offset
+increased by four controls passed 9/12 practice starts, equal to the
+unshifted version with fewer hits. CenterDefender then reached the course
+goal from one of those starts in 2,257 controls with all three health points.
+The four full Defender tests died earlier. For the stairs alone, a test
+starting at the preview forced right for five controls every 89 controls
+and left for eight every 123, starting the cycles at the preview and applying
+them after landing. A lateral error over 1.10 m triggers a corrective spin
+in the air. This setting completed the tuning trial in 1,283 controls
+(landingAlt0/55). Checking the final stair logic offline reproduced the
+commands of both full wins, the section 30 win and the right-only trial.
+
+**Tick Tock Clock** uses current platform angles, a route recording, floor
+connectivity and player telemetry. The controller can relocate after a fall
+and wait for a safe departure. The three delays correspond to 1, 8 and 21
+of the older visual agent's four-frame decisions. All three synchronized to
+the same cycle and entered the star state before leaving course 14. With
+probability 0.003 per decision of holding the previous command for 2–6
+controls, delays 16 and 42 finished despite 30 and 34 changed commands.
+Delay 2 failed after 96 changed commands. These small tests share one entry
+state and do not measure generalization to arbitrary clock settings.
+
+The DS8 clock setting reads 1 (fast). Platform pitch gives initial clock
+274, independently confirmed by readings 276, 290 and 316 after the delays.
+The earlier slow-clock proxy is superseded. On the same 777 local windows,
+median one-second error fell from 0.691 to 0.615 m. Mean error in the previous
+worst tenth fell from 8.176 to 7.662 m, but overall p90 rose from 4.715 to
+5.857 m. On Center's 1,712 pre-battle windows the corresponding medians were
+2.637 and 1.902 m, the worst-tenth means 10.536 and 6.074 m. Both Center
+profiles used the same native build with lava steps. These are calibration
+routes. The [earlier four-course measurements](../benchmarks/route_recovery_20261219.json)
+used the preceding build and clock assumptions.
+
+The local original Center file retains the geometry and timings used by the
+archived native sequence (8/8). Directly replacing its mechanisms broke that
+sequence (0/8). The calibrated profile upgrades the twenty lava steps and
+the gravity carriers in memory. Its generated level matched the measured
+level used above. The uncalibrated base row in the December 20 report was
+measured with the upgraded mechanisms already present. Fresh imports may
+also have them. The old native sequence should only be compared against
+its recorded level fingerprint.
+
+Run from the repository root with the private local files. The DS commands
+use the mario64ds-rl Python environment and the Wii commands use smg-rl.
+
+```powershell
+python tools/dolphin_robustness.py ttc dolphin_policies:ClockTracker:runs/retail/ttc-M2.policy.json runs/ds-delays --workers 3 --delays 2 16 42 --limit 22000
+python tools/dolphin_robustness.py ttc dolphin_policies:ClockTracker:runs/retail/ttc-M2.policy.json runs/ds-holds --workers 3 --delays 2 16 42 --limit 22000 --noise 0.003 --seeds 77
+python tools/dolphin_robustness.py center dolphin_policies:CenterRunner:runs/retail/stairs.model runs/course-delays --workers 2 --delays 1 37 --limit 22000
+```
+
+## Historical demonstrations
+
+The [replay measurements](../benchmarks/emulator_completions_20261218.json) cover one mission
+per course, starting from local entry states. The emulator receives buttons
+only. These runs use recorded human inputs and scripted controls. The separate
+[policy results](../benchmarks/retail_policies_20261219.json) document autonomous decisions.
+
+| Course | Private recording under runs/human-demonstrations | State | Verification |
+|---|---|---|---|
+| Sweet Sweet | human-20261028-104704-776198/completed/attempt-000003 | RMGE01.s01 | Dolphin completion |
+| Twisty Trials | human-20261028-124106-587624/completed/attempt-000002 | SB4E01.s01 | Dolphin completion |
+| Center of the Universe | human-20261029-125938-203424/goal-candidates/attempt-000002 | RMGE01.s03 | Grand Star after Bowser |
+| Tick Tock Clock | 20261103-181832/completed/attempt-000005 | ds8 | Star 4 pickup and course exit |
+
+Center uses the 7,103 decisions in the owner's demonstration to reach the
+launch star. The [continuation](../benchmarks/center_dolphin_finish.json) adds
+8,647 two-frame inputs for the launch, stairs, three arenas and Grand Star.
+Each segment contains a repeat count and simultaneous buttons. State restores
+were used to find inputs. Verification starts over at slot 3 and uses no
+intermediate restores. The suffix digest covers little-endian float32 XYZ
+triples sampled after every input. The earlier scripted sequence ending at
+the stairs remains a separate simulator benchmark.
+
+For DS the recording ends during the victory animation. Preserve the four
+individual frame masks and wait with neutral input for the near-star course
+exit. The black-screen death heuristic is disabled because the exit fades
+to black. The course field changes while the level unloads. Its transient
+value is not the ID of a destination level. DS reference positions have
+three decimal places, so comparison allows 0.001 game units of Euclidean
+error. Wii positions match exactly. This compares two executions in the
+same emulator, independently of the native simulator.
+
+## Closed-loop controllers, 19 December 2026
+
+| Course | Entry-to-goal decisions | Method |
+|---|---:|---|
+| Twisty Trials | 1,737 | Imitation tree |
+| Sweet Sweet | 1,734 | Imitation tree |
+| Center of the Universe | 15,750 | Imitation tree including all three fights |
+| Tick Tock Clock | 2,049 | Visual S9 policy and transfer specialist, seed 44 |
+
+The three Wii trees in tools/dolphin_imitation.py were fitted to one successful
+trace each. They read position, motion history, duration at rest, contact,
+health and actor state. They choose buttons directly from the tree without
+reading a demonstration during the run. All three reproduced the demonstrated
+trajectory from the fixed entry state. This is a training-set result. Sweet
+Sweet also failed once on a one-frame phase difference, then succeeded on a
+fresh start. Explicitly reloading the entry slot after renderer startup
+also yielded a win in 1,734 decisions. One repeat cannot establish stability.
+
+The DS visual agent uses a known route for its handover at waypoint 340.
+Both networks choose actions from screen stacks. The star was visible at
+decision 2,000 and the exit signal fired at 2,049. Delaying control by 1, 8
+or 21 decisions broke the visual policy in all three trials. Local guidance
+through the first 24 waypoints improved the best delayed progress from
+17 to 203 of 370 waypoints. None of these three trials reached the star.
+Extending guidance with motion history to waypoint 365 also failed, with
+progress of 64, 24 and 25 waypoints for the same delays.
+
+### Robustness
+
+The Tracker profiles in tools/dolphin_policies.py use a reference path,
+world-space feedback and mechanism timing. They were tuned by practice in
+Dolphin. In eight start delays, they completed Twisty and Sweet Sweet 8/8
+each. Under injected holds (probability 0.003 per decision, length 2–6)
+they finished 7/8 and 3/8 respectively. These are different controllers from
+the trees. The results cover a small set of starts.
+
+The original Center tracker reached 6/16 in its first section. CenterHybrid
+counts the initial neutral hold toward time at rest on the entry floor.
+This preserves the phase of the approach for short delays. The approach
+reached the fight for delays 0, 2 and 21. Switching to Bowser rules at the
+first arena led to three deaths in the second. Switching immediately on
+entry into the third arena led to two deaths in the third.
+Waiting for ground contact alone failed twice. Waiting for contact and
+the opening stomp at age 76 or later succeeded in one full run with a
+21-decision delay. The hybrid collected the Grand Star after 15,694
+active decisions with one health point left. This variant has one trial.
+
+BowserFight in tools/dolphin_bowser.py uses hand-written rules and live
+boss state. Earlier trials from saves in the three arenas beat Bowser in
+6/11 starts. Four of the six wins stalled before the Grand Star because of
+a stuck jump button. After the fix the two repeated trials reached the star.
+In the second arena all 30 recorded hits on a standing Bowser had a plant
+within 1.9 m. Mario spins into one of the 14 plants and it swings into him.
+
+## Native route calibration
+
+Each comparison uses the original level and a copy with opt-in physics.
+World objects, clones and hazards are preserved. Every five controls the
+probe copies the simulator state aligned with observed motion and lets it
+run freely for up to 30 controls. Windows containing flagged discontinuities
+are skipped. The windows overlap. This measures local prediction on the
+calibration routes, without establishing end-to-end equivalence.
+
+| Route | Windows | Median error at 1 s, original → calibrated | 90th percentile at 1 s |
+|---|---:|---:|---:|
+| Twisty Trials | 342 | 2.127 → 1.892 m | 6.842 → 4.864 m |
+| Sweet Sweet | 341 | 0.766 → 0.698 m | 3.590 → 3.034 m |
+| Center | 3,060 | 1.399 → 0.624 m | 6.206 → 6.020 m |
+| Tick Tock Clock | 777 | 3.171 → 0.950 m | 6.858 → 6.296 m |
+
+The report breaks out 1, 5, 15 and 30 steps. Some shorter-horizon tail
+errors increased. Center includes scripted portions and gravity changes.
+The native simulator lacks the full Bowser encounter. DS uses the slow-clock
+star 4 variant as a proxy, the measured desired heading, the integer motion
+model and a walking cap for the policy without Y. The original clock speed
+has not been independently established. At one second the median DS errors
+were 1.137 m for fast, 1.058 m for stopped and 0.946 m for random. The
+small difference from slow does not identify the clock setting.
+The Wii profiles change foot contact,
+wall radius, fall speed and spin response. Use --retail-physics in
+tools/dolphin_closed_loop.py for these mirrors. The original level JSON
+and default native physics remain available.
+
+## Running locally
+
+Use the smg-rl Windows environment for Wii, with the native Dolphin bridge,
+private games under roms, and matching state files in the harness data
+directory. Use the mario64ds-rl environment for DS from its repository root.
+Each output directory must be new. The demonstration path points to the
+attempt containing manifest.json and trajectory.csv.
+
+```powershell
+python tools/replay_emulator_demo.py center --demo $attempt --harness local_assets/smg_rl --dolphin $exe --out runs/check-center
+python tools/calibrate_emulator_start.py center runs/check-center/trace.jsonl
+python "$project/tools/replay_emulator_demo.py" ttc --demo $dsAttempt --harness . --out "$project/runs/check-ttc"
+```
+
+The other Wii course keys are sweet-sweet and twisty. The start calibration
+command uses the project's Python environment and native BatchEnv library.
+It advances neutral inputs to first grounded contact within 1 mm of the
+emulator start, using the 0.45 m body radius on the starting floor. For
+live policy comparisons, --align-grounded-start in tools/dolphin_closed_loop.py
+applies this procedure after the requested phase pre-roll. Both mirrors
+follow the same initial clock. Terminal distances in the start calibration
+report use the actor origin and the imported collectible, which can differ
+during pickup and on curved worlds.
+
+### Policy and route commands
+
+Fit with scikit-learn and NumPy. Play and acquire telemetry using smg-rl.
+Use the calibrated level written alongside metrics.json for native experiments.
+
+```powershell
+python tools/dolphin_imitation.py runs/check-center.model --train runs/check-center/trace.jsonl --course center
+python tools/dolphin_imitation.py runs/check-center.model --play runs/play-center
+python tools/dolphin_telemetry.py center runs/play-center/trace.jsonl runs/observe-center
+cargo build --release --locked --target-dir target/route --example probe_dynamics
+python tools/calibrate_retail_routes.py center runs/observe-center/trace.jsonl runs/physics-center
+python tools/dolphin_robustness.py center dolphin_policies:CenterRunner:runs/check-center.model runs/center-delays --delays 0 21 --workers 2 --limit 19000
+```
+
+Run the first two DS commands with the DS environment from mario64ds-rl
+and the third from the project root with the project environment. The capture
+rechecks every four-frame position while sampling every two frames.
+
+```powershell
+python "$project/tools/ttc_visual_policy.py" "$project/runs/play-ttc"
+python "$project/tools/ttc_route_capture.py" $rom $ds8 "$project/runs/play-ttc/trace.jsonl" "$project/runs/ttc30.jsonl"
+python tools/calibrate_retail_routes.py ttc runs/ttc30.jsonl runs/physics-ttc
+```

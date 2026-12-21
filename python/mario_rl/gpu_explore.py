@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 import json
+import warnings
 from pathlib import Path
 import random
 
@@ -176,7 +177,8 @@ class GpuReverseCurriculum:
     device-resident ``GpuSnapshot`` anchors from spawn (index 0) to near the
     goal (index ``K - 1``). Training starts at ``stage = K - 1`` and backs up
     toward ``stage = 0`` (pure spawn) whenever anchor success rate reaches
-    ``advance_rate``.
+    ``advance_rate``. With ``standing`` an anchor waits for the next moment at which the
+    character has been on the ground for that many controls, so none starts in a hopeless fall.
     """
 
     def __init__(
@@ -191,6 +193,9 @@ class GpuReverseCurriculum:
         min_stage_episodes: int = 16,
         window_size: int = 128,
         seed: int = 0,
+        standing: int = 0,
+        rehearsal_prob: float = 0.0,
+        verify_finish: bool = False,
     ):
         if num_anchors < 2 or not (0.0 <= reset_prob <= 1.0):
             raise ValueError("invalid GpuReverseCurriculum parameters")
@@ -207,14 +212,29 @@ class GpuReverseCurriculum:
         self.anchor_distances: list[float] = []
         self.total_route_steps: int = 0
         self.from_anchor = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+        # The anchor every episode began at. Episodes of an easier stage that end after the stage
+        # moved back say nothing about the new one and are not counted.
+        self.anchor_of = torch.zeros(env.num_envs, dtype=torch.long, device=env.device)
         self.stage_episodes = 0
         self.stage_successes = 0
         self._win_window: deque[int] = deque(maxlen=self.window_size)
+        self._earlier_window: deque[int] = deque(maxlen=self.window_size)
         self.spawn_episodes = 0
         self.spawn_successes = 0
         self.total_restores = 0
+        self.standing = int(standing)
+        if not 0 <= rehearsal_prob < 1:
+            raise ValueError("rehearsal_prob must be in [0, 1)")
+        self.rehearsal_prob = rehearsal_prob
+        self.rehearsal_restores = 0
+        self.winless_episodes = 0
+        self.verify_finish = verify_finish
 
-        self._build_anchors(num_anchors)
+        try:
+            self._build_anchors(num_anchors)
+        except Exception:
+            self.close()
+            raise
         self.stage = max(0, len(self.anchors) - 1)
 
     @torch.no_grad()
@@ -255,15 +275,34 @@ class GpuReverseCurriculum:
 
         if 0 in target_set:
             _capture(0)
+        waiting, stood = False, 0
         for step_i in range(1, total_steps + 1):
             if raw_controls is not None:
                 action_buf[0].copy_(raw_controls[step_i - 1])
             else:
                 action_buf[0].copy_(table[int(indices[step_i - 1])])
+            if self.verify_finish and step_i == total_steps:
+                # Use the native success flag, independent of reward scaling.
+                _, _, _, _, success, _ = self.env.step_autoreset(action_buf, action_buf, 1, root_seed)
+                if not success[0].item():
+                    raise ValueError(f"Route did not reach the goal after {total_steps} controls")
+                break
             self.env.step_repeat(action_buf, action_buf, 1)
-            if step_i in target_set:
+            if bool(self.env.terminated[0].item()) or bool(self.env.truncated[0].item()):
+                reason = f"Route {self.route_path} stopped at control {step_i}/{total_steps} on this GPU build"
+                if self.verify_finish:
+                    raise ValueError(reason)
+                warnings.warn(reason, RuntimeWarning, stacklevel=2)
+                break
+            if step_i > end_step:
+                continue
+            waiting |= step_i in target_set
+            if waiting and self.standing:
+                stood = stood + 1 if self.env.observations[0, 12].item() > 0.5 else 0
+            if waiting and (not self.standing or stood >= self.standing):
                 _capture(step_i)
-            if step_i >= end_step or bool(self.env.terminated[0].item()):
+                waiting, stood = False, 0
+            if step_i >= end_step and not self.verify_finish:
                 break
 
         # Reset the batch cleanly for training.
@@ -271,8 +310,11 @@ class GpuReverseCurriculum:
 
     def stage_decision_limit(self, repeat: int = 2) -> int:
         """Per-stage decision timeout proportional to remaining route length from current anchor."""
-        if self.stage <= 0 or not self.anchor_steps:
+        if not self.anchor_steps:
             return 2400
+        if self.stage <= 0:
+            # Long courses can already exceed 2400 decisions on the discovery run.
+            return max(2400, int(1.6 * self.total_route_steps / max(1, int(repeat))))
         rem_ticks = max(160, max(self.total_route_steps, self.anchor_steps[-1] + 80) - self.anchor_steps[self.stage])
         return max(96, int(1.6 * rem_ticks / max(1, int(repeat))))
 
@@ -280,11 +322,17 @@ class GpuReverseCurriculum:
     def record_outcomes(self, done_mask: torch.Tensor, win_mask: torch.Tensor):
         if not done_mask.any().item():
             return
-        anchor_done = done_mask & self.from_anchor
+        anchor_done = done_mask & self.from_anchor & (self.anchor_of <= self.stage)
         spawn_done = done_mask & ~self.from_anchor
         if anchor_done.any().item():
             w_flags = win_mask[anchor_done].cpu().tolist()
+            if any(w_flags):
+                self.winless_episodes = w_flags[::-1].index(True)
+            else:
+                self.winless_episodes += len(w_flags)
+            begun = self.anchor_of[anchor_done].cpu().tolist()
             self._win_window.extend(1 if wf else 0 for wf in w_flags)
+            self._earlier_window.extend(int(wf) for wf, anchor in zip(w_flags, begun) if anchor < self.stage)
             self.stage_episodes += len(w_flags)
             self.stage_successes += sum(1 for wf in w_flags if wf)
         self.spawn_episodes += int(spawn_done.sum().item())
@@ -300,29 +348,53 @@ class GpuReverseCurriculum:
             return 0
         mapping = {}
         restored_ids = []
+        chosen = []
         lo = max(0, self.stage - 1)
+        # Revisit recently mastered terrain after an entire window without a
+        # win. record_outcomes excludes these easier anchors from promotion.
+        # If even the next three anchors no longer yield wins, gradually
+        # include the remaining suffix. A current-stage win narrows it again.
+        windows = self.winless_episodes // (4 * self.window_size)
+        hi = min(len(self.anchors) - 1, self.stage + 3 * max(1, windows))
+        stalled = (self.rehearsal_prob > 0 and hi > self.stage
+                   and len(self._win_window) == self.window_size and not any(self._win_window))
         for idx in done_ids:
             if self.rng.random() < self.reset_prob:
-                anchor_i = self.stage if (lo == self.stage or self.rng.random() < 0.75) else lo
+                if stalled and self.rng.random() < self.rehearsal_prob:
+                    anchor_i = self.rng.randint(self.stage + 1, hi)
+                    self.rehearsal_restores += 1
+                else:
+                    anchor_i = self.stage if (lo == self.stage or self.rng.random() < 0.75) else lo
                 mapping[int(idx)] = self.anchors[anchor_i]
                 restored_ids.append(int(idx))
+                chosen.append(anchor_i)
         if not mapping:
             return 0
         self.env.restore_many(mapping)
-        self.from_anchor[torch.as_tensor(restored_ids, device=self.env.device, dtype=torch.long)] = True
+        slots = torch.as_tensor(restored_ids, device=self.env.device, dtype=torch.long)
+        self.from_anchor[slots] = True
+        self.anchor_of[slots] = torch.as_tensor(chosen, device=self.env.device, dtype=torch.long)
         self.total_restores += len(mapping)
         return len(mapping)
 
     def advance(self) -> bool:
-        """Back up one stage toward spawn when sliding-window anchor success rate exceeds threshold."""
+        """Back up one stage toward spawn when sliding-window anchor success rate exceeds threshold.
+
+        The anchor before the stage counts by itself as well: a place from which nobody can finish,
+        such as a platform about to vanish, does not hold up the places before it.
+        """
         if self.stage <= 0 or len(self._win_window) < self.min_stage_episodes:
             return False
         rate = sum(self._win_window) / max(1, len(self._win_window))
+        if len(self._earlier_window) >= self.min_stage_episodes:
+            rate = max(rate, sum(self._earlier_window) / len(self._earlier_window))
         if rate >= self.advance_rate:
             self.stage -= 1
+            self.winless_episodes = 0
             self.stage_episodes = 0
             self.stage_successes = 0
             self._win_window.clear()
+            self._earlier_window.clear()
             return True
         return False
 
@@ -330,6 +402,8 @@ class GpuReverseCurriculum:
         win_rate = round(sum(self._win_window) / len(self._win_window), 4) if self._win_window else 0.0
         return {
             "curriculum_stage": self.stage,
+            "curriculum_rehearsals": self.rehearsal_restores,
+            "curriculum_winless_episodes": self.winless_episodes,
             "curriculum_stages": len(self.anchors),
             "curriculum_anchor_step": self.anchor_steps[self.stage] if self.anchor_steps else 0,
             "curriculum_anchor_dist_m": self.anchor_distances[self.stage] if self.anchor_distances else None,

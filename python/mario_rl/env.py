@@ -132,6 +132,9 @@ def _bind(path: Path):
         lib.mrl_snapshot_destroy.restype = None
         lib.mrl_restore.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_void_p, f32]
         lib.mrl_restore.restype = ct.c_int
+    if hasattr(lib, "mrl_follow"):
+        lib.mrl_follow.argtypes = [ct.c_void_p, ct.c_size_t, f32, ct.c_int, f32]
+        lib.mrl_follow.restype = ct.c_int
     if hasattr(lib, "mrl_render"):
         lib.mrl_render.argtypes = [
             ct.c_void_p,
@@ -707,6 +710,20 @@ class BatchEnv:
         if not 0 <= index < self.num_envs:
             raise IndexError(index)
         return Snapshot(self, index)
+
+    def follow(self, position, velocity, grounded, up=(0.0, 1.0, 0.0), index=0):
+        """Put the character where a running game has him; the mechanisms keep their clock."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_follow"):
+            raise NativeError("Rebuild the native library to follow a running game")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        pose = np.concatenate([position, velocity, up]).astype(np.float32)
+        if pose.shape != (9,):
+            raise ValueError("position, velocity and up need three values each")
+        self._check(self._lib.mrl_follow(self._handle, index, pose, int(bool(grounded)), self.observations[index]))
+        self._terminated[index] = self._truncated[index] = 0
+        return self.observations
 
     def restore(self, snapshot, mask=None):
         """Broadcast an exact state to all slots or a mask, without replaying actions."""

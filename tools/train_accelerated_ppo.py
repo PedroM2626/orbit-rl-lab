@@ -19,7 +19,7 @@ sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools"), str(ROOT / "examples"
 from mario_rl.accelerated import Actor, FrameHistory, GraphCall, advantages, select_trial
 from mario_rl.action_heads import ActionHeadPolicy, compute_gae_truncated, controls_to_held
 from mario_rl.env import NativeError
-from mario_rl.rollout import NativeRollout, Progress
+from mario_rl.rollout import NativeRollout, Progress, crouch_masked_in_air
 from mario_rl.training_state import SETTINGS, read_state, restore_training, save_training
 from mario_rl.gpu import GpuBatchEnv
 from mario_rl.gpu_explore import GpuExplorationArchive, GpuReverseCurriculum
@@ -54,6 +54,13 @@ def arguments(argv=None):
     p.add_argument("--mask-clock", action="store_true", help="zero episode-clock (slot 17) and sin/cos time-phase tail so policies rely on geometry/raycast rather than fixed spawn phase")
     p.add_argument("--obs-noise", type=float, default=0.0, help="RAM-calibrated position/velocity observation noise scale inside NativeRollout CUDA graphs")
     p.add_argument("--yaw-dr-deg", type=float, default=0.0, help="per-env stick yaw domain randomization (+/- deg) inside NativeRollout CUDA graphs")
+    p.add_argument("--spin-actions", action="store_true",
+                   help="replace the Sunshine dives of the action table by Galaxy spins")
+    p.add_argument("--standing-anchors", type=int, nargs="?", const=3, default=0, metavar="CONTROLS",
+                   help="take route anchors only after this many controls on the ground, not in the middle of a fall")
+    p.add_argument("--eight-way-stick", action="store_true",
+                   help="pass the stick through the eight key directions of a randomly turned camera, as the retail games get it")
+    p.add_argument("--galaxy-air-dr", type=float, default=0.0, help="per-run spread (0 to 1) of the uncertain Galaxy air measurements: coast, ledge, spin_wall and fall_entry (sim-to-real physics DR)")
     p.add_argument("--phase-dr-s", type=float, default=0.0, help="uniform random initial moving-platform phase window in seconds on GPU env resets (sim-to-real phase DR)")
     p.add_argument(
         "--action-head",
@@ -74,6 +81,10 @@ def arguments(argv=None):
     p.add_argument("--explore-cell-m", type=float, default=2.5, help="spatial cell size in meters for --gpu-explore")
     p.add_argument("--explore-anchors", type=int, default=16, help="number of GPU reverse-curriculum anchors for --explore-route")
     p.add_argument("--explore-advance-rate", type=float, default=0.45, help="sliding-window win rate to back up one reverse-curriculum stage")
+    p.add_argument("--verify-explore-finish", action="store_true",
+                   help="require the discovery to win on this GPU at the recorded control before training")
+    p.add_argument("--explore-rehearsal-prob", type=float, default=0.0,
+                   help="fraction of anchor resets practicing easier terrain after a winless window")
     p.add_argument("--explore-start-stage", type=int, default=-1, help="optional starting reverse-curriculum stage index (-1 = near-goal anchor)")
     p.add_argument("--idle-steps", type=int, default=300)
     p.add_argument("--eval-every", type=int, default=0, help="evaluate the vector policy on the original CPU level")
@@ -102,6 +113,10 @@ def arguments(argv=None):
         p.error("--gpu-explore cannot be combined with --native-rollout")
     if args.action_head != "flat" and (args.pixels or args.native_rollout or args.graphs or args.eval_every):
         p.error("--action-head factorized/hierarchical requires vector mode without --native-rollout, --graphs, or --eval-every")
+    if args.verify_explore_finish and not args.explore_route:
+        p.error("--verify-explore-finish requires --explore-route")
+    if not 0 <= args.explore_rehearsal_prob < 1:
+        p.error("--explore-rehearsal-prob must be in [0, 1)")
     if not (0.0 <= args.explore_reset_prob <= 1.0) or args.explore_cell_m <= 0.0 or args.explore_anchors < 2:
         p.error("invalid --explore-reset-prob, --explore-cell-m or --explore-anchors")
     if args.native_rollout:
@@ -241,7 +256,7 @@ def checkpoint(args, actor, first, hold, update, total, intrinsic, progress):
     else:
         state.update(actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
                      mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock),
-                     air_crouch_mask=bool(args.mask_obs))
+                     air_crouch_mask=False)
     if intrinsic:
         intrinsic.join()
         state.update(rnd=intrinsic.rnd.state_dict(), int_value=intrinsic.critic.state_dict(),
@@ -261,7 +276,7 @@ def trace(args, update, phase):
                                   free=torch.cuda.mem_get_info()[0], time=time.time())), file=log)
 
 
-def evaluate(args, model, first, hold, max_steps, update, total, start):
+def evaluate(args, model, first, hold, max_steps, update, total, start, library=None):
     previous = sun.ACTIONS, sun.HOLD
     sun.ACTIONS, sun.HOLD = first, hold
     scores = {}
@@ -275,7 +290,8 @@ def evaluate(args, model, first, hold, max_steps, update, total, start):
             for key, greedy in (("greedy", True), ("sampled", False)):
                 scores[key], _ = sun.evaluate(cpu, args.level, args.variant, args.eval_episodes,
                                               (1000 if greedy else 2000) + update, torch.device("cpu"),
-                                              greedy, max_steps // 2 + 1, 2, max_steps, native_success=True)
+                                              greedy, max_steps // 2 + 1, 2, max_steps, native_success=True,
+                                              library=library)
     finally:
         sun.ACTIONS, sun.HOLD = previous
     return dict(eval="final" if update == args.updates else "periodic", update=update,
@@ -304,8 +320,12 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     else:
         sun.MASK = bool(args.mask_obs)
         sun.MASK_CLOCK = bool(args.mask_clock)
-        sun.AIR_CROUCH_MASK = bool(args.mask_obs)
+        # The native rollout plays a crouch in the air as it is.
+        sun.AIR_CROUCH_MASK = False
         first, hold = sun.action_tables(hold_jump=args.hold_jump)
+        if args.spin_actions:
+            # The table is Sunshine's. Its dive does nothing in Galaxy, where the spin saves a jump.
+            first[:, 4], first[:, 5] = first[:, 5].copy(), 0.0
         if structured:
             model = ActionHeadPolicy(
                 sun.FEATURE_DIM, head_type=args.action_head, hidden=args.hidden, control_width=5
@@ -353,6 +373,9 @@ def train(args, env, device, max_steps, goal, budget, estimate):
             min_stage_episodes=32,
             window_size=128,
             seed=args.seed,
+            standing=args.standing_anchors,
+            rehearsal_prob=args.explore_rehearsal_prob,
+            verify_finish=args.verify_explore_finish,
         )
         if args.explore_route
         else None
@@ -372,7 +395,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         else:
             if (saved.get("repeat") != 2
                     or bool(saved.get("mask_obs", False)) != bool(args.mask_obs)
-                    or bool(saved.get("air_crouch_mask", False)) != bool(args.mask_obs)):
+                    or crouch_masked_in_air(saved)):
                 raise ValueError("incompatible vector policy")
             for key, table in (("actions", first), ("held_actions", hold)):
                 if key not in saved or not torch.equal(torch.as_tensor(saved[key]), torch.as_tensor(table)):
@@ -406,7 +429,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 if native is None:
                     native = NativeRollout(env, actor, features, sun.RAYS, starts, holds, progress, buffers,
                                            actions, logps, values, rewards, done, wins,
-                                           obs_noise=args.obs_noise, yaw_dr_deg=args.yaw_dr_deg)
+                                           obs_noise=args.obs_noise, yaw_dr_deg=args.yaw_dr_deg, eight_way_stick=args.eight_way_stick)
                 tail = native.collect(slot, args.seed + ((update - 1) * t + 1) * n)
                 if reverse_curr is not None:
                     any_done = done.any(dim=0)
@@ -577,7 +600,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 if intrinsic:
                     intrinsic.join()
                 trace(args, update, "evaluation")
-                scores = evaluate(args, model, first, hold, max_steps, update, total, start)
+                # A separately installed CPU library may implement older movement rules.
+                scores = evaluate(args, model, first, hold, max_steps, update, total, start, env.library)
                 print(json.dumps(scores), flush=True)
                 print(json.dumps(scores), file=log, flush=True)
                 rank = (
@@ -593,7 +617,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                         model=actor.model.state_dict(), update=update, transitions=total,
                         actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
                         mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock),
-                        air_crouch_mask=bool(args.mask_obs), eval=scores,
+                        air_crouch_mask=False, eval=scores,
                     )
                     tmp = best_path.with_suffix(".pt.tmp")
                     torch.save(best_state, tmp)
@@ -620,9 +644,13 @@ def main(argv=None):
     level = args.level
     if not args.pixels:
         level, _ = sun.derived_level(level, args.variant, {**sun.DEFAULT_REWARD, "idle_steps": args.idle_steps}, args.out)
-        if args.phase_dr_s > 0.0:
+        if args.phase_dr_s > 0.0 or args.galaxy_air_dr > 0.0:
             lvl_doc = json.loads(level.read_text(encoding="utf-8-sig"))
-            lvl_doc.setdefault("player_physics", {})["random_initial_phase_s"] = float(args.phase_dr_s)
+            physics = lvl_doc.setdefault("player_physics", {})
+            if args.phase_dr_s > 0.0:
+                physics["random_initial_phase_s"] = float(args.phase_dr_s)
+            if args.galaxy_air_dr > 0.0:
+                physics["galaxy_air_dr"] = float(args.galaxy_air_dr)
             level.write_text(json.dumps(lvl_doc), encoding="utf-8")
     goal = torch.zeros(3, device=device) if args.pixels else torch.tensor(
         sun.goal_position(level, args.variant), dtype=torch.float32, device=device)

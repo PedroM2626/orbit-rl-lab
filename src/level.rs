@@ -338,6 +338,10 @@ pub struct FieldFollow {
     pub motion: Motion,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_signal: Option<String>,
+    /// Seconds the carrier has already moved when an episode starts with its switch on,
+    /// because the game opens the stage before Mario can move.
+    #[serde(default, skip_serializing_if = "is_zero_seconds")]
+    pub start_seconds: f32,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GravityField {
@@ -618,6 +622,9 @@ pub struct Motion {
     /// Sunshine TMapObjFloatOnSea: TLeanBlock weight tilting + TMapObjWave vertical bobbing + landing dip.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub float_on_sea: Option<FloatOnSeaMotion>,
+    /// A step that floats on Galaxy's lava and sinks along `axis` under Mario.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lava_step: bool,
     /// DS Thwomp's untriggered 30 Hz rise/hover/slam/rest/recover cycle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_thwomp: Option<DsThwompMotion>,
@@ -1041,6 +1048,22 @@ impl Motion {
                         _ => self.path.is_empty() && self.trigger_delay.is_none(),
                     }
             })
+            && (!self.lava_step
+                || (self.kind == "rotate"
+                    && self.speed == 0.0
+                    && (self.axis.length() - 1.0).abs() < 1e-3
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.ttc.is_none()
+                    && self.sunshine_rail().is_none()
+                    && self.ride_cloud.is_none()
+                    && self.sand_block.is_none()
+                    && self.sampled_rotation.is_none()
+                    && self.ds_thwomp.is_none()
+                    && self.ds_clock.is_none()
+                    && self.sm64.is_none()
+                    && self.fruit_boat.is_none()
+                    && self.float_on_sea.is_none()))
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
     fn angle(&self, time: f32) -> f32 {
@@ -1427,6 +1450,9 @@ pub struct CloudConfig {
     /// Duration of the final cosine shrink, while the cloud still supports Mario.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fade_seconds: Option<f32>,
+    /// Controls for which the whole world stands still while Mario changes form.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub change_controls: u32,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub measured_spawn: bool,
 }
@@ -1440,6 +1466,7 @@ impl Default for CloudConfig {
             fall_gravity_scale: None,
             stationary_jump: None,
             fade_seconds: None,
+            change_controls: 0,
             measured_spawn: false,
         }
     }
@@ -2317,6 +2344,9 @@ pub struct PlayerPhysics {
     /// Walk, turn, crouch, jump, fall and land with the integer states of Super Mario 64 DS.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub ds_motion: bool,
+    /// Use the walking speed cap for DS policies whose action space omits Y.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ds_walk_only: bool,
     /// Lava throws Mario up and burns him, as `ACT_LAVA_BOOST` of Super Mario 64 does.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_lava_boost: bool,
@@ -2339,9 +2369,20 @@ pub struct PlayerPhysics {
     /// Press grounded gravity along the floor normal on walkable slopes to match SMG1/SMG2 rotating-prism adhesion (opt-in).
     #[serde(default)]
     pub galaxy_floor_stick: bool,
+    /// Stand on the floor under the foot point, as SMG1/SMG2 do, instead of on the body sphere (opt-in).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub galaxy_foot: Option<GalaxyFoot>,
+    /// Horizontal flight as SMG1/SMG2 compute it every frame (opt-in).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub galaxy_air: Option<GalaxyAir>,
     /// Optional uniform random initial moving-platform phase window in seconds on State::new (opt-in sim-to-real DR).
     #[serde(default)]
     pub random_initial_phase_s: f32,
+    /// Optional spread of the least certain Galaxy air measurements, drawn again for every run:
+    /// each of `coast`, `ledge`, `spin_wall` and `fall_entry` is scaled by a factor from
+    /// `1 - spread` to `1 + spread` (opt-in sim-to-real DR; 0 keeps the measured values).
+    #[serde(default)]
+    pub galaxy_air_dr: f32,
 }
 impl Default for PlayerPhysics {
     fn default() -> Self {
@@ -2387,6 +2428,7 @@ impl Default for PlayerPhysics {
             n64_landing_recovery: false,
             n64_walking: false,
             ds_motion: false,
+            ds_walk_only: false,
             n64_lava_boost: false,
             n64_hurt_counter: false,
             n64_flame_burn: false,
@@ -2395,7 +2437,10 @@ impl Default for PlayerPhysics {
             max_health: None,
             air_fall_max_speed: None,
             galaxy_floor_stick: false,
+            galaxy_foot: None,
+            galaxy_air: None,
             random_initial_phase_s: 0.0,
+            galaxy_air_dr: 0.0,
         }
     }
 }
@@ -2463,8 +2508,11 @@ impl PlayerPhysics {
             && self
                 .air_fall_max_speed
                 .is_none_or(|s| s.is_finite() && s > 0.0)
+            && self.galaxy_foot.is_none_or(|foot| foot.validate())
+            && self.galaxy_air.is_none_or(|air| air.validate())
             && self.random_initial_phase_s.is_finite()
             && self.random_initial_phase_s >= 0.0
+            && (0.0..1.0).contains(&self.galaxy_air_dr)
     }
 }
 /// Gravity as one step per 30 Hz control, as `Super Mario 64 DS` applies it: the step comes
@@ -2575,6 +2623,88 @@ impl GalaxyMoves {
             .chain(self.pound_fall)
             .all(|x| x.is_finite() && x >= 0.0)
             && self.backflip_decay <= 1.0
+    }
+}
+/// Flight of Super Mario Galaxy per 60 Hz frame. Pairs hold the value of a long jump, then the one
+/// of every other jump. Speeds are in metres per second.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyAir {
+    /// Speed the stick adds every frame.
+    pub acceleration: [f32; 2],
+    /// Extra speed along the stick from the top of the jump on.
+    pub lean: [f32; 2],
+    /// Speed kept every frame on the way down with a floor below.
+    pub drag: [f32; 2],
+    /// Vertical speed lost every frame, which tells the last rising frame.
+    pub frame_drop: [f32; 2],
+    /// Speed kept every frame while the stick points backwards.
+    pub reverse: f32,
+    /// How near the edge of a floor at rest still carries him, and the frames he runs on in the
+    /// air beyond that before he falls.
+    pub ledge: f32,
+    pub coast: u32,
+    /// Share of the run that is left when that fall starts, and the top speed of the fall.
+    pub fall_entry: f32,
+    pub fall_speed: f32,
+    /// Air spin: top speed it starts with, speed added every frame and top speed.
+    pub spin_entry: f32,
+    pub spin_acceleration: f32,
+    pub spin_speed: f32,
+    /// An air spin that meets a wall this near loses its lift and is thrown off at `spin_bounce`.
+    pub spin_wall: f32,
+    pub spin_bounce: f32,
+    /// How far down a floor still counts as being below.
+    pub floor_reach: f32,
+    /// Gravity multiplier of Cloud Mario on the way down. On the way up he jumps like Mario.
+    pub cloud_fall: f32,
+}
+impl Default for GalaxyAir {
+    fn default() -> Self {
+        Self {
+            acceleration: [0.0765, 0.0775],
+            lean: [1.16, 1.16],
+            drag: [0.99, 0.98],
+            frame_drop: [0.285, 0.54],
+            reverse: 0.88,
+            ledge: 0.55,
+            coast: 5,
+            fall_entry: 0.15,
+            fall_speed: 3.6,
+            spin_entry: 2.6,
+            spin_acceleration: 0.13,
+            spin_speed: 3.6,
+            spin_wall: 0.43,
+            spin_bounce: 2.1,
+            floor_reach: 20.0,
+            cloud_fall: 0.5,
+        }
+    }
+}
+impl GalaxyAir {
+    fn validate(&self) -> bool {
+        self.acceleration
+            .into_iter()
+            .chain(self.lean)
+            .chain(self.drag)
+            .chain(self.frame_drop)
+            .chain([
+                self.reverse,
+                self.ledge,
+                self.fall_entry,
+                self.fall_speed,
+                self.spin_entry,
+                self.spin_acceleration,
+                self.spin_speed,
+                self.spin_wall,
+                self.spin_bounce,
+                self.floor_reach,
+                self.cloud_fall,
+            ])
+            .all(|x| x.is_finite() && x >= 0.0)
+            && self.drag.into_iter().all(|x| x <= 1.0)
+            && self.reverse <= 1.0
+            && self.cloud_fall <= 1.0
     }
 }
 /// Optional lift of the first spin in a flight, as measured in Super Mario Galaxy.
@@ -2748,12 +2878,20 @@ pub struct GroundResponse {
     /// A run at this speed or more is not slowed by holding crouch (the long jump that follows needs it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crouch_keeps_run_above: Option<f32>,
+    /// Rate (1/s) at which a run fades while nothing drives it: with crouch held, and while the
+    /// drive builds up again. With it a jump keeps the run it began with and goes on from there
+    /// when it lands (Super Mario Galaxy).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub undriven_drag: Option<f32>,
     /// Full-stick crawl speed in m/s, with the optional measured Galaxy crawl response.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub galaxy_crawl_speed: Option<f32>,
     /// Crouched speed at the lower end of the active stick range, in m/s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub galaxy_crawl_min_speed: Option<f32>,
+}
+fn is_zero_seconds(value: &f32) -> bool {
+    *value == 0.0
 }
 fn is_zero(value: &u32) -> bool {
     *value == 0
@@ -2797,6 +2935,7 @@ impl GroundResponse {
                 .chain(self.reverse_deceleration)
                 .chain(self.top_speed)
                 .chain(self.crouch_keeps_run_above)
+                .chain(self.undriven_drag)
                 .chain(self.galaxy_crawl_speed)
                 .all(|v| v.is_finite() && v > 0.0)
             && self.galaxy_crawl_min_speed.is_none_or(|minimum| {
@@ -2879,12 +3018,52 @@ impl GroundWalkBand {
 pub struct GroundTurn {
     pub min_speed: f32,
     pub steps: [f32; 12],
+    /// Replaces `steps` with the same turn measured frame by frame.
+    #[serde(default)]
+    pub swing: Option<GroundSwing>,
 }
 impl GroundTurn {
     fn validate(&self) -> bool {
         self.min_speed.is_finite()
             && self.min_speed >= 0.0
             && self.steps.iter().all(|s| s.is_finite() && *s > 0.0)
+            && self.swing.is_none_or(|swing| swing.validate())
+    }
+}
+/// The heading of a run in Super Mario Galaxy, 60 times a second, for a stick read one frame late.
+/// Frame `n` of a turn swings it by `rate * sqrt(n / frames)`, at most `rate`. A stick that changes
+/// sides starts again from zero unless it is more than a right angle away. At full rate, a stick
+/// more than `circle_angle` away starts a circle at `circle_rate`, which ignores the stick until the
+/// heading comes within `circle_end` of it.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GroundSwing {
+    pub rate: f32,
+    pub frames: u32,
+    pub circle_rate: f32,
+    pub circle_angle: f32,
+    pub circle_end: f32,
+}
+impl Default for GroundSwing {
+    fn default() -> Self {
+        Self {
+            rate: 0.15,
+            frames: 15,
+            circle_rate: 0.12,
+            circle_angle: 2.356,
+            circle_end: 0.7,
+        }
+    }
+}
+impl GroundSwing {
+    fn validate(&self) -> bool {
+        let angle = |v: f32| v.is_finite() && (0.0..=std::f32::consts::PI).contains(&v);
+        self.frames > 0
+            && [self.rate, self.circle_rate]
+                .iter()
+                .all(|v| angle(*v) && *v > 0.0)
+            && angle(self.circle_angle)
+            && angle(self.circle_end)
     }
 }
 /// A spin on the ground holds a standing Mario still and slows a moving one to `speed`, for `controls`.
@@ -2957,6 +3136,39 @@ impl AirResponse {
             .into_iter()
             .chain(self.reverse_limit_deceleration)
             .all(|value| value.is_finite() && value >= 0.0)
+    }
+}
+/// Floor contact at the foot point. The floor is looked for on a vertical line through
+/// the feet and gives the height; the body sphere only meets walls and ceilings.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyFoot {
+    /// Highest step the walk climbs, and the height below which walls do not stop it.
+    pub step_up: f32,
+    /// Largest drop in one substep that the walk follows.
+    pub step_down: f32,
+    /// Radius of the body against walls.
+    pub wall_radius: f32,
+    /// Downhill drift of a run straight across a slope, per sine of the slope and unit
+    /// of forward speed. The recorded game shows none on any other heading.
+    pub cross_slope_drift: f32,
+}
+impl Default for GalaxyFoot {
+    fn default() -> Self {
+        Self {
+            step_up: 0.4,
+            step_down: 0.3,
+            wall_radius: 0.45,
+            cross_slope_drift: 0.65,
+        }
+    }
+}
+impl GalaxyFoot {
+    fn validate(&self) -> bool {
+        [self.step_up, self.step_down, self.wall_radius]
+            .into_iter()
+            .all(|value| value.is_finite() && value > 0.0 && value < 2.0)
+            && (0.0..2.0).contains(&self.cross_slope_drift)
     }
 }
 /// Optional outward response to wall contact during a calibrated long jump.
@@ -3742,6 +3954,7 @@ impl Level {
                         && m.sand_block.is_none()
                         && m.fruit_boat.is_none()
                         && m.float_on_sea.is_none()
+                        && !m.lava_step
                         && m.ds_thwomp.is_none()
                         && m.ds_clock.is_none()
                         && m.sm64.is_none()
@@ -4469,7 +4682,10 @@ impl Level {
             }
             if let Some(follow) = &f.follow {
                 check(
-                    follow.motion.validate() && follow.motion.path.len() >= 2,
+                    follow.motion.validate()
+                        && follow.motion.path.len() >= 2
+                        && follow.start_seconds.is_finite()
+                        && follow.start_seconds >= 0.0,
                     "invalid gravity field follow motion",
                 )?;
             }

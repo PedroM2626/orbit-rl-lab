@@ -1,10 +1,16 @@
 # Mario RL 3D
 
+[Retail emulator runs and route calibration](docs/EMULATOR_COMPLETIONS.md) cover Twisty Trials,
+Sweet Sweet and Center of the Universe in Dolphin, and Tick Tock Clock in DeSmuME.
+Center now ends at the boss entrance after climbing the stairs. Earlier battle results are archived.
+The [transfer report](benchmarks/sim_transfer_20261220.json) includes demonstration-assisted
+models trained with native rollouts and the separate simulator-only PPO baselines.
+
 A local reinforcement-learning framework with a **Rust** core, render-free physics, Rayon-parallel batched environments, a Python/Gymnasium interface, a PPO example and an offline 3D editor.
 
 There are two simulation paths: **batched Rust**, with its own physics and local gravity, and an optional **SM64** backend, which runs the controller ported from the decompilation, compiled locally, with the user's US ROM. The original levels were imported from local data, and the authored maps remain as curricula.
 
-**State of this version:** it is a runnable framework with original data and training support. Complete equivalence with the original games has **not** been achieved or demonstrated. Rust player/collision physics and several actor interactions are adaptations; cameras, animations and mission behavior remain incomplete. The original Bowser fight is excluded from the requested scope. See [the content and fidelity matrix](docs/STATUS.md) and [pending work](docs/PENDING_WORK.md). Simulator completions and passing regression tests establish behavior of the recorded simulator builds, not transfer of those completions to the games.
+**State of this version:** it is a runnable framework with original data and training support. Complete equivalence with the original games has **not** been achieved or demonstrated. Rust player/collision physics and several actor interactions are adaptations; cameras, animations and mission behavior remain incomplete. The original Bowser fight remains outside the native simulator. See [the content and fidelity matrix](docs/STATUS.md) and [pending work](docs/PENDING_WORK.md). Simulator completions and passing regression tests establish behavior of the recorded simulator builds, not transfer of those completions to the games.
 
 The current continuation adds DS Mario/Luigi/Wario/Yoshi and Galaxy Mario/Luigi, reference power-up abilities, optional native avatar features, and browser-only procedural animation with a local-gravity facing marker. See [characters and powers](docs/AVATARS.md). Full-course regression checks use native lookahead feedback across platforms; [CI and SDK delivery](docs/CI.md) describes verification and automatic private SDK artifacts. PPO and BTR examples use reinforcement learning; reported training results and limits are documented in [Sweet Sweet progress](docs/SWEET_SWEET_AGENT.md) and [learning tools](docs/LEARNING.md).
 
