@@ -96,8 +96,9 @@ def plot_report(in_path: Path, out_path: Path) -> None:
             label = ALGO_LABELS.get(algo, algo)
             ax_top.plot(xs / 1e6, mean_y, marker="o", linewidth=1.8, markersize=4.5, color=color, label=label)
             if len(curves) > 1:
-                ax_top.fill_between(xs / 1e6, mean_y - std_y, mean_y + std_y, color=color, alpha=0.14)
-        ax_top.set_title(f"{ckey.upper()} — Learning Curve ({cdata.get('level', '')})")
+                ax_top.fill_between(xs / 1e6, np.maximum(0.0, mean_y - std_y), mean_y + std_y, color=color, alpha=0.14)
+        level_name = Path(cdata.get("level", "")).name
+        ax_top.set_title(f"{ckey.upper()} — Learning Curve ({level_name})")
         ax_top.set_xlabel("Environment Transitions (Millions)")
         ax_top.set_ylabel("Frozen Eval Goal Progress (m)")
         ax_top.grid(True, linestyle="--", alpha=0.35)

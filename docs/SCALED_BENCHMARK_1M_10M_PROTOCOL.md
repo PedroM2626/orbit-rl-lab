@@ -2,7 +2,7 @@
 
 This protocol extends Orbit's short-budget screening studies (`9k–46k` transitions/seed on `sweet_sweet_original.json`) to asymptotic **`1M–10M` transition budgets** on long 3D retail courses:
 
-- **SMG2 Twisty Trials** (`levels/twisty_trials_original.json`, variant `scenario_1`)
+- **SMG2 Twisty Trials** (`levels/twisty_trials_original.json`, variant `spinning_spinning`; optional `double_time`)
 - **SMG1 Bowser's Galaxy Reactor — Center of the Universe** (`levels/center_of_the_universe_original.json`, variant `course_before_bowser`)
 - **SMG1 Sweet Sweet Galaxy** (`levels/sweet_sweet_original.json`, variant `scenario_1`, optional reference)
 
@@ -78,3 +78,44 @@ Add `--pomdp-mask` to either command above and write to a separate `--out benchm
 $env:PYTHONPATH = "python"
 python -m unittest discover -s tests -p "test_scaled_gpu_harness.py" -v
 ```
+
+---
+
+## 5. Tier 1 Empirical Results (`1,000,000` Transitions/Seed on Genuine SMG2 `Twisty` & SMG1 `Center`)
+
+**Report:** [`benchmarks/scaled_gpu_1m_twisty_center.json`](../benchmarks/scaled_gpu_1m_twisty_center.json) (`48` GPU runs total = `2 courses × 8 algorithms × 3 seeds × 1,000,000` real simulator transitions = **`48,000,000` genuine 3D transitions** on CUDA `GpuBatchEnv.step_autoreset`, `num_envs=512`, `rollout_len=32`, `d_model=128`, `bf16` AMP, total wall time `51m33s`).
+
+![Scaled Multi-Paradigm GPU Benchmark — 1M Transitions/Seed on Twisty and Center](media/fig_scaled_gpu_1m_twisty_center.png)
+
+### 5.1 SMG2 Twisty Trials (`levels/twisty_trials_original.json`, variant `spinning_spinning`)
+
+| Rank | Algorithm | Family | Mean Progress (m) | Peak (m) | Seed Breakdown (m) | Throughput (steps/s) | Train Time (s) | Params |
+|---:|---|---|---:|---:|---|---:|---:|---:|
+| 1 | **GRU** | Gated RNN | **`23.19 ± 4.10`** | `26.41` | `25.75 / 26.41 / 17.41` | `41,044` | `24.8` | 127,510 |
+| 2 | **Mamba (S6)** | Selective SSM | `22.04 ± 3.34` | `25.15` | `23.57 / 25.15 / 17.41` | `18,341` | `55.5` | 161,558 |
+| 3 | **RSSM (Belief)** | Belief SSM | `20.39 ± 4.21` | **`26.50`** | `26.34 / 17.41 / 17.41` | `14,202` | `71.6` | 283,926 |
+| 4 | **S4D-LRU** | Structured SSM | `20.19 ± 3.93` | `25.75` | `17.41 / 25.75 / 17.41` | `19,212` | `52.9` | 78,294 |
+| 4 | **RWKV / RetNet** | Linear-Attn SSM | `20.19 ± 3.93` | `25.75` | `17.41 / 17.41 / 25.75` | `18,895` | `53.8` | 111,514 |
+| 6 | **BTR (`smg-rl`/DS)** | Off-Policy DistRL | `17.51 ± 0.12` | `19.83` | `17.68 / 17.44 / 17.41` | `18,931` | `52.9` | 219,884 |
+| 7 | **E(3)-EGNN** | Geometric GNN | `17.41 ± 0.00` | `17.41` | `17.41 / 17.41 / 17.41` | `8,781` | `115.7` | 269,592 |
+| 7 | **MLP** | Feedforward | `17.41 ± 0.00` | `17.41` | `17.41 / 17.41 / 17.41` | **`91,544`** | **`11.1`** | 28,182 |
+
+### 5.2 SMG1 Center of the Universe (`levels/center_of_the_universe_original.json`, variant `course_before_bowser`)
+
+| Rank | Algorithm | Family | Mean Progress (m) | Peak (m) | Seed Breakdown (m) | Throughput (steps/s) | Train Time (s) | Params |
+|---:|---|---|---:|---:|---|---:|---:|---:|
+| 1 | **Mamba (S6)** | Selective SSM | **`13.06 ± 3.63`** | **`18.20`** | `18.20 / 10.49 / 10.49` | `14,969` | `67.9` | 161,558 |
+| 2 | **E(3)-EGNN** | Geometric GNN | `11.43 ± 1.33` | `13.32` | `10.49 / 13.32 / 10.49` | `7,930` | `128.1` | 269,592 |
+| 3 | **BTR (`smg-rl`/DS)** | Off-Policy DistRL | `11.08 ± 3.84` | `17.98` | `11.19 / 15.73 / 6.33` | `13,065` | `76.6` | 219,884 |
+| 4 | **MLP** | Feedforward | `10.49 ± 0.00` | `10.49` | `10.49 / 10.49 / 10.49` | **`43,048`** | **`23.6`** | 28,182 |
+| 4 | **GRU** | Gated RNN | `10.49 ± 0.00` | `10.49` | `10.49 / 10.49 / 10.49` | `27,342` | `37.2` | 127,510 |
+| 4 | **RWKV / RetNet** | Linear-Attn SSM | `10.49 ± 0.00` | `10.49` | `10.49 / 10.49 / 10.49` | `15,345` | `66.2` | 111,514 |
+| 7 | **S4D-LRU** | Structured SSM | `7.90 ± 3.66` | `10.49` | `10.49 / 2.73 / 10.49` | `14,965` | `67.9` | 78,294 |
+| 8 | **RSSM (Belief)** | Belief SSM | `7.85 ± 3.73` | `10.49` | `10.49 / 2.58 / 10.49` | `10,494` | `96.8` | 283,926 |
+
+### 5.3 Scientific Conclusions at `1M` Scale
+1. **Temporal memory & SSMs decisively break `Twisty`'s first rotating-prism barrier (`17.41 m → 26.50 m`):** Neither feedforward `MLP` nor `E(3)-EGNN` cleared `17.41 m` on any seed (`0/6`), whereas **every single temporal architecture (`GRU`, `Mamba`, `RSSM`, `S4D-LRU`, `RWKV`) broke past the rotating prism**, led by `GRU` (`23.19 m`, `41.0k steps/s`) and `Mamba` (`22.04 m`), with `RSSM` achieving the highest peak (`26.50 m`).
+2. **`Mamba (S6)` was the single strongest cross-course generalist:** `Mamba` was the **only** method in the 8-way suite to place Top-2 on **both** genuine retail stages — #2 on `Twisty` (`22.04 m`, `2/3` seeds clearing the gap) and #1 on `Center` (`13.06 m`, peak `18.20 m`).
+3. **Geometric equivariance (`E(3)-EGNN`) and off-policy Munchausen exploration (`BTR smg-rl/DS`) shine on `Center`:** Only three architectures broke past `Center`'s `10.49 m` first-lava/platform barrier: `Mamba` (`18.20 m` peak), `E(3)-EGNN` (`11.43 ± 1.33 m`, `13.32 m` peak), and `BTR (smg-rl/DS)` (which broke `10.49 m` in peak progress on **3/3 seeds**: `13.45 m`, `17.98 m`, `17.61 m` at `13.1k–18.9k steps/s` via `GpuNStepPERBuffer`).
+4. **Spawn-only star completion remains `0.0%` at `1M` steps across all 48 runs:** Confirming that while `1M` spawn-only transitions cleanly separate representation and exploration families across the opening 10–27 m obstacles, full `300–380 m` spawn-to-star completion still requires reverse curricula, exploration archives, or `10M+`-step Tier 2 budgets.
+

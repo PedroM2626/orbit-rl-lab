@@ -67,7 +67,8 @@ except Exception:
 
 
 COURSE_REGISTRY: Dict[str, Tuple[str, str]] = {
-    "twisty": ("levels/twisty_trials_original.json", "scenario_1"),
+    "twisty": ("levels/twisty_trials_original.json", "spinning_spinning"),
+    "double_time": ("levels/twisty_trials_original.json", "double_time"),
     "center": ("levels/center_of_the_universe_original.json", "course_before_bowser"),
     "sweet": ("levels/sweet_sweet_original.json", "scenario_1"),
     "tutorial": ("levels/tutorial.json", ""),
