@@ -33,6 +33,9 @@ ALGO_COLORS: Dict[str, str] = {
     "mamba": "#2ca02c",
     "lru": "#2e8b57",
     "rwkv": "#008080",
+    "qrdqn": "#4c72b0",
+    "iqn": "#e377c2",
+    "rainbow": "#8c564b",
     "btr_smg_ds": "#d62728",
     "btr_official": "#ff7f0e",
 }
@@ -46,6 +49,9 @@ ALGO_LABELS: Dict[str, str] = {
     "mamba": "Mamba (S6)",
     "lru": "S4D-LRU",
     "rwkv": "RWKV / RetNet",
+    "qrdqn": "QR-DQN",
+    "iqn": "IQN (Cosine)",
+    "rainbow": "Rainbow (C51)",
     "btr_smg_ds": "BTR (smg-rl/DS)",
     "btr_official": "BTR (Official)",
 }

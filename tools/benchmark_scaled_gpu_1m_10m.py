@@ -74,6 +74,14 @@ COURSE_REGISTRY: Dict[str, Tuple[str, str]] = {
     "tutorial": ("levels/tutorial.json", ""),
 }
 
+DIST_RL_ALGOS: Tuple[str, ...] = (
+    "qrdqn",
+    "iqn",
+    "rainbow",
+    "btr_official",
+    "btr_smg_ds",
+)
+
 ALL_ALGOS: Tuple[str, ...] = (
     "mlp",
     "gnn",
@@ -83,8 +91,7 @@ ALL_ALGOS: Tuple[str, ...] = (
     "mamba",
     "lru",
     "rwkv",
-    "btr_smg_ds",
-    "btr_official",
+    *DIST_RL_ALGOS,
 )
 
 POMDP_MASK_IDXS: Tuple[int, ...] = (3, 4, 5, 6, 7, 8, 17)
@@ -787,6 +794,7 @@ def _run_btr_scaled(
         env_steps = 0
 
         for step in range(num_batched_steps):
+            frac = step / max(num_batched_steps - 1, 1)
             inp = _apply_obs_mask_tensor(obs, mask_pomdp)
             if step < warmup_batches:
                 acts = torch.randint(0, env.num_actions, (num_envs,), device=device)
@@ -795,6 +803,12 @@ def _run_btr_scaled(
                     learner.net.resample_noise()
                 q = learner.q_values(inp, target=False, eval_mode=False)
                 acts = q.argmax(dim=-1)
+                if algo in ("qrdqn", "iqn"):
+                    eps = max(0.05, 1.0 - 0.95 * min(1.0, frac * 1.4))
+                    expl_mask = torch.rand((num_envs,), device=device) < eps
+                    if bool(expl_mask.any().item()):
+                        rand_a = torch.randint(0, env.num_actions, (num_envs,), device=device)
+                        acts = torch.where(expl_mask, rand_a, acts)
 
             next_obs, raw_r, done, succ, pre_obs = env.step_autoreset(acts, seed=seed * 100000 + step)
             new_d = torch.linalg.vector_norm(pre_obs[:, :3] * 50.0 - goal_t.unsqueeze(0), dim=-1)
@@ -975,7 +989,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 if args.resume and sk in seeds_dict:
                     print(f"  [SKIP resume] {course_key}/{algo}/seed={seed} already present")
                     continue
-                if algo in ("btr_smg_ds", "btr_official"):
+                if algo in DIST_RL_ALGOS:
                     res = _run_btr_scaled(
                         algo=algo,
                         level=level_path,

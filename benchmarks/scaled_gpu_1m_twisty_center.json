@@ -1132,6 +1132,426 @@
               ]
             }
           }
+        },
+        "iqn": {
+          "mean_progress_m": 41.04,
+          "std_progress_m": 3.27,
+          "max_progress_m": 80.75,
+          "mean_win_rate": 0.0,
+          "mean_steps_per_sec": 17085.7,
+          "mean_train_time_s": 62.07,
+          "param_count": 140374,
+          "seeds": {
+            "0": {
+              "seed": 0,
+              "env_steps": 1000448,
+              "param_count": 140374,
+              "train_wins": 0,
+              "train_time_s": 43.62,
+              "steps_per_sec": 22933.4,
+              "mean_progress_m": 43.38,
+              "max_progress_m": 53.49,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 17.82,
+                  "max_progress_m": 22.11,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 27.01,
+                  "max_progress_m": 28.4,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 33.01,
+                  "max_progress_m": 46.93,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 50.36,
+                  "max_progress_m": 70.23,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 43.38,
+                  "max_progress_m": 53.49,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "1": {
+              "seed": 1,
+              "env_steps": 1000448,
+              "param_count": 140374,
+              "train_wins": 0,
+              "train_time_s": 78.08,
+              "steps_per_sec": 12813.7,
+              "mean_progress_m": 36.41,
+              "max_progress_m": 51.64,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 20.0,
+                  "max_progress_m": 26.23,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 33.36,
+                  "max_progress_m": 45.83,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 45.09,
+                  "max_progress_m": 56.13,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 13.91,
+                  "max_progress_m": 41.19,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 36.41,
+                  "max_progress_m": 51.64,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "2": {
+              "seed": 2,
+              "env_steps": 1000448,
+              "param_count": 140374,
+              "train_wins": 0,
+              "train_time_s": 64.5,
+              "steps_per_sec": 15510.0,
+              "mean_progress_m": 43.32,
+              "max_progress_m": 80.75,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 17.89,
+                  "max_progress_m": 18.84,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 25.73,
+                  "max_progress_m": 26.54,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 27.84,
+                  "max_progress_m": 47.1,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 26.25,
+                  "max_progress_m": 53.69,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 43.32,
+                  "max_progress_m": 80.75,
+                  "win_rate": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "qrdqn": {
+          "mean_progress_m": 50.04,
+          "std_progress_m": 3.47,
+          "max_progress_m": 52.63,
+          "mean_win_rate": 0.0,
+          "mean_steps_per_sec": 17984.1,
+          "mean_train_time_s": 55.88,
+          "param_count": 179616,
+          "seeds": {
+            "0": {
+              "seed": 0,
+              "env_steps": 1000448,
+              "param_count": 179616,
+              "train_wins": 0,
+              "train_time_s": 50.83,
+              "steps_per_sec": 19683.4,
+              "mean_progress_m": 52.63,
+              "max_progress_m": 52.63,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 11.7,
+                  "max_progress_m": 11.7,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 24.03,
+                  "max_progress_m": 24.03,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 11.22,
+                  "max_progress_m": 11.22,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 17.43,
+                  "max_progress_m": 17.43,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 52.63,
+                  "max_progress_m": 52.63,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "1": {
+              "seed": 1,
+              "env_steps": 1000448,
+              "param_count": 179616,
+              "train_wins": 0,
+              "train_time_s": 57.51,
+              "steps_per_sec": 17395.1,
+              "mean_progress_m": 52.36,
+              "max_progress_m": 52.36,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 39.91,
+                  "max_progress_m": 39.91,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 16.14,
+                  "max_progress_m": 16.14,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 29.56,
+                  "max_progress_m": 29.56,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 43.3,
+                  "max_progress_m": 43.3,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 52.36,
+                  "max_progress_m": 52.36,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "2": {
+              "seed": 2,
+              "env_steps": 1000448,
+              "param_count": 179616,
+              "train_wins": 0,
+              "train_time_s": 59.29,
+              "steps_per_sec": 16873.8,
+              "mean_progress_m": 45.14,
+              "max_progress_m": 45.14,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 17.41,
+                  "max_progress_m": 17.41,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 30.78,
+                  "max_progress_m": 30.78,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 41.0,
+                  "max_progress_m": 41.0,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 22.06,
+                  "max_progress_m": 22.06,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 45.14,
+                  "max_progress_m": 45.14,
+                  "win_rate": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "btr_official": {
+          "mean_progress_m": 23.49,
+          "std_progress_m": 5.35,
+          "max_progress_m": 27.98,
+          "mean_win_rate": 0.0,
+          "mean_steps_per_sec": 6616.8,
+          "mean_train_time_s": 151.47,
+          "param_count": 218732,
+          "seeds": {
+            "0": {
+              "seed": 0,
+              "env_steps": 1000448,
+              "param_count": 218732,
+              "train_wins": 0,
+              "train_time_s": 143.44,
+              "steps_per_sec": 6974.5,
+              "mean_progress_m": 15.95,
+              "max_progress_m": 20.25,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 14.44,
+                  "max_progress_m": 20.59,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 15.71,
+                  "max_progress_m": 20.7,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 17.0,
+                  "max_progress_m": 20.73,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 20.3,
+                  "max_progress_m": 20.61,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 15.95,
+                  "max_progress_m": 20.25,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "1": {
+              "seed": 1,
+              "env_steps": 1000448,
+              "param_count": 218732,
+              "train_wins": 0,
+              "train_time_s": 159.25,
+              "steps_per_sec": 6282.2,
+              "mean_progress_m": 26.71,
+              "max_progress_m": 27.74,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 15.32,
+                  "max_progress_m": 18.46,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 18.47,
+                  "max_progress_m": 33.01,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 25.3,
+                  "max_progress_m": 28.06,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 26.87,
+                  "max_progress_m": 27.95,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 26.71,
+                  "max_progress_m": 27.74,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "2": {
+              "seed": 2,
+              "env_steps": 1000448,
+              "param_count": 218732,
+              "train_wins": 0,
+              "train_time_s": 151.73,
+              "steps_per_sec": 6593.7,
+              "mean_progress_m": 27.8,
+              "max_progress_m": 27.98,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 13.59,
+                  "max_progress_m": 13.59,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 18.9,
+                  "max_progress_m": 18.9,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 16.78,
+                  "max_progress_m": 17.78,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 17.01,
+                  "max_progress_m": 25.26,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 27.8,
+                  "max_progress_m": 27.98,
+                  "win_rate": 0.0
+                }
+              ]
+            }
+          }
         }
       }
     },
@@ -2253,6 +2673,426 @@
                   "steps": 1000448,
                   "mean_progress_m": 6.33,
                   "max_progress_m": 17.61,
+                  "win_rate": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "iqn": {
+          "mean_progress_m": 10.18,
+          "std_progress_m": 2.42,
+          "max_progress_m": 20.66,
+          "mean_win_rate": 0.0,
+          "mean_steps_per_sec": 8401.2,
+          "mean_train_time_s": 119.47,
+          "param_count": 140374,
+          "seeds": {
+            "0": {
+              "seed": 0,
+              "env_steps": 1000448,
+              "param_count": 140374,
+              "train_wins": 0,
+              "train_time_s": 129.15,
+              "steps_per_sec": 7746.3,
+              "mean_progress_m": 6.91,
+              "max_progress_m": 15.3,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 3.95,
+                  "max_progress_m": 5.31,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 12.91,
+                  "max_progress_m": 21.01,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 11.09,
+                  "max_progress_m": 11.77,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 11.08,
+                  "max_progress_m": 11.54,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 6.91,
+                  "max_progress_m": 15.3,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "1": {
+              "seed": 1,
+              "env_steps": 1000448,
+              "param_count": 140374,
+              "train_wins": 0,
+              "train_time_s": 113.19,
+              "steps_per_sec": 8838.4,
+              "mean_progress_m": 12.69,
+              "max_progress_m": 20.66,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 4.33,
+                  "max_progress_m": 6.58,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 13.16,
+                  "max_progress_m": 13.32,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 14.68,
+                  "max_progress_m": 17.61,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 7.0,
+                  "max_progress_m": 14.68,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 12.69,
+                  "max_progress_m": 20.66,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "2": {
+              "seed": 2,
+              "env_steps": 1000448,
+              "param_count": 140374,
+              "train_wins": 0,
+              "train_time_s": 116.08,
+              "steps_per_sec": 8618.8,
+              "mean_progress_m": 10.95,
+              "max_progress_m": 11.29,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 2.81,
+                  "max_progress_m": 3.42,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 14.84,
+                  "max_progress_m": 17.75,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 6.3,
+                  "max_progress_m": 15.26,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 12.81,
+                  "max_progress_m": 16.4,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 10.95,
+                  "max_progress_m": 11.29,
+                  "win_rate": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "qrdqn": {
+          "mean_progress_m": 15.12,
+          "std_progress_m": 0.5,
+          "max_progress_m": 15.68,
+          "mean_win_rate": 0.0,
+          "mean_steps_per_sec": 13909.4,
+          "mean_train_time_s": 74.83,
+          "param_count": 179616,
+          "seeds": {
+            "0": {
+              "seed": 0,
+              "env_steps": 1000448,
+              "param_count": 179616,
+              "train_wins": 0,
+              "train_time_s": 86.97,
+              "steps_per_sec": 11503.0,
+              "mean_progress_m": 15.22,
+              "max_progress_m": 15.22,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 3.12,
+                  "max_progress_m": 3.12,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 15.66,
+                  "max_progress_m": 15.66,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 2.14,
+                  "max_progress_m": 2.14,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 10.49,
+                  "max_progress_m": 10.49,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 15.22,
+                  "max_progress_m": 15.22,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "1": {
+              "seed": 1,
+              "env_steps": 1000448,
+              "param_count": 179616,
+              "train_wins": 0,
+              "train_time_s": 55.51,
+              "steps_per_sec": 18023.9,
+              "mean_progress_m": 14.47,
+              "max_progress_m": 14.47,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 1.9,
+                  "max_progress_m": 1.9,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 16.74,
+                  "max_progress_m": 16.74,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 2.7,
+                  "max_progress_m": 2.7,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 13.98,
+                  "max_progress_m": 13.98,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 14.47,
+                  "max_progress_m": 14.47,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "2": {
+              "seed": 2,
+              "env_steps": 1000448,
+              "param_count": 179616,
+              "train_wins": 0,
+              "train_time_s": 82.0,
+              "steps_per_sec": 12201.3,
+              "mean_progress_m": 15.68,
+              "max_progress_m": 15.68,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 5.56,
+                  "max_progress_m": 5.56,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 15.87,
+                  "max_progress_m": 15.87,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 13.8,
+                  "max_progress_m": 13.8,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 15.25,
+                  "max_progress_m": 15.25,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 15.68,
+                  "max_progress_m": 15.68,
+                  "win_rate": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "btr_official": {
+          "mean_progress_m": 8.4,
+          "std_progress_m": 5.94,
+          "max_progress_m": 13.5,
+          "mean_win_rate": 0.0,
+          "mean_steps_per_sec": 6607.9,
+          "mean_train_time_s": 151.69,
+          "param_count": 218732,
+          "seeds": {
+            "0": {
+              "seed": 0,
+              "env_steps": 1000448,
+              "param_count": 218732,
+              "train_wins": 0,
+              "train_time_s": 161.1,
+              "steps_per_sec": 6210.1,
+              "mean_progress_m": 11.86,
+              "max_progress_m": 13.06,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 10.85,
+                  "max_progress_m": 16.53,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 10.49,
+                  "max_progress_m": 10.49,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 10.49,
+                  "max_progress_m": 10.49,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 10.56,
+                  "max_progress_m": 11.69,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 11.86,
+                  "max_progress_m": 13.06,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "1": {
+              "seed": 1,
+              "env_steps": 1000448,
+              "param_count": 218732,
+              "train_wins": 0,
+              "train_time_s": 145.72,
+              "steps_per_sec": 6865.7,
+              "mean_progress_m": 0.05,
+              "max_progress_m": 0.8,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 4.22,
+                  "max_progress_m": 6.04,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 0.1,
+                  "max_progress_m": 0.64,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 0.0,
+                  "max_progress_m": 0.0,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 0.05,
+                  "max_progress_m": 0.8,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 0.05,
+                  "max_progress_m": 0.8,
+                  "win_rate": 0.0
+                }
+              ]
+            },
+            "2": {
+              "seed": 2,
+              "env_steps": 1000448,
+              "param_count": 218732,
+              "train_wins": 0,
+              "train_time_s": 148.26,
+              "steps_per_sec": 6747.9,
+              "mean_progress_m": 13.3,
+              "max_progress_m": 13.5,
+              "win_rate": 0.0,
+              "learning_curve": [
+                {
+                  "steps": 200192,
+                  "mean_progress_m": 3.23,
+                  "max_progress_m": 5.73,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 400384,
+                  "mean_progress_m": 2.58,
+                  "max_progress_m": 2.58,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 600064,
+                  "mean_progress_m": 11.01,
+                  "max_progress_m": 11.44,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 800256,
+                  "mean_progress_m": 13.47,
+                  "max_progress_m": 13.5,
+                  "win_rate": 0.0
+                },
+                {
+                  "steps": 1000448,
+                  "mean_progress_m": 13.3,
+                  "max_progress_m": 13.5,
                   "win_rate": 0.0
                 }
               ]
