@@ -57,7 +57,7 @@
    "twisty": "runs/retail/sim-twisty-g (from sim-twisty-f best.pt, 800 updates, explore reset 0.5, pound fixed, new routes)",
    "sweet_sweet": "runs/retail/sim-sweet-g (from sim-sweet-f best.pt, 800 updates, explore reset 0.5, pound fixed, new routes)"
   },
-  "status": "training; Twisty checkpoint scored live below",
+  "status": "Sweet Sweet training continues to 800 updates",
   "native_before_training_with_spread": {
    "twisty_greedy": "56/64 (3 falls at the start corner, z -4 to -5)",
    "twisty_sampled": "56/64",
@@ -123,6 +123,46 @@
      "0": "the game stopped against the side of a prism that the simulator passed"
     }
    }
+  },
+  "twisty_final_800_updates": {
+   "native_no_spread": {
+    "greedy": "55/64",
+    "sampled": "63/64"
+   },
+   "dolphin_greedy": {
+    "result": "0/8",
+    "progress_m": {
+     "0": 18.92,
+     "1": 20.3,
+     "37": 15.31,
+     "149": 31.98,
+     "283": 18.55,
+     "430": 19.33,
+     "611": 44.38,
+     "777": 12.95
+    }
+   },
+   "note": "the intermediate checkpoint went further live; live results vary strongly between checkpoints"
+  },
+  "sweet_sweet_checkpoint_after_~400_updates": {
+   "native_no_spread": {
+    "greedy": "54/64",
+    "sampled": "49/64"
+   },
+   "dolphin_greedy": {
+    "result": "0/8",
+    "progress_m": {
+     "0": 13.13,
+     "1": 13.3,
+     "37": 11.07,
+     "149": 21.75,
+     "283": 15.18,
+     "430": 28.06,
+     "611": 10.71,
+     "777": 41.12
+    }
+   },
+   "early_falls": "four starts (delays 0, 1, 37, 611) missed the platform after the long jump at control 23: the height matched the game, but the game took off about 9 degrees further left (31 against 40 degrees); after 25 controls the side error was 0.85 m. Before the jump the simulator had turned toward the stick faster than the game."
   }
  },
  "tests": {

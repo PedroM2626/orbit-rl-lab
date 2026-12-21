@@ -249,6 +249,18 @@ steep prism face at about 21 m/s, which the simulator does not do. With
 delay 0 the game stopped him against the side of a prism that the simulator
 let him pass.
 
+After 800 updates the same Twisty run scored 55/64 greedy and 63/64 sampled
+natively, but in Dolphin its greedy starts got only 13 to 44 m closer. Live
+results still vary strongly between checkpoints. A Sweet Sweet checkpoint
+after about 400 updates scored 54/64 greedy and 49/64 sampled natively and
+0/8 in Dolphin (11 to 41 m). Four of those starts missed the platform after
+the long jump on control 23. The height matched the game. The game, however,
+took off about 9 degrees further left (31 against 40 degrees), and after 25
+controls Mario was 0.85 m to the side. Before the jump the simulator had
+turned toward the stick faster than the game. The take-off direction, the
+fall from a turning prism and the slide down steep prism faces are the
+next differences to measure.
+
 ### DS input recovery
 
 With delays 2, 16 and 42, seed 77 and hold probability 0.003, RetryClock
