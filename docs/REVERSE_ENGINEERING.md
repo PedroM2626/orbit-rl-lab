@@ -65,6 +65,16 @@ It offers search by name, decompilation by name or address, callers and callees,
 cross-references and memory reads. With `--transport streamable-http --mcp-port 8781` it
 serves `http://127.0.0.1:8781/mcp` instead of standard input and output.
 
+On this machine the command is registered in Claude Code as the `ghidra-smg2` server, with
+local scope (private to the user and this project, kept in `~/.claude.json`, not in the
+repository). It connects in about 5 seconds. Notes:
+
+- with `--discard`, renames and comments made through the server are not saved; to keep
+  them, register it with `--save` instead;
+- `tools/ghidra_galaxy.py` writes to the same project, so run it while no session is
+  using the server;
+- to remove the server: `claude mcp remove ghidra-smg2 -s local`.
+
 ## Results
 
 ### Walk speed, 21 December 2026
