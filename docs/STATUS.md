@@ -20,6 +20,9 @@ The [walk speed from the Petari decompilation](EMULATOR_COMPLETIONS.md#walk-spee
 matched every checked frame of a Sweet Sweet and a Twisty trace exactly. As
 the optional `ground_response.galaxy_walk`, it lowered the one-second error
 on Twisty and Sweet Sweet and raised it slightly on Center.
+Ghidra now decompiles the Galaxy 2 executable by name
+([reverse engineering](REVERSE_ENGINEERING.md)): its walk code is Galaxy 1's
+with the same constants, plus a Yoshi dash and a forced-speed case.
 
 ## 20 December 2026
 
