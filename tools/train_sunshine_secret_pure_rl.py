@@ -47,10 +47,11 @@ DIRS = [(0.0, -1.0), (DIAG, -DIAG), (1.0, 0.0), (DIAG, DIAG), (0.0, 1.0), (-DIAG
 class CountArchive(Archive):
     """The shared archive with an adjustable pull towards cells near the goal in a straight line."""
 
-    def __init__(self, rng, goal_bias, height_bias=0.0):
+    def __init__(self, rng, goal_bias, height_bias=0.0, frontier_exp=4.0):
         super().__init__(rng)
         self.goal_bias = goal_bias
         self.height_bias = height_bias
+        self.frontier_exp = float(frontier_exp)
 
     def choose(self):
         return self.choose_many(1)[0]
@@ -65,7 +66,7 @@ class CountArchive(Archive):
         seen = np.array([e["seen"] for e in entries], dtype=np.float64)
         rank = distance.argsort().argsort() / max(len(entries) - 1, 1)
         bonus = np.zeros_like(seen) if self.solved else 0.5 / np.sqrt(seen)
-        bias = np.ones_like(rank) if self.solved else 1.0 + self.goal_bias * (1.0 - rank) ** 4
+        bias = np.ones_like(rank) if self.solved else 1.0 + self.goal_bias * (1.0 - rank) ** self.frontier_exp
         if self.height_bias and not self.solved:
             y = np.array([e.get("key", (0, 0, 0))[1] for e in entries], dtype=np.float64)
             bias = bias * (1.0 + self.height_bias * ((y - y.min()) / max(y.max() - y.min(), 1.0)) ** 8)
@@ -139,7 +140,7 @@ def build_actions():
     return np.asarray(rows, dtype=np.float32)
 
 
-def action_tables(talk=False, crouch_tap=False, hold_jump=False):
+def action_tables(talk=False, crouch_tap=False, hold_jump=False, spin_actions=False):
     actions = build_actions()
     if talk:
         talk_row = np.zeros((1, 8), np.float32)
@@ -153,6 +154,13 @@ def action_tables(talk=False, crouch_tap=False, hold_jump=False):
         jumps = actions[actions[:, 2] > 0]
         actions = np.concatenate([actions, jumps])
         held = np.concatenate([held, jumps])
+    if spin_actions:
+        # Galaxy directional run+spin actions appended after existing indices.
+        spins = np.asarray([[x, z, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0] for x, z in DIRS], dtype=np.float32)
+        spins_held = spins.copy()
+        spins_held[:, 4] = 0.0
+        actions = np.concatenate([actions, spins])
+        held = np.concatenate([held, spins_held])
     if crouch_tap:
         held[:, 3] = 0
     return actions, held
@@ -170,13 +178,21 @@ def load_weights(model, saved):
     state = dict(saved["model"])
     if size != len(ACTIONS):
         extra = ACTIONS[size:]
-        if not np.all(extra[:, 2] == 1):
-            raise ValueError("only held jumps may be appended to a saved policy")
-        source = [int(np.flatnonzero((original == row).all(1))[0]) for row in extra]
+        if not np.all((extra[:, 2] == 1) | (extra[:, 4] == 1)):
+            raise ValueError("only held jumps or spin actions may be appended to a saved policy")
+        source = []
+        for row in extra:
+            matches = np.flatnonzero((original == row).all(1))
+            if len(matches):
+                source.append(int(matches[0]))
+            else:
+                base = row.copy()
+                base[4] = 0.0
+                source.append(int(np.flatnonzero((original == base).all(1))[0]))
         for name in ("policy.weight", "policy.bias"):
             tail = state[name][source].clone()
             if name == "policy.bias":
-                tail -= 1.0
+                tail -= 0.5
             state[name] = torch.cat([state[name], tail])
     model.load_state_dict(state)
 
@@ -519,6 +535,7 @@ def main():
                         "a chain of wall kicks climbs without ever landing")
     P.add_argument("--goal-bias", type=float, default=3.0, help="exploration phase: extra weight (up to 1+this) of archive "
                    "cells near the Shine in a straight line; 0 chooses by visit counts alone, for courses with dead ends")
+    P.add_argument("--frontier-exp", type=float, default=4.0, help="exploration phase: sharpness exponent on (1 - rank) for frontier cell sampling")
     P.add_argument("--grounded-progress", type=float, default=0.1)
     P.add_argument("--eval-every", type=int, default=15)
     P.add_argument("--eval-original", action="store_true",
@@ -532,6 +549,7 @@ def main():
     P.add_argument("--climb-bonus", type=float, default=0.0,
                    help="reward per new metre landed above the previous highest landing, capped at goal height")
     P.add_argument("--talk", action="store_true", help="add a 37th action that presses spin: the only way to start an NPC throw")
+    P.add_argument("--spin-actions", action="store_true", help="append 8 directional run+spin actions for Galaxy Launch Stars and mid-air spins")
     P.add_argument("--stop-at", type=float, default=0.0, help="stop once greedy and sampled success from the spawn both reach this")
     P.add_argument("--eval-episodes", type=int, default=64)
     P.add_argument("--seed", type=int, default=0)
@@ -554,7 +572,7 @@ def main():
         P.error("--hold-jump needs --repeat at least 2")
     if args.climb_bonus < 0 or not math.isfinite(args.climb_bonus):
         P.error("--climb-bonus must be finite and nonnegative")
-    ACTIONS, HOLD = action_tables(args.talk, args.crouch_tap, args.hold_jump)
+    ACTIONS, HOLD = action_tables(args.talk, args.crouch_tap, args.hold_jump, args.spin_actions)
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "training_args.json").write_text(json.dumps(vars(args), default=str, indent=2), encoding="utf-8")
@@ -599,7 +617,7 @@ def main():
     done_buf = torch.zeros((T, n), device=device)
     val_buf = torch.zeros((T, n), device=device)
 
-    archive = CountArchive(rng, args.goal_bias, args.height_bias)
+    archive = CountArchive(rng, args.goal_bias, args.height_bias, args.frontier_exp)
     archive_meta = {"level": args.level.name, "variant": args.variant, "repeat": R, "actions": len(ACTIONS),
                     "cell_size": args.archive_cell, "crouch_tap": args.crouch_tap,
                     "air_crouch_mask": AIR_CROUCH_MASK}
@@ -803,8 +821,8 @@ def main():
         for field in ("air_crouch_mask", "crouch_tap"):
             document.setdefault(field, False)
         for field, value in archive_meta.items():
-            if field == "actions" and args.hold_jump and document[field] == len(build_actions()) + int(args.talk):
-                continue  # old indices retain their tap semantics
+            if field == "actions" and (args.hold_jump or args.spin_actions) and document[field] <= value:
+                continue  # old indices retain their semantics when held-jump or spin actions are appended
             if document[field] != value:
                 raise ValueError(f"archive {field} is {document[field]!r}, this run has {value!r}")
         load_weights(model, saved)  # over --init-policy, which a retried run still carries

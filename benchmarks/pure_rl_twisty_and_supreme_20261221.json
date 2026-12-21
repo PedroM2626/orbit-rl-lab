@@ -1,0 +1,220 @@
+{
+  "benchmark": "pure_rl_galaxy_and_supreme_no_route_no_planner",
+  "date": "2026-12-21",
+  "protocol": {
+    "human_route": false,
+    "demonstrations": false,
+    "waypoints": false,
+    "external_planner": false,
+    "trainer": "tools/train_sunshine_secret_pure_rl.py (Phase 1 GPU Go-Explore + RND, Phase 2 self-anchored backward curriculum) and tools/train_accelerated_ppo.py (GPU-native NativeRollout + GpuReverseCurriculum anchored exclusively on Phase 1 self-discovered lineage)",
+    "evaluator": "tools/evaluate_sunshine_secret_pure_rl.py (unmodified original level, canonical spawn, native Star/success flag)"
+  },
+  "algorithmic_additions": {
+    "file": "tools/train_sunshine_secret_pure_rl.py",
+    "flags": [
+      {
+        "flag": "--spin-actions",
+        "default": false,
+        "summary": "Appends 8 directional run+spin controls [x, z, 0, 0, 1, 0, 0, 0] after existing action indices without shifting legacy indices; enables warm-start weight expansion in load_weights() and --resume-archive, unlocking Galaxy Launch Star activation."
+      },
+      {
+        "flag": "--frontier-exp",
+        "default": 4.0,
+        "summary": "Sharpness exponent on (1 - rank) in CountArchive.choose_many(); prevents 1,000+ cleared cells from earlier stages from starving newly unlocked multi-stage frontier cells."
+      }
+    ]
+  },
+  "twisty_trials": {
+    "level": "levels/twisty_trials_original.json",
+    "variant": "spinning_spinning",
+    "status": "SOLVED_PURE_RL_CANONICAL_SPAWN",
+    "training": {
+      "run_dir": "runs/pure_rl_galaxy/twisty_no_planner",
+      "updates": 1120,
+      "transitions": 146800640,
+      "elapsed_s": 1011.3,
+      "throughput_sps": 145164,
+      "self_discovered_chain_snapshots": 442,
+      "final_frontier": 0,
+      "highest_landing_m": 8.64
+    },
+    "independent_evaluation": {
+      "checkpoint": "runs/pure_rl_galaxy/twisty_no_planner/best.pt",
+      "level": "levels/twisty_trials_original.json",
+      "variant": "spinning_spinning",
+      "episodes": 100,
+      "seed": 12345,
+      "repeat": 2,
+      "greedy": {
+        "success": 100,
+        "died": 0,
+        "timed_out": 0,
+        "unfinished": 0,
+        "success_rate": 1.0,
+        "mean_controls_on_success": 1740.0,
+        "mean_seconds_on_success": 58.0,
+        "closest_goal_m_best": 1.1,
+        "closest_goal_m_mean": 1.1
+      },
+      "sampled": {
+        "success": 90,
+        "died": 10,
+        "timed_out": 0,
+        "unfinished": 0,
+        "success_rate": 0.9,
+        "mean_controls_on_success": 1747.8222222222223,
+        "mean_seconds_on_success": 58.26074074074074,
+        "closest_goal_m_best": 1.1,
+        "closest_goal_m_mean": 25.3
+      }
+    }
+  },
+  "supreme_challenge": {
+    "level": "levels/supreme_challenge_original.json",
+    "variant": "main",
+    "span_m": 2655.7,
+    "stitched_mega_stages": [
+      "Sweet Sweet Galaxy",
+      "Center of the Universe",
+      "Tick Tock Clock N64 Fast",
+      "Sunshine Rico Ex1"
+    ],
+    "status": "PHASE_1_DISCOVERY_SOLVED_REPLAY_VERIFIED__PHASE_2_STAGE4_CONSOLIDATED__BLOCKED_AT_EMERGENT_GROUND_POUND_EXPLOIT",
+    "phase_1_autonomous_discovery": {
+      "chained_passes": [
+        {
+          "pass": 1,
+          "run_dir": "runs/pure_rl_galaxy/supreme_no_planner",
+          "key_flags": "--hold-jump --talk --rnd --frontier-exp 4.0",
+          "updates": 134,
+          "transitions": 8781824,
+          "elapsed_s": 556.7,
+          "sps": 15776,
+          "archive_cells": 1030,
+          "best_distance_m": 2374.6,
+          "diagnosis": "Stalled on Stage 1 rim; 1/54 idle-only spin failed to fire link_1_to_center."
+        },
+        {
+          "pass": 2,
+          "run_dir": "runs/pure_rl_galaxy/supreme_no_planner_v3",
+          "key_flags": "--resume-archive pass1 --spin-actions --frontier-exp 4.0",
+          "updates": 243,
+          "transitions": 15925248,
+          "elapsed_s": 1375.9,
+          "sps": 11575,
+          "archive_cells": 1131,
+          "best_distance_m": 1627.7,
+          "diagnosis": "--spin-actions immediately fired link_1_to_center into Stage 2 (Center), but 1,095 Stage 1 cells starved 36 Stage 2 cells under (1-rank)^4."
+        },
+        {
+          "pass": 3,
+          "run_dir": "runs/pure_rl_galaxy/supreme_no_planner_v4",
+          "key_flags": "--resume-archive pass2 --spin-actions --frontier-exp 24 --goal-bias 40",
+          "updates": 1045,
+          "transitions_total": 68485120,
+          "transitions_to_first_star": 62062592,
+          "elapsed_s": 5402.7,
+          "sps": 12676,
+          "best_distance_m": 1.6,
+          "highest_landing_m": 351.69,
+          "star_reached": true,
+          "self_discovered_lineage": {
+            "path": "runs/pure_rl_galaxy/supreme_no_planner_v4/lineage_decisions.json",
+            "decisions": 5909,
+            "controls": 11818,
+            "duration_s": 393.93,
+            "deterministic_spawn_replay_reaches_star": true,
+            "gpu_verify_explore_finish_passed": true
+          }
+        }
+      ],
+      "emergent_physics_exploit_analysis": {
+        "summary": "Kinematic tracing of the 11,818-control self-discovered lineage revealed genuine Pure-RL specification gaming: after firing link_1_to_center normally (steps 0-1800) and climbing Stage 2 (Center of the Universe) to y=268 m, the agent exited a tilted-gravity planet carrying up=[-0.9589, 0.2335, 0.1610] into Stages 3 and 4 (which contain no downward gravity-reset volumes), enabling two 65 m/s sideways mid-air ground-pound void skips.",
+        "skips": [
+          {
+            "controls": "7200-7600",
+            "from": "Stage 2 (Center of the Universe, x=1541, y=246, z=191)",
+            "to": "Stage 3 (Tick Tock Clock N64 Fast, x=2623, y=11.7, z=19.1)",
+            "span_m": 1100.0,
+            "bypassed_launchers": ["superspindriver_3c33b45347b9", "link_2_to_ttc_n64_fast"]
+          },
+          {
+            "controls": "11352-11495",
+            "from": "Stage 3 wall-kick + air-spin + ground-pound at [2653.3, 118.6, 13.0]",
+            "to": "Stage 4 (Sunshine Rico Ex1, [2865.8, 68.7, -22.6])",
+            "span_m": 212.0,
+            "velocity_mps": [62.3, -15.2, -10.5],
+            "bypassed_launchers": ["link_3_to_rico_ex1"]
+          }
+        ]
+      }
+    },
+    "phase_2_backward_consolidation_ablations": [
+      {
+        "run": "supreme_no_planner_backward_v1",
+        "backend": "train_sunshine_secret_pure_rl.py (Python loop, 1024 envs, stride 4 -> 1478 snapshots)",
+        "updates": 204,
+        "transitions": 13369344,
+        "elapsed_s": 750.9,
+        "sps": 17806,
+        "best_progress": "frontier 1465 -> 1429 / 1478 (slow Python restore loop; oscillated 1426-1439)"
+      },
+      {
+        "run": "supreme_no_planner_accel_v1",
+        "backend": "train_accelerated_ppo.py --native-rollout --graphs --precision bf16 (2048 envs, T=32, 140 req / 111 standing anchors)",
+        "updates": 161,
+        "transitions": 21102592,
+        "elapsed_s": 395.4,
+        "sps": 53370,
+        "min_stage_reached": "110 / 111 (step 11624, dist 63.86 m)",
+        "max_win_rate_at_min_stage": 0.0078,
+        "diagnosis": "--standing-anchors 2 discarded the final 194 airborne controls, leaving the very first anchor 63.86 m from supreme_star."
+      },
+      {
+        "run": "supreme_no_planner_accel_v2",
+        "backend": "train_accelerated_ppo.py --native-rollout --graphs --precision bf16 (2048 envs, T=32, 240 anchors, standing=0)",
+        "updates": 534,
+        "transitions": 69992448,
+        "elapsed_s": 1233.9,
+        "sps": 56725,
+        "min_stage_reached": "230 / 240 (step 11334, dist 253.41 m)",
+        "max_win_rate_at_min_stage": 0.0078,
+        "diagnosis": "Cleared 100% of Stage 4 (Sunshine Rico Ex1) + post-ground-pound flight in 6.5 min (stages 239->231); stalled at stage 230 where bridging 50 controls required chaining wall-kick + spin + 1-frame sideways ground-pound."
+      },
+      {
+        "run": "supreme_no_planner_accel_v3",
+        "backend": "train_accelerated_ppo.py --rnd --overlap init from v2 at stage 230 (2048 envs, T=32, 240 anchors)",
+        "updates": 119,
+        "transitions": 15597568,
+        "elapsed_s": 299.1,
+        "sps": 52157,
+        "min_stage_reached": "230 / 240 (step 11334, dist 253.41 m)",
+        "max_win_rate_at_min_stage": 0.0,
+        "diagnosis": "RND prevented wall-slide collapse (entropy 3.89), confirming the bottleneck is the 50-control two-move combo span."
+      },
+      {
+        "run": "supreme_no_planner_accel_v4",
+        "backend": "train_accelerated_ppo.py --rnd --overlap init from v2 at stage 579 (2048 envs, T=32, 600 dense 0.66 s anchors)",
+        "updates": 213,
+        "transitions": 27918336,
+        "elapsed_s": 520.8,
+        "sps": 53602,
+        "min_stage_reached": "578 / 600 (step 11365, dist 257.92 m)",
+        "max_win_rate_at_min_stage": 0.0156,
+        "diagnosis": "Stage 579 (11385) passed in 10 s; stage 578 (11365, 0.5 s before sideways ground-pound) achieved isolated wins (max window 1.56%) while keeping Stage 4 rehearsals strong, but 212 m sniper timing window prevented promotion to 45%."
+      },
+      {
+        "run": "supreme_no_planner_accel_v5",
+        "backend": "train_accelerated_ppo.py --rnd --overlap init from v2 at stage 578 (512 envs, T=256 long-horizon GAE, 600 anchors)",
+        "updates": 11,
+        "transitions": 2883584,
+        "elapsed_s": 178.1,
+        "sps": 16192,
+        "min_stage_reached": "578 / 600 (step 11365, dist 257.92 m)",
+        "max_win_rate_at_min_stage": 0.0303,
+        "diagnosis": "Direct single-rollout GAE credit assignment reached first stage-578 wins in 4x fewer transitions (2.1M vs 6M), confirming the 1-meter / 0.27-deg sideways ground-pound exploit window is fundamentally too razor-thin for stochastic single-policy PPO consolidation."
+      }
+    ],
+    "canonical_spawn_policy_success_rate": 0.0
+  }
+}
