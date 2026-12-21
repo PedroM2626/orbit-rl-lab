@@ -579,6 +579,23 @@ per frame. The circle ignores the stick until the heading is within
 `circle_end` radians of it. Speed is kept throughout. Retail calibrations add
 `"swing": {}` to every measured turn.
 
+`ground_response.galaxy_walk` is optional. It sets the speed of a walk or run
+on the ground with the game's own per-frame rule, from the Petari
+decompilation of Super Mario Galaxy. The fitted laws still choose the heading,
+and crouch, spin and landing keep their own laws. Each frame updates a
+normalised speed `w` to `w * inertia + target * (1 - inertia)`. The inertia
+blends `inertia_stop` at rest with `inertia_max` at full speed. The game also
+blends in `inertia_start` by a share that falls as `w` nears the target.
+Without a target it is `inertia_release`, or `inertia_after_jump` for
+`after_jump_frames` after a jump. Above full speed it is `inertia_over_speed`.
+The stick picks an index into `targets`. An index rises when the amplitude
+reaches `raise[i]` and falls only below `lower[i]`. The index takes effect
+`stick_delay_frames` after the stick. A start from rest squares a ramp over
+`slow_start_frames`. A frame moves at `top * w` of the frame before. When
+another law or an outside change sets a different speed, the rule restarts
+from that speed. The values in
+[the record](../benchmarks/petari_walk_20261221.json) are the game's.
+
 `player_physics.long_jump_response` is optional with the `mario64` profile.
 During a long jump, the takeoff direction defines forward and sideways.
 `drive`, `coast_deceleration` and `limit_deceleration` are in m/s².

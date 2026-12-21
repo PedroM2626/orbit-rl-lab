@@ -1,0 +1,108 @@
+"""Replay a recorded Dolphin trace one frame at a time and log Mario's internal state.
+
+Live traces hold one row per decision (two frames). This tool loads the same entry
+state, holds each decision's buttons for two single frames and records, after every
+frame, the telemetry of dolphin_telemetry.observe plus the raw bytes of the game's
+``Mario`` object. For Galaxy 1 (RMGE01) it also decodes the fields named in the Petari
+decompilation (include/Game/Player/Mario.hpp at the revision pinned by smg-rl):
+movement flags at 0x008, velocity 0x160, front vector 0x208, normalised walk speed
+0x278, the slow-start timer 0x404 and the sink timer 0x735. Galaxy 2 keeps the raw
+bytes only; its layout differs and is found by comparing those bytes with motion.
+
+The raw bytes come from the user's own disc and stay under runs/ (ignored by Git).
+
+Run with the smg-rl environment:
+    python tools/dolphin_frame_trace.py sweet-sweet runs/x/trace.jsonl runs/frames-x --decisions 120
+"""
+import argparse
+import json
+from pathlib import Path
+import struct
+import sys
+
+import numpy as np
+
+MARIO_BYTES = 0xB00
+# Petari, include/Game/Player/Mario.hpp: (name, offset, struct format).
+RMGE01_FIELDS = (
+    ("movement_low", 0x008, ">I"),
+    ("movement_high", 0x00C, ">I"),
+    ("velocity", 0x160, ">3f"),
+    ("velocity_after", 0x178, ">3f"),
+    ("front", 0x208, ">3f"),
+    ("walk_speed", 0x278, ">f"),
+    ("jump_vec", 0x2D4, ">3f"),
+    ("stop_timer", 0x3D0, ">H"),
+    ("slow_start", 0x404, ">H"),
+    ("target_walk_index", 0x71C, ">B"),
+    ("sink_timer", 0x735, ">B"),
+)
+
+
+def decode(raw, fields):
+    out = {}
+    for name, offset, fmt in fields:
+        values = struct.unpack_from(fmt, raw, offset)
+        out["m_" + name] = list(values) if len(values) > 1 else values[0]
+    return out
+
+
+def mario_bytes(memory, actor):
+    offset = memory.profile.mario_offset
+    pointer = struct.unpack(">I", memory.reader.read_bytes(actor + offset, 4))[0]
+    if not 0x80000000 <= pointer < 0x81800000 or pointer % 4:
+        raise RuntimeError(f"Mario pointer {pointer:#x} is outside main memory")
+    return pointer, memory.reader.read_bytes(pointer, MARIO_BYTES)
+
+
+def record(course, source, output, decisions=None):
+    from dolphin_robustness import open_dolphin
+    from dolphin_telemetry import observe
+
+    rows = [json.loads(line) for line in Path(source).open()]
+    if decisions is not None:
+        rows = rows[:decisions + 1]
+    output.mkdir(parents=True, exist_ok=False)
+    emulator, slot, _ = open_dolphin(course, output, 0, frame_skip=1)
+    game = emulator.memory.profile.game_id
+    fields = RMGE01_FIELDS if game == "RMGE01" else ()
+    raws, frames, mismatches = [], [], 0
+    try:
+        emulator.load_slot(slot)
+        with (output / "frames.jsonl").open("w") as stream:
+            for i, row in enumerate(rows):
+                for half in (0, 1) if i else (1,):
+                    if i:
+                        emulator.advance(tuple(row["keys"]))
+                    state = observe(emulator)
+                    pointer, raw = mario_bytes(emulator.memory, state["actor"])
+                    entry = dict(decision=i, frame=2 * i - 1 + half if i else 0, keys=row["keys"],
+                                 mario=pointer, **state, **decode(raw, fields))
+                    print(json.dumps(entry), file=stream)
+                    raws.append(np.frombuffer(raw, np.uint8))
+                    frames.append(entry["frame"])
+                # The source trace was taken every two frames: the second frame must match.
+                mismatches += list(state["position"]) != row["position"]
+    finally:
+        emulator.close()
+    np.savez_compressed(output / "mario_bytes.npz", frames=np.asarray(frames), raw=np.stack(raws))
+    summary = dict(course=course, game=game, source=str(source), decisions=len(rows) - 1,
+                   frames=len(frames), position_mismatches=mismatches,
+                   named_fields=["m_" + name for name, *_ in fields])
+    (output / "summary.json").write_text(json.dumps(summary, indent=1))
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("course", choices=("sweet-sweet", "twisty", "center"))
+    parser.add_argument("source", type=Path, help="trace.jsonl with keys and positions")
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--decisions", type=int, help="Stop after this many decisions")
+    args = parser.parse_args()
+    print(json.dumps(record(args.course, args.source, args.output.resolve(), args.decisions)))
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    main()

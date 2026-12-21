@@ -24,7 +24,7 @@ from dolphin_telemetry import observe  # noqa: E402
 NEUTRAL = ()
 
 
-def open_dolphin(course, output, index):
+def open_dolphin(course, output, index, frame_skip=2):
     if course == "ttc":  # the DS game, which runs in DeSmuME with the environment of mario64ds-rl
         from ds_live import open_live
         return open_live(output / "game"), 8, "ttc"
@@ -40,7 +40,7 @@ def open_dolphin(course, output, index):
     exe = next((ROOT / "local_assets/dolphin_bridge").glob("*/Dolphin.exe"))
     cfg["paths"].update(dolphin=str(exe), rom=str(ROOT / "roms" / ROMS[game]),
                         assets=str(harness / "data"), user=str(output / "template"), runs=str(output))
-    cfg["parallel"].update(hidden=True, quiet_ui=True, frame_skip=2, graphics_backend="D3D",
+    cfg["parallel"].update(hidden=True, quiet_ui=True, frame_skip=frame_skip, graphics_backend="D3D",
                            startup_timeout=120, timeout=60, native_capture="gpu", skip_present=True,
                            cpu_thread=False)
     cfg["variations"][0]["start_slot"] = slot

@@ -2889,6 +2889,63 @@ pub struct GroundResponse {
     /// Crouched speed at the lower end of the active stick range, in m/s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub galaxy_crawl_min_speed: Option<f32>,
+    /// The game's own per-frame walk-speed rule (Super Mario Galaxy 1 and 2). It replaces the
+    /// fitted drive and drag of a run on the ground.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub galaxy_walk: Option<GalaxyWalk>,
+}
+/// The walk speed of Mario::updateWalkSpeed, decideInertia and decideWalkSpeed in the Petari
+/// decompilation of Super Mario Galaxy, checked bit for bit on frame traces of both games
+/// (tools/check_petari_walk.py). A normalised speed `w` is updated every frame:
+/// `w = w * inertia + target * (1 - inertia)`; the stick picks `target` from `targets`.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GalaxyWalk {
+    /// Speed at `w = 1`, in m/s (13 units per frame).
+    pub top: f32,
+    /// Frames of the squared start ramp after the stick was at rest.
+    pub slow_start_frames: u16,
+    /// Inertia at rest (`w = 0`) and at full speed (`w = 1`), blended linearly.
+    pub inertia_stop: f32,
+    pub inertia_max: f32,
+    /// Inertia while the start spin plays, blended in by a share that falls as `w` nears the target.
+    pub inertia_start: f32,
+    /// Inertia with the stick at rest, shortly after a jump ended, and above full speed.
+    pub inertia_release: f32,
+    pub inertia_after_jump: f32,
+    pub inertia_over_speed: f32,
+    /// Frames after a jump during which `inertia_after_jump` applies.
+    pub after_jump_frames: u16,
+    /// Normalised target speed of each stick index, then the stick amplitudes that raise
+    /// the index (`raise[i]` reaches index `i + 1`) and that let it fall.
+    pub targets: [f32; 8],
+    pub raise: [f32; 7],
+    pub lower: [f32; 7],
+    /// Frames between a stick change and the first speed update that follows it.
+    pub stick_delay_frames: u16,
+}
+impl GalaxyWalk {
+    fn validate(&self) -> bool {
+        let unit = |x: f32| (0.0..=1.0).contains(&x);
+        self.top.is_finite()
+            && self.top > 0.0
+            && self.slow_start_frames <= 600
+            && self.after_jump_frames <= 600
+            && (1..=8).contains(&self.stick_delay_frames)
+            && [
+                self.inertia_stop,
+                self.inertia_max,
+                self.inertia_start,
+                self.inertia_release,
+                self.inertia_after_jump,
+                self.inertia_over_speed,
+            ]
+            .into_iter()
+            .all(unit)
+            && self.targets.iter().all(|&x| (0.0..=2.0).contains(&x))
+            && self.raise.iter().chain(&self.lower).all(|&x| unit(x))
+            && self.raise.windows(2).all(|w| w[0] <= w[1])
+            && self.lower.windows(2).all(|w| w[0] <= w[1])
+    }
 }
 fn is_zero_seconds(value: &f32) -> bool {
     *value == 0.0
@@ -2944,6 +3001,7 @@ impl GroundResponse {
             })
             && self.landing.is_none_or(|landing| landing.validate())
             && self.spin.is_none_or(|spin| spin.validate())
+            && self.galaxy_walk.is_none_or(|walk| walk.validate())
             && self.turn.is_none_or(|turn| turn.validate())
             && self
                 .landing_map

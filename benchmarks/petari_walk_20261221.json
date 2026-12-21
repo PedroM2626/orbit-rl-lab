@@ -1,0 +1,205 @@
+{
+ "date": "2026-12-21",
+ "source": "Petari decompilation of Super Mario Galaxy (RMGE01), commit bfa933645d969a8f0b4fea24f490370ee85e7c29, pinned by smg-rl; files src/Game/Player/MarioWalk.cpp, MarioMove.cpp, MarioConst.cpp, include/Game/Player/Mario.hpp",
+ "frame_traces": {
+  "method": "tools/dolphin_frame_trace.py replays a live decision trace one frame at a time from the same entry state and saves the Mario object every frame; tools/check_petari_walk.py predicts Mario + 0x278 from the previous frame",
+  "results": [
+   {
+    "trace": "sw-a",
+    "game": "RMGE01",
+    "frames": 173,
+    "checked": 42,
+    "exact": 42,
+    "max_error": 0.0
+   },
+   {
+    "trace": "tw-a",
+    "game": "SB4E01",
+    "frames": 333,
+    "checked": 179,
+    "exact": 179,
+    "max_error": 0.0
+   }
+  ],
+  "replay_position_mismatches": {
+   "sw-a": 0,
+   "tw-a": 0
+  },
+  "galaxy2_offsets": "walk speed 0x278, start-spin share 0x3F4 and start ramp 0x404 as in Galaxy 1; speed index 0x714 and sink timer 0x72D (Galaxy 1: 0x71C, 0x735)",
+  "timing": "velocity of a frame uses the previous frame's walk speed; a stick change reaches the walk speed after three frames; at the Twisty start the game ignores the stick for the first 16 frames"
+ },
+ "window_errors": {
+  "method": "tools/compare_galaxy_walk.py: accepted contact calibration of 21 December applied, same held-out live traces, windows every 3 controls, errors in metres after 1, 5, 15 and 30 controls (30 = 1 s)",
+  "courses": [
+   {
+    "course": "twisty",
+    "traces": 16,
+    "calibrated": {
+     "1": {
+      "n": 1605,
+      "mean": 0.0451,
+      "p90": 0.0955
+     },
+     "5": {
+      "n": 1605,
+      "mean": 0.252,
+      "p90": 0.6155
+     },
+     "15": {
+      "n": 1605,
+      "mean": 0.9734,
+      "p90": 2.2438
+     },
+     "30": {
+      "n": 1605,
+      "mean": 2.1262,
+      "p90": 4.6106
+     }
+    },
+    "petari_walk": {
+     "1": {
+      "n": 1605,
+      "mean": 0.0442,
+      "p90": 0.0938
+     },
+     "5": {
+      "n": 1605,
+      "mean": 0.2423,
+      "p90": 0.6141
+     },
+     "15": {
+      "n": 1605,
+      "mean": 0.952,
+      "p90": 2.2679
+     },
+     "30": {
+      "n": 1605,
+      "mean": 2.0996,
+      "p90": 4.6384
+     }
+    },
+    "score": {
+     "calibrated": 0.3617,
+     "petari_walk": 0.3567
+    },
+    "stand_30": {
+     "calibrated": 1.8899,
+     "petari_walk": 1.6612
+    }
+   },
+   {
+    "course": "sweet-sweet",
+    "traces": 8,
+    "calibrated": {
+     "1": {
+      "n": 1196,
+      "mean": 0.0446,
+      "p90": 0.14
+     },
+     "5": {
+      "n": 1196,
+      "mean": 0.299,
+      "p90": 0.7424
+     },
+     "15": {
+      "n": 1196,
+      "mean": 1.2561,
+      "p90": 3.1711
+     },
+     "30": {
+      "n": 1196,
+      "mean": 2.7647,
+      "p90": 7.2605
+     }
+    },
+    "petari_walk": {
+     "1": {
+      "n": 1196,
+      "mean": 0.0445,
+      "p90": 0.14
+     },
+     "5": {
+      "n": 1196,
+      "mean": 0.2935,
+      "p90": 0.739
+     },
+     "15": {
+      "n": 1196,
+      "mean": 1.2219,
+      "p90": 2.8959
+     },
+     "30": {
+      "n": 1196,
+      "mean": 2.6715,
+      "p90": 6.9788
+     }
+    },
+    "score": {
+     "calibrated": 0.4658,
+     "petari_walk": 0.4521
+    },
+    "stand_30": {
+     "calibrated": 2.1557,
+     "petari_walk": 2.22
+    }
+   },
+   {
+    "course": "center",
+    "traces": 2,
+    "calibrated": {
+     "1": {
+      "n": 5653,
+      "mean": 0.0385,
+      "p90": 0.0732
+     },
+     "5": {
+      "n": 5653,
+      "mean": 0.1909,
+      "p90": 0.4598
+     },
+     "15": {
+      "n": 5653,
+      "mean": 0.7068,
+      "p90": 1.9045
+     },
+     "30": {
+      "n": 5653,
+      "mean": 1.3407,
+      "p90": 3.6832
+     }
+    },
+    "petari_walk": {
+     "1": {
+      "n": 5653,
+      "mean": 0.0385,
+      "p90": 0.0722
+     },
+     "5": {
+      "n": 5653,
+      "mean": 0.1911,
+      "p90": 0.4499
+     },
+     "15": {
+      "n": 5653,
+      "mean": 0.7128,
+      "p90": 1.8995
+     },
+     "30": {
+      "n": 5653,
+      "mean": 1.3662,
+      "p90": 3.6945
+     }
+    },
+    "score": {
+     "calibrated": 0.2722,
+     "petari_walk": 0.2727
+    },
+    "stand_30": {
+     "calibrated": 0.7555,
+     "petari_walk": 0.8534
+    }
+   }
+  ]
+ },
+ "decision": "ground_response.galaxy_walk stays optional: it lowers the one-second error on Twisty and Sweet Sweet and raises it on Center"
+}

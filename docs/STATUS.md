@@ -16,6 +16,11 @@ star. The best earlier simulator-only run got about 105 m closer.
 Center training restarted on the fixed pound, with starting points along
 a new 8,388-control route that is replayed on the CPU.
 
+The [walk speed from the Petari decompilation](EMULATOR_COMPLETIONS.md#walk-speed-from-the-decompilation-21-december-2026)
+matched every checked frame of a Sweet Sweet and a Twisty trace exactly. As
+the optional `ground_response.galaxy_walk`, it lowered the one-second error
+on Twisty and Sweet Sweet and raised it slightly on Center.
+
 ## 20 December 2026
 
 [Transfer trials](EMULATOR_COMPLETIONS.md) recorded finishes on all four

@@ -276,6 +276,41 @@ run resumed from the update-4,869 weights with this option. Its first
 starting point is at control 7,177. The swing split itself is not fixed
 yet.
 
+### Walk speed from the decompilation, 21 December 2026
+
+The fitted laws above are found one measurement at a time. The Petari
+decompilation of Super Mario Galaxy, already pinned by smg-rl for memory
+layouts, gives the game's own code for the walk speed. `tools/dolphin_frame_trace.py`
+replays a recorded decision trace one frame at a time from the same entry
+state. It also saves the game's `Mario` object every frame. The replays of a
+Sweet Sweet and a Twisty start matched the original positions at every
+decision. `tools/check_petari_walk.py` predicts the walk speed at
+`Mario + 0x278` from the previous frame. It matched every checked frame
+exactly: 42 of 42 on Sweet Sweet and 179 of 179 on Twisty. Galaxy 2 therefore
+runs the same walk code, with the speed index and sink timer eight bytes
+earlier. A frame moves at the previous frame's speed. A stick change reaches
+the speed three frames later. At the Twisty start the game ignored the stick
+for 16 frames, which neither law models.
+
+`ground_response.galaxy_walk` brings this rule into the simulator as an
+option. On the held-out live traces of the accepted contact calibration
+(`tools/compare_galaxy_walk.py`), the mean error after one second fell from
+2.126 to 2.100 m on Twisty and from 2.765 to 2.672 m on Sweet Sweet. It rose
+from 1.341 to 1.366 m on Center. Starts from rest improved most on Twisty,
+from 1.890 to 1.661 m. Jumps, air spins, long jumps and falls still carry the
+largest errors. Their code is in the same decompilation (`MarioJump.cpp`,
+`MarioSpin.cpp`, `MarioSlope.cpp`), which makes them the next rules to check
+frame by frame. See [the record](../benchmarks/petari_walk_20261221.json).
+
+```powershell
+python tools/dolphin_frame_trace.py sweet-sweet runs/retail/RUN/w0/d0_n0.0_s0.jsonl runs/frames/sw-a --decisions 120
+python tools/check_petari_walk.py runs/frames/sw-a
+python tools/compare_galaxy_walk.py target/release/examples/probe_dynamics.exe runs/petari_walk --traces runs/retail
+```
+
+The first command uses the smg-rl environment. The frame folders hold bytes
+of the game's memory and stay under `runs/`.
+
 ### DS input recovery
 
 With delays 2, 16 and 42, seed 77 and hold probability 0.003, RetryClock

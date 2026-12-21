@@ -28,6 +28,7 @@ mod galaxy_crawl;
 mod galaxy_enemies;
 mod galaxy_fire;
 mod galaxy_spin;
+mod galaxy_walk;
 mod galaxy_yoshi;
 mod gravity_road;
 mod launch;
@@ -2118,6 +2119,7 @@ pub struct State {
     galaxy_spun: bool,
     /// Controls left of a spin on the ground, which holds or slows the walk.
     ground_spin_left: u32,
+    galaxy_walk: galaxy_walk::Walk,
     /// The walking velocity a landing resumes with on the next control (Galaxy keeps still for the rest of the landing control).
     landing_resume: Option<Vec3>,
     /// The control after a landing keeps the landing speed before the walk speeds up again.
@@ -2649,6 +2651,7 @@ impl State {
             galaxy_lean: None,
             galaxy_spun: false,
             ground_spin_left: 0,
+            galaxy_walk: Default::default(),
             landing_resume: None,
             landing_hold: false,
             backflip_hold: false,
@@ -2785,6 +2788,7 @@ impl State {
         self.galaxy_coast = None;
         self.galaxy_swing = Default::default();
         self.ground_spin_left = 0;
+        self.galaxy_walk = Default::default();
         self.landing_resume = None;
         self.landing_hold = false;
         self.backflip_hold = false;
@@ -3546,6 +3550,20 @@ impl State {
         }
     }
     fn ground_walk(
+        &mut self,
+        response: GroundResponse,
+        planar: Vec3,
+        desired: Vec3,
+        max_speed: f32,
+        grip: f32,
+    ) -> Vec3 {
+        let walked = self.fitted_ground_walk(response, planar, desired, max_speed, grip);
+        match response.galaxy_walk {
+            Some(walk) => self.galaxy_walk_velocity(walk, planar, desired, walked),
+            None => walked,
+        }
+    }
+    fn fitted_ground_walk(
         &mut self,
         response: GroundResponse,
         planar: Vec3,
