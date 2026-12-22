@@ -85,28 +85,29 @@ fn takeoff(c: &CompiledLevel, before: usize) -> Option<usize> {
             s.step(c, &[0.; 5]);
         }
         let mut landed = None;
+        let mut fall = 0.0f32;
         for i in 0..60 {
             let jump = i == 0 || press == Some(i);
             s.step(c, &[0., 0., f32::from(jump), 0., 0.]);
             if i > 3 && s.grounded && landed.is_none() {
                 landed = Some(i);
             }
-            if landed.is_some() && !s.grounded {
+            // He can land and take off within one control.
+            if i > 3 && s.velocity.y > 5.0 && fall <= 0.0 {
                 return (landed, Some(i));
             }
+            fall = s.velocity.y;
         }
         (landed, None)
     };
     let landed = landing(None).0.unwrap();
-    let (again, takeoff) = landing(Some(landed - before));
-    assert_eq!(again, Some(landed));
-    takeoff.map(|i| i - landed)
+    landing(Some(landed - before)).1.map(|i| i - landed)
 }
 
 #[test]
 fn a_press_just_before_landing_jumps_and_an_early_one_is_lost() {
     let (with, without) = (arena(true), arena(false));
-    assert_eq!(takeoff(&with, 1), Some(1));
+    assert!(takeoff(&with, 1).is_some_and(|controls| controls <= 1));
     assert_eq!(takeoff(&with, 5), None);
     assert_eq!(takeoff(&without, 1), None);
 }

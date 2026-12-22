@@ -1,0 +1,216 @@
+//! How Galaxy decides that Mario stands on a floor (`player_physics.galaxy_foot.stance`), from
+//! Mario::checkGround in the Petari decompilation. Three rays go down around his feet, one ahead
+//! and two behind. A single one that meets a floor near the height of his feet holds him, so he
+//! lands a little above a floor, sinks to it over the next frames, and runs past an edge.
+use super::{sensors::FloorHit, CompiledLevel, State, WALL_CONTACT_GRACE};
+use crate::collision::Shape;
+use crate::level::GalaxyStance;
+use glam::{Quat, Vec3};
+
+const HALF_FRAME: f32 = 0.5;
+
+/// How deep a sphere is in the face of a triangle to the game (KCHitSphere): the way along the
+/// face that frees it. `contact` and `depth` are those of the nearest point. A border counts only
+/// within 45 degrees of the face, so a sphere passes over the top of a wall, and a sphere deeper
+/// than `thickness` is not in it.
+pub(super) fn face_depth(
+    face: Vec3,
+    contact: Vec3,
+    depth: f32,
+    radius: f32,
+    thickness: f32,
+) -> Option<f32> {
+    let gap = radius - depth;
+    let out = gap * contact.dot(face);
+    let aside = (gap * gap - out * out).max(0.0);
+    if out <= 0.0 || aside > out * out {
+        return None;
+    }
+    let push = (radius * radius - aside).sqrt() - out;
+    (push > 0.0 && push <= thickness).then_some(push)
+}
+/// The thickness of the collision of the courses, in metres.
+pub(super) const THICKNESS: f32 = 0.4;
+
+impl State {
+    /// Meets a triangle of a wall with the sphere of his body, if the level has the game's.
+    /// `position` and `rotation` place the mesh that holds it, and returns whether it did.
+    pub(super) fn body_meets(
+        &mut self,
+        shape: &Shape,
+        (position, rotation, scale): (Vec3, Quat, Vec3),
+        no_wall_jump: bool,
+    ) -> bool {
+        let Some(rule) = self.foot_rules.and_then(|foot| foot.stance) else {
+            return false;
+        };
+        let Some(face) = shape.face_normal(scale) else {
+            return false;
+        };
+        let up = self.up;
+        let middle = self.position + up * (rule.body_height - self.body_radius());
+        let local = rotation.conjugate() * (middle - position);
+        let contact = shape.scaled_triangle_contact(local, rule.body_radius, scale);
+        let push = contact.and_then(|(normal, depth)| {
+            face_depth(face, normal, depth, rule.body_radius, THICKNESS)
+        });
+        let normal = rotation * face;
+        let slope = normal.dot(up);
+        // Floors belong to the rays around his feet.
+        let Some(push) = push.filter(|_| slope <= 0.55) else {
+            return true;
+        };
+        self.resolved = true;
+        self.position += normal * push;
+        if self.grounded {
+            self.wall_push += normal * push;
+        }
+        // In the air only a ceiling takes speed: the binder moves him and leaves the jump alone.
+        const CEILING: f32 = -0.17;
+        if self.grounded || slope < CEILING {
+            self.velocity -= normal * self.velocity.dot(normal).min(0.0);
+        }
+        if slope.abs() < 0.25 {
+            self.wall_normal = normal;
+            self.wall_timer = if no_wall_jump {
+                0.0
+            } else {
+                WALL_CONTACT_GRACE
+            };
+        }
+        true
+    }
+
+    /// What the walls right beside him do to a flight (Mario::createAtField and
+    /// writeBackPhyisicalVector). He slides along them during this frame, and half of the speed
+    /// into them comes back after it: this is what returns.
+    pub(super) fn slide_past(&mut self, c: &CompiledLevel) -> Vec3 {
+        const RADIUS: f32 = 0.5;
+        // Floors flatter than 45 degrees are none.
+        const FLOOR: f32 = std::f32::consts::FRAC_1_SQRT_2;
+        let up = self.up;
+        let feet = self.position - up * self.body_radius();
+        let mut walls = Vec::new();
+        for middle in [feet + up * RADIUS, feet + up * (2.0 * RADIUS)] {
+            self.near_shapes(c, middle, RADIUS, |shape, o, (rotation, scale, _)| {
+                let Some(face) = shape.face_normal(scale) else {
+                    return;
+                };
+                let normal = rotation * face;
+                let inside = shape
+                    .scaled_triangle_contact(o * scale, RADIUS, scale)
+                    .and_then(|(n, depth)| face_depth(face, n, depth, RADIUS, RADIUS));
+                if inside.is_some() && normal.dot(up) <= FLOOR {
+                    walls.push(normal);
+                }
+            });
+        }
+        let mut returns = Vec3::ZERO;
+        for normal in walls {
+            let into = self.velocity.dot(normal);
+            if into < 0.0 {
+                self.velocity -= normal * into;
+                returns += normal * (0.5 * into);
+            }
+        }
+        returns
+    }
+
+    /// What each ray meets near the height of his feet: ahead, then to the left and to the right
+    /// behind him.
+    fn stance_rays(&self, c: &CompiledLevel, rule: GalaxyStance) -> [Option<FloorHit>; 3] {
+        let up = self.up;
+        let normal = if self.floor_normal.dot(up) > 0.55 {
+            self.floor_normal
+        } else {
+            up
+        };
+        let front = self.galaxy_front();
+        let ahead = (front - normal * front.dot(normal)).normalize_or_zero() * rule.radius;
+        let feet = self.position - up * (self.body_radius() - rule.reach);
+        [0.0, 1.0, 2.0].map(|third| {
+            let turn = Quat::from_axis_angle(normal, third * std::f32::consts::TAU / 3.0);
+            self.floor_hit(c, feet + turn * ahead, 2.0 * rule.reach)
+                .filter(|floor| floor.normal.dot(up) > 0.55)
+        })
+    }
+
+    /// Lands him, or keeps him on the floor that `center` does not see under the middle of his
+    /// feet. `walking` says that he was on one and `idle` that the stick is at rest. `frame` has
+    /// his place and, in the air, his rise at the start of the 60 Hz frame that ends here: the game looks for
+    /// the floor before it moves him. Returns whether the rays decided.
+    pub(super) fn stance_holds(
+        &mut self,
+        c: &CompiledLevel,
+        rule: GalaxyStance,
+        walking: bool,
+        frame: Option<(Vec3, Option<f32>)>,
+        idle: bool,
+    ) -> bool {
+        let end = self.position;
+        if !walking {
+            let Some((start, _)) = frame
+                .filter(|&(_, rise)| rise.is_some_and(|rise| rise <= 0.0) && !self.ground_pound)
+            else {
+                return false;
+            };
+            self.position = start;
+        }
+        let up = self.up;
+        let radius = self.body_radius();
+        let rays = self.stance_rays(c, rule);
+        let [ahead, left, right] = [0, 1, 2].map(|i| rays[i].is_some());
+        let Some(hold) = rays.into_iter().flatten().next() else {
+            self.position = end;
+            return false;
+        };
+        // The floor right under him, as far as he goes down to it or climbs.
+        let feet = self.position - up * (radius - rule.reach);
+        let below = self
+            .floor_hit(c, feet, 2.0 * rule.reach)
+            .filter(|floor| floor.normal.dot(up) > 0.55);
+        self.grounded = true;
+        self.support = hold.support;
+        self.ground_velocity = hold.velocity;
+        self.ground_props = hold.props;
+        self.floor_normal = below.as_ref().map_or(hold.normal, |floor| floor.normal);
+        if let Some(floor) = &below {
+            let step = rule.sink * if walking { HALF_FRAME } else { 1.0 };
+            let height = floor.distance - rule.reach;
+            self.position -= up * height.clamp(-step, step);
+            self.sinking = height.abs() > step;
+        } else {
+            self.sinking = false;
+            let deep = 1.0 - rule.reach;
+            if walking
+                && frame.is_some()
+                && idle
+                && self.floor_hit(c, feet, rule.reach + deep).is_none()
+            {
+                self.stance_slips(rule, ahead, left, right);
+            }
+        }
+        self.foot_floor = Some((self.position - up * radius).dot(up));
+        if !walking {
+            self.velocity -= up * self.velocity.dot(up);
+        }
+        true
+    }
+
+    /// At rest with no floor under the middle of his feet he slips off the edge.
+    fn stance_slips(&mut self, rule: GalaxyStance, ahead: bool, left: bool, right: bool) {
+        let front = self.galaxy_front();
+        let side = self.up.cross(front).normalize_or_zero() * (0.5 * rule.slip);
+        if !ahead {
+            self.position += front * rule.slip;
+            if !left {
+                self.position += side;
+            } else if !right {
+                self.position -= side;
+            }
+        } else if !left && !right {
+            self.velocity = Vec3::ZERO;
+            self.position -= front * rule.slip;
+        }
+    }
+}

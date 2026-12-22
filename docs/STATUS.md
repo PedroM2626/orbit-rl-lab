@@ -32,6 +32,13 @@ The vertical error came mostly from which presses become a spin or a jump. The o
 of the game lowered its median from 0.61 to 0.19 m on Twisty, 0.23 to 0.11 m on Sweet Sweet and
 0.27 to 0.18 m on Center. With the walk speed and the fall cap too, the one-second error
 falls from 2.13 to 1.94 m on Twisty and from 2.76 to 2.52 m on Sweet Sweet; Center stays at 1.33 m.
+The rest of the large causes followed: walls, the stance on an edge, landings, the turn of a run,
+the slide on steep floors and
+[Luigi's own constants](REVERSE_ENGINEERING.md#walls-stance-landings-turn-slide-and-luigi-21-december-2026).
+On 18 Dolphin runs recorded after the last change, the one-second error against the calibrated
+physics falls from 3.07 to 2.29 m on Twisty, 3.08 to 2.13 m on Sweet Sweet and 3.79 to 0.90 m on
+Center, whose runs mostly repeat one part. The target of 0.05 to 0.5 m is not met. Luigi has not
+been compared in motion, and no network was trained with these rules.
 
 ## 20 December 2026
 

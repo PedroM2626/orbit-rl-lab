@@ -314,6 +314,18 @@ impl State {
         });
         found
     }
+    /// Every shape within `reach` of a point, with the point in the shape's own frame.
+    pub(super) fn near_shapes(
+        &self,
+        c: &CompiledLevel,
+        point: Vec3,
+        reach: f32,
+        mut test: impl FnMut(&Shape, Vec3, (Quat, Vec3, Option<Support>)),
+    ) {
+        self.cast_shapes(c, point, Vec3::ZERO, reach, |shape, o, _, place| {
+            test(shape, o, place)
+        });
+    }
     /// Every solid near a ray, with the ray in the shape's frame and that frame's
     /// rotation, scale and support.
     #[inline(always)]

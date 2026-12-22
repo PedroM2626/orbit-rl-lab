@@ -1,0 +1,189 @@
+//! Standing, landing, bumping into walls and turning in Super Mario Galaxy
+//! (`galaxy_foot.stance`, `galaxy_jump.landing_stick`, `galaxy_walk.turn`).
+use mario_rl::{
+    level::Level,
+    sim::{CompiledLevel, State},
+};
+use serde_json::{json, Value};
+
+const RUN: [f32; 5] = [1., 0., 0., 0., 0.];
+const REST: [f32; 5] = [0.; 5];
+
+/// A floor that ends at x = 6 and a wall with its face at z = 3.
+fn arena(change: impl Fn(&mut Value)) -> CompiledLevel {
+    let mut physics = json!({
+        "galaxy_foot": {"stance": {}},
+        "galaxy_air": {"frame_law": {}}, "galaxy_jump": {"landing_stick": 0.9},
+        "galaxy_shake": true, "galaxy_wall": {}, "terminal_speed": 21.0,
+        "air_gravity_scale": 32.4 / 28.0,
+        "stationary_jump_response": {"launch_speed": 13.2, "gravity_scale": 32.4 / 28.0,
+                                     "release_multiplier": 2.0},
+        "running_jump_response": {
+            "vertical": {"launch_speed": 13.2, "gravity_scale": 32.4 / 28.0,
+                         "release_multiplier": 2.0},
+            "drive_acceleration": 3.87, "drive_drag": 0.0, "release_drive_frames": 2,
+            "coast_frames": 10, "release_speed_multiplier": 0.98, "apex_boost": 1.09,
+            "descent_rate": 0.04, "descent_target": 3.93, "release_deceleration": 0.153},
+        "ground_response": {
+            "start_speed": 0.0, "drive": 22.0, "drag": 2.6, "coast_deceleration": 9.0,
+            "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+            "top_speed": 7.8, "undriven_drag": 2.92,
+            "galaxy_walk": {
+                "top": 7.8, "slow_start_frames": 10, "inertia_stop": 0.94,
+                "inertia_max": 0.9, "inertia_start": 0.95, "inertia_release": 0.85,
+                "inertia_after_jump": 0.8, "inertia_over_speed": 0.8, "after_jump_frames": 30,
+                "targets": [0, 0.15, 0.25, 0.4, 0.5, 0.6, 0.8, 1.0],
+                "raise": [0.15, 0.3, 0.45, 0.6, 0.7, 0.85, 0.99],
+                "lower": [0.02, 0.2, 0.4, 0.5, 0.65, 0.75, 0.98], "stick_delay_frames": 1,
+                "turn": {}}
+        }
+    });
+    change(&mut physics);
+    let level: Level = serde_json::from_value(json!({
+        "schema_version": 1, "id": "stance", "name": "Stance",
+        "physics_profile": "galaxy", "spawn": {"position": [0.0, 0.5, 0.0]},
+        "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+        "bounds": {"min": [-90.0, -90.0, -90.0], "max": [90.0, 90.0, 90.0]},
+        "platforms": [
+            {"id": "floor", "position": [-24.0, -0.5, 0.0], "size": [60.0, 1.0, 60.0]}],
+        "meshes": [{"id": "wall", "vertices": [[-54, -1, 3], [6, -1, 3], [6, 9, 3], [-54, 9, 3]],
+                    "triangles": [[0, 2, 1], [0, 3, 2]]}],
+        "player_physics": physics
+    }))
+    .unwrap();
+    CompiledLevel::new(level, "").unwrap()
+}
+fn standing(c: &CompiledLevel, x: f32) -> State {
+    let mut s = State::new(c, 0);
+    s.position.x = x;
+    for _ in 0..20 {
+        s.step(c, &REST);
+    }
+    assert!(s.grounded);
+    s
+}
+
+#[test]
+fn one_foot_on_the_floor_holds_a_run() {
+    let c = arena(|_| ());
+    let mut s = standing(&c, -10.0);
+    let mut last = 0.0;
+    for _ in 0..120 {
+        s.step(&c, &RUN);
+        if !s.grounded {
+            break;
+        }
+        last = s.position.x;
+    }
+    // The two rays behind him are 0.25 m back.
+    assert!(!s.grounded && (6.0..6.55).contains(&last), "{last}");
+}
+
+#[test]
+fn he_slips_off_an_edge_he_stands_on() {
+    let c = arena(|_| ());
+    let mut s = standing(&c, 0.0);
+    s.position.x = 6.1;
+    let mut controls = 0;
+    while s.grounded && controls < 60 {
+        s.step(&c, &REST);
+        controls += 1;
+    }
+    assert!(!s.grounded, "he stays at {}", s.position.x);
+}
+
+#[test]
+fn a_landing_with_the_stick_let_go_stops() {
+    let speed = |stick: [f32; 5]| {
+        let c = arena(|_| ());
+        let mut s = standing(&c, -50.0);
+        for _ in 0..40 {
+            s.step(&c, &RUN);
+        }
+        // The third jump of a row stops him unless the stick is still held.
+        for jump in 1..=3 {
+            s.step(&c, &[1., 0., 1., 0., 0.]);
+            assert!(!s.grounded);
+            let held = if jump == 3 { stick } else { RUN };
+            for _ in 0..90 {
+                s.step(&c, &held);
+                if s.grounded {
+                    break;
+                }
+            }
+            assert!(s.grounded);
+        }
+        s.step(&c, &stick);
+        s.velocity.length()
+    };
+    assert!(speed(RUN) > 4.0, "{}", speed(RUN));
+    assert!(speed(REST) < 1.0, "{}", speed(REST));
+}
+
+#[test]
+fn a_run_square_into_a_wall_stops_dead() {
+    let c = arena(|_| ());
+    let mut s = standing(&c, -20.0);
+    for _ in 0..60 {
+        s.step(&c, &[0., 1., 0., 0., 0.]);
+    }
+    // The sphere of his body, 0.6 m wide, meets the wall.
+    let gap = 3.0 - s.position.z;
+    assert!((gap - 0.6).abs() < 0.05, "{gap}");
+    assert!(s.velocity.length() < 0.8, "{}", s.velocity);
+}
+
+#[test]
+fn a_stick_into_a_wall_does_not_run_along_it() {
+    let c = arena(|_| ());
+    let mut s = standing(&c, -30.0);
+    for _ in 0..40 {
+        s.step(&c, &RUN);
+    }
+    // On the way to the wall, then along it with the stick still into it.
+    for _ in 0..45 {
+        s.step(&c, &[0.24, 0.97, 0., 0., 0.]);
+    }
+    assert!(s.position.z > 2.3, "{}", s.position);
+    let start = s.position.x;
+    for _ in 0..30 {
+        s.step(&c, &[0.24, 0.97, 0., 0., 0.]);
+    }
+    let along = s.position.x - start;
+    assert!((0.0..1.0).contains(&along), "{along} m in a second");
+}
+
+#[test]
+fn a_run_turns_with_the_steps_of_the_game() {
+    let c = arena(|_| ());
+    let mut s = standing(&c, -20.0);
+    for _ in 0..40 {
+        s.step(&c, &RUN);
+    }
+    let before = s.velocity;
+    s.step(&c, &[0., 1., 0., 0., 0.]);
+    // Two frames: 0.15 rad by the roots of 1/15 and 2/15.
+    let turned = before.angle_between(s.velocity);
+    let expected = 0.15 * ((1.0f32 / 15.0).sqrt() + (2.0f32 / 15.0).sqrt());
+    assert!((turned - expected).abs() < 0.004, "{turned} {expected}");
+}
+
+#[test]
+fn bad_settings_are_refused() {
+    for path in ["step", "slip_angle", "full_frames"] {
+        let mut level = arena(|_| ()).level.clone();
+        let walk = level
+            .player_physics
+            .as_mut()
+            .and_then(|p| p.ground_response.as_mut())
+            .and_then(|g| g.galaxy_walk.as_mut())
+            .unwrap();
+        let turn = walk.turn.as_mut().unwrap();
+        match path {
+            "step" => turn.step = 2.0,
+            "slip_angle" => turn.slip_angle = 4.0,
+            _ => turn.full_frames = 0,
+        }
+        assert!(CompiledLevel::new(level, "").is_err(), "{path}");
+    }
+}

@@ -1,0 +1,2008 @@
+{
+ "date": "2026-12-21",
+ "source": {
+  "petari": "Petari bfa933645d969a8f0b4fea24f490370ee85e7c29: MarioMove.cpp mainMove, MarioWall.cpp, MarioSlip.cpp slopeMove, MarioCollision.cpp checkMap, MarioJump.cpp, MarioConst.cpp",
+  "memory": "MarioConstTable of Mario and Luigi in the memory images of RMGE01 and SB4E01"
+ },
+ "rule": "docs/REVERSE_ENGINEERING.md, Walls, stance, landings, turn, slide and Luigi",
+ "turn_checks": [
+  {
+   "trace": "ce-a",
+   "game": "RMGE01",
+   "frames": 214,
+   "within_1e3": 209,
+   "counter": 214
+  },
+  {
+   "trace": "sw-a",
+   "game": "RMGE01",
+   "frames": 35,
+   "within_1e3": 35,
+   "counter": 35
+  },
+  {
+   "trace": "sw-b",
+   "game": "RMGE01",
+   "frames": 50,
+   "within_1e3": 45,
+   "counter": 49
+  },
+  {
+   "trace": "sw-d",
+   "game": "RMGE01",
+   "frames": 13,
+   "within_1e3": 11,
+   "counter": 13
+  },
+  {
+   "trace": "sw-f",
+   "game": "RMGE01",
+   "frames": 130,
+   "within_1e3": 124,
+   "counter": 128
+  },
+  {
+   "trace": "tw-a",
+   "game": "SB4E01",
+   "frames": 47,
+   "within_1e3": 44,
+   "counter": 47
+  },
+  {
+   "trace": "tw-b",
+   "game": "SB4E01",
+   "frames": 199,
+   "within_1e3": 146,
+   "counter": 198
+  },
+  {
+   "trace": "tw-c",
+   "game": "SB4E01",
+   "frames": 100,
+   "within_1e3": 97,
+   "counter": 100
+  },
+  {
+   "trace": "tw-d",
+   "game": "SB4E01",
+   "frames": 28,
+   "within_1e3": 25,
+   "counter": 28
+  },
+  {
+   "trace": "tw-f",
+   "game": "SB4E01",
+   "frames": 40,
+   "within_1e3": 38,
+   "counter": 40
+  }
+ ],
+ "slope_checks": [
+  {
+   "trace": "tw-c",
+   "game": "SB4E01",
+   "frames": 27,
+   "within_1e2": 27,
+   "worst": [
+    [
+     0.0009493331549577772,
+     411
+    ],
+    [
+     0.000911865939388626,
+     429
+    ],
+    [
+     0.0008866405775434885,
+     423
+    ],
+    [
+     0.0008310569643965532,
+     418
+    ]
+   ],
+   "starts": [
+    [
+     0.0007787282665871567,
+     407
+    ],
+    [
+     0.0006897928874909111,
+     427
+    ]
+   ]
+  }
+ ],
+ "constants": {
+  "smg1": {
+   "game": "RMGE01",
+   "mario": {
+    "third_jump": 36.0,
+    "jump_gravity": 1.8,
+    "long_jump_gravity": 0.95,
+    "wall_jump_gravity": 2.2,
+    "walk_speed": 13.0,
+    "inertia_stop": 0.94,
+    "inertia_max": 0.9,
+    "inertia_release": 0.85,
+    "inertia_squat": 0.95,
+    "inertia_slip": 0.91,
+    "inertia_after_jump": 0.8,
+    "inertia_start": 0.95,
+    "inertia_over_speed": 0.8,
+    "turn_step": 0.15,
+    "turn_gentle_step": 0.04,
+    "slow_start_frames": 10,
+    "ready_frames": 10
+   },
+   "luigi": {
+    "third_jump": 34.71,
+    "jump_gravity": 1.6,
+    "long_jump_gravity": 0.9,
+    "wall_jump_gravity": 2.0,
+    "walk_speed": 15.0,
+    "inertia_stop": 0.99,
+    "inertia_max": 0.92,
+    "inertia_release": 0.95,
+    "inertia_squat": 0.97,
+    "inertia_slip": 0.98,
+    "inertia_after_jump": 0.8,
+    "inertia_start": 0.95,
+    "inertia_over_speed": 0.8,
+    "turn_step": 0.15,
+    "turn_gentle_step": 0.04,
+    "slow_start_frames": 20,
+    "ready_frames": 20
+   },
+   "checked": 12,
+   "differs_from_simulator": {}
+  },
+  "smg2": {
+   "game": "SB4E01",
+   "mario": {
+    "third_jump": 36.0,
+    "jump_gravity": 1.8,
+    "long_jump_gravity": 0.95,
+    "wall_jump_gravity": 2.2,
+    "walk_speed": 13.0,
+    "inertia_stop": 0.94,
+    "inertia_max": 0.9,
+    "inertia_release": 0.5,
+    "inertia_squat": 0.95,
+    "inertia_slip": 0.86,
+    "inertia_after_jump": 0.8,
+    "inertia_start": 0.95,
+    "inertia_over_speed": 0.8,
+    "turn_step": 0.15,
+    "turn_gentle_step": 0.04,
+    "slow_start_frames": 10,
+    "ready_frames": 10
+   },
+   "luigi": {
+    "third_jump": 34.71,
+    "jump_gravity": 1.6,
+    "long_jump_gravity": 0.9,
+    "wall_jump_gravity": 2.0,
+    "walk_speed": 15.0,
+    "inertia_stop": 0.99,
+    "inertia_max": 0.92,
+    "inertia_release": 0.95,
+    "inertia_squat": 0.97,
+    "inertia_slip": 0.95,
+    "inertia_after_jump": 0.8,
+    "inertia_start": 0.95,
+    "inertia_over_speed": 0.8,
+    "turn_step": 0.15,
+    "turn_gentle_step": 0.04,
+    "slow_start_frames": 20,
+    "ready_frames": 20
+   },
+   "checked": 12,
+   "differs_from_simulator": {
+    "inertia_slip": [
+     0.98,
+     0.95
+    ]
+   }
+  }
+ },
+ "variants": {
+  "calibrated": "accepted calibration of 21 December 2026",
+  "petari_full": "walk, air control, spin request, jump sequence and fall cap",
+  "petari_moves": "petari_full with walls, stance, landings, braking, turn and slide"
+ },
+ "recordings": {
+  "found_on": "the held-out traces of the calibration report; the causes were found on them",
+  "later_runs_1": "delays 91, 512, 640 and 903 (Twisty, Sweet Sweet) and 205 (Center); the wall rule on the floor was found on the Center run",
+  "later_runs_2": "delays 57, 333, 701 and 955 (Twisty, Sweet Sweet), 333 and 701 (Center); the slide was found on a Twisty run",
+  "later_runs_3": "delays 23, 111, 222, 444, 555, 666, 888 and 999 (Twisty, Sweet Sweet), 111 and 444 (Center); recorded after the last change to the simulator"
+ },
+ "simulator": "working copy with pending changes outside this commit: long-jump turn option, landing reach, steep drift, spin cap tolerance",
+ "limits": "targets of 0.5, 0.2 and 0.05 m after one second are not met on average; Luigi has no recording in motion; Center recordings repeat the same place",
+ "window_errors_m": {
+  "found_on": [
+   {
+    "course": "twisty",
+    "traces": 16,
+    "calibrated": {
+     "score": 0.3617,
+     "all": {
+      "1": {
+       "n": 1605,
+       "mean": 0.0451,
+       "p90": 0.0955
+      },
+      "5": {
+       "n": 1605,
+       "mean": 0.252,
+       "p90": 0.6155
+      },
+      "15": {
+       "n": 1605,
+       "mean": 0.9734,
+       "p90": 2.2438
+      },
+      "30": {
+       "n": 1605,
+       "mean": 2.1262,
+       "p90": 4.6106
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 503,
+       "level_mean": 0.1392,
+       "level_median": 0.0684,
+       "vertical_mean": 0.4343,
+       "vertical_median": 0.0555
+      },
+      "10": {
+       "n": 439,
+       "level_mean": 0.3247,
+       "level_median": 0.1763,
+       "vertical_mean": 0.9717,
+       "vertical_median": 0.2252
+      },
+      "15": {
+       "n": 389,
+       "level_mean": 0.5344,
+       "level_median": 0.3391,
+       "vertical_mean": 1.4501,
+       "vertical_median": 0.6083
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.3329,
+     "all": {
+      "1": {
+       "n": 1605,
+       "mean": 0.0412,
+       "p90": 0.0953
+      },
+      "5": {
+       "n": 1605,
+       "mean": 0.2261,
+       "p90": 0.5525
+      },
+      "15": {
+       "n": 1605,
+       "mean": 0.8369,
+       "p90": 2.156
+      },
+      "30": {
+       "n": 1605,
+       "mean": 1.9301,
+       "p90": 4.6724
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 503,
+       "level_mean": 0.1212,
+       "level_median": 0.0439,
+       "vertical_mean": 0.2701,
+       "vertical_median": 0.0225
+      },
+      "10": {
+       "n": 439,
+       "level_mean": 0.3188,
+       "level_median": 0.1107,
+       "vertical_mean": 0.5603,
+       "vertical_median": 0.0605
+      },
+      "15": {
+       "n": 389,
+       "level_mean": 0.5184,
+       "level_median": 0.1977,
+       "vertical_mean": 1.081,
+       "vertical_median": 0.1355
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.2796,
+     "all": {
+      "1": {
+       "n": 1605,
+       "mean": 0.039,
+       "p90": 0.0815
+      },
+      "5": {
+       "n": 1605,
+       "mean": 0.2024,
+       "p90": 0.4367
+      },
+      "15": {
+       "n": 1605,
+       "mean": 0.6942,
+       "p90": 1.6767
+      },
+      "30": {
+       "n": 1605,
+       "mean": 1.5283,
+       "p90": 3.932
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 503,
+       "level_mean": 0.1017,
+       "level_median": 0.0344,
+       "vertical_mean": 0.2278,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 439,
+       "level_mean": 0.2432,
+       "level_median": 0.0844,
+       "vertical_mean": 0.4924,
+       "vertical_median": 0.045
+      },
+      "15": {
+       "n": 389,
+       "level_mean": 0.391,
+       "level_median": 0.153,
+       "vertical_mean": 1.004,
+       "vertical_median": 0.1205
+      }
+     }
+    }
+   },
+   {
+    "course": "sweet-sweet",
+    "traces": 8,
+    "calibrated": {
+     "score": 0.4658,
+     "all": {
+      "1": {
+       "n": 1196,
+       "mean": 0.0446,
+       "p90": 0.14
+      },
+      "5": {
+       "n": 1196,
+       "mean": 0.299,
+       "p90": 0.7424
+      },
+      "15": {
+       "n": 1196,
+       "mean": 1.2561,
+       "p90": 3.1711
+      },
+      "30": {
+       "n": 1196,
+       "mean": 2.7647,
+       "p90": 7.2605
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 744,
+       "level_mean": 0.1375,
+       "level_median": 0.0532,
+       "vertical_mean": 0.2158,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 641,
+       "level_mean": 0.3723,
+       "level_median": 0.1788,
+       "vertical_mean": 0.5861,
+       "vertical_median": 0.0605
+      },
+      "15": {
+       "n": 553,
+       "level_mean": 0.6475,
+       "level_median": 0.3375,
+       "vertical_mean": 0.9896,
+       "vertical_median": 0.2662
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.42,
+     "all": {
+      "1": {
+       "n": 1196,
+       "mean": 0.042,
+       "p90": 0.1401
+      },
+      "5": {
+       "n": 1196,
+       "mean": 0.2627,
+       "p90": 0.6862
+      },
+      "15": {
+       "n": 1196,
+       "mean": 1.1086,
+       "p90": 2.6637
+      },
+      "30": {
+       "n": 1196,
+       "mean": 2.4662,
+       "p90": 6.6763
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 744,
+       "level_mean": 0.125,
+       "level_median": 0.0436,
+       "vertical_mean": 0.172,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 641,
+       "level_mean": 0.3241,
+       "level_median": 0.1231,
+       "vertical_mean": 0.4761,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 553,
+       "level_mean": 0.5861,
+       "level_median": 0.2491,
+       "vertical_mean": 0.862,
+       "vertical_median": 0.13
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.3872,
+     "all": {
+      "1": {
+       "n": 1196,
+       "mean": 0.0418,
+       "p90": 0.1495
+      },
+      "5": {
+       "n": 1196,
+       "mean": 0.2498,
+       "p90": 0.6535
+      },
+      "15": {
+       "n": 1196,
+       "mean": 0.9723,
+       "p90": 2.4567
+      },
+      "30": {
+       "n": 1196,
+       "mean": 2.1571,
+       "p90": 5.7218
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 744,
+       "level_mean": 0.1314,
+       "level_median": 0.04,
+       "vertical_mean": 0.1619,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 641,
+       "level_mean": 0.3073,
+       "level_median": 0.0928,
+       "vertical_mean": 0.4083,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 553,
+       "level_mean": 0.5168,
+       "level_median": 0.2034,
+       "vertical_mean": 0.6815,
+       "vertical_median": 0.0504
+      }
+     }
+    }
+   },
+   {
+    "course": "center",
+    "traces": 2,
+    "calibrated": {
+     "score": 0.2722,
+     "all": {
+      "1": {
+       "n": 5653,
+       "mean": 0.0385,
+       "p90": 0.0732
+      },
+      "5": {
+       "n": 5653,
+       "mean": 0.1909,
+       "p90": 0.4598
+      },
+      "15": {
+       "n": 5653,
+       "mean": 0.7068,
+       "p90": 1.9045
+      },
+      "30": {
+       "n": 5653,
+       "mean": 1.3407,
+       "p90": 3.6832
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 1787,
+       "level_mean": 0.1028,
+       "level_median": 0.0338,
+       "vertical_mean": 0.1947,
+       "vertical_median": 0.09
+      },
+      "10": {
+       "n": 1458,
+       "level_mean": 0.2451,
+       "level_median": 0.1085,
+       "vertical_mean": 0.4394,
+       "vertical_median": 0.18
+      },
+      "15": {
+       "n": 1147,
+       "level_mean": 0.3893,
+       "level_median": 0.1663,
+       "vertical_mean": 0.7115,
+       "vertical_median": 0.2706
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.2597,
+     "all": {
+      "1": {
+       "n": 5653,
+       "mean": 0.0355,
+       "p90": 0.0697
+      },
+      "5": {
+       "n": 5653,
+       "mean": 0.1782,
+       "p90": 0.4489
+      },
+      "15": {
+       "n": 5653,
+       "mean": 0.6673,
+       "p90": 1.8464
+      },
+      "30": {
+       "n": 5653,
+       "mean": 1.3199,
+       "p90": 3.5338
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 1787,
+       "level_mean": 0.0969,
+       "level_median": 0.0233,
+       "vertical_mean": 0.1632,
+       "vertical_median": 0.0105
+      },
+      "10": {
+       "n": 1458,
+       "level_mean": 0.2181,
+       "level_median": 0.0558,
+       "vertical_mean": 0.3908,
+       "vertical_median": 0.0543
+      },
+      "15": {
+       "n": 1147,
+       "level_mean": 0.3546,
+       "level_median": 0.0975,
+       "vertical_mean": 0.6558,
+       "vertical_median": 0.1346
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.2316,
+     "all": {
+      "1": {
+       "n": 5653,
+       "mean": 0.0337,
+       "p90": 0.0626
+      },
+      "5": {
+       "n": 5653,
+       "mean": 0.1624,
+       "p90": 0.424
+      },
+      "15": {
+       "n": 5653,
+       "mean": 0.5714,
+       "p90": 1.6641
+      },
+      "30": {
+       "n": 5653,
+       "mean": 1.1062,
+       "p90": 3.0977
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 1787,
+       "level_mean": 0.0854,
+       "level_median": 0.0197,
+       "vertical_mean": 0.1473,
+       "vertical_median": 0.0078
+      },
+      "10": {
+       "n": 1458,
+       "level_mean": 0.1955,
+       "level_median": 0.0452,
+       "vertical_mean": 0.3426,
+       "vertical_median": 0.0355
+      },
+      "15": {
+       "n": 1147,
+       "level_mean": 0.3177,
+       "level_median": 0.0855,
+       "vertical_mean": 0.5748,
+       "vertical_median": 0.096
+      }
+     }
+    }
+   }
+  ],
+  "later_runs_1": [
+   {
+    "course": "twisty",
+    "traces": 4,
+    "calibrated": {
+     "score": 0.4436,
+     "all": {
+      "1": {
+       "n": 433,
+       "mean": 0.0451,
+       "p90": 0.0974
+      },
+      "5": {
+       "n": 433,
+       "mean": 0.3032,
+       "p90": 0.7411
+      },
+      "15": {
+       "n": 433,
+       "mean": 1.2468,
+       "p90": 2.8912
+      },
+      "30": {
+       "n": 433,
+       "mean": 2.8284,
+       "p90": 6.0928
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 192,
+       "level_mean": 0.1091,
+       "level_median": 0.0665,
+       "vertical_mean": 0.3108,
+       "vertical_median": 0.09
+      },
+      "10": {
+       "n": 162,
+       "level_mean": 0.2917,
+       "level_median": 0.2005,
+       "vertical_mean": 0.7916,
+       "vertical_median": 0.2823
+      },
+      "15": {
+       "n": 138,
+       "level_mean": 0.5281,
+       "level_median": 0.3792,
+       "vertical_mean": 1.2837,
+       "vertical_median": 0.5927
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.3693,
+     "all": {
+      "1": {
+       "n": 433,
+       "mean": 0.0352,
+       "p90": 0.0797
+      },
+      "5": {
+       "n": 433,
+       "mean": 0.23,
+       "p90": 0.6155
+      },
+      "15": {
+       "n": 433,
+       "mean": 1.0128,
+       "p90": 2.3967
+      },
+      "30": {
+       "n": 433,
+       "mean": 2.53,
+       "p90": 5.4678
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 192,
+       "level_mean": 0.0878,
+       "level_median": 0.0495,
+       "vertical_mean": 0.2043,
+       "vertical_median": 0.019
+      },
+      "10": {
+       "n": 162,
+       "level_mean": 0.2172,
+       "level_median": 0.1293,
+       "vertical_mean": 0.5361,
+       "vertical_median": 0.1275
+      },
+      "15": {
+       "n": 138,
+       "level_mean": 0.396,
+       "level_median": 0.2387,
+       "vertical_mean": 1.1659,
+       "vertical_median": 0.1734
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.2725,
+     "all": {
+      "1": {
+       "n": 433,
+       "mean": 0.032,
+       "p90": 0.0652
+      },
+      "5": {
+       "n": 433,
+       "mean": 0.1881,
+       "p90": 0.463
+      },
+      "15": {
+       "n": 433,
+       "mean": 0.7336,
+       "p90": 1.6546
+      },
+      "30": {
+       "n": 433,
+       "mean": 1.7154,
+       "p90": 3.5682
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 192,
+       "level_mean": 0.08,
+       "level_median": 0.0447,
+       "vertical_mean": 0.1563,
+       "vertical_median": 0.0225
+      },
+      "10": {
+       "n": 162,
+       "level_mean": 0.1936,
+       "level_median": 0.1,
+       "vertical_mean": 0.4314,
+       "vertical_median": 0.1055
+      },
+      "15": {
+       "n": 138,
+       "level_mean": 0.3515,
+       "level_median": 0.1981,
+       "vertical_mean": 0.9896,
+       "vertical_median": 0.1548
+      }
+     }
+    }
+   },
+   {
+    "course": "sweet-sweet",
+    "traces": 4,
+    "calibrated": {
+     "score": 0.412,
+     "all": {
+      "1": {
+       "n": 172,
+       "mean": 0.0205,
+       "p90": 0.0413
+      },
+      "5": {
+       "n": 172,
+       "mean": 0.2229,
+       "p90": 0.6243
+      },
+      "15": {
+       "n": 172,
+       "mean": 1.1862,
+       "p90": 3.0182
+      },
+      "30": {
+       "n": 172,
+       "mean": 3.2229,
+       "p90": 8.2185
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 130,
+       "level_mean": 0.1133,
+       "level_median": 0.0356,
+       "vertical_mean": 0.241,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 119,
+       "level_mean": 0.3072,
+       "level_median": 0.0963,
+       "vertical_mean": 0.6583,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 107,
+       "level_mean": 0.5831,
+       "level_median": 0.231,
+       "vertical_mean": 1.0445,
+       "vertical_median": 0.4107
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.3423,
+     "all": {
+      "1": {
+       "n": 172,
+       "mean": 0.0199,
+       "p90": 0.034
+      },
+      "5": {
+       "n": 172,
+       "mean": 0.171,
+       "p90": 0.5357
+      },
+      "15": {
+       "n": 172,
+       "mean": 0.9256,
+       "p90": 2.381
+      },
+      "30": {
+       "n": 172,
+       "mean": 2.5196,
+       "p90": 8.105
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 130,
+       "level_mean": 0.0874,
+       "level_median": 0.0225,
+       "vertical_mean": 0.1556,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 119,
+       "level_mean": 0.2365,
+       "level_median": 0.0469,
+       "vertical_mean": 0.4943,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 107,
+       "level_mean": 0.463,
+       "level_median": 0.0754,
+       "vertical_mean": 0.8393,
+       "vertical_median": 0.112
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.3003,
+     "all": {
+      "1": {
+       "n": 172,
+       "mean": 0.0146,
+       "p90": 0.029
+      },
+      "5": {
+       "n": 172,
+       "mean": 0.1574,
+       "p90": 0.3437
+      },
+      "15": {
+       "n": 172,
+       "mean": 0.7886,
+       "p90": 2.1218
+      },
+      "30": {
+       "n": 172,
+       "mean": 2.4053,
+       "p90": 7.4026
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 130,
+       "level_mean": 0.0775,
+       "level_median": 0.023,
+       "vertical_mean": 0.1367,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 119,
+       "level_mean": 0.1843,
+       "level_median": 0.047,
+       "vertical_mean": 0.45,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 107,
+       "level_mean": 0.3337,
+       "level_median": 0.0935,
+       "vertical_mean": 0.8103,
+       "vertical_median": 0.0356
+      }
+     }
+    }
+   },
+   {
+    "course": "center",
+    "traces": 1,
+    "calibrated": {
+     "score": 0.5699,
+     "all": {
+      "1": {
+       "n": 1157,
+       "mean": 0.0368,
+       "p90": 0.0843
+      },
+      "5": {
+       "n": 1157,
+       "mean": 0.3841,
+       "p90": 0.5623
+      },
+      "15": {
+       "n": 1157,
+       "mean": 1.987,
+       "p90": 2.3122
+      },
+      "30": {
+       "n": 1157,
+       "mean": 5.3735,
+       "p90": 6.8316
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 17,
+       "level_mean": 0.188,
+       "level_median": 0.1039,
+       "vertical_mean": 0.4043,
+       "vertical_median": 0.2
+      },
+      "10": {
+       "n": 15,
+       "level_mean": 0.4443,
+       "level_median": 0.1749,
+       "vertical_mean": 1.29,
+       "vertical_median": 0.573
+      },
+      "15": {
+       "n": 13,
+       "level_mean": 0.7004,
+       "level_median": 0.2384,
+       "vertical_mean": 2.2272,
+       "vertical_median": 0.687
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.5347,
+     "all": {
+      "1": {
+       "n": 1157,
+       "mean": 0.0275,
+       "p90": 0.0721
+      },
+      "5": {
+       "n": 1157,
+       "mean": 0.3269,
+       "p90": 0.5274
+      },
+      "15": {
+       "n": 1157,
+       "mean": 1.9124,
+       "p90": 2.3118
+      },
+      "30": {
+       "n": 1157,
+       "mean": 5.1968,
+       "p90": 6.9872
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 17,
+       "level_mean": 0.1446,
+       "level_median": 0.0448,
+       "vertical_mean": 0.3817,
+       "vertical_median": 0.11
+      },
+      "10": {
+       "n": 15,
+       "level_mean": 0.3916,
+       "level_median": 0.1542,
+       "vertical_mean": 1.2682,
+       "vertical_median": 0.389
+      },
+      "15": {
+       "n": 13,
+       "level_mean": 0.8357,
+       "level_median": 0.3219,
+       "vertical_mean": 2.1886,
+       "vertical_median": 0.8176
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.0824,
+     "all": {
+      "1": {
+       "n": 1157,
+       "mean": 0.0164,
+       "p90": 0.0346
+      },
+      "5": {
+       "n": 1157,
+       "mean": 0.0831,
+       "p90": 0.2231
+      },
+      "15": {
+       "n": 1157,
+       "mean": 0.2271,
+       "p90": 0.363
+      },
+      "30": {
+       "n": 1157,
+       "mean": 0.162,
+       "p90": 0.3607
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 17,
+       "level_mean": 0.0365,
+       "level_median": 0.014,
+       "vertical_mean": 0.1428,
+       "vertical_median": 0.0618
+      },
+      "10": {
+       "n": 15,
+       "level_mean": 0.0982,
+       "level_median": 0.0322,
+       "vertical_mean": 0.2932,
+       "vertical_median": 0.1509
+      },
+      "15": {
+       "n": 13,
+       "level_mean": 0.2699,
+       "level_median": 0.1297,
+       "vertical_mean": 0.4432,
+       "vertical_median": 0.2414
+      }
+     }
+    }
+   }
+  ],
+  "later_runs_2": [
+   {
+    "course": "twisty",
+    "traces": 4,
+    "calibrated": {
+     "score": 0.4285,
+     "all": {
+      "1": {
+       "n": 147,
+       "mean": 0.0372,
+       "p90": 0.0853
+      },
+      "5": {
+       "n": 147,
+       "mean": 0.2697,
+       "p90": 0.7949
+      },
+      "15": {
+       "n": 147,
+       "mean": 1.1587,
+       "p90": 3.5281
+      },
+      "30": {
+       "n": 147,
+       "mean": 2.6359,
+       "p90": 6.2816
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 76,
+       "level_mean": 0.1614,
+       "level_median": 0.0688,
+       "vertical_mean": 0.3326,
+       "vertical_median": 0.0339
+      },
+      "10": {
+       "n": 73,
+       "level_mean": 0.3548,
+       "level_median": 0.174,
+       "vertical_mean": 0.741,
+       "vertical_median": 0.163
+      },
+      "15": {
+       "n": 69,
+       "level_mean": 0.5164,
+       "level_median": 0.3027,
+       "vertical_mean": 1.1443,
+       "vertical_median": 0.4569
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.3485,
+     "all": {
+      "1": {
+       "n": 147,
+       "mean": 0.032,
+       "p90": 0.0554
+      },
+      "5": {
+       "n": 147,
+       "mean": 0.2411,
+       "p90": 0.7746
+      },
+      "15": {
+       "n": 147,
+       "mean": 0.8658,
+       "p90": 2.356
+      },
+      "30": {
+       "n": 147,
+       "mean": 2.1697,
+       "p90": 5.5636
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 76,
+       "level_mean": 0.1416,
+       "level_median": 0.0417,
+       "vertical_mean": 0.1545,
+       "vertical_median": 0.0225
+      },
+      "10": {
+       "n": 73,
+       "level_mean": 0.2954,
+       "level_median": 0.1005,
+       "vertical_mean": 0.3367,
+       "vertical_median": 0.1032
+      },
+      "15": {
+       "n": 69,
+       "level_mean": 0.3977,
+       "level_median": 0.127,
+       "vertical_mean": 0.8811,
+       "vertical_median": 0.1655
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.3789,
+     "all": {
+      "1": {
+       "n": 147,
+       "mean": 0.0342,
+       "p90": 0.0675
+      },
+      "5": {
+       "n": 147,
+       "mean": 0.2472,
+       "p90": 0.7388
+      },
+      "15": {
+       "n": 147,
+       "mean": 0.8995,
+       "p90": 2.7161
+      },
+      "30": {
+       "n": 147,
+       "mean": 2.4943,
+       "p90": 6.362
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 76,
+       "level_mean": 0.1393,
+       "level_median": 0.0323,
+       "vertical_mean": 0.2062,
+       "vertical_median": 0.0225
+      },
+      "10": {
+       "n": 73,
+       "level_mean": 0.289,
+       "level_median": 0.0949,
+       "vertical_mean": 0.5199,
+       "vertical_median": 0.1185
+      },
+      "15": {
+       "n": 69,
+       "level_mean": 0.3901,
+       "level_median": 0.1217,
+       "vertical_mean": 1.2686,
+       "vertical_median": 0.1723
+      }
+     }
+    }
+   },
+   {
+    "course": "sweet-sweet",
+    "traces": 4,
+    "calibrated": {
+     "score": 0.2547,
+     "all": {
+      "1": {
+       "n": 133,
+       "mean": 0.0141,
+       "p90": 0.0309
+      },
+      "5": {
+       "n": 133,
+       "mean": 0.1369,
+       "p90": 0.3248
+      },
+      "15": {
+       "n": 133,
+       "mean": 0.6289,
+       "p90": 1.765
+      },
+      "30": {
+       "n": 133,
+       "mean": 2.1469,
+       "p90": 5.5623
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 94,
+       "level_mean": 0.1289,
+       "level_median": 0.0429,
+       "vertical_mean": 0.1778,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 88,
+       "level_mean": 0.3534,
+       "level_median": 0.1637,
+       "vertical_mean": 0.486,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 82,
+       "level_mean": 0.6218,
+       "level_median": 0.34,
+       "vertical_mean": 0.981,
+       "vertical_median": 0.0356
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.1923,
+     "all": {
+      "1": {
+       "n": 133,
+       "mean": 0.0136,
+       "p90": 0.0322
+      },
+      "5": {
+       "n": 133,
+       "mean": 0.1111,
+       "p90": 0.2586
+      },
+      "15": {
+       "n": 133,
+       "mean": 0.4953,
+       "p90": 1.2814
+      },
+      "30": {
+       "n": 133,
+       "mean": 1.4922,
+       "p90": 3.7677
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 94,
+       "level_mean": 0.1216,
+       "level_median": 0.0218,
+       "vertical_mean": 0.1441,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 88,
+       "level_mean": 0.3184,
+       "level_median": 0.0646,
+       "vertical_mean": 0.4212,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 82,
+       "level_mean": 0.5341,
+       "level_median": 0.2755,
+       "vertical_mean": 0.8184,
+       "vertical_median": 0.0356
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.1731,
+     "all": {
+      "1": {
+       "n": 133,
+       "mean": 0.0126,
+       "p90": 0.0319
+      },
+      "5": {
+       "n": 133,
+       "mean": 0.093,
+       "p90": 0.2415
+      },
+      "15": {
+       "n": 133,
+       "mean": 0.3812,
+       "p90": 1.1978
+      },
+      "30": {
+       "n": 133,
+       "mean": 1.3693,
+       "p90": 3.6907
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 94,
+       "level_mean": 0.1224,
+       "level_median": 0.0207,
+       "vertical_mean": 0.1407,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 88,
+       "level_mean": 0.3009,
+       "level_median": 0.0435,
+       "vertical_mean": 0.4256,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 82,
+       "level_mean": 0.4815,
+       "level_median": 0.1272,
+       "vertical_mean": 0.8789,
+       "vertical_median": 0.0356
+      }
+     }
+    }
+   },
+   {
+    "course": "center",
+    "traces": 2,
+    "calibrated": {
+     "score": 0.4879,
+     "all": {
+      "1": {
+       "n": 540,
+       "mean": 0.0323,
+       "p90": 0.0842
+      },
+      "5": {
+       "n": 540,
+       "mean": 0.3065,
+       "p90": 0.5618
+      },
+      "15": {
+       "n": 540,
+       "mean": 1.5468,
+       "p90": 2.2705
+      },
+      "30": {
+       "n": 540,
+       "mean": 4.3455,
+       "p90": 7.1258
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 55,
+       "level_mean": 0.102,
+       "level_median": 0.0469,
+       "vertical_mean": 0.2268,
+       "vertical_median": 0.0934
+      },
+      "10": {
+       "n": 44,
+       "level_mean": 0.2465,
+       "level_median": 0.1268,
+       "vertical_mean": 0.817,
+       "vertical_median": 0.2195
+      },
+      "15": {
+       "n": 37,
+       "level_mean": 0.4201,
+       "level_median": 0.2203,
+       "vertical_mean": 1.6491,
+       "vertical_median": 0.48
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.4513,
+     "all": {
+      "1": {
+       "n": 540,
+       "mean": 0.0251,
+       "p90": 0.0721
+      },
+      "5": {
+       "n": 540,
+       "mean": 0.2711,
+       "p90": 0.5272
+      },
+      "15": {
+       "n": 540,
+       "mean": 1.4597,
+       "p90": 2.2584
+      },
+      "30": {
+       "n": 540,
+       "mean": 4.0212,
+       "p90": 7.0346
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 55,
+       "level_mean": 0.075,
+       "level_median": 0.0189,
+       "vertical_mean": 0.1338,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 44,
+       "level_mean": 0.1674,
+       "level_median": 0.056,
+       "vertical_mean": 0.4458,
+       "vertical_median": 0.0163
+      },
+      "15": {
+       "n": 37,
+       "level_mean": 0.3439,
+       "level_median": 0.1066,
+       "vertical_mean": 0.7867,
+       "vertical_median": 0.016
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.1005,
+     "all": {
+      "1": {
+       "n": 540,
+       "mean": 0.02,
+       "p90": 0.0345
+      },
+      "5": {
+       "n": 540,
+       "mean": 0.0924,
+       "p90": 0.2413
+      },
+      "15": {
+       "n": 540,
+       "mean": 0.2526,
+       "p90": 0.4123
+      },
+      "30": {
+       "n": 540,
+       "mean": 0.368,
+       "p90": 0.6422
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 55,
+       "level_mean": 0.043,
+       "level_median": 0.0156,
+       "vertical_mean": 0.0601,
+       "vertical_median": 0.0103
+      },
+      "10": {
+       "n": 44,
+       "level_mean": 0.0733,
+       "level_median": 0.0337,
+       "vertical_mean": 0.1134,
+       "vertical_median": 0.0121
+      },
+      "15": {
+       "n": 37,
+       "level_mean": 0.1618,
+       "level_median": 0.0826,
+       "vertical_mean": 0.1734,
+       "vertical_median": 0.0142
+      }
+     }
+    }
+   }
+  ],
+  "later_runs_3": [
+   {
+    "course": "twisty",
+    "traces": 8,
+    "calibrated": {
+     "score": 0.4275,
+     "all": {
+      "1": {
+       "n": 425,
+       "mean": 0.0325,
+       "p90": 0.0711
+      },
+      "5": {
+       "n": 425,
+       "mean": 0.2302,
+       "p90": 0.6698
+      },
+      "15": {
+       "n": 425,
+       "mean": 1.0703,
+       "p90": 2.8772
+      },
+      "30": {
+       "n": 425,
+       "mean": 3.0692,
+       "p90": 9.122
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 189,
+       "level_mean": 0.1312,
+       "level_median": 0.0595,
+       "vertical_mean": 0.3199,
+       "vertical_median": 0.0555
+      },
+      "10": {
+       "n": 176,
+       "level_mean": 0.2906,
+       "level_median": 0.154,
+       "vertical_mean": 0.8711,
+       "vertical_median": 0.2854
+      },
+      "15": {
+       "n": 166,
+       "level_mean": 0.4605,
+       "level_median": 0.2471,
+       "vertical_mean": 1.5914,
+       "vertical_median": 0.8391
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.4229,
+     "all": {
+      "1": {
+       "n": 425,
+       "mean": 0.0322,
+       "p90": 0.0742
+      },
+      "5": {
+       "n": 425,
+       "mean": 0.2216,
+       "p90": 0.6687
+      },
+      "15": {
+       "n": 425,
+       "mean": 1.0664,
+       "p90": 3.088
+      },
+      "30": {
+       "n": 425,
+       "mean": 2.9545,
+       "p90": 8.7986
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 189,
+       "level_mean": 0.1193,
+       "level_median": 0.0588,
+       "vertical_mean": 0.2824,
+       "vertical_median": 0.0229
+      },
+      "10": {
+       "n": 176,
+       "level_mean": 0.2751,
+       "level_median": 0.1549,
+       "vertical_mean": 0.7848,
+       "vertical_median": 0.1311
+      },
+      "15": {
+       "n": 166,
+       "level_mean": 0.4485,
+       "level_median": 0.2854,
+       "vertical_mean": 1.772,
+       "vertical_median": 0.3829
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.3261,
+     "all": {
+      "1": {
+       "n": 425,
+       "mean": 0.0267,
+       "p90": 0.05
+      },
+      "5": {
+       "n": 425,
+       "mean": 0.1831,
+       "p90": 0.4388
+      },
+      "15": {
+       "n": 425,
+       "mean": 0.8422,
+       "p90": 2.5665
+      },
+      "30": {
+       "n": 425,
+       "mean": 2.2868,
+       "p90": 6.3827
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 189,
+       "level_mean": 0.0958,
+       "level_median": 0.0327,
+       "vertical_mean": 0.1917,
+       "vertical_median": 0.0225
+      },
+      "10": {
+       "n": 176,
+       "level_mean": 0.2203,
+       "level_median": 0.0959,
+       "vertical_mean": 0.5605,
+       "vertical_median": 0.076
+      },
+      "15": {
+       "n": 166,
+       "level_mean": 0.3601,
+       "level_median": 0.1632,
+       "vertical_mean": 1.3717,
+       "vertical_median": 0.1691
+      }
+     }
+    }
+   },
+   {
+    "course": "sweet-sweet",
+    "traces": 8,
+    "calibrated": {
+     "score": 0.494,
+     "all": {
+      "1": {
+       "n": 286,
+       "mean": 0.0454,
+       "p90": 0.1263
+      },
+      "5": {
+       "n": 286,
+       "mean": 0.3056,
+       "p90": 1.0201
+      },
+      "15": {
+       "n": 286,
+       "mean": 1.2431,
+       "p90": 3.3235
+      },
+      "30": {
+       "n": 286,
+       "mean": 3.0803,
+       "p90": 7.6663
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 228,
+       "level_mean": 0.1232,
+       "level_median": 0.0499,
+       "vertical_mean": 0.3441,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 217,
+       "level_mean": 0.3498,
+       "level_median": 0.1371,
+       "vertical_mean": 0.7796,
+       "vertical_median": 0.045
+      },
+      "15": {
+       "n": 207,
+       "level_mean": 0.6703,
+       "level_median": 0.3303,
+       "vertical_mean": 1.2164,
+       "vertical_median": 0.4183
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.3796,
+     "all": {
+      "1": {
+       "n": 286,
+       "mean": 0.0299,
+       "p90": 0.0846
+      },
+      "5": {
+       "n": 286,
+       "mean": 0.2065,
+       "p90": 0.6798
+      },
+      "15": {
+       "n": 286,
+       "mean": 0.9979,
+       "p90": 3.1233
+      },
+      "30": {
+       "n": 286,
+       "mean": 2.3847,
+       "p90": 6.6129
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 228,
+       "level_mean": 0.1084,
+       "level_median": 0.0231,
+       "vertical_mean": 0.1783,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 217,
+       "level_mean": 0.2869,
+       "level_median": 0.0435,
+       "vertical_mean": 0.5203,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 207,
+       "level_mean": 0.5352,
+       "level_median": 0.123,
+       "vertical_mean": 0.8124,
+       "vertical_median": 0.108
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.3047,
+     "all": {
+      "1": {
+       "n": 286,
+       "mean": 0.0249,
+       "p90": 0.0639
+      },
+      "5": {
+       "n": 286,
+       "mean": 0.1758,
+       "p90": 0.3998
+      },
+      "15": {
+       "n": 286,
+       "mean": 0.7867,
+       "p90": 2.0902
+      },
+      "30": {
+       "n": 286,
+       "mean": 2.1319,
+       "p90": 6.0425
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 228,
+       "level_mean": 0.1063,
+       "level_median": 0.0228,
+       "vertical_mean": 0.1981,
+       "vertical_median": 0.0119
+      },
+      "10": {
+       "n": 217,
+       "level_mean": 0.287,
+       "level_median": 0.0521,
+       "vertical_mean": 0.6331,
+       "vertical_median": 0.0238
+      },
+      "15": {
+       "n": 207,
+       "level_mean": 0.5288,
+       "level_median": 0.1607,
+       "vertical_mean": 1.077,
+       "vertical_median": 0.0436
+      }
+     }
+    }
+   },
+   {
+    "course": "center",
+    "traces": 2,
+    "calibrated": {
+     "score": 0.4778,
+     "all": {
+      "1": {
+       "n": 448,
+       "mean": 0.0394,
+       "p90": 0.0847
+      },
+      "5": {
+       "n": 448,
+       "mean": 0.315,
+       "p90": 0.5923
+      },
+      "15": {
+       "n": 448,
+       "mean": 1.4534,
+       "p90": 2.3159
+      },
+      "30": {
+       "n": 448,
+       "mean": 3.7928,
+       "p90": 7.5152
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 94,
+       "level_mean": 0.1573,
+       "level_median": 0.0834,
+       "vertical_mean": 0.2541,
+       "vertical_median": 0.09
+      },
+      "10": {
+       "n": 75,
+       "level_mean": 0.3936,
+       "level_median": 0.1916,
+       "vertical_mean": 0.8872,
+       "vertical_median": 0.2176
+      },
+      "15": {
+       "n": 58,
+       "level_mean": 0.7539,
+       "level_median": 0.3764,
+       "vertical_mean": 1.8791,
+       "vertical_median": 0.5083
+      }
+     }
+    },
+    "petari_full": {
+     "score": 0.4537,
+     "all": {
+      "1": {
+       "n": 448,
+       "mean": 0.0359,
+       "p90": 0.0734
+      },
+      "5": {
+       "n": 448,
+       "mean": 0.2896,
+       "p90": 0.5582
+      },
+      "15": {
+       "n": 448,
+       "mean": 1.4036,
+       "p90": 2.2864
+      },
+      "30": {
+       "n": 448,
+       "mean": 3.5873,
+       "p90": 7.4853
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 94,
+       "level_mean": 0.1333,
+       "level_median": 0.049,
+       "vertical_mean": 0.2453,
+       "vertical_median": 0.0472
+      },
+      "10": {
+       "n": 75,
+       "level_mean": 0.3417,
+       "level_median": 0.15,
+       "vertical_mean": 0.8047,
+       "vertical_median": 0.1687
+      },
+      "15": {
+       "n": 58,
+       "level_mean": 0.6451,
+       "level_median": 0.3165,
+       "vertical_mean": 1.7782,
+       "vertical_median": 0.4755
+      }
+     }
+    },
+    "petari_moves": {
+     "score": 0.1951,
+     "all": {
+      "1": {
+       "n": 448,
+       "mean": 0.0321,
+       "p90": 0.0435
+      },
+      "5": {
+       "n": 448,
+       "mean": 0.1575,
+       "p90": 0.3096
+      },
+      "15": {
+       "n": 448,
+       "mean": 0.5318,
+       "p90": 1.2355
+      },
+      "30": {
+       "n": 448,
+       "mean": 0.8988,
+       "p90": 2.2947
+      }
+     },
+     "airborne": {
+      "5": {
+       "n": 94,
+       "level_mean": 0.1083,
+       "level_median": 0.0336,
+       "vertical_mean": 0.194,
+       "vertical_median": 0.0275
+      },
+      "10": {
+       "n": 75,
+       "level_mean": 0.2243,
+       "level_median": 0.0791,
+       "vertical_mean": 0.5225,
+       "vertical_median": 0.152
+      },
+      "15": {
+       "n": 58,
+       "level_mean": 0.3969,
+       "level_median": 0.1421,
+       "vertical_mean": 1.207,
+       "vertical_median": 0.3275
+      }
+     }
+    }
+   }
+  ]
+ }
+}

@@ -9,6 +9,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 - [Jump gravity from the decompilations: frame checks and window errors](petari_jump_20261221.json)
 - [Air control from the decompilations: frame checks and window errors](petari_air_20261221.json)
 - [Spin request and jump sequence from the decompilations: frame checks and window errors](petari_spin_jump_20261221.json)
+- [Walls, stance, landings, turn, slide and Luigi from the decompilations: frame checks and window errors](petari_moves_20261221.json)
 - [Where the Twisty network falls in Dolphin, current-physics scores and ledge-physics randomization](sim_physics_dr_20261221.json)
 - [Simulator-assisted training, standalone policies and DS intervention trials](sim_transfer_20261220.json)
 

@@ -21,6 +21,9 @@ decompiled output and frame dumps stay under `local_assets/` and `runs/`, which 
 | [`tools/check_petari_jump.py`](../tools/check_petari_jump.py) | Predicts each airborne frame's vertical jump vector from the previous frame with the decompiled gravity |
 | [`tools/check_petari_air.py`](../tools/check_petari_air.py) | Predicts each airborne frame's horizontal jump vector and displacement with the decompiled air control |
 | [`tools/check_petari_spin.py`](../tools/check_petari_spin.py) | Predicts from the buttons when the emulated controller shakes and when the game asks for a spin |
+| [`tools/check_petari_turn.py`](../tools/check_petari_turn.py) | Predicts each running frame's front from the previous frame with the decompiled turn |
+| [`tools/check_petari_slope.py`](../tools/check_petari_slope.py) | Predicts each frame of a slide on a steep floor from the previous frame |
+| [`tools/check_galaxy_constants.py`](../tools/check_galaxy_constants.py) | Reads the constants of Mario and Luigi from memory images and checks the simulator's |
 | [`tools/compare_galaxy_walk.py`](../tools/compare_galaxy_walk.py) | Window errors of the simulator with laws of the decompilation (walk, air control, spin request, jump sequence, fall cap, long-jump launch) |
 | [`tools/dump_game_memory.py`](../tools/dump_game_memory.py) | Saves the game's main memory (MEM1, 24 MiB) from a course's entry state |
 | [`tools/ghidra_galaxy.py`](../tools/ghidra_galaxy.py) | Imports the memory image in Ghidra, creates functions from a symbol map and decompiles them by name |
@@ -246,5 +249,87 @@ One-second errors over all windows, on average:
 The rules stay off by default: the accepted calibrations and the trained networks were made
 without them. Not every window improves. Against the air control alone, 117 got better and 31 worse on
 Twisty, 111 and 30 on Sweet Sweet, 239 and 105 on Center. The worst ones follow a spin that the
-unknown phase of the shake moves or drops. Still missing are the jump off a wall, the stop before
-it, spins that lose their lift at once, and launches from moving floors.
+unknown phase of the shake moves or drops.
+
+### Walls, stance, landings, turn, slide and Luigi, 21 December 2026
+
+These are the remaining large causes found by following each run to the first moment at which
+the simulator leaves the game.
+
+- **Turn** (`Mario::mainMove`). The front turns by 0.15 rad per frame once a turn has gone on for
+  15 frames, and by the root of that share before. Below a tenth of the top speed it turns by
+  0.9 rad. A stick let go at speed holds the front for 10 frames. If the stick comes back
+  almost opposite, he stops for 6 frames and faces the other way.
+- **Walls.** On the way down, a wall that the stick points to holds him and he slides; a jump
+  leaves it at a fixed speed. On the floor, a wall takes away speed the more squarely he meets it.
+  It does not change the way he faces. A simulated Mario that pressed the stick into a wall
+  gathered speed along it; the game's stays where he is.
+- **Stance.** Three rays around his feet decide whether he stands, so one foot on an edge is
+  enough. At rest he slips off the edge.
+- **Landing.** With the stick pushed past 0.9 he runs on. Otherwise a third jump, a long jump
+  and a spin stop him.
+- **Slide** (`Mario::slopeMove`). A floor of 44.5 degrees or more makes him slide. The slide starts
+  from his last move, gains 0.01 units per frame and degree and settles at 22 units per frame.
+  The stick moves him sideways by up to 10.
+- **Luigi.** Both games keep a second table of constants for him. He runs at 15 units per frame
+  instead of 13, takes 20 frames instead of 10 to start, keeps more of his speed when the stick is
+  let go, and falls at 1.6 instead of 1.8 units per frame squared.
+
+[`tools/check_petari_turn.py`](../tools/check_petari_turn.py) predicts the front of each running
+frame from the one before. Of 856 frames of ten traces, 774 are within 0.001 rad and 852 have
+the game's turn counter. Most of the others are on steep slopes of Twisty Trials.
+[`tools/check_petari_slope.py`](../tools/check_petari_slope.py) does the same for the slide: 27 of
+27 sliding frames of a Twisty trace are within 0.01 units, and so are both first frames.
+[`tools/check_galaxy_constants.py`](../tools/check_galaxy_constants.py) finds the tables of Mario
+and Luigi in the memory images of both games. The 12 values checked for Luigi in Galaxy 1 are the simulator's
+defaults. In Galaxy 2 one of them differs, `inertia_slip`, 0.95 instead of 0.98
+([record](../benchmarks/petari_moves_20261221.json)).
+
+**Luigi has not been compared in motion.** No recording has him. The bridge to Dolphin opens the
+game's memory read-only, and the saved states all start with Mario.
+
+One-second errors over all windows, on average. The first group is the recordings used
+to find the causes:
+
+| Course | Windows | Calibrated | Rules before this section | All rules |
+|---|---:|---:|---:|---:|
+| Twisty Trials | 1,605 | 2.126 m | 1.930 m | 1.528 m |
+| Sweet Sweet | 1,196 | 2.765 m | 2.466 m | 2.157 m |
+| Center | 5,653 | 1.341 m | 1.320 m | 1.106 m |
+
+Dolphin runs recorded afterwards, with other starting delays, by policies that were already
+trained:
+
+| Set | Course | Windows | Calibrated | Rules before this section | All rules |
+|---|---|---:|---:|---:|---:|
+| 1 | Twisty Trials | 433 | 2.828 m | 2.530 m | 1.715 m |
+| 1 | Sweet Sweet | 172 | 3.223 m | 2.520 m | 2.405 m |
+| 1 | Center | 1,157 | 5.374 m | 5.197 m | 0.162 m |
+| 2 | Twisty Trials | 147 | 2.636 m | 2.170 m | 2.494 m |
+| 2 | Sweet Sweet | 133 | 2.147 m | 1.492 m | 1.369 m |
+| 2 | Center | 540 | 4.345 m | 4.021 m | 0.368 m |
+| 3 | Twisty Trials | 425 | 3.069 m | 2.954 m | 2.287 m |
+| 3 | Sweet Sweet | 286 | 3.080 m | 2.385 m | 2.132 m |
+| 3 | Center | 448 | 3.793 m | 3.587 m | 0.899 m |
+
+The wall rule for the floor was found in the Center run of the first set and the slide in a Twisty run
+of the second, so those sets stopped being independent. The third was recorded after the last
+change to the simulator.
+
+On the third set the error falls by 25% on Twisty, 31% on Sweet Sweet and 76% on Center. The second
+set of Twisty is the exception: 2.494 m, against 2.170 m without the rules of this section. In one
+fall at 21 m/s he misses a ledge by centimetres, and the simulator catches it. The recordings of
+Center mostly repeat one part of the course, so its low errors say little about the rest.
+
+**Limits.** The targets were 0.5, 0.2 and 0.05 m after one second, and the averages do not meet
+them. The largest remaining errors are single events: long falls out of the course, landings on
+edges that one side catches and the other misses, launches from stars and moving floors, and
+gravity that flips on walls in Center. A press on a fall can also go either way: recorded landings
+with the same height and speed at the press sometimes jump and sometimes do not, probably by the
+frame on which the emulator reads the button.
+
+All of these rules are off by default ([fields](LEVELS.md)). The accepted calibrations and the
+trained networks were made without them, and no network was trained for this work. The
+measurements also used small pending changes in the working copy of `src/sim.rs` and
+`src/level.rs` (long-jump turn option, landing reach, steep drift and the tolerance at the spin
+speed cap).

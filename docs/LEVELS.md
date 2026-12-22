@@ -590,7 +590,37 @@ third jump of a sequence, whatever the strength of the stick. The third needs a 
 least `third_run` (4.68 m/s). A press on a fall that ends within
 `stored_frames` (4) jumps on the frame after landing. With
 `galaxy_air.frame_law`, gravity acts before the move on every frame except the
-one that takes off, as in the game.
+one that takes off, as in the game. A stored press can also jump in the second
+frame of the control in which he lands. `landing_stick` (off by default, 0.9 in
+the game) decides what a landing leaves of the run: with the stick pushed
+further than this he runs on. Otherwise the third jump, a long jump and a spin
+stop him.
+
+`player_physics.galaxy_wall` is optional; `{}` takes the game's constants. On
+the way down, a wall within `reach` that the stick points to holds him for
+`stick_frames`, after which he slides towards `slide_speed`. A jump leaves at
+`jump_up` and `jump_out`, without air control for `still_frames`. A stick held
+away for `away_frames` lets go. A spin next to a wall throws him back.
+
+`galaxy_foot.stance` is optional; `{}` takes the game's constants. Three rays,
+`radius` around his feet, decide whether he stands: one that meets a floor
+within `reach` of the height of his feet is enough. He sinks to the floor under
+him by `sink` per frame, and at rest he slips off an edge by `slip` per frame.
+Walls meet the sphere `body_radius` wide at `body_height` above his feet. In the
+air he slides along walls and keeps his own speed for the moment they end.
+
+`galaxy_foot.slope` is optional; `{}` takes the game's constants. A floor of
+`steep` degrees or more makes him slide. The slide starts from his last move,
+gains `accel` per frame and degree, turns downhill by `assist` of the angle per
+frame and settles at `fast`, or at `braked` with the stick uphill. The stick
+moves him sideways up to `side_speed`. A fast run loses its grip bit by bit
+(`slipping`); at rest he slips at once. The way he faces is not changed.
+
+`player_physics.galaxy_luigi` is optional; `{}` takes the constants of Galaxy 1.
+It turns the measured laws of Mario into Luigi's when the avatar is Luigi. He
+runs at 9.0 instead of 7.8 m/s, takes longer to start and to stop, and rises
+under a lower gravity. For Galaxy 2, set `inertia_brake` to 0.98 and
+`inertia_slip` to 0.95.
 
 `player_physics.galaxy_air_dr` (0 by default, below 1) varies the four least
 certain of these measurements for training. Every run draws its own factors
@@ -624,6 +654,21 @@ reaches `raise[i]` and falls only below `lower[i]`. The index takes effect
 another law or an outside change sets a different speed, the rule restarts
 from that speed. The values in
 [the record](../benchmarks/petari_walk_20261221.json) are the game's.
+With `galaxy_foot.stance`, a landing keeps the stick's history: a run that starts
+again after it has no ramp.
+
+`galaxy_walk.brake` is optional. A run faster than `run`, let go within
+`armed_frames`, slows by `inertia` for up to `frames` and then stands.
+
+`galaxy_walk.turn` is optional; `{}` takes the constants of Galaxy 1 (Galaxy 2
+has `inertia_slip` 0.86). It replaces the fitted heading. The front turns by
+`step` per frame once a turn has gone on for `full_frames`, and by the root of
+that share before. It turns by `slow_step` below the speed `slow_below` and by
+`gentle_step` with the stick pushed gently, and faces a stick closer than 0.1
+radians at once. A turn wider than `round_angle` goes on at `round_step`. A stick
+let go above `slip_speed` holds the front for `ready_frames`; if it comes back
+further round than `slip_angle`, he stops for `stop_frames` and faces the other
+way. With this option a run into a wall loses speed the more squarely he meets it.
 
 `player_physics.long_jump_response` is optional with the `mario64` profile.
 During a long jump, the takeoff direction defines forward and sideways.

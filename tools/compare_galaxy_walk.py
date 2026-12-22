@@ -8,13 +8,15 @@ decompilation), petari_air (galaxy_air.frame_law, the air control of Mario::doAi
 petari_air_fall and petari_all (with the fall cap, and with the walk too), shake,
 petari_shake (galaxy_shake, the rule that turns the spin button into a spin, alone and with the
 air control), petari_jump (petari_shake with galaxy_jump, the jump sequence and the press just
-before landing), petari_full (everything), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
+before landing), petari_full (all of these), petari_moves (petari_full with the walls, the
+stance, the landing, the braking, the turn and the slide on steep floors of the game), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
 and the long-jump launch of mJumpHeight[5] (15 units per frame) taken as 9.0 m/s
 (long_launch_frame) or as 9.14 m/s, the launch of a continuous fall that matches the
 game's per-frame heights under its 0.475 units per frame squared (long_launch_continuous).
 The phases mix flights with landings, so `airborne` repeats the errors, split into level and
 vertical metres, over the windows whose live frames all stay in the air.
-Prints one JSON report. Traces are looked up under --traces (several roots allowed).
+Prints one JSON report. Traces are looked up under --traces (several roots allowed); --check
+COURSE=TRACE measures other recordings than those of the report.
 """
 import argparse
 import hashlib
@@ -65,14 +67,31 @@ def with_physics(**values):
     return change
 
 
+def with_full(level):
+    return with_physics(galaxy_shake=True, galaxy_jump={}, terminal_speed=21.0)(with_air(with_walk(level)))
+
+
+def with_moves(level):
+    """Every law; Galaxy 2 (Twisty Trials) stops harder than Galaxy 1."""
+    second = level["id"].startswith("twisty")
+    physics = with_full(level)["player_physics"]
+    physics["ground_response"]["galaxy_walk"] = dict(
+        PETARI_WALK, inertia_release=.5 if second else .85,
+        brake=dict(run=.9, armed_frames=15, frames=33, inertia=.85),
+        turn=dict(inertia_slip=.86) if second else {})
+    physics.update(galaxy_wall={}, galaxy_jump=dict(landing_stick=.9))
+    physics["galaxy_foot"] = dict(physics.get("galaxy_foot") or {}, stance={}, slope={}, wall_radius=.6)
+    return level
+
+
 VARIANTS = {
     "petari_air": with_air,
     "petari_air_fall": lambda level: with_physics(terminal_speed=21.0)(with_air(level)),
     "petari_all": lambda level: with_physics(terminal_speed=21.0)(with_air(with_walk(level))),
     "petari_shake": lambda level: with_physics(galaxy_shake=True)(with_air(level)),
     "petari_jump": lambda level: with_physics(galaxy_shake=True, galaxy_jump={})(with_air(level)),
-    "petari_full": lambda level: with_physics(galaxy_shake=True, galaxy_jump={}, terminal_speed=21.0)(
-        with_air(with_walk(level))),
+    "petari_full": with_full,
+    "petari_moves": with_moves,
     "shake": with_physics(galaxy_shake=True),
     "petari_walk": with_walk,
     "petari_fall": with_physics(terminal_speed=21.0),
@@ -111,13 +130,14 @@ def airborne(probe, level, variant, traces, offset, pool, horizons=(5, 10, 15)):
     return table
 
 
-def compare(course, probe, roots, output, workers, variants=("petari_walk",)):
+def compare(course, probe, roots, output, workers, variants=("petari_walk",), check=None):
     report = json.loads((ROOT / "benchmarks/physics_20261221/contacts" / f"{course}.json").read_text())
     level = ROOT / "local_assets/calibrated_levels" / LEVELS[course]
     if hashlib.sha256(level.read_bytes()).hexdigest() != report["level_sha256"]:
         raise ValueError(f"{level} is not the level of the {course} report")
     base = replace(json.loads(level.read_text()), report["changes"])
-    traces = [prepare(find(item["trace"], roots), course) for item in report["check"]]
+    traces = [prepare(find(t, roots), course)
+              for t in check or [item["trace"] for item in report["check"]]]
     variant = COURSES[course][1]
     out = {}
     with ThreadPoolExecutor(workers) as pool:
@@ -141,9 +161,14 @@ def main():
     p.add_argument("--traces", nargs="+", type=Path, default=[ROOT / "runs/retail"])
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--variants", nargs="+", default=["petari_walk"], choices=list(VARIANTS))
+    p.add_argument("--check", nargs="+", default=[], metavar="COURSE=TRACE")
     args = p.parse_args()
+    check = {}
+    for item in args.check:
+        course, trace = item.split("=", 1)
+        check.setdefault(course, []).append(trace)
     args.output.mkdir(parents=True, exist_ok=True)
-    print(json.dumps([compare(c, args.probe, args.traces, args.output, args.workers, args.variants)
+    print(json.dumps([compare(c, args.probe, args.traces, args.output, args.workers, args.variants, check.get(c))
                       for c in args.courses], indent=1))
 
 

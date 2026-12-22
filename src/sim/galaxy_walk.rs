@@ -5,7 +5,8 @@
 //! the speed along it.
 
 use super::*;
-use crate::level::GalaxyWalk;
+use crate::level::{GalaxyBrake, GalaxyTurn, GalaxyWalk};
+use galaxy_turn::{Grip, Turn};
 
 const FRAMES: usize = 2;
 const HISTORY: usize = 8;
@@ -17,16 +18,29 @@ pub(super) struct Walk {
     before: f32,
     /// Start-spin share of the last frame (Mario + 0x3F4).
     blend: f32,
+    /// Frames after a stop in which it does not count yet.
+    plain: u8,
     /// Frames left of the start ramp (Mario + 0x404).
     slow: u16,
+    /// Frames in which a stick let go still starts the braking animation, and the ones it has left.
+    armed: u16,
+    braking: u16,
     /// Stick index of the last frame (Mario + 0x71C in Galaxy 1).
     index: u8,
     /// Stick amplitude of the last frames, newest first.
     sticks: [f32; HISTORY],
+    /// The history comes from the air he has just left.
+    held: bool,
     /// Simulator time of the last control that used this rule; `None` before the first.
     at: Option<f32>,
     /// Speed this rule gave the last control, in m/s.
     out: f32,
+    /// The front under `turn`, with the velocity it gave the last frame and the step and the
+    /// stick of the frame before it.
+    turn: Turn,
+    went: Vec3,
+    last_index: u8,
+    last_stick: f32,
 }
 /// A speed that differs from the last result by more than this (m/s) was set by another law
 /// or from outside, and the state starts again from it.
@@ -63,8 +77,26 @@ fn blend_for(walk: &GalaxyWalk, target: f32, w: f32) -> f32 {
 
 impl Walk {
     fn sync(&mut self, walk: &GalaxyWalk, speed: f32, amplitude: f32) {
+        if self.held {
+            // A landing. He read the stick all the way, so a run that stopped starts again
+            // without the ramp; the ramp of a jump from a stand goes on where it was.
+            let stops = speed < 1e-3 && self.w > 0.0;
+            self.slow = self.slow.min(walk.slow_start_frames.saturating_sub(1));
+            self.w = speed / walk.top;
+            self.before = self.w;
+            self.armed = 0;
+            self.braking = 0;
+            self.index = index_for(walk, self.seen(walk), 0);
+            self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
+            // Mario::stopWalk also takes the start spin away for two frames.
+            self.plain = if stops { 2 } else { 0 };
+            return;
+        }
+        self.plain = 0;
         self.w = speed / walk.top;
         self.before = self.w;
+        self.armed = 0;
+        self.braking = 0;
         if speed < 1e-3 {
             // At rest the game holds index 0, which keeps the start ramp armed, and the
             // stick still has its delay ahead of it.
@@ -78,8 +110,66 @@ impl Walk {
         }
         self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
     }
+    /// The stick as the game sees it, a few frames late.
+    fn seen(&self, walk: &GalaxyWalk) -> f32 {
+        self.sticks[(walk.stick_delay_frames as usize - 1).min(HISTORY - 1)]
+    }
+    /// The game goes on reading the stick in the air.
+    pub(super) fn hold(&mut self, amplitude: f32, drifts: bool) {
+        if self.at.is_none() && !self.held && !drifts {
+            // He has only stood until now.
+            self.slow = u16::MAX;
+        }
+        if !self.held {
+            self.sticks = [amplitude; HISTORY];
+        }
+        self.held = true;
+        self.sticks.rotate_right(1);
+        self.sticks[0] = amplitude;
+    }
+    /// The speed he runs at, in m/s.
+    pub(super) fn speed(&self, walk: Option<GalaxyWalk>) -> f32 {
+        walk.map_or(0.0, |walk| self.w * walk.top)
+    }
+    /// Whether the run took the first frame of the control at `time`.
+    pub(super) fn runs_at(&self, time: f32) -> bool {
+        self.at.is_some_and(|at| time - at < 0.9 * CONTROL_DT)
+    }
+    fn brake(&mut self, brake: GalaxyBrake, stick: bool) {
+        if self.braking > 0 {
+            self.braking -= 1;
+            if stick {
+                self.braking = 0;
+            }
+            if self.braking == 0 {
+                // Mario::stopWalk ends the animation.
+                self.w = 0.0;
+            }
+        }
+        if self.index > 5 && self.w > brake.run {
+            self.armed = brake.armed_frames;
+        }
+        self.armed = self.armed.saturating_sub(1);
+        if self.index == 0 {
+            if self.armed > 0 {
+                self.braking = brake.frames;
+            }
+            self.armed = 0;
+        }
+    }
     /// One frame; returns the speed in m/s that moves him during it (the speed before the update).
     fn frame(&mut self, walk: &GalaxyWalk, amplitude: f32, frames_since_jump: f32) -> f32 {
+        self.frame_under(walk, amplitude, frames_since_jump, Grip::Runs, None)
+    }
+    /// The same with what the turn and a spin (its settings in `spin`) do to the speed.
+    fn frame_under(
+        &mut self,
+        walk: &GalaxyWalk,
+        amplitude: f32,
+        frames_since_jump: f32,
+        grip: Grip,
+        spin: Option<&GalaxyTurn>,
+    ) -> f32 {
         let moving = self.w * walk.top;
         self.sticks.rotate_right(1);
         self.sticks[0] = amplitude;
@@ -92,25 +182,47 @@ impl Walk {
             self.slow -= 1;
             target *= ramp * ramp;
         }
+        if let Some(turn) = spin {
+            target *= turn.spin_share;
+        }
+        if grip != Grip::Runs {
+            target = 0.0;
+        }
         let w = self.w;
-        let inertia = if w > 1.0 {
+        let slip = walk.turn.map(|turn| turn.inertia_slip);
+        let inertia = if let Some(turn) = spin {
+            if w >= target {
+                turn.spin_loss
+            } else {
+                turn.spin_gain
+            }
+        } else if w > 1.0 {
             walk.inertia_over_speed
         } else if target == 0.0 {
             if frames_since_jump < walk.after_jump_frames as f32 {
                 walk.inertia_after_jump
+            } else if let Some(slip) = slip.filter(|_| grip == Grip::Slips) {
+                slip
+            } else if let Some(brake) = walk.brake.filter(|_| self.braking > 0) {
+                brake.inertia
             } else {
                 walk.inertia_release
             }
         } else {
             let base = (1.0 - w) * walk.inertia_stop + w * walk.inertia_max;
-            (1.0 - self.blend) * base + self.blend * walk.inertia_start
+            let blend = if self.plain > 0 { 0.0 } else { self.blend };
+            (1.0 - blend) * base + blend * walk.inertia_start
         };
+        self.plain = self.plain.saturating_sub(1);
         self.before = w;
         self.w = w * inertia + target * (1.0 - inertia);
         self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
         // decideWalkSpeed reads the stick a few frames late and picks the index after the update.
-        let seen = self.sticks[(walk.stick_delay_frames as usize - 1).min(HISTORY - 1)];
+        let seen = self.seen(walk);
         self.index = index_for(walk, seen, self.index);
+        if let Some(brake) = walk.brake {
+            self.brake(brake, seen > 0.0);
+        }
         moving
     }
 }
@@ -133,6 +245,7 @@ impl State {
         if fresh {
             self.galaxy_walk.sync(&walk, planar.length(), amplitude);
         }
+        self.galaxy_walk.held = false;
         self.galaxy_walk.at = Some(self.time);
         let since_jump = (self.time - self.last_jump) / CONTROL_DT * FRAMES as f32;
         let mut moved = 0.0;
@@ -149,6 +262,78 @@ impl State {
             .or_else(|| desired.try_normalize())
             .unwrap_or(Vec3::ZERO);
         heading * speed
+    }
+}
+
+impl State {
+    /// One 60 Hz frame of a run whose front follows the game's own turn. `first` says that a
+    /// control begins with it.
+    pub(super) fn galaxy_run_frame(
+        &mut self,
+        walk: &GalaxyWalk,
+        turn: &GalaxyTurn,
+        planar: Vec3,
+        desired: Vec3,
+        spins: bool,
+        first: bool,
+    ) -> Vec3 {
+        const SAME_WAY: f32 = 0.1;
+        // The game leaves a push of less than a centimetre alone.
+        const PUSH: f32 = 0.01;
+        let up = self.up;
+        let amplitude = desired.length().min(1.0);
+        let push = std::mem::take(&mut self.wall_push);
+        // A wall takes part of the velocity, but the front and the walk speed stay his own.
+        let touches = push != Vec3::ZERO;
+        let push = (push.length() >= PUSH)
+            .then(|| push.normalize())
+            .filter(|normal| normal.dot(self.floor_normal) < 0.707);
+        let state = &mut self.galaxy_walk;
+        let late = state.at.is_none_or(|at| self.time - at > 1.5 * CONTROL_DT);
+        if first && (late || !touches) {
+            let speed = planar.length();
+            if late || (speed - state.went.length()).abs() > RESYNC {
+                state.sync(walk, speed, amplitude);
+                state.last_index = state.index;
+                state.last_stick = amplitude;
+                state
+                    .turn
+                    .face(planar.try_normalize().unwrap_or(self.facing));
+            } else if speed > RESYNC && planar.angle_between(state.went) > SAME_WAY {
+                state.turn.face(planar / speed);
+            }
+            state.held = false;
+        }
+        state.at = Some(self.time);
+        let steps = [state.index, state.last_index];
+        let stick = desired.clamp_length_max(1.0);
+        let grip = state
+            .turn
+            .frame(turn, up, stick, state.last_stick, state.w, steps, spins);
+        state.last_stick = amplitude;
+        state.last_index = state.index;
+        if grip == Grip::Stops {
+            state.w = 0.0;
+        }
+        let front = state.turn.front;
+        let since_jump = (self.time - self.last_jump) * 60.0;
+        let speed = state.frame_under(walk, amplitude, since_jump, grip, spins.then_some(turn));
+        let mut went = front * speed;
+        if let Some(normal) = push {
+            // Mario::writeBackPhyisicalVector: he slides along a wall that pushed him, and the
+            // squarer he runs into it the less of the run is left.
+            let into = went.dot(normal);
+            if into < 0.0 {
+                went -= normal * into;
+                let square = ((-normal.dot(front) - 0.3) / 0.7).clamp(0.0, 1.0);
+                state.w *= 1.0 - square;
+                state.index = 0;
+            }
+        }
+        state.went = went;
+        state.out = went.length();
+        self.facing = front;
+        went
     }
 }
 
@@ -171,6 +356,8 @@ mod tests {
             raise: [0.15, 0.3, 0.45, 0.6, 0.7, 0.85, 0.99],
             lower: [0.02, 0.2, 0.4, 0.5, 0.65, 0.75, 0.98],
             stick_delay_frames: 3,
+            brake: None,
+            turn: None,
         }
     }
 

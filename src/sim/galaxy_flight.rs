@@ -4,7 +4,7 @@
 //!
 //! Galaxy 2 also shortens the stick by the camera's pitch along the way the camera looks. The
 //! simulator has no camera, so its stick keeps the full length there.
-use super::{CompiledLevel, State, Support};
+use super::{AirReaction, CompiledLevel, State, Support};
 use crate::level::{GalaxyAir, GalaxyFlight};
 use glam::Vec3;
 
@@ -38,11 +38,26 @@ pub(super) struct Flight {
     frames: u32,
     /// Frames with the stick pulled back (Mario + 0x3CA).
     pulls: u32,
+    /// Frames after takeoff in which the stick does nothing (a wall jump).
+    still: u32,
     /// The moving floor he jumped from, while it is the last floor seen below him.
     ride: Option<Support>,
 }
 
 impl Flight {
+    /// The flight of a throw that has already moved him for one frame.
+    pub(super) fn thrown(speed: Vec3, front: Vec3, still: u32) -> Self {
+        Self {
+            speed,
+            out: speed,
+            front,
+            run: 0.0,
+            frames: 1,
+            pulls: 0,
+            still,
+            ride: None,
+        }
+    }
     /// Mario::doAirWalk for a jump vector whose vertical part is `rise`; returns the stick it used.
     fn control(
         &mut self,
@@ -52,6 +67,13 @@ impl Flight {
         rise: f32,
         frame: Frame,
     ) -> Vec3 {
+        if self.still > 0 && !frame.spin {
+            if self.frames > self.still {
+                self.still = 0;
+            }
+            self.frames += 1;
+            return Vec3::ZERO;
+        }
         let mut stick = stick;
         if !frame.spin {
             let along = stick.dot(self.front);
@@ -109,6 +131,32 @@ fn kept_ride(front: Vec3, ride: Vec3, speed: f32, stick: bool) -> f32 {
 }
 
 impl State {
+    /// The speed at which a jump goes on after its landing, when the run before it does not
+    /// (Mario::doLanding). `None` leaves the run as it was.
+    pub(super) fn galaxy_lands_at(&self, enough: f32, stick: Vec3, top: f32) -> Option<f32> {
+        // The game's 6 units per frame, and the 12.5 of a jump from a full run.
+        const FAST: f32 = 3.6;
+        const JUMP: f32 = 7.5;
+        let flight = self.galaxy_flight?;
+        if stick.length() > enough && flight.pulls == 0 {
+            return None;
+        }
+        let third =
+            self.airborne_from_jump && self.jump_combo > 0 && self.jump_combo.is_multiple_of(3);
+        let stops =
+            self.long_jump || third || matches!(self.air_reaction, Some(AirReaction::Backflip));
+        let ahead = flight.speed.dot(flight.front);
+        Some(if ahead > FAST && !stops {
+            (ahead / JUMP).min(2.0) * top
+        } else {
+            0.0
+        })
+    }
+    /// The way the game says he faces in the air.
+    pub(super) fn galaxy_front(&self) -> Vec3 {
+        self.galaxy_flight
+            .map_or(self.facing, |flight| flight.front)
+    }
     /// The level velocity of one frame. `planar` is the velocity after the last one, `rise` the
     /// vertical speed before this frame's gravity and `lift` the controls a spin's lift lasts.
     #[allow(clippy::too_many_arguments)]
@@ -127,6 +175,8 @@ impl State {
         // Other laws may still change the run a little on the control of the takeoff.
         const SAME_RUN: f32 = 0.5;
         let up = self.up;
+        let drifts = planar.length_squared() > 1e-6;
+        self.galaxy_walk.hold(stick.length().min(1.0), drifts);
         let mut flight = self.galaxy_flight.unwrap_or_else(|| {
             let ride = self.galaxy_ride.take();
             let jump = self.airborne_from_jump || self.long_jump;
@@ -157,6 +207,7 @@ impl State {
                 run: run.length(),
                 frames: 0,
                 pulls: 0,
+                still: 0,
                 ride: ride.filter(|_| jump).map(|ride| ride.support),
             };
             // The frame of the takeoff itself already steers.
@@ -228,6 +279,7 @@ mod tests {
             run: speed.length(),
             frames,
             pulls: 0,
+            still: 0,
             ride: None,
         }
     }

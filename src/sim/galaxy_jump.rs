@@ -16,6 +16,10 @@ impl State {
             return std::mem::take(&mut self.jump_stored);
         }
         let fall = -self.velocity.dot(self.up);
+        if fall < 0.0 {
+            // A new jump or a throw forgets it.
+            self.jump_stored = false;
+        }
         if pressed && self.coyote <= 0.0 && fall > 0.0 {
             // The button is read one frame after it goes down.
             let reach = fall * (rule.stored_frames + 1) as f32 / 60.0;

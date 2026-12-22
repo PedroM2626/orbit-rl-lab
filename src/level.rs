@@ -2382,6 +2382,12 @@ pub struct PlayerPhysics {
     /// Which jump of a sequence he makes, and the button pressed just before landing (opt-in).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub galaxy_jump: Option<GalaxyJump>,
+    /// Luigi moves by Mario's laws with the constants of his own table (opt-in).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub galaxy_luigi: Option<crate::avatar::GalaxyLuigi>,
+    /// Sticking to walls, jumping off them and spinning into them, as the games do it (opt-in).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub galaxy_wall: Option<GalaxyWall>,
     /// Optional uniform random initial moving-platform phase window in seconds on State::new (opt-in sim-to-real DR).
     #[serde(default)]
     pub random_initial_phase_s: f32,
@@ -2448,6 +2454,8 @@ impl Default for PlayerPhysics {
             galaxy_air: None,
             galaxy_shake: false,
             galaxy_jump: None,
+            galaxy_luigi: None,
+            galaxy_wall: None,
             random_initial_phase_s: 0.0,
             galaxy_air_dr: 0.0,
         }
@@ -2520,6 +2528,8 @@ impl PlayerPhysics {
             && self.galaxy_foot.is_none_or(|foot| foot.validate())
             && self.galaxy_air.is_none_or(|air| air.validate())
             && self.galaxy_jump.is_none_or(|jump| jump.validate())
+            && self.galaxy_wall.is_none_or(|wall| wall.validate())
+            && self.galaxy_luigi.is_none_or(|luigi| luigi.validate())
             && self.random_initial_phase_s.is_finite()
             && self.random_initial_phase_s >= 0.0
             && (0.0..1.0).contains(&self.galaxy_air_dr)
@@ -2673,6 +2683,97 @@ pub struct GalaxyAir {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub frame_law: Option<GalaxyFlight>,
 }
+/// The walls of Super Mario Galaxy, with the constants of the Petari decompilation
+/// (metres, seconds and 60 Hz frames).
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyWall {
+    /// Walls this near a point `centre` above his feet count.
+    pub reach: f32,
+    pub centre: f32,
+    /// The wall must go on at this height, and the floor be this far below.
+    pub head: f32,
+    pub min_height: f32,
+    /// Distance he keeps from a wall that holds him.
+    pub gap: f32,
+    /// Frames he stays still, frames he slides after them, and the count at which a stick held
+    /// away from the wall puts him.
+    pub stick_frames: u32,
+    pub slide_frames: u32,
+    pub away_frames: u32,
+    /// The slide's final speed and the share of the difference it keeps per frame.
+    pub slide_speed: f32,
+    pub slide_keep: f32,
+    /// Letting go: the speed of the first frame, away from the wall, and the frames before he falls.
+    pub push: f32,
+    pub drop_wait: u32,
+    /// The wall jump, its gravity (as that of the flight after a punch), and its frames
+    /// without air control.
+    pub jump_up: f32,
+    pub jump_out: f32,
+    pub jump_gravity: f32,
+    pub still_frames: u32,
+    /// A spin hits walls for these frames. It throws him up and away, less far in the air.
+    pub punch_frames: u32,
+    pub punch_up: f32,
+    pub punch_out: f32,
+    pub punch_air: f32,
+    pub punch_gravity: f32,
+}
+impl Default for GalaxyWall {
+    fn default() -> Self {
+        Self {
+            reach: 0.8,
+            centre: 0.6,
+            head: 1.2,
+            min_height: 1.0,
+            gap: 0.6,
+            stick_frames: 15,
+            slide_frames: 180,
+            away_frames: 165,
+            slide_speed: 8.4,
+            slide_keep: 0.9,
+            push: 18.0,
+            drop_wait: 5,
+            jump_up: 18.0,
+            jump_out: 7.8,
+            jump_gravity: 39.6,
+            still_frames: 15,
+            punch_frames: 25,
+            punch_up: 7.2,
+            punch_out: 3.0,
+            punch_air: 0.75,
+            punch_gravity: 32.4,
+        }
+    }
+}
+impl GalaxyWall {
+    fn validate(&self) -> bool {
+        [
+            self.reach,
+            self.centre,
+            self.head,
+            self.min_height,
+            self.gap,
+            self.slide_speed,
+            self.slide_keep,
+            self.push,
+            self.jump_up,
+            self.jump_out,
+            self.jump_gravity,
+            self.punch_up,
+            self.punch_out,
+            self.punch_air,
+            self.punch_gravity,
+        ]
+        .into_iter()
+        .all(|x| x.is_finite() && (0.0..=100.0).contains(&x))
+            && self.reach > 0.0
+            && self.reach <= 3.0
+            && self.slide_keep <= 1.0
+            && self.away_frames <= self.stick_frames.saturating_add(self.slide_frames)
+    }
+}
 /// The jumps of Super Mario Galaxy, with the constants of the Petari decompilation.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -2683,6 +2784,11 @@ pub struct GalaxyJump {
     pub third_run: f32,
     /// A jump button pressed on a fall that ends within these 60 Hz frames jumps on landing.
     pub stored_frames: u32,
+    /// With it a landing follows Mario::doLanding: the run goes on if the stick is held beyond
+    /// this share and never pointed backwards in the air. Otherwise only a fast ordinary jump
+    /// goes on, at the speed it lands with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub landing_stick: Option<f32>,
 }
 impl Default for GalaxyJump {
     fn default() -> Self {
@@ -2690,6 +2796,7 @@ impl Default for GalaxyJump {
             speeds: [13.2, 15.6, 21.6],
             third_run: 4.68,
             stored_frames: 4,
+            landing_stick: None,
         }
     }
 }
@@ -2699,6 +2806,9 @@ impl GalaxyJump {
             && self.third_run.is_finite()
             && self.third_run >= 0.0
             && self.stored_frames <= 60
+            && self
+                .landing_stick
+                .is_none_or(|stick| (0.0..=1.0).contains(&stick))
     }
 }
 /// Air control of Super Mario Galaxy per 60 Hz frame, with the constants of the Petari
@@ -3045,6 +3155,98 @@ pub struct GalaxyWalk {
     pub lower: [f32; 7],
     /// Frames between a stick change and the first speed update that follows it.
     pub stick_delay_frames: u16,
+    /// The braking animation that a run ends in, when it changes the speed at all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brake: Option<GalaxyBrake>,
+    /// The game's own turn, in place of the measured one (opt-in).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<GalaxyTurn>,
+}
+/// Mario::mainMove of the Petari decompilation: how the front follows the stick. Angles are in
+/// radians and times in 60 Hz frames; speeds are shares of the top speed.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyTurn {
+    /// The step of a run, reached after `full_frames` of turning, and the one below the speed
+    /// `slow_below`, with the stick pushed gently and during a spin.
+    pub step: f32,
+    pub full_frames: u16,
+    pub slow_step: f32,
+    pub slow_below: f32,
+    pub gentle_step: f32,
+    pub spin_step: f32,
+    /// A turn wider than this goes on at its own step.
+    pub round_angle: f32,
+    pub round_step: f32,
+    /// A stick let go above `slip_speed` holds the front for `ready_frames`, with this inertia.
+    /// If it comes back further round than `slip_angle` he stops for `stop_frames`.
+    pub slip_speed: f32,
+    pub slip_neutral: f32,
+    pub slip_angle: f32,
+    pub ready_frames: u16,
+    pub stop_frames: u16,
+    pub inertia_slip: f32,
+    /// A spin on the ground aims at this share of the speed, with these inertias.
+    pub spin_share: f32,
+    pub spin_gain: f32,
+    pub spin_loss: f32,
+}
+impl Default for GalaxyTurn {
+    fn default() -> Self {
+        Self {
+            step: 0.15,
+            full_frames: 15,
+            slow_step: 0.9,
+            slow_below: 0.1,
+            gentle_step: 0.04,
+            spin_step: 0.1,
+            round_angle: 2.5,
+            round_step: 0.12,
+            slip_speed: 0.25,
+            slip_neutral: 0.7,
+            slip_angle: 2.6,
+            ready_frames: 10,
+            stop_frames: 6,
+            inertia_slip: 0.91,
+            spin_share: 0.5,
+            spin_gain: 0.9,
+            spin_loss: 0.96,
+        }
+    }
+}
+impl GalaxyTurn {
+    fn validate(&self) -> bool {
+        [
+            self.step,
+            self.slow_step,
+            self.slow_below,
+            self.gentle_step,
+            self.spin_step,
+            self.round_step,
+            self.slip_speed,
+            self.slip_neutral,
+            self.inertia_slip,
+            self.spin_share,
+            self.spin_gain,
+            self.spin_loss,
+        ]
+        .into_iter()
+        .all(|value| (0.0..=1.0).contains(&value))
+            && [self.round_angle, self.slip_angle]
+                .into_iter()
+                .all(|angle| (0.0..=std::f32::consts::PI).contains(&angle))
+            && (1..=600).contains(&self.full_frames)
+            && self.ready_frames.max(self.stop_frames) <= 600
+    }
+}
+/// The braking animation (Mario::decideWalkAnimation, updateBrakeAnimation): a run faster than
+/// `run`, let go within `armed_frames`, slows by `inertia` for up to `frames` and then stands.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GalaxyBrake {
+    pub run: f32,
+    pub armed_frames: u16,
+    pub frames: u16,
+    pub inertia: f32,
 }
 impl GalaxyWalk {
     fn validate(&self) -> bool {
@@ -3052,6 +3254,10 @@ impl GalaxyWalk {
         self.top.is_finite()
             && self.top > 0.0
             && self.slow_start_frames <= 600
+            && self.brake.is_none_or(|b| {
+                unit(b.run) && unit(b.inertia) && b.armed_frames.max(b.frames) <= 600
+            })
+            && self.turn.is_none_or(|turn| turn.validate())
             && self.after_jump_frames <= 600
             && (1..=8).contains(&self.stick_delay_frames)
             && [
@@ -3333,6 +3539,112 @@ pub struct GalaxyFoot {
     /// Downhill drift of a run straight across a slope, per sine of the slope and unit
     /// of forward speed. The recorded game shows none on any other heading.
     pub cross_slope_drift: f32,
+    /// The three rays by which the game decides that he stands (opt-in).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stance: Option<GalaxyStance>,
+    /// How Galaxy lets him slide on a steep floor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slope: Option<GalaxySlope>,
+}
+/// Mario::slopeMove of the Petari decompilation, in metres, degrees and 60 Hz frames.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxySlope {
+    /// A floor this steep makes him slip, and one of `at_once` at the first frame.
+    pub steep: f32,
+    pub at_once: f32,
+    /// A run slower than this, or with the stick at rest, also slips at the first frame.
+    pub stands: f32,
+    /// Share of the way to slipping that a run loses per frame and degree, and that a flatter
+    /// floor gives back per frame (twice as much below 15 degrees).
+    pub slipping: f32,
+    pub recovers: f32,
+    /// Speed gained per frame and degree.
+    pub accel: f32,
+    /// The slide settles at this speed, or at the second one with the stick uphill.
+    pub fast: f32,
+    pub braked: f32,
+    /// Share of the angle to straight downhill that each frame turns the slide.
+    pub assist: f32,
+    /// Sideways speed under the stick, the share of it gained per frame and the one kept without.
+    pub side_speed: f32,
+    pub side_gain: f32,
+    pub side_keep: f32,
+    /// What each frame keeps of the slide once it is over, with the stick and without.
+    pub cancel: f32,
+    pub finish: f32,
+}
+impl Default for GalaxySlope {
+    fn default() -> Self {
+        Self {
+            steep: 44.5,
+            at_once: 60.0,
+            stands: 0.78,
+            slipping: 0.03 / 90.0,
+            recovers: 0.04,
+            accel: 0.006,
+            fast: 13.2,
+            braked: 12.0,
+            assist: 0.05,
+            side_speed: 6.0,
+            side_gain: 0.05,
+            side_keep: 0.98,
+            cancel: 0.94,
+            finish: 0.95,
+        }
+    }
+}
+impl GalaxySlope {
+    fn validate(&self) -> bool {
+        let shares = [
+            self.slipping,
+            self.recovers,
+            self.assist,
+            self.side_gain,
+            self.side_keep,
+            self.cancel,
+            self.finish,
+        ];
+        let speeds = [
+            self.stands,
+            self.accel,
+            self.fast,
+            self.braked,
+            self.side_speed,
+        ];
+        shares.iter().all(|share| (0.0..=1.0).contains(share))
+            && speeds.iter().all(|speed| (0.0..=65.0).contains(speed))
+            && (0.0..90.0).contains(&self.steep)
+            && (self.steep..=90.0).contains(&self.at_once)
+    }
+}
+/// Mario::checkGround of the Petari decompilation, in metres and 60 Hz frames.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyStance {
+    /// Distance of the three rays from the middle of his feet.
+    pub radius: f32,
+    /// How far above or below his feet a floor still holds him.
+    pub reach: f32,
+    /// How far he goes per frame to the floor under him after landing above it.
+    pub sink: f32,
+    /// How far he slips per frame off an edge on which he rests.
+    pub slip: f32,
+    /// The sphere of his body, which meets the walls: its middle above his feet and its radius.
+    pub body_height: f32,
+    pub body_radius: f32,
+}
+impl Default for GalaxyStance {
+    fn default() -> Self {
+        Self {
+            radius: 0.5,
+            reach: 0.3,
+            sink: 0.05,
+            slip: 0.06,
+            body_height: 0.7,
+            body_radius: 0.6,
+        }
+    }
 }
 impl Default for GalaxyFoot {
     fn default() -> Self {
@@ -3341,6 +3653,8 @@ impl Default for GalaxyFoot {
             step_down: 0.3,
             wall_radius: 0.45,
             cross_slope_drift: 0.65,
+            stance: None,
+            slope: None,
         }
     }
 }
@@ -3350,6 +3664,19 @@ impl GalaxyFoot {
             .into_iter()
             .all(|value| value.is_finite() && value > 0.0 && value < 2.0)
             && (0.0..2.0).contains(&self.cross_slope_drift)
+            && self.slope.is_none_or(|slope| slope.validate())
+            && self.stance.is_none_or(|stance| {
+                [
+                    stance.radius,
+                    stance.reach,
+                    stance.sink,
+                    stance.slip,
+                    stance.body_height,
+                    stance.body_radius,
+                ]
+                .into_iter()
+                .all(|value| (0.0..=1.0).contains(&value))
+            })
     }
 }
 /// Optional outward response to wall contact during a calibrated long jump.
@@ -3838,8 +4165,10 @@ impl Level {
                         && p.galaxy_moves.is_none()
                         && !p.galaxy_shake
                         && p.galaxy_jump.is_none()
+                        && p.galaxy_wall.is_none()
+                        && p.galaxy_luigi.is_none()
                 }),
-            "air_spin_response, double_jump_response, galaxy_moves, galaxy_shake and galaxy_jump require the galaxy physics profile",
+            "air_spin_response, double_jump_response, galaxy_moves, galaxy_shake, galaxy_jump, galaxy_wall and galaxy_luigi require the galaxy physics profile",
         )?;
         check(
             self.player_physics

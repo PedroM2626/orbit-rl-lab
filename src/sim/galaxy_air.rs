@@ -182,7 +182,12 @@ impl State {
         let [coast, ledge, wall, entry] = self.galaxy_air_draw;
         air.coast = (air.coast as f32 * coast).round() as u32;
         air.ledge *= ledge;
-        air.spin_wall *= wall;
+        // The walls of `galaxy_wall` stop a spin themselves.
+        air.spin_wall *= if physics.galaxy_wall.is_some() {
+            0.0
+        } else {
+            wall
+        };
         air.fall_entry *= entry;
         Some(air)
     }
@@ -250,7 +255,19 @@ impl State {
         self.galaxy_crouch = if crouch { self.galaxy_crouch + 1 } else { 0 };
         let fade = loss * CONTROL_DT;
         let run = match self.galaxy_crouch {
-            0 | 1 => self.ground_velocity(response, planar, desired, limits[0], limits[1]),
+            0 | 1 => {
+                let law = response.galaxy_walk;
+                if let Some((walk, turn)) = law.and_then(|walk| Some((walk, walk.turn?))) {
+                    // The control of the press itself still runs.
+                    let whole = response.spin.map_or(0, |spin| spin.controls);
+                    self.ground_spin_left = self.ground_spin_left.saturating_sub(1);
+                    let spins = (1..whole).contains(&self.ground_spin_left);
+                    self.galaxy_walk_spins = spins;
+                    self.galaxy_run_frame(&walk, &turn, planar, desired, spins, true)
+                } else {
+                    self.ground_velocity(response, planar, desired, limits[0], limits[1])
+                }
+            }
             2 => {
                 self.ground_drive = None;
                 planar * (1.0 - 0.5 * fade)
@@ -263,6 +280,39 @@ impl State {
         self.galaxy_run = Some((run, self.ground_drive));
         run
     }
+    /// The second frame of a control of running, under the game's own turn.
+    pub(super) fn galaxy_second_frame(
+        &mut self,
+        response: GroundResponse,
+        desired: Vec3,
+    ) -> Option<Vec3> {
+        let walk = response.galaxy_walk?;
+        let turn = walk.turn?;
+        if self.galaxy_crouch > 1 || !self.galaxy_walk.runs_at(self.time) {
+            return None;
+        }
+        let spins = self.galaxy_walk_spins;
+        let run = self.galaxy_run_frame(&walk, &turn, Vec3::ZERO, desired, spins, false);
+        self.galaxy_run = Some((run, self.ground_drive));
+        Some(run)
+    }
+    /// The frame after a landing that leaves him with the level velocity `resume`.
+    pub(super) fn galaxy_landed_frame(
+        &mut self,
+        response: GroundResponse,
+        resume: Vec3,
+        desired: Vec3,
+    ) -> Vec3 {
+        let law = response.galaxy_walk;
+        match law.and_then(|walk| Some((walk, walk.turn?))) {
+            Some((walk, turn)) if self.galaxy_crouch == 0 => {
+                let run = self.galaxy_run_frame(&walk, &turn, resume, desired, false, true);
+                self.galaxy_run = Some((run, self.ground_drive));
+                run
+            }
+            _ => resume,
+        }
+    }
     /// The run that goes on after a landing with the level velocity `planar`.
     pub(super) fn galaxy_landing(
         &mut self,
@@ -270,13 +320,19 @@ impl State {
         loss: f32,
         planar: Vec3,
         crouch: bool,
+        lands_at: Option<f32>,
     ) -> Vec3 {
         // The frames of the takeoff and of the landing still count as running.
         const CONTROLS: f32 = 1.5;
         let (run, drive) = self.galaxy_run.unwrap_or_default();
         let top = response.top_speed.unwrap_or(f32::INFINITY);
         let speed = run.length();
-        let heading = if self.long_jump && planar != Vec3::ZERO {
+        let turns = response.galaxy_walk.is_some_and(|walk| walk.turn.is_some());
+        let turns = turns && self.galaxy_flight.is_some();
+        let heading = if turns {
+            self.facing = self.galaxy_front();
+            self.facing
+        } else if self.long_jump && planar != Vec3::ZERO {
             planar.normalize()
         } else {
             run.normalize_or_zero()
@@ -294,6 +350,14 @@ impl State {
         }
         if self.air_spin_done || self.air_spin_index.is_some() {
             return Vec3::ZERO;
+        }
+        if let Some(speed) = lands_at {
+            self.ground_drive = None;
+            return heading * speed;
+        }
+        if turns {
+            // The walk speed waits for him while he is in the air.
+            return heading * self.galaxy_walk.speed(response.galaxy_walk);
         }
         if self.long_jump {
             return heading * speed * (1.0 - loss * CONTROL_DT).powf(CONTROLS);
@@ -313,7 +377,7 @@ impl State {
         air: GalaxyAir,
         planar: Vec3,
     ) -> Option<Vec3> {
-        let heading = planar.try_normalize()?;
+        let heading = planar.try_normalize().filter(|_| air.spin_wall > 0.0)?;
         let wall = self.surface_hit(c, self.position, heading * (2.0 * air.spin_wall))?;
         let facing = -wall.normal.dot(heading);
         (wall.normal.dot(self.up).abs() < 0.5 && wall.distance * facing < air.spin_wall)
