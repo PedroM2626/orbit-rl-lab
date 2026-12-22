@@ -36,7 +36,9 @@ they all represent unimplemented gameplay requirements.
    success, policy success and robustness must be reported separately.
 4. Extend the existing isolated Dolphin probe into a validated observation and
    camera/control adapter, then test transfer. A successful native recording
-   does not establish original-game completion.
+   does not establish original-game completion. Done for Twisty Trials and Sweet Sweet
+   on 22 December 2026 ([27 and 29 of 32 starts](EMULATOR_COMPLETIONS.md#networks-trained-only-in-the-simulator-22-december-2026));
+   Center of the Universe and Tick Tock Clock DS are next.
 5. Repeat performance tests on an idle computer before selecting production
    thread counts or estimating training time. The [new measurements](BENCHMARKS.md)
    include concurrent workload; historical learning speeds were not rerun.

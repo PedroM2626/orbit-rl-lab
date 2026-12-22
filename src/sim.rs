@@ -3343,6 +3343,18 @@ impl State {
             }
         }
     }
+    /// The sphere he takes items with. In the Galaxy games it reaches a metre from a point 0.6 m
+    /// above his feet (MarioActor::calcCenterPos, updateHitSensor).
+    fn touches_with(&self) -> (Vec3, f32) {
+        const HEIGHT: f32 = 0.6;
+        const RADIUS: f32 = 1.0;
+        if self.foot_rules.is_some_and(|foot| foot.stance.is_some()) && !self.riding_yoshi {
+            let centre = self.position + self.up * (HEIGHT - self.body_radius());
+            (centre, RADIUS)
+        } else {
+            (self.position, self.body_radius())
+        }
+    }
     fn collect_collectible(&mut self, c: &CompiledLevel, i: usize, reward: &mut f32) {
         self.take_item(c, i, reward, false);
     }
@@ -3360,11 +3372,10 @@ impl State {
         {
             return;
         }
+        let (centre, radius) = self.touches_with();
         if !by_tongue
-            && self
-                .position
-                .distance_squared(self.collectible_positions[i])
-                > (self.body_radius() + item.radius).powi(2)
+            && centre.distance_squared(self.collectible_positions[i])
+                > (radius + item.radius).powi(2)
         {
             return;
         }

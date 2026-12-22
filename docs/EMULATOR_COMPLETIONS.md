@@ -1,5 +1,38 @@
 # Retail emulator replays
 
+## Networks trained only in the simulator, 22 December 2026
+
+Two networks that never saw a game during training now finish it in Dolphin most of the time, without help from a recording, a search or a second controller.
+
+| Course | Network | 16 delays used while developing | 16 fresh delays | Together | 95% interval |
+|---|---|---:|---:|---:|---:|
+| Twisty Trials, Spinning and Spinning and Spinning | `tw-22` | 15 | 12 | 27 of 32 | 68 to 93% |
+| Sweet Sweet Galaxy | `sw-16` | 16 | 13 | 29 of 32 | 76 to 97% |
+
+Each start waits another number of controls before the first button, so the platforms stand elsewhere. The fresh delays had never been used
+for anything. With the physics before the decompilation the count was 0 of 8 on Twisty Trials. The best networks before the
+last calibration round reached 4 of 8 and 7 of 8 ([all starts](../benchmarks/petari_retrain_20261222.json)).
+
+How they were trained:
+
+- PPO on one graphics card, 2,048 copies, in the simulator with the [rules of the decompilation](REVERSE_ENGINEERING.md). Each continues an older network of the same course.
+- The runs start from places along a route that the simulator's own explorer found, from the end towards the start. The route is not imitated.
+- Training adds noise: 10% of the decisions repeat the last action, each control strays by about as much as the simulator does from the game, and the
+  platforms start anywhere in 30 seconds.
+- The stick has the eight directions of the game. On Twisty Trials the training camera keeps the heading the real one has. On Sweet Sweet a slanted run goes at 41 degrees, as in the game.
+
+What the network gets in the game: the position, speed and camera of the player, the clock of the platforms and, on Sweet Sweet, the places of the belts, read from the memory of the game and never written.
+A copy of the simulator follows them and gives the network its view. The network presses the buttons.
+
+The first networks of this round showed one more error. On Twisty Trials he took the Cloud Flower in the game while the copy did not: items are reached
+at their radius plus 1 m from the middle of his body, and the simulator used 0.45 m. The game stops for 31 controls to change him, so
+the platforms of the copy ran ahead from then on. Six of the 64 runs of the eight networks before this one had taken it. The reach now follows the game. Cloud Mario's own movement does not yet, so
+in training the flower ends the run and the network learns to go around it.
+
+Limits: one training per course and one network from it, the current one when the test began. One round of 16 on Sweet Sweet was
+repeated whole because Dolphin itself crashed; the 13 runs it had finished playing gave 11 stars. Of the eight falls, two on Twisty Trials came with no control, from a second before he left the floor,
+in which the game and the simulator parted by more than 12 cm, so they look like the network's own mistakes. On the ridge of a prism the simulator still lets him stand where the game slides him off.
+
 ## Physics and controller checks, 20 December 2026
 
 The [calibration report](../benchmarks/transfer_physics_20261220.json)

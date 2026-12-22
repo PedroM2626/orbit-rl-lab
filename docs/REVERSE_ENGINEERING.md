@@ -582,6 +582,12 @@ test now ([galaxy_moves.rs](../tests/galaxy_moves.rs)).
 The old tests of slopes and boxes caught two mistakes of this round before any network learned from them. The margin of the stick was also taken from headings on
 tilted floors, which bent every run on a prism, and the solid boxes of other levels counted as their own low roof.
 
+One more rule came from the first networks trained after this round. Two of them stood still for 31 controls near a Cloud Flower that the simulator had not given them.
+The body touches items with a sphere of 1 m around a point 0.6 m above the feet (`MarioActor::calcCenterPos`, `updateHitSensor`), and the file of the
+flower gives it 0.75 m, 1.75 m together. The recorded runs agree to about 0.1 m: 13 flowers were taken from 1.28 to 1.86 m, and the nearest of 68
+passes stayed 1.84 m away. The simulator used 0.45 m for the body.
+
 Known gaps: the start of a turn out of a crouched walk, a jump right after a ground pound in the first game (26 units against 22),
 the ledge hang, two false stops under a roof, and the change of floor on the ridge of a prism. Networks trained before
-22 December 2026, 18:30, learned without these rules.
+22 December 2026, 18:30, learned without these rules. The results of those trained after it are in
+[EMULATOR_COMPLETIONS](EMULATOR_COMPLETIONS.md#networks-trained-only-in-the-simulator-22-december-2026).

@@ -635,6 +635,8 @@ the floor: on a slope he then lands early, on its high side, and goes down to it
 frame. Super Mario Galaxy 2 does this and the first game does not.
 A moving floor never carries him under a surface less than 2 m above his feet. If his own
 step ends under it too, he stops. Crouched he goes under it.
+He takes items at a distance of their `radius` plus 1 m from a point 0.6 m above his feet; without
+the stance it is the 0.45 m of the framework's body.
 
 `galaxy_foot.view` is optional: the direction in which the game's camera looks, as a unit
 vector. The game lays it on the floor for a stick pushed straight ahead, so the run turns

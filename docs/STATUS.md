@@ -2,6 +2,13 @@
 
 ## 22 December 2026
 
+[Two networks trained only in the simulator](EMULATOR_COMPLETIONS.md#networks-trained-only-in-the-simulator-22-december-2026)
+finish the real games in Dolphin most of the time: 27 of 32 starts on Twisty Trials and
+29 of 32 on Sweet Sweet, 12 and 13 of 16 from start delays never used before. The best earlier counts were 4 and 7 of 8.
+Between them came the [last calibration round](REVERSE_ENGINEERING.md#rules-found-by-testing-trained-policies-22-december-2026)
+against 60 short button sequences in both games, the reach of items, which had let the
+copy of the simulator miss a Cloud Flower, and more training. Center of the Universe and Tick Tock Clock DS have no such finish yet.
+
 Tick Tock Clock DS can now be imported with the
 [game's own collision](IMPORT_DS.md#the-games-own-collision-22-december-2026)
 (`--game-body`, `player_physics.ds_body`) for Mario, Luigi, Wario and Yoshi:

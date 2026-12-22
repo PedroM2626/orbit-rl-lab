@@ -405,3 +405,26 @@ fn a_very_steep_side_of_a_ridge_does_not_draw_him_down() {
     assert!(drop(50.0) > 0.05, "{}", drop(50.0));
     assert!(drop(57.0) < 0.01, "{}", drop(57.0));
 }
+
+#[test]
+fn he_takes_items_a_metre_from_his_middle() {
+    // Thirteen flowers taken in recorded runs of Twisty Trials and 38 passed by: the reach is the
+    // item's radius and the metre of the body around a point 0.6 m above his feet.
+    let taken = |away: f32, stance: bool| {
+        let c = arena(|physics| {
+            if !stance {
+                physics.as_object_mut().unwrap().remove("galaxy_foot");
+            }
+        });
+        let mut level = c.level.clone();
+        let feet = standing(&c, -10.0).position.y - 0.45;
+        level.collectibles = serde_json::from_value(json!([
+            {"id": "item", "kind": "coin", "radius": 0.75, "position": [-10.0 + away, feet + 0.6, 0.0]}
+        ]))
+        .unwrap();
+        let c = CompiledLevel::new(level, "").unwrap();
+        standing(&c, -10.0).coins == 1
+    };
+    assert!(taken(1.7, true) && !taken(1.8, true));
+    assert!(taken(1.1, false) && !taken(1.3, false));
+}
