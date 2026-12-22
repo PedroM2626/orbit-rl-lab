@@ -120,6 +120,13 @@ pub(super) struct Coast {
     /// Whether the floor he left stands still. The edge of a moving one does not carry him.
     pub(super) at_rest: bool,
 }
+/// Whether a crouched run follows the game's own rule.
+fn squats(response: GroundResponse) -> bool {
+    response
+        .galaxy_walk
+        .is_some_and(|walk| walk.inertia_crouch.is_some())
+}
+
 impl State {
     /// The level velocity after one frame. `rise` is the vertical speed before it and `lift` the
     /// controls that the lift of an air spin lasts.
@@ -191,6 +198,15 @@ impl State {
         air.fall_entry *= entry;
         Some(air)
     }
+    /// How long after the floor ends under his feet he can still jump, in seconds.
+    pub(super) fn edge_jump(physics: &crate::level::PlayerPhysics, air: GalaxyAir) -> f32 {
+        // Under the game's own walk the button counts one frame after it goes down.
+        let late = physics
+            .ground_response
+            .and_then(|ground| ground.galaxy_walk?.turn)
+            .is_some();
+        (air.coast + u32::from(late)) as f32 / 60.0
+    }
     /// Whether the edge of a floor still carries him although the floor has ended under his feet.
     pub(super) fn galaxy_on_edge(&self) -> bool {
         !self.grounded
@@ -202,6 +218,7 @@ impl State {
         &mut self,
         c: &CompiledLevel,
         air: GalaxyAir,
+        edge_jump: f32,
         rise: f32,
         frame: bool,
     ) -> Option<f32> {
@@ -219,7 +236,7 @@ impl State {
         }
         if frame {
             if coast.frames == 0 && coast.at_rest && self.ledge_within(c, air.ledge) {
-                self.coyote = air.coast as f32 / 60.0;
+                self.coyote = edge_jump;
             } else {
                 coast.frames += 1;
             }
@@ -249,9 +266,12 @@ impl State {
         loss: f32,
         planar: Vec3,
         desired: Vec3,
-        crouch: bool,
+        [crouch, crouch_before]: [bool; 2],
         limits: [f32; 2],
     ) -> Vec3 {
+        // Under the game's own rule the button counts from the frame that reads it.
+        let squats = squats(response).then_some(crouch_before);
+        let crouch = crouch && squats.is_none();
         self.galaxy_crouch = if crouch { self.galaxy_crouch + 1 } else { 0 };
         let fade = loss * CONTROL_DT;
         let run = match self.galaxy_crouch {
@@ -260,10 +280,21 @@ impl State {
                 if let Some((walk, turn)) = law.and_then(|walk| Some((walk, walk.turn?))) {
                     // The control of the press itself still runs.
                     let whole = response.spin.map_or(0, |spin| spin.controls);
+                    // The spin still has the first frame of its last control, and none runs next.
+                    let ends = self.ground_spin_left == 1;
                     self.ground_spin_left = self.ground_spin_left.saturating_sub(1);
-                    let spins = (1..whole).contains(&self.ground_spin_left);
-                    self.galaxy_walk_spins = spins;
-                    self.galaxy_run_frame(&walk, &turn, planar, desired, spins, true)
+                    self.galaxy_walk_spins = (1..whole).contains(&self.ground_spin_left);
+                    self.galaxy_walk.pauses = ends;
+                    let spins = self.galaxy_walk_spins || ends;
+                    self.galaxy_run_frame(
+                        &walk,
+                        &turn,
+                        planar,
+                        desired,
+                        spins,
+                        true,
+                        squats == Some(true),
+                    )
                 } else {
                     self.ground_velocity(response, planar, desired, limits[0], limits[1])
                 }
@@ -285,6 +316,7 @@ impl State {
         &mut self,
         response: GroundResponse,
         desired: Vec3,
+        crouch: bool,
     ) -> Option<Vec3> {
         let walk = response.galaxy_walk?;
         let turn = walk.turn?;
@@ -292,7 +324,19 @@ impl State {
             return None;
         }
         let spins = self.galaxy_walk_spins;
-        let run = self.galaxy_run_frame(&walk, &turn, Vec3::ZERO, desired, spins, false);
+        if std::mem::take(&mut self.galaxy_walk.pauses) {
+            self.galaxy_run = Some((Vec3::ZERO, self.ground_drive));
+            return Some(self.galaxy_walk.stays(self.time));
+        }
+        let run = self.galaxy_run_frame(
+            &walk,
+            &turn,
+            Vec3::ZERO,
+            desired,
+            spins,
+            false,
+            crouch && squats(response),
+        );
         self.galaxy_run = Some((run, self.ground_drive));
         Some(run)
     }
@@ -302,11 +346,20 @@ impl State {
         response: GroundResponse,
         resume: Vec3,
         desired: Vec3,
+        crouch: bool,
     ) -> Vec3 {
         let law = response.galaxy_walk;
         match law.and_then(|walk| Some((walk, walk.turn?))) {
             Some((walk, turn)) if self.galaxy_crouch == 0 => {
-                let run = self.galaxy_run_frame(&walk, &turn, resume, desired, false, true);
+                let run = self.galaxy_run_frame(
+                    &walk,
+                    &turn,
+                    resume,
+                    desired,
+                    false,
+                    true,
+                    crouch && squats(response),
+                );
                 self.galaxy_run = Some((run, self.ground_drive));
                 run
             }
@@ -338,7 +391,7 @@ impl State {
             run.normalize_or_zero()
         };
         self.galaxy_crouch = 0;
-        if crouch && response.top_speed.is_some() {
+        if crouch && response.top_speed.is_some() && !squats(response) {
             self.ground_drive = None;
             self.galaxy_crouch = 2;
             return planar.normalize_or_zero() * top;

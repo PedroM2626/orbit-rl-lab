@@ -162,9 +162,13 @@ fn a_run_turns_with_the_steps_of_the_game() {
     }
     let before = s.velocity;
     s.step(&c, &[0., 1., 0., 0., 0.]);
-    // Two frames: 0.15 rad by the roots of 1/15 and 2/15.
+    // 0.15 rad a frame by the root of its count in 15. The controller is read in the second frame.
+    let mut expected = 0.15 * (1.0f32 / 15.0).sqrt();
     let turned = before.angle_between(s.velocity);
-    let expected = 0.15 * ((1.0f32 / 15.0).sqrt() + (2.0f32 / 15.0).sqrt());
+    assert!((turned - expected).abs() < 0.004, "{turned} {expected}");
+    s.step(&c, &[0., 1., 0., 0., 0.]);
+    expected += 0.15 * ((2.0f32 / 15.0).sqrt() + (3.0f32 / 15.0).sqrt());
+    let turned = before.angle_between(s.velocity);
     assert!((turned - expected).abs() < 0.004, "{turned} {expected}");
 }
 
@@ -209,7 +213,8 @@ fn gap_after_a_jump(long: bool) -> f32 {
 #[test]
 fn his_body_is_narrower_through_a_long_jump() {
     let (long, high) = (gap_after_a_jump(true), gap_after_a_jump(false));
-    assert!((long - 0.4).abs() < 0.05, "{long}");
+    // The wall stops him before the step that would cross it, of up to 6 cm.
+    assert!((0.38..0.47).contains(&long), "{long}");
     assert!((high - 0.6).abs() < 0.03, "{high}");
 }
 

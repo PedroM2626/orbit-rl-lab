@@ -58,11 +58,12 @@ class Progress:
             self.reached.zero_()
 
 
-def eight_way(control, error, cos, sin):
+def eight_way(control, error, cos, sin, across=None):
     """Replace the stick heading by one of eight directions of a camera turned by (cos, sin).
 
     Retail games read the stick from keys. `error` carries the rounding to the next control, as
-    `Stick` in tools/dolphin_policies.py does, and is updated in place.
+    `Stick` in tools/dolphin_policies.py does, and is updated in place. `across` is the share of the
+    side of a slanted stick that is left in each environment.
     """
     x, y = control[:, 0], control[:, 1]
     length = torch.sqrt(x * x + y * y)
@@ -71,6 +72,9 @@ def eight_way(control, error, cos, sin):
     target = torch.stack(((x * cos + y * sin) * scale, (y * cos - x * sin) * scale), 1) + error
     angle = torch.round(torch.atan2(target[:, 1], target[:, 0]) / (math.pi / 4)) * (math.pi / 4)
     chosen = torch.stack((torch.cos(angle), torch.sin(angle)), 1)
+    if across is not None:
+        side = chosen[:, 0] * across
+        chosen = torch.stack((side, chosen[:, 1]), 1) / torch.sqrt(side * side + chosen[:, 1].square()).unsqueeze(1)
     error.copy_((target - chosen).clamp(-0.5, 0.5) * on.unsqueeze(1))
     control[:, 0].copy_((chosen[:, 0] * cos - chosen[:, 1] * sin) * on)
     control[:, 1].copy_((chosen[:, 0] * sin + chosen[:, 1] * cos) * on)
@@ -84,7 +88,8 @@ class NativeRollout:
     @torch.no_grad()
     def __init__(self, env, actor, features, directions, starts, holds, progress, buffers,
                  actions, logps, values, rewards, done, wins, *, obs_noise: float = 0.0, yaw_dr_deg: float = 0.0,
-                 eight_way_stick: bool = False, action_slip: float = 0.0):
+                 eight_way_stick: bool = False, action_slip: float = 0.0,
+                 camera_yaw_deg: float | None = None, stick_across: float | None = None):
         # Raw CUDA graph addresses must remain live even if the caller releases
         # its references to the policy or action tables.
         self.bindings = (actor, starts, holds, progress, buffers, actions, logps, values, rewards, done, wins)
@@ -94,6 +99,10 @@ class NativeRollout:
         self.obs_noise = float(obs_noise)
         self.yaw_dr_rad = math.radians(float(yaw_dr_deg))
         self.eight_way = bool(eight_way_stick)
+        # The heading of a camera that never turns; None draws one for each rollout.
+        self.camera_yaw = None if camera_yaw_deg is None else math.radians(float(camera_yaw_deg))
+        # What a run leaves of the side of a slanted stick (mStickMarginX in Super Mario Galaxy).
+        self.stick_across = None if stick_across is None else float(stick_across)
         self.action_slip = float(action_slip)
         self.last_action = actions.new_zeros(n)
         self.stick_error = torch.zeros((n, 2), dtype=torch.float32, device=env.device)
@@ -138,8 +147,10 @@ class NativeRollout:
                 _rot2d(self.first)
                 _rot2d(self.held)
             if self.eight_way:
+                across = (None if self.stick_across is None else
+                          torch.where(env.observations[:, 12] > 0.5, self.stick_across, 1.0))
                 for control in (self.first, self.held):
-                    eight_way(control, self.stick_error, self.cos_camera, self.sin_camera)
+                    eight_way(control, self.stick_error, self.cos_camera, self.sin_camera, across)
 
         def finish():
             result = progress.step(env.observations, env.rewards, env.terminated, env.truncated,
@@ -176,7 +187,10 @@ class NativeRollout:
             self.cos_y.copy_(torch.cos(ang))
             self.sin_y.copy_(torch.sin(ang))
         if self.eight_way:
-            ang = torch.rand_like(self.cos_camera) * (2.0 * math.pi)
+            if self.camera_yaw is None:
+                ang = torch.rand_like(self.cos_camera) * (2.0 * math.pi)
+            else:
+                ang = torch.full_like(self.cos_camera, self.camera_yaw)
             self.cos_camera.copy_(torch.cos(ang))
             self.sin_camera.copy_(torch.sin(ang))
             self.stick_error.zero_()

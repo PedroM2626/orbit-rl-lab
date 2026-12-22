@@ -4,6 +4,7 @@
 //!
 //! Galaxy 2 also shortens the stick by the camera's pitch along the way the camera looks. The
 //! simulator has no camera, so its stick keeps the full length there.
+use super::galaxy_turn::seen_pad;
 use super::{AirReaction, CompiledLevel, State, Support};
 use crate::level::{GalaxyAir, GalaxyFlight};
 use glam::Vec3;
@@ -44,6 +45,19 @@ pub(super) struct Flight {
     still: u32,
     /// The moving floor he jumped from, while it is the last floor seen below him.
     ride: Option<Support>,
+    /// A jump that turned him right round. He stops where it lands.
+    pub(super) turns: bool,
+}
+
+/// Share of a stick pulled back that counts after a jump that turned him right round.
+const TURNED_PULL: f32 = 0.1;
+
+/// Whether the stick points behind his front. Straight to his right it comes out a hair behind him
+/// in the game, and straight to his left a hair ahead.
+pub(super) fn behind(up: Vec3, front: Vec3, stick: Vec3) -> bool {
+    const HAIR: f32 = 1e-3;
+    let left = up.cross(front).dot(stick);
+    stick != Vec3::ZERO && stick.dot(front) + HAIR.copysign(left) <= 0.0
 }
 
 impl Flight {
@@ -59,7 +73,33 @@ impl Flight {
             slips: false,
             still,
             ride: None,
+            turns: false,
         }
+    }
+    /// The jump that turns him right round (Mario::tryTurnJump) from a floor that moves him with
+    /// `ride`. He hangs in the air for the frame of the press, which already steers.
+    pub(super) fn turning(
+        law: &GalaxyFlight,
+        back: Vec3,
+        ride: Vec3,
+        stick: Vec3,
+        up: Vec3,
+        rise: f32,
+    ) -> Self {
+        // The game's 5 units per frame.
+        const BACK: f32 = 3.0;
+        let mut flight = Self {
+            frames: 0,
+            turns: true,
+            ..Self::thrown(back * BACK + ride, back, 0)
+        };
+        flight.control(law, stick, up, rise, Frame::default());
+        flight.out = flight.speed;
+        flight
+    }
+    /// The level part of the jump vector.
+    pub(super) fn level(&self) -> Vec3 {
+        self.speed
     }
     /// Mario::doAirWalk for a jump vector whose vertical part is `rise`; returns the stick it used.
     fn control(
@@ -80,7 +120,7 @@ impl Flight {
         let mut stick = stick;
         if !frame.spin {
             let along = stick.dot(self.front);
-            if along >= 0.0 {
+            if !behind(up, self.front, stick) {
                 let kind = !frame.long as usize;
                 let begin = if self.ride.is_some() {
                     law.carried_drag_after
@@ -92,12 +132,16 @@ impl Flight {
                 }
             } else {
                 if rise > 0.0 || !frame.near_floor {
-                    self.pulls += 1;
+                    self.pulls = if self.turns { 0 } else { self.pulls + 1 };
                 } else {
                     self.slips = true;
                 }
                 let left = law.pull_frames.saturating_sub(self.pulls) as f32;
-                let pull = law.pull * left / law.pull_frames as f32;
+                let pull = if self.turns {
+                    TURNED_PULL
+                } else {
+                    law.pull * left / law.pull_frames as f32
+                };
                 stick += self.front * (along * (pull - 1.0));
             }
             let against = stick
@@ -148,8 +192,10 @@ impl State {
         }
         let third =
             self.airborne_from_jump && self.jump_combo > 0 && self.jump_combo.is_multiple_of(3);
-        let stops =
-            self.long_jump || third || matches!(self.air_reaction, Some(AirReaction::Backflip));
+        let stops = flight.turns
+            || self.long_jump
+            || third
+            || matches!(self.air_reaction, Some(AirReaction::Backflip));
         let ahead = flight.speed.dot(flight.front);
         Some(if ahead > FAST && !stops {
             (ahead / JUMP).min(2.0) * top
@@ -180,9 +226,14 @@ impl State {
         // Other laws may still change the run a little on the control of the takeoff.
         const SAME_RUN: f32 = 0.5;
         const BACKWARDS: f32 = -0.9;
+        // The game's 13 units per frame.
+        const FULL_RUN: f32 = 7.8;
         let up = self.up;
         let drifts = planar.length_squared() > 1e-6;
         self.galaxy_walk.hold(stick.length().min(1.0), drifts);
+        // In the air a camera that looks down shortens the stick along its view (calcMoveDir).
+        let view = self.foot_rules.and_then(|foot| foot.view);
+        let stick = seen_pad(up, view, stick, false);
         let mut flight = self.galaxy_flight.unwrap_or_else(|| {
             let ride = self.galaxy_ride.take();
             let jump = self.airborne_from_jump || self.long_jump;
@@ -201,7 +252,12 @@ impl State {
             let ahead = if self.long_jump { planar } else { run };
             let moves = planar.length_squared() > 1e-4;
             let front = ahead.try_normalize().or(planar.try_normalize());
-            let front = front.filter(|_| moves && !flips).unwrap_or(self.facing);
+            let rests = jump && self.galaxy_run.is_some_and(|(run, _)| run == Vec3::ZERO);
+            let front = if rests {
+                self.galaxy_walk.turn.front
+            } else {
+                front.filter(|_| moves && !flips).unwrap_or(self.facing)
+            };
             let level = |v: Vec3| v - up * v.dot(up);
             if let Some(ride) = ride {
                 let velocity = level(ride.velocity);
@@ -222,6 +278,7 @@ impl State {
                 slips: false,
                 still: std::mem::take(&mut self.steep_still),
                 ride: ride.filter(|_| jump).map(|ride| ride.support),
+                turns: false,
             };
             // The frame of the takeoff itself already steers.
             let frame = Frame {
@@ -236,9 +293,17 @@ impl State {
         let spin = self.air_spin_index.filter(|&index| index <= lift);
         if let Some(index) = spin {
             if index == 0 && !self.galaxy_spun {
-                flight.speed = flight.front * (flight.run * law.spin_share);
+                // The walk speed took one more step in the frame of the takeoff.
+                let run = self
+                    .galaxy_run
+                    .map_or(flight.run, |_| self.galaxy_walk.at_top(FULL_RUN));
+                flight.speed = flight.front * (run * law.spin_share);
+                if self.galaxy_run.is_some() {
+                    flight.speed += stick * law.spin_acceleration;
+                }
                 flight.frames = 1;
                 flight.ride = None;
+                flight.turns = false;
                 self.galaxy_spun = true;
             }
             if let Some(wall) = self.spin_wall(c, air, flight.speed) {
@@ -253,10 +318,14 @@ impl State {
             }
         }
         let kind = !self.long_jump as usize;
-        let released = !self.long_jump && !self.jump_held && rise > 0.0;
-        let rise = rise - air.frame_drop[kind] * if released { 2.0 } else { 1.0 };
+        let drop = |rise: f32, released: bool| {
+            let released = !self.long_jump && released && rise > 0.0;
+            rise - air.frame_drop[kind] * if released { 2.0 } else { 1.0 }
+        };
+        // The frame moves him with one drop, and the next one is taken before he steers.
+        let rise = drop(drop(rise, self.jump_cuts), self.jump_let_go);
         let falling = spin.is_none() && rise <= 0.0;
-        let near_floor = falling && stick.dot(flight.front) < 0.0 && {
+        let near_floor = falling && behind(up, flight.front, stick) && {
             let reach = law.near_floor + self.body_radius();
             self.ray_distance(c, self.position, -up, reach) < reach
         };
@@ -295,6 +364,7 @@ mod tests {
             slips: false,
             still: 0,
             ride: None,
+            turns: false,
         }
     }
     /// The jump vector after `n` frames of a held stick, falling, in units per frame.

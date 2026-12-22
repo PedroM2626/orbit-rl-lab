@@ -52,10 +52,14 @@ class CenterRunner(Tree):
 
 
 class Stick:
-    """Turn a world heading into one of eight stick directions, carrying the rounding error."""
+    """Turn a world heading into one of eight stick directions, carrying the rounding error.
 
-    def __init__(self):
+    `across` is what a run on the ground leaves of the side of a slanted stick.
+    """
+
+    def __init__(self, across=1.):
         self.error = np.zeros(2)
+        self.across = across
 
     def feedback(self, requested, delivered):
         """Correct quantization debt when a held stick replaces a command."""
@@ -75,8 +79,11 @@ class Stick:
         target = wanted + self.error
         angle = round(math.atan2(target[1], target[0]) / (math.pi / 4)) * (math.pi / 4)
         actual = np.array([math.cos(angle), math.sin(angle)])
-        self.error = np.clip(target - actual, -0.5, 0.5)
         x, y = np.rint(actual * 1.2)
+        if self.across != 1. and state["grounded"]:
+            actual[0] *= self.across
+            actual /= np.linalg.norm(actual)
+        self.error = np.clip(target - actual, -0.5, 0.5)
         return [k for k, on in (("d", x > 0), ("a", x < 0), ("w", y > 0), ("s", y < 0)) if on]
 
 
@@ -102,6 +109,7 @@ class SimulatorPolicy:
         arguments = json.loads((Path(path).parent / "training_args.json").read_text())
         self.mask_obs = bool(saved.get("mask_obs", False))
         self.mask_clock = bool(saved.get("mask_clock", False))
+        self.across = arguments.get("stick_across") or 1.
         self.air_crouch = not crouch_masked_in_air(saved)
         self.actions = np.array(saved.get("actions", T.ACTIONS), dtype=np.float32)[:, :5]
         self.held = np.array(saved.get("held_actions", saved.get("actions", T.HOLD)), dtype=np.float32)[:, :5]
@@ -130,7 +138,7 @@ class SimulatorPolicy:
     def reset(self):
         self.started = False
         self.count = 0
-        self.stick = Stick()
+        self.stick = Stick(getattr(self, "across", 1.))
         self.facing = np.array([0., 0., -1.])
         self.torch.manual_seed(self.seed)
         self.progress = 0.
@@ -152,6 +160,10 @@ class SimulatorPolicy:
                 self.mirror.set_mesh_clock(mesh, seconds)
             self.mirror.follow(centre, velocity, state["grounded"], up)
         return up, centre, velocity, follows
+
+    def pushed(self, state, keys):
+        """Where the simulator's copy goes with these buttons."""
+        return world_direction(state, keys, getattr(self, "across", 1.) if state["grounded"] else 1.)
 
     def features(self, state):
         from mario_rl.sensors import body_rays
@@ -236,7 +248,7 @@ class SimulatorPolicy:
         axes = np.asarray(tangent(-np.asarray(state["gravity"])))
         keys = self.stick(state, np.asarray(row[:2]) @ axes)
         played = np.asarray(row, np.float32)[None, :5].copy()
-        played[0, :2] = axes @ world_direction(state, keys)
+        played[0, :2] = axes @ self.pushed(state, keys)
         if not self.air_crouch and not state["grounded"]:
             played[0, 3] = 0.
         keys += ["jump"] * bool(row[2] > 0.5) + ["spin"] * bool(row[4] > 0.5)
@@ -257,7 +269,7 @@ class SimulatorPolicy:
         if set(requested) != set(actual):
             self.interrupted = True
             self.stick.feedback(requested, actual)
-            played[0, :2] = axes @ world_direction(state, actual)
+            played[0, :2] = axes @ self.pushed(state, actual)
             played[0, 2:] = [key in actual for key in ("jump", "crouch", "spin")]
         self.mirror.step(played)
 

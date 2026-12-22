@@ -1,9 +1,29 @@
 //! Which jump Galaxy makes, and the jump button pressed just before he lands
 //! (`player_physics.galaxy_jump`): `Mario::tryJump` and `Mario::isEnableFutureJump`.
 use super::{CompiledLevel, State};
-use crate::level::GalaxyJump;
+use crate::level::{GalaxyJump, PlayerPhysics};
 
 impl State {
+    /// Whether the jump rules of the game (`player_physics.galaxy_jump`) can apply to him now.
+    pub(super) fn galaxy_jumps(&self, c: &CompiledLevel, physics: &PlayerPhysics) -> bool {
+        physics.galaxy_jump.is_some()
+            && c.level.physics_profile == "galaxy"
+            && self.moves_as_measured(physics)
+            && self.avatar.power == crate::avatar::PowerUp::None
+            && !self.riding_yoshi
+            && !self.cloud_form
+            && !self.in_water
+    }
+
+    /// The level speed above which a crouched jump is a long one: 0.3 of the game's full run.
+    pub(super) fn long_jump_run(&self, c: &CompiledLevel, physics: &PlayerPhysics) -> f32 {
+        if self.galaxy_jumps(c, physics) {
+            2.34
+        } else {
+            3.0
+        }
+    }
+
     /// Remembers a press shortly before the landing. Returns whether a remembered one jumps now.
     pub(super) fn stored_jump(
         &mut self,

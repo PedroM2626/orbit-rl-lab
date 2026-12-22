@@ -362,6 +362,7 @@ impl GalaxyLuigi {
                 walk.inertia_stop = self.inertia_stop;
                 walk.inertia_max = self.inertia_max;
                 walk.inertia_release = self.inertia_release;
+                walk.inertia_crouch = walk.inertia_crouch.map(|_| self.inertia_squat);
                 if let Some(turn) = &mut walk.turn {
                     turn.inertia_slip = self.inertia_slip;
                     turn.ready_frames = self.ready_frames;

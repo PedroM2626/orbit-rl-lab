@@ -6,10 +6,13 @@
 
 use super::*;
 use crate::level::{GalaxyBrake, GalaxyTurn, GalaxyWalk};
-use galaxy_turn::{Grip, Turn};
+use galaxy_turn::{seen_pad, Grip, Turn};
 
 const FRAMES: usize = 2;
 const HISTORY: usize = 8;
+
+/// A spin below this walk speed begins from a stand.
+const FROM_REST: f32 = 0.05;
 
 #[derive(Clone, Copy, Debug, Default, serde::Serialize)]
 pub(super) struct Walk {
@@ -31,10 +34,22 @@ pub(super) struct Walk {
     sticks: [f32; HISTORY],
     /// The history comes from the air he has just left.
     held: bool,
+    /// Crouched, and creeping since that run was over (Mario + 0x8, bits 10 and 38).
+    crouched: bool,
+    creeps: bool,
     /// He gets up from a ground pound, and took the first frame of the walk with that.
     gets_up: bool,
     /// Simulator time of the last control that used this rule; `None` before the first.
     at: Option<f32>,
+    /// The spin on the ground ended, and the next frame does not move him.
+    pub(super) pauses: bool,
+    /// A tilted floor turned the stick of this frame (`laid_by_view`).
+    pub(super) laid: bool,
+    /// He was shaken into a spin on the floor in this control.
+    pub(super) shaken: bool,
+    /// The last frame spun, and that spin began from a stand.
+    spun: bool,
+    spun_from_rest: bool,
     /// Speed this rule gave the last control, in m/s.
     out: f32,
     /// The front under `turn`, with the velocity it gave the last frame and the step and the
@@ -77,7 +92,22 @@ fn blend_for(walk: &GalaxyWalk, target: f32, w: f32) -> f32 {
     (1.0 + 4.0 * diff).clamp(1.0, 2.0) - 1.0
 }
 
+/// The walk speeds of Mario::decideSquatWalkAnimation: below the first he creeps, starting at the
+/// second, and up to the third with the stick pushed all the way.
+const CREEP_BELOW: f32 = 0.05;
+const CREEP_START: f32 = 0.1;
+const CREEP_FULL: f32 = 0.2;
+
 impl Walk {
+    /// Mario::stopWalk with the stick still pushed: he starts again without the ramp.
+    pub(super) fn stops(&mut self) {
+        self.w = 0.0;
+        self.before = 0.0;
+        self.blend = 0.0;
+        self.slow = 0;
+        self.out = 0.0;
+        self.went = Vec3::ZERO;
+    }
     fn sync(&mut self, walk: &GalaxyWalk, speed: f32, amplitude: f32) {
         if self.held {
             // A landing. He read the stick all the way, so a run that stopped starts again
@@ -88,6 +118,8 @@ impl Walk {
             self.before = self.w;
             self.armed = 0;
             self.braking = 0;
+            // The crouch of a long jump ended with its takeoff.
+            self.crouched = false;
             self.index = index_for(walk, self.seen(walk), 0);
             self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
             // Mario::stopWalk also takes the start spin away for two frames.
@@ -149,6 +181,17 @@ impl Walk {
     pub(super) fn speed(&self, walk: Option<GalaxyWalk>) -> f32 {
         walk.map_or(0.0, |walk| self.w * walk.top)
     }
+    /// The frame between a spin on the ground and the run: he keeps the walk speed without moving.
+    pub(super) fn stays(&mut self, time: f32) -> Vec3 {
+        self.at = Some(time);
+        self.went = Vec3::ZERO;
+        self.out = 0.0;
+        Vec3::ZERO
+    }
+    /// The walk speed when the full run is `top`.
+    pub(super) fn at_top(&self, top: f32) -> f32 {
+        self.w * top
+    }
     /// Whether the run took the first frame of the control at `time`.
     pub(super) fn runs_at(&self, time: f32) -> bool {
         self.at.is_some_and(|at| time - at < 0.9 * CONTROL_DT)
@@ -175,9 +218,30 @@ impl Walk {
             self.armed = 0;
         }
     }
+    /// What the crouch leaves of the speed after a frame, and the step it runs at.
+    fn creep(&mut self, stick: f32) {
+        self.blend = 0.0;
+        (self.armed, self.braking) = (0, 0);
+        if stick <= 0.0 {
+            self.index = 0;
+            self.creeps &= self.w >= CREEP_BELOW;
+        } else if self.w < CREEP_BELOW {
+            (self.w, self.index, self.creeps) = (CREEP_START, 1, true);
+        } else if self.creeps {
+            self.w = CREEP_START + (CREEP_FULL - CREEP_START) * stick;
+            self.index = 1;
+        }
+    }
     /// One frame; returns the speed in m/s that moves him during it (the speed before the update).
     fn frame(&mut self, walk: &GalaxyWalk, amplitude: f32, frames_since_landing: f32) -> f32 {
-        self.frame_under(walk, amplitude, frames_since_landing, Grip::Runs, None)
+        self.frame_under(
+            walk,
+            amplitude,
+            frames_since_landing,
+            Grip::Runs,
+            None,
+            false,
+        )
     }
     /// The same with what the turn and a spin (its settings in `spin`) do to the speed.
     fn frame_under(
@@ -187,11 +251,19 @@ impl Walk {
         frames_since_landing: f32,
         grip: Grip,
         spin: Option<&GalaxyTurn>,
+        crouch: bool,
     ) -> f32 {
         let moving = self.w * walk.top;
         self.sticks.rotate_right(1);
         self.sticks[0] = amplitude;
-        let mut target = walk.targets[self.index as usize];
+        let squat = walk.inertia_crouch.filter(|_| crouch);
+        // The frame of the press still has its target, and the one after it none.
+        let was = std::mem::replace(&mut self.crouched, squat.is_some());
+        let mut target = if was {
+            0.0
+        } else {
+            walk.targets[self.index as usize]
+        };
         if target == 0.0 {
             self.slow = walk.slow_start_frames;
         }
@@ -201,8 +273,16 @@ impl Walk {
             target *= ramp * ramp;
         }
         if let Some(turn) = spin {
-            target *= turn.spin_share;
+            if !self.spun {
+                self.spun_from_rest = self.w < FROM_REST;
+            }
+            target *= if self.spun_from_rest {
+                turn.spin_share_from_rest
+            } else {
+                turn.spin_share
+            };
         }
+        self.spun = spin.is_some();
         if grip != Grip::Runs {
             target = 0.0;
         }
@@ -216,6 +296,8 @@ impl Walk {
             }
         } else if w > 1.0 {
             walk.inertia_over_speed
+        } else if let Some(squat) = squat.filter(|_| target == 0.0) {
+            squat
         } else if target == 0.0 {
             if frames_since_landing < walk.after_jump_frames as f32 {
                 walk.inertia_after_jump
@@ -235,6 +317,11 @@ impl Walk {
         self.before = w;
         self.w = w * inertia + target * (1.0 - inertia);
         self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
+        if squat.is_some() {
+            self.creep(amplitude);
+            return moving;
+        }
+        self.creeps = false;
         // decideWalkSpeed reads the stick a few frames late and picks the index after the update.
         let seen = self.seen(walk);
         self.index = index_for(walk, seen, self.index);
@@ -283,9 +370,49 @@ impl State {
     }
 }
 
+/// The length of the stick as the game works it out. Pushed all the way between two directions it
+/// comes out a hair longer than along one, and `Turn` takes the way back for a stick let go.
+fn pad_length(up: Vec3, stick: Vec3) -> f32 {
+    const FULL: f32 = 0.99;
+    const HAIR: f32 = 1.0 + f32::EPSILON;
+    let length = stick.length();
+    if length < FULL {
+        return length;
+    }
+    let (right, forward) = tangent(up);
+    let slanted = stick.dot(right).abs().min(stick.dot(forward).abs()) > 0.5;
+    if slanted {
+        HAIR
+    } else {
+        1.0
+    }
+}
+
 impl State {
+    /// The run that a jump starts from. The walk speed goes on for the frame of the takeoff, unless
+    /// he spins. `None` when he did not run in the first frame of this control.
+    pub(super) fn galaxy_leaves(
+        &mut self,
+        walk: &GalaxyWalk,
+        stick: Vec3,
+        crouch: bool,
+    ) -> Option<Vec3> {
+        walk.turn?;
+        if !self.galaxy_walk.runs_at(self.time) {
+            return None;
+        }
+        let landed = (self.time - self.last_landing) * 60.0;
+        let state = &mut self.galaxy_walk;
+        let run = state.turn.front * (state.w * walk.top);
+        if !self.galaxy_walk_spins {
+            let amplitude = stick.length().min(1.0);
+            state.frame_under(walk, amplitude, landed, Grip::Runs, None, crouch);
+        }
+        Some(run)
+    }
     /// One 60 Hz frame of a run whose front follows the game's own turn. `first` says that a
     /// control begins with it.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn galaxy_run_frame(
         &mut self,
         walk: &GalaxyWalk,
@@ -294,6 +421,7 @@ impl State {
         desired: Vec3,
         spins: bool,
         first: bool,
+        crouch: bool,
     ) -> Vec3 {
         const SAME_WAY: f32 = 0.1;
         // The game leaves a push of less than a centimetre alone.
@@ -301,6 +429,7 @@ impl State {
         let up = self.up;
         let amplitude = desired.length().min(1.0);
         let steep = self.turns_on_a_slope();
+        let view = self.foot_rules.and_then(|foot| foot.view);
         let push = std::mem::take(&mut self.wall_push);
         // A wall takes part of the velocity, but the front and the walk speed stay his own.
         let touches = push != Vec3::ZERO;
@@ -313,9 +442,10 @@ impl State {
             let speed = planar.length();
             if late || (speed - state.went.length()).abs() > RESYNC {
                 if late || state.held {
+                    let lands = state.held;
                     state.sync(walk, speed, amplitude);
-                    state.last_index = state.index;
-                    state.last_stick = amplitude;
+                    state.last_index = if lands { 0 } else { state.index };
+                    state.last_stick = pad_length(up, desired);
                 } else {
                     // Something changed the speed of a run: the step and the start ramp go on, and
                     // the walk speed, a frame ahead of the one that moved him, changes as much.
@@ -336,18 +466,43 @@ impl State {
         state.at = Some(self.time);
         let steps = [state.index, state.last_index];
         let stick = desired.clamp_length_max(1.0);
+        // From a stand he reads the stick as it is.
+        let stands = steps.contains(&0) && state.w < 0.05;
+        // The margin belongs to the controller's axes, not to a heading that a tilted floor turned.
+        let way = if state.laid {
+            stick
+        } else {
+            seen_pad(up, view, stick, !stands).normalize_or_zero() * stick.length()
+        };
         state.turn.steep = steep;
-        let grip = state
-            .turn
-            .frame(turn, up, stick, state.last_stick, state.w, steps, spins);
-        state.last_stick = amplitude;
+        let pushed = pad_length(up, stick);
+        // The second frame of a control reads its shake.
+        let shakes = !first && state.shaken;
+        if shakes && state.w >= FROM_REST {
+            state.spun_from_rest = false;
+        }
+        let grip = state.turn.frame(
+            turn,
+            up,
+            way,
+            pushed,
+            state.last_stick,
+            state.w,
+            steps,
+            [spins, shakes],
+        );
+        state.last_stick = pushed;
         state.last_index = state.index;
         if grip == Grip::Stops {
             state.w = 0.0;
         }
         let front = state.turn.front;
         let landed = (self.time - self.last_landing) * 60.0;
-        let speed = state.frame_under(walk, amplitude, landed, grip, spins.then_some(turn));
+        let index = state.index;
+        let speed = state.frame_under(walk, amplitude, landed, grip, spins.then_some(turn), crouch);
+        if std::mem::take(&mut state.turn.waits) {
+            state.index = index;
+        }
         let mut went = front * speed;
         if let Some(normal) = push {
             // Mario::writeBackPhyisicalVector: he slides along a wall that pushed him, and the
@@ -386,6 +541,7 @@ mod tests {
             raise: [0.15, 0.3, 0.45, 0.6, 0.7, 0.85, 0.99],
             lower: [0.02, 0.2, 0.4, 0.5, 0.65, 0.75, 0.98],
             stick_delay_frames: 3,
+            inertia_crouch: None,
             brake: None,
             turn: None,
         }
@@ -426,9 +582,25 @@ mod tests {
         let mut state = State::new(&crate::sim::CompiledLevel::new(level, "").unwrap(), 0);
         let (walk, turn) = (petari(), GalaxyTurn::default());
         for frame in 0..8 {
-            state.galaxy_run_frame(&walk, &turn, Vec3::ZERO, Vec3::NEG_Z, false, frame == 0);
+            state.galaxy_run_frame(
+                &walk,
+                &turn,
+                Vec3::ZERO,
+                Vec3::NEG_Z,
+                false,
+                frame == 0,
+                false,
+            );
         }
-        state.galaxy_run_frame(&walk, &turn, Vec3::NEG_Z * speed, Vec3::NEG_Z, false, true);
+        state.galaxy_run_frame(
+            &walk,
+            &turn,
+            Vec3::NEG_Z * speed,
+            Vec3::NEG_Z,
+            false,
+            true,
+            false,
+        );
         state
     }
 

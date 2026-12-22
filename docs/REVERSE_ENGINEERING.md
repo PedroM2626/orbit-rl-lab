@@ -507,3 +507,81 @@ runs, and with them in 84.
 The rules were found on these runs, so this is not a check on new data. What remains on Twisty is mostly one
 frame (1/60 s) of difference in when a spin, a landing or a stored jump begins. Networks trained before
 22 December 2026, 05:00, learned without these rules, and before 06:20 without the one for the jump button.
+
+A fifth round started from the runs of network 17 on Twisty Trials. It found three rules and one leftover:
+
+- **The jump that turns him right round** (`Mario::tryTurnJump`). When a run begins to brake or the stick changes strength, a stick
+  pulled back within the next frames and the jump button throw him up at 32 units per frame and back at 5. The networks did
+  this near z = -75 in almost every run: the game rose 0.63 m in the first control where the simulator rose 0.44. After the fix
+  18 controls in a row, with a spin among them, add no error. Whether the stick points back is judged in the picture of the camera (0.465, 0.58 and
+  0.763 in three recordings against a limit of 0.5), and pulling back in that jump brakes ten times less.
+- **A jump just past an edge.** The simulator started it one frame early at half strength. Sixteen recorded jumps are now exact.
+- **The low roof** (`Mario::checkEnforceMoveInner`). A moving floor that would carry him under a surface less than 2 m above his feet
+  leaves him where he is, and a step that ends under it stops him dead. On a prism that surface is its own underside near an edge.
+- **An old side jump.** A stick thrown exactly backwards in a full run still gave a made-up side jump at 15 m/s. A new test found it,
+  and it no longer happens under the game's rules. The first starting route found for Sweet Sweet had used it.
+
+| Twisty Trials, 15 controls | Before | After |
+|---|---:|---:|
+| Network 6 | 0.436 m | 0.441 m |
+| Network 8 | 0.727 m | 0.707 m |
+| Network 10 | 0.447 m | 0.470 m |
+| Network 12 | 0.426 m | 0.430 m |
+| Network 14 | 0.477 m | 0.466 m |
+| Network 15 | 0.377 m | 0.379 m |
+| Network 17 | 0.406 m | 0.406 m |
+
+The mean does not improve. The jumps themselves are right, but a jump of the wrong kind now costs more: network 10 loses 0.02 m to
+two such jumps on the ridge of a prism, where the game reads another face of the floor. Two false stops under a roof remain, and he
+falls slightly too fast after such a jump with a spin. Networks trained before 22 December 2026, 13:00, learned without these rules.
+
+The sixth round no longer used the runs of the networks. Sixty short sequences of buttons, from a plain run to twenty random mixtures,
+were played in Dolphin on the first floor of both courses and then in the simulator, each from the same place and without any correction.
+Read frame by frame, next to Petari, they gave these rules:
+
+- **The controller is read a frame late.** A control lasts two frames, and the first still has the stick and the crouch button of the
+  one before. A jump, a ground pound and the release of the jump button count from the second.
+- **Take-off.** A jump leaves with the walk speed of its own frame, which is one ahead of the movement on the ground. From a stand
+  it goes straight up. Crouch and jump pressed together are a plain jump, or a long jump out of a run; a backflip needs him to
+  crouch already, and starts at once.
+- **Crouching in a run** (`Mario::updateWalkSpeed`) keeps 0.95 of the speed per frame, and a held stick makes him creep.
+- **The margin of the stick** (`mStickMarginX`). In a run a slanted stick loses the margin around the controller's axes from its side first. Only
+  a stick taken straight from the picture does; a heading already laid on a tilted floor keeps its direction.
+- **The start of a turn.** A run that was straight turns one frame later, unless the stick points behind him.
+- **The spin on the floor** aims at a share of the speed, 0.6 of it from a stand, and ends with one frame without movement. In the
+  first game a stick held to the side during a spin on the spot leaves him standing until it ends. A spin in the air starts from the
+  walk speed one step on, and a shake during the rest after a ground pound takes the running start away.
+- **The cut under a low roof.** A rise under a surface keeps 0.6 of its speed per frame.
+
+| Sixty sequences, distance at the end | Before | After |
+|---|---:|---:|
+| Twisty Trials, median | 0.478 m | 0.017 m |
+| Twisty Trials, mean | 0.974 m | 0.174 m |
+| Sweet Sweet, median | 0.393 m | 0.023 m |
+| Sweet Sweet, mean | 0.886 m | 0.164 m |
+
+Of the sixty, 36 end within 0.05 m on Twisty Trials and 35 on Sweet Sweet; 8 and 9 are still off by more than 0.3 m.
+The rules were found on these same sequences. The runs of the networks were not used for them:
+
+| 15 controls | Before | After |
+|---|---:|---:|
+| Twisty Trials, network 6 | 0.441 m | 0.393 m |
+| Twisty Trials, network 8 | 0.703 m | 0.717 m |
+| Twisty Trials, network 10 | 0.450 m | 0.419 m |
+| Twisty Trials, network 12 | 0.384 m | 0.391 m |
+| Twisty Trials, network 15 | 0.369 m | 0.367 m |
+| Twisty Trials, network 17 | 0.357 m | 0.347 m |
+| Sweet Sweet, network 10 | 0.207 m | 0.185 m |
+| Sweet Sweet, network 11 | 0.208 m | 0.188 m |
+| Sweet Sweet, network 12 | 0.237 m | 0.219 m |
+
+Half of the windows of 15 controls (half a second) now end within 0.13 to 0.23 m on Twisty Trials and 0.08 m on Sweet Sweet. The gain on
+the networks' runs is small, so what is left there comes from places the flat floor does not have. 28 of the sequences are a
+test now ([galaxy_moves.rs](../tests/galaxy_moves.rs)).
+
+The old tests of slopes and boxes caught two mistakes of this round before any network learned from them. The margin of the stick was also taken from headings on
+tilted floors, which bent every run on a prism, and the solid boxes of other levels counted as their own low roof.
+
+Known gaps: the start of a turn out of a crouched walk, a jump right after a ground pound in the first game (26 units against 22),
+the ledge hang, two false stops under a roof, and the change of floor on the ridge of a prism. Networks trained before
+22 December 2026, 18:30, learned without these rules.

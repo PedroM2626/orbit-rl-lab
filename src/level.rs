@@ -3276,8 +3276,13 @@ pub struct GalaxyWalk {
     pub targets: [f32; 8],
     pub raise: [f32; 7],
     pub lower: [f32; 7],
-    /// Frames between a stick change and the first speed update that follows it.
+    /// Frames between a stick change and the first speed update that follows it. Under `turn` the
+    /// stick itself comes a frame late, and this counts from there.
     pub stick_delay_frames: u16,
+    /// Inertia of a crouched run, which has no speed to aim at. A stick held once the run is over
+    /// makes him creep. Without it a crouched run slows as measured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inertia_crouch: Option<f32>,
     /// The braking animation that a run ends in, when it changes the speed at all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brake: Option<GalaxyBrake>,
@@ -3291,13 +3296,12 @@ pub struct GalaxyWalk {
 #[serde(default)]
 pub struct GalaxyTurn {
     /// The step of a run, reached after `full_frames` of turning, and the one below the speed
-    /// `slow_below`, with the stick pushed gently and during a spin.
+    /// `slow_below` and with the stick pushed gently.
     pub step: f32,
     pub full_frames: u16,
     pub slow_step: f32,
     pub slow_below: f32,
     pub gentle_step: f32,
-    pub spin_step: f32,
     /// A turn wider than this goes on at its own step.
     pub round_angle: f32,
     pub round_step: f32,
@@ -3311,8 +3315,12 @@ pub struct GalaxyTurn {
     pub inertia_slip: f32,
     /// A spin on the ground aims at this share of the speed, with these inertias.
     pub spin_share: f32,
+    /// The share of a spin that began from a stand.
+    pub spin_share_from_rest: f32,
     pub spin_gain: f32,
     pub spin_loss: f32,
+    /// A turn on the spot keeps the run waiting for a frame (Galaxy 1).
+    pub waits: bool,
 }
 impl Default for GalaxyTurn {
     fn default() -> Self {
@@ -3322,7 +3330,6 @@ impl Default for GalaxyTurn {
             slow_step: 0.9,
             slow_below: 0.1,
             gentle_step: 0.04,
-            spin_step: 0.1,
             round_angle: 2.5,
             round_step: 0.12,
             slip_speed: 0.25,
@@ -3332,8 +3339,10 @@ impl Default for GalaxyTurn {
             stop_frames: 6,
             inertia_slip: 0.91,
             spin_share: 0.5,
-            spin_gain: 0.9,
-            spin_loss: 0.96,
+            spin_share_from_rest: 0.6,
+            spin_gain: 0.95,
+            spin_loss: 0.95,
+            waits: false,
         }
     }
 }
@@ -3344,12 +3353,12 @@ impl GalaxyTurn {
             self.slow_step,
             self.slow_below,
             self.gentle_step,
-            self.spin_step,
             self.round_step,
             self.slip_speed,
             self.slip_neutral,
             self.inertia_slip,
             self.spin_share,
+            self.spin_share_from_rest,
             self.spin_gain,
             self.spin_loss,
         ]
@@ -3381,6 +3390,9 @@ impl GalaxyWalk {
                 unit(b.run) && unit(b.inertia) && b.armed_frames.max(b.frames) <= 600
             })
             && self.turn.is_none_or(|turn| turn.validate())
+            && self
+                .inertia_crouch
+                .is_none_or(|share| unit(share) && self.turn.is_some())
             && self.after_jump_frames <= 600
             && (1..=8).contains(&self.stick_delay_frames)
             && [

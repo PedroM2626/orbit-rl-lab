@@ -228,9 +228,11 @@ fn a_run_away_from_the_camera_follows_its_view_laid_on_the_floor() {
         "{ahead}"
     );
     assert!((ahead.length() - 7.8).abs() < 0.05, "{ahead}");
-    // A slanting stick keeps its heading.
+    // A slanting stick is not laid on the floor. It loses the margin around the controller's axes,
+    // and the picture shortens its depth.
     let aslant = run([0.6, -0.8]);
-    assert!((heading(aslant) - 0.75).abs() < 2e-3, "{aslant}");
+    let expected = (0.6 - 0.25) / 0.75 / (0.8 * 0.8258);
+    assert!((heading(aslant) - expected).abs() < 2e-3, "{aslant}");
 }
 
 #[test]
@@ -255,23 +257,41 @@ fn a_run_slantwise_over_a_tilted_floor_keeps_its_heading() {
     );
 }
 
-/// He runs along the z axis at full speed, as after a run from a flatter floor, `below` the bend of
-/// the two floors by this much along the second.
-fn running(degrees: [f32; 2], below: f32) -> (CompiledLevel, State) {
+/// He runs at full speed along the level `stick`, `below` the bend of the two floors by this much
+/// along the second. He comes from a level floor at the height of that place.
+fn running(degrees: [f32; 2], below: f32, stick: [f32; 2]) -> (CompiledLevel, State) {
     let c = try_bent(degrees, json!({}), walk(), Value::Null).unwrap();
-    let mut s = State::new(&c, 0);
     let (fall, run) = degrees[1].to_radians().sin_cos();
-    s.position = Vec3::new(below * run, 0.45 - below * fall, 20.);
-    s.velocity = Vec3::new(0., 0., -7.8);
-    s.facing = Vec3::NEG_Z;
-    s.grounded = true;
-    (c, s)
+    let place = Vec3::new(below * run, 0.45 - below * fall, 20.);
+    let mut flat = c.level.clone();
+    flat.meshes.clear();
+    flat.platforms = serde_json::from_value(json!([
+        {"id": "flat", "position": [0.0, place.y - 0.95, 0.0], "size": [150.0, 1.0, 150.0]}
+    ]))
+    .unwrap();
+    let flat = CompiledLevel::new(flat, "").unwrap();
+    let after_a_run = |from: Vec3| {
+        let mut s = State::new(&flat, 0);
+        s.position = from;
+        s.facing = Vec3::new(stick[0], 0., stick[1]);
+        for _ in 0..60 {
+            s.step(&flat, &[stick[0], stick[1], 0., 0., 0.]);
+        }
+        assert!(
+            s.grounded && (s.velocity.length() - 7.8).abs() < 0.05,
+            "{}",
+            s.velocity
+        );
+        s
+    };
+    let way = after_a_run(place).position - place;
+    (c, after_a_run(place - way))
 }
 
 #[test]
 fn a_floor_too_steep_to_stand_on_lets_him_turn_ten_times_less() {
     let turned = |degrees: f32| {
-        let (c, mut s) = running([degrees; 2], 5.);
+        let (c, mut s) = running([degrees; 2], 5., [0., -1.]);
         for _ in 0..4 {
             s.step(&c, &[-0.8, 0.6, 0., 0., 0.]);
         }
@@ -283,10 +303,8 @@ fn a_floor_too_steep_to_stand_on_lets_him_turn_ten_times_less() {
 
 #[test]
 fn a_run_down_a_steep_floor_speeds_up_and_does_not_slip() {
-    let (c, mut s) = running([50.; 2], 5.);
+    let (c, mut s) = running([50.; 2], 5., [0.6, -0.8]);
     let stick = [0.6, -0.8, 0., 0., 0.];
-    s.facing = Vec3::new(0.6, 0., -0.8);
-    s.velocity = s.facing * 7.8;
     let mut run = |controls: usize| {
         for _ in 0..controls {
             s.step(&c, &stick);
@@ -304,7 +322,7 @@ fn a_run_down_a_steep_floor_speeds_up_and_does_not_slip() {
 #[test]
 fn a_slide_goes_on_down_a_floor_too_steep_to_land_on() {
     for (degrees, holds) in [(66., true), (82., false)] {
-        let (c, mut s) = running([50., degrees], -4.);
+        let (c, mut s) = running([50., degrees], -4., [0., -1.]);
         s.velocity = Vec3::ZERO;
         let mut below = 0;
         for _ in 0..60 {
@@ -324,7 +342,7 @@ fn a_slide_goes_on_down_a_floor_too_steep_to_land_on() {
 #[test]
 fn a_steeper_face_beside_him_starts_the_slide_and_the_run_fades() {
     let after = |upper: f32, later: [f32; 5]| {
-        let (c, mut s) = running([upper, 46.], 0.1);
+        let (c, mut s) = running([upper, 46.], 0.1, [0., -1.]);
         (0..6)
             .map(|control| {
                 let ahead = [0., -1., 0., 0., 0.];
@@ -335,9 +353,10 @@ fn a_steeper_face_beside_him_starts_the_slide_and_the_run_fades() {
     };
     let beside = after(65., REST);
     let alone = after(46., [0., -1., 0., 0., 0.]);
-    // He slides down, and of the run a tenth goes in every frame.
+    // He slides down, and of the run a tenth goes in every frame. The slide began with his last
+    // move and keeps its own part of that for longer.
     assert!(beside[5].x > 1.0 + alone[5].x, "{beside:?} {alone:?}");
     let left = beside[5].z / beside[4].z;
-    assert!((left - 0.81).abs() < 0.03, "{left} {beside:?}");
+    assert!((0.81..0.86).contains(&left), "{left} {beside:?}");
     assert!((alone[5].z / alone[4].z - 1.0).abs() < 0.02, "{alone:?}");
 }

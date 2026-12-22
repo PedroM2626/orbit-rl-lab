@@ -67,6 +67,25 @@ class StickTests(unittest.TestCase):
             total += control[0, :2]
         self.assertAlmostEqual(math.atan2(total[1], total[0]), heading, delta=.03)
 
+    def test_a_run_leaves_only_part_of_the_side_of_a_slanted_stick(self):
+        from dolphin_policies import Stick
+        from dolphin_telemetry import world_direction
+        # The camera looks along -z, so its right is x and up on the stick is -z.
+        camera = ((1., 0., 0.), (0., 1., 0.), (0., 0., 1.))
+        states = [dict(gravity=(0., -1., 0.), camera=camera, grounded=on) for on in (True, False)]
+        sticks, error = [Stick(.862), Stick(.862)], torch.zeros((2, 2))
+        across, cos, sin = torch.tensor([.862, 1.]), torch.ones(2), torch.zeros(2)
+        for degrees in (45, 50, 90, 130, 180, 225, 300, 0):
+            x, z = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+            control = torch.tensor([[x, z, 0., 0., 0.]] * 2)
+            eight_way(control, error, cos, sin, across)
+            for state, stick, row, share in zip(states, sticks, control, (.862, 1.)):
+                expected = world_direction(state, stick(state, (x, 0., z)), share)
+                self.assertAlmostEqual(row[0].item(), expected[0], places=5)
+                self.assertAlmostEqual(row[1].item(), expected[2], places=5)
+                if degrees == 45:
+                    self.assertAlmostEqual(math.degrees(math.atan2(row[0], row[1])), 40.76 if share < 1 else 45., places=1)
+
 
 @unittest.skipUnless(torch is not None, "needs PyTorch")
 class ProgressTests(unittest.TestCase):
@@ -194,6 +213,29 @@ class RolloutTests(unittest.TestCase):
         # Other environments slip on every decision, about half of them.
         self.assertGreater(len({float(x) for x in slipped}), 3)
         self.assertTrue(0.35 < float(torch.stack(slipped).mean()) < 0.55)
+
+    def test_a_fixed_camera_leaves_only_its_own_eight_directions(self):
+        first, held = (torch.as_tensor(x, device="cuda") for x in sun.action_tables())
+        model = sun.Policy(sun.FEATURE_DIM, len(first), 32).cuda()
+        actor = Actor(model, precision="fp32", compiler="off", graphs=True, lr=3e-4, clip=0.2, entropy=0.01)
+
+        def headings(**camera):
+            rows = [torch.empty(8, 16, device="cuda", dtype=dtype) for dtype in
+                    (torch.long, torch.float, torch.float, torch.float, torch.bool, torch.bool)]
+            progress = Progress(self.env.observations, torch.tensor([0., 1., 42.], device="cuda"), True)
+            collector = NativeRollout(self.env, actor, sun.Featurizer(16, 5), sun.RAYS, first, held, progress,
+                                      [torch.empty(8, 16, sun.FEATURE_DIM, device="cuda")], *rows,
+                                      eight_way_stick=True, **camera)
+            collector.resample_yaw()
+            collector.index.zero_()
+            collector.before[0].replay()
+            stick = collector.first[collector.first[:, :2].norm(dim=1) > 0.1]
+            return torch.atan2(stick[:, 1], stick[:, 0]) / (math.pi / 4)
+
+        fixed, drawn = headings(camera_yaw_deg=0.0), headings()
+        self.assertGreater(len(fixed), 0)
+        self.assertLess(float((fixed - fixed.round()).abs().max()), 1e-4)
+        self.assertGreater(float((drawn - drawn.round()).abs().max()), 1e-3)
 
     def test_callback_failure_drains_group_and_releases_lock(self):
         env = self.env

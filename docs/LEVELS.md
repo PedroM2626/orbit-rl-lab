@@ -597,6 +597,9 @@ further than this he runs on. Otherwise the third jump, a long jump and a spin
 stop him.
 With it a jump button let go doubles the gravity until the top of the jump, even if it is
 pressed again.
+With `ground_response.galaxy_walk.turn` and `galaxy_air.frame_law` too, a jump with the stick
+pulled back just after a run changed its strength turns him right round: up at 19.2 m/s
+and back at 3 m/s. With `galaxy_foot.view` the stick is judged in the picture of the camera.
 
 `player_physics.galaxy_wall` is optional; `{}` takes the game's constants. On
 the way down, a wall within `reach` that the stick points to holds him for
@@ -630,6 +633,8 @@ The back of a triangle is no floor. A floor of 55 degrees or more under the
 middle of his feet does not draw him down, so on a ridge he keeps the height of the flatter side. `level` (off) keeps the rays level instead of in the plane of
 the floor: on a slope he then lands early, on its high side, and goes down to it at `sink` per
 frame. Super Mario Galaxy 2 does this and the first game does not.
+A moving floor never carries him under a surface less than 2 m above his feet. If his own
+step ends under it too, he stops. Crouched he goes under it.
 
 `galaxy_foot.view` is optional: the direction in which the game's camera looks, as a unit
 vector. The game lays it on the floor for a stick pushed straight ahead, so the run turns
@@ -725,6 +730,25 @@ radians at once. A turn wider than `round_angle` goes on at `round_step`. A stic
 let go above `slip_speed` holds the front for `ready_frames`; if it comes back
 further round than `slip_angle`, he stops for `stop_frames` and faces the other
 way. With this option a run into a wall loses speed the more squarely he meets it.
+A run that was straight starts to turn one frame later, unless the stick points behind
+him or he spins. A spin on the floor aims at `spin_share` of the speed (at
+`spin_share_from_rest` if it began from a stand) with the inertias `spin_gain` and
+`spin_loss`, and one frame without movement ends it. In Galaxy 1 set `waits`: a turn on the
+spot takes a frame before the run starts, and a spin begun with the stick to the side holds
+him still until it ends.
+
+With `galaxy_walk.turn` a control is read as in the game, in the second of its two frames:
+the first frame still has the stick and the crouch button of the control before, a jump
+or a ground pound starts in the second, and a jump button let go counts from there too. The
+imported courses use `stick_delay_frames` 1 with it.
+A jump leaves with the walk speed of that frame. From a stand it goes straight up and he keeps
+facing the same way. With `galaxy_foot.view`, the level part of the stick is taken from the
+picture, and in a run the game's margin around the axes of the controller comes off the side
+of a slanted stick first.
+`galaxy_walk.inertia_crouch` (0.95 in the game, off by default) keeps that share of a run's
+speed per frame while he crouches; a stick held on makes him creep. The crouch and
+the jump button pressed together give an ordinary jump, or a long jump out of a run; a
+backflip needs him to crouch already.
 
 `player_physics.long_jump_response` is optional with the `mario64` profile.
 During a long jump, the takeoff direction defines forward and sideways.

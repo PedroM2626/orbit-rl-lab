@@ -1,6 +1,7 @@
 //! The way a run turns in Super Mario Galaxy 1 and 2, frame by frame, as the Petari decompilation
 //! gives it (Mario::mainMove). Frame traces of both games match it to a few thousandths of a
 //! radian (tools/check_petari_turn.py). Used with `ground_response.galaxy_walk.turn`.
+use super::galaxy_flight::behind;
 use crate::level::GalaxyTurn;
 use glam::{Quat, Vec3};
 
@@ -14,6 +15,8 @@ pub(super) struct Turn {
     sense: f32,
     /// The side of the turn and the frames it has gone on (+ 0x3D8, + 0x3D4).
     side: f32,
+    /// He runs straight ahead: no turn is under way.
+    straight: bool,
     count: u16,
     turning: bool,
     /// The way a turn right round goes on, or zero (+ 0x10 bit 12, + 0x274).
@@ -28,6 +31,8 @@ pub(super) struct Turn {
     after: u16,
     /// What a steep floor leaves of the turn of this frame, if he stands on one (MarioMove.cpp).
     pub(super) steep: Option<f32>,
+    /// The last frame turned on the spot, and the run starts one later.
+    pub(super) waits: bool,
 }
 /// What the turn does to the walk speed of the frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -92,24 +97,38 @@ impl Turn {
         self.stop = 0;
         self.after = 0;
     }
-    /// One frame. `stick` is level and as long as the stick is pushed, `before` its length in the
-    /// last frame; `w` is the walk speed before the frame and `index` its step.
+    /// The way a jump throws him when it turns him right round (Mario::tryJump, tryTurnJump): he
+    /// pulls the stick back while a run can still turn, or has already stopped for that. `pad` is
+    /// the level part of the stick in the picture.
+    pub(super) fn jumps_back(&self, pad: Vec3) -> Option<Vec3> {
+        const PULL: f32 = 0.5;
+        let pulls = self.ready > 0 && pad.dot(self.front) < -PULL;
+        (pulls || self.after > 0)
+            .then(|| -self.kept.normalize_or_zero())
+            .filter(|back| *back != Vec3::ZERO)
+    }
+    /// One frame. `stick` is level, `amplitude` its length in this frame and `before` in the last; `w` is the walk speed before the frame and `index` its step.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn frame(
         &mut self,
         rule: &GalaxyTurn,
         up: Vec3,
         stick: Vec3,
+        amplitude: f32,
         before: f32,
         w: f32,
         index: [u8; 2],
-        spins: bool,
+        [spins, shakes]: [bool; 2],
     ) -> Grip {
         let level = |v: Vec3| (v - up * v.dot(up)).normalize_or_zero();
-        let amplitude = stick.length();
         let pushed = amplitude > 0.01;
         self.front = level(self.front);
         self.wish = level(self.wish);
+        if spins {
+            // A spin leaves the wide turn, and starts a new one at once.
+            self.round = 0.0;
+            self.straight = false;
+        }
         if pushed {
             self.wish = level(stick);
         }
@@ -118,8 +137,15 @@ impl Turn {
         {
             // From a stand he faces the stick at once.
             let turned = self.front.dot(wish) < 10f32.to_radians().cos();
+            if turned && (spins || shakes) && rule.waits {
+                // Galaxy 1 does not turn him on the spot before the spin ends.
+                self.waits = true;
+                self.stick = wish;
+                return Grip::Runs;
+            }
             self.front = wish;
             if turned {
+                self.waits = rule.waits;
                 self.stick = wish;
                 return Grip::Runs;
             }
@@ -163,9 +189,7 @@ impl Turn {
             self.stop -= 1;
             stopped = true;
         }
-        let mut rate = if spins {
-            rule.spin_step
-        } else if w <= rule.slow_below {
+        let mut rate = if w <= rule.slow_below {
             rule.slow_step
         } else if index[0] < 5 {
             rule.gentle_step
@@ -219,8 +243,15 @@ impl Turn {
             self.round = 0.0;
         }
         if self.turning {
-            if side * self.side < 0.0 {
-                if round * self.sense <= 0.0 && along >= 0.0 {
+            // A straight run starts to turn one frame late, unless the stick points behind him.
+            let back = behind(up, self.front, self.wish);
+            let turns_over = if std::mem::take(&mut self.straight) {
+                !back
+            } else {
+                side * self.side < 0.0
+            };
+            if turns_over {
+                if round * self.sense <= 0.0 && !back {
                     self.count = 0;
                 }
             } else {
@@ -239,6 +270,7 @@ impl Turn {
             }
             self.sense = 0.0;
             self.side = side;
+            self.straight = true;
             0.01
         }
     }
@@ -263,6 +295,43 @@ impl Turn {
         blend(self.front, wish, (rate / gap).min(1.0), up)
     }
 }
+/// The level part of the game's world stick (Mario::calcWorldPadDir), which lies in the picture of
+/// a camera that looks along `view`. Halfway between two directions the game leans it to the depth.
+pub(super) fn picture_pad(up: Vec3, view: Option<Vec3>, stick: Vec3) -> Vec3 {
+    // Measured in Galaxy 2.
+    const DEPTH: f32 = 0.757;
+    const ACROSS: f32 = 0.653;
+    let stick = stick.normalize_or_zero();
+    let Some(view) = view.map(|view| view - up * view.dot(up)) else {
+        return stick;
+    };
+    let ahead = view.normalize_or_zero();
+    let depth = stick.dot(ahead);
+    let across = stick - ahead * depth;
+    if depth.abs().min(across.length()) > 0.5 {
+        across.normalize() * ACROSS + view * (DEPTH * depth.signum())
+    } else {
+        across + view * depth
+    }
+}
+/// The level part of the stick under a camera that looks along `view` (calcMoveDir), which looks
+/// shorter along the view the further down it looks. A run leaves a margin around the axes of the
+/// controller, which turns a slanted stick to the depth (`margin`, from mStickMarginX).
+pub(super) fn seen_pad(up: Vec3, view: Option<Vec3>, stick: Vec3, margin: bool) -> Vec3 {
+    const MARGIN: f32 = 0.25;
+    const HALF: f32 = 0.5;
+    let Some(view) = view.map(|view| view - up * view.dot(up)) else {
+        return stick;
+    };
+    let ahead = view.normalize_or_zero();
+    let depth = stick.dot(ahead);
+    let mut across = stick - ahead * depth;
+    let side = across.length();
+    if margin && depth.abs() > HALF && side > MARGIN {
+        across *= (side - MARGIN) / (1.0 - MARGIN) / side;
+    }
+    across + view * depth
+}
 /// Frames in which a turn on the spot still brakes; the game waits for its animation.
 const AFTER: u16 = 30;
 
@@ -278,9 +347,10 @@ mod tests {
             Vec3::Y,
             stick,
             stick.length(),
+            stick.length(),
             0.9,
             [7, 7],
-            false,
+            [false; 2],
         )
     }
 

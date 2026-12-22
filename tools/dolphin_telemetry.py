@@ -135,10 +135,17 @@ def stick_vector(keys):
     return (x / n, y / n) if n else (0., 0.)
 
 
-def world_direction(state, keys):
-    """World heading requested by the buttons, zero when the stick is released."""
+def world_direction(state, keys, across=1.):
+    """World heading requested by the buttons, zero when the stick is released.
+
+    A run in the Galaxy games takes a margin off the side of a slanted stick (mStickMarginX), which
+    leaves `across` = 0.862 of it. Pass it where the simulator does not know the camera's view.
+    """
     axes = ground_axes(state)
     x, y = stick_vector(keys)
+    if x and y and across != 1.:
+        n = math.hypot(x * across, y)
+        x, y = x * across / n, y / n
     if axes is None or (x, y) == (0., 0.):
         return (0., 0., 0.)
     return tuple(x * r + y * f for r, f in zip(axes[0], axes[1]))

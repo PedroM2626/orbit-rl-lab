@@ -68,6 +68,12 @@ def arguments(argv=None):
                    help="take route anchors only after this many controls on the ground, not in the middle of a fall")
     p.add_argument("--eight-way-stick", action="store_true",
                    help="pass the stick through the eight key directions of a randomly turned camera, as the retail games get it")
+    p.add_argument("--camera-yaw-deg", type=float, metavar="DEGREES",
+                   help="with --eight-way-stick, a camera that keeps this heading instead of a random one, "
+                        "as in a level whose camera never turns (Twisty Trials: 0)")
+    p.add_argument("--stick-across", type=float, metavar="SHARE",
+                   help="with --eight-way-stick, the share of the side of a slanted stick that a run keeps, for levels "
+                        "without galaxy_foot.view (Super Mario Galaxy: 0.862)")
     p.add_argument("--galaxy-air-dr", type=float, default=0.0, help="per-run spread (0 to 1) of the uncertain Galaxy air measurements: coast, ledge, spin_wall and fall_entry (sim-to-real physics DR)")
     p.add_argument("--galaxy-stray", type=float, default=0.0, metavar="SCALE",
                    help="small random shifts and changes of speed on every control; 1 is about how far the simulator "
@@ -442,8 +448,9 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 if native is None:
                     native = NativeRollout(env, actor, features, sun.RAYS, starts, holds, progress, buffers,
                                            actions, logps, values, rewards, done, wins,
-                                           obs_noise=args.obs_noise, yaw_dr_deg=args.yaw_dr_deg, eight_way_stick=args.eight_way_stick,
-                                           action_slip=args.action_slip)
+                                           obs_noise=args.obs_noise, yaw_dr_deg=args.yaw_dr_deg,
+                                           eight_way_stick=args.eight_way_stick, camera_yaw_deg=args.camera_yaw_deg,
+                                           action_slip=args.action_slip, stick_across=args.stick_across)
                 tail = native.collect(slot, args.seed + ((update - 1) * t + 1) * n)
                 if reverse_curr is not None:
                     any_done = done.any(dim=0)

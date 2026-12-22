@@ -151,7 +151,9 @@ fn a_held_jump_rises_as_high_as_in_the_game() {
     let height = apex(&arena(true), 40);
     assert!((height - 2.80).abs() < 0.02, "{height}");
     assert!((apex(&arena(false), 40) - height).abs() < 0.02);
-    assert!(apex(&arena(true), 3) < 2.0);
+    // Let go at once, 166.3 units.
+    let tap = apex(&arena(true), 1);
+    assert!((tap - 1.663).abs() < 0.01, "{tap}");
 }
 
 #[test]

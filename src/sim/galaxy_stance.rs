@@ -35,6 +35,8 @@ pub(super) const STEEPEST: f32 = 0.515;
 const LEVEL_DROP: f32 = 1.2;
 /// Cosine of the steepest floor that draws him down to it, 55 degrees (Mario::checkGround).
 pub(super) const DRAWS_DOWN: f32 = 0.5736;
+/// Cosine of the floors that count as level (Mario::checkGround).
+const FLAT: f32 = 0.99;
 /// The thickness of the collision of the courses, in metres.
 pub(super) const THICKNESS: f32 = 0.4;
 
@@ -212,8 +214,14 @@ impl State {
         self.ground_props = hold.props;
         self.floor_normal = below.as_ref().map_or(hold.normal, |floor| floor.normal);
         if let Some(floor) = &below {
-            let step = rule.sink * if walking { HALF_FRAME } else { 1.0 };
             let height = floor.distance - rule.reach;
+            // On a level floor he goes all the way down in the frame after the landing.
+            let flat = floor.normal.dot(up) > FLAT && height.abs() < rule.reach;
+            let step = if walking && flat {
+                rule.reach
+            } else {
+                rule.sink * if walking { HALF_FRAME } else { 1.0 }
+            };
             self.position -= up * height.clamp(-step, step);
             self.sinking = height.abs() > step;
         } else {
