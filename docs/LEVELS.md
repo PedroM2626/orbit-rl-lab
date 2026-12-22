@@ -651,7 +651,13 @@ pulled back within `near_floor` of a floor makes him land slipping, for up to
 gains `accel` per frame and degree, turns downhill by `assist` of the angle per
 frame and settles at `fast`, or at `braked` with the stick uphill. The stick
 moves him sideways up to `side_speed`. A fast run loses its grip bit by bit
-(`slipping`); at rest he slips at once. The way he faces is not changed.
+(`slipping`); at rest he slips at once. A run down the slope, seen by the camera of
+`view`, does not lose it and gains speed instead. The run he had fades in the slide by a
+tenth per frame. On such a floor he turns ten times less than elsewhere, or three times
+less while he slides to the side or face first. With `galaxy_wall`, a face of 60 to 80
+degrees that touches him on a floor of 30 or more shoves him into a slide, and the stick
+does nothing for 30 frames. Past 40 degrees, with `stance`, only the floor under the
+middle of his feet counts: it holds him up to 79 degrees.
 A jump from such a floor depends on where he faces and moves and on the stick. Straight
 down the slope it takes the slide along. Facing up with the stick downhill it is a
 first jump without the spin in the air. Any other one leaves at `weak_jump` with

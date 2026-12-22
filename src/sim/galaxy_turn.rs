@@ -26,6 +26,8 @@ pub(super) struct Turn {
     /// Frames left of the stop of such a turn and of what follows it (+ 0x3D0).
     stop: u16,
     after: u16,
+    /// What a steep floor leaves of the turn of this frame, if he stands on one (MarioMove.cpp).
+    pub(super) steep: Option<f32>,
 }
 /// What the turn does to the walk speed of the frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,6 +70,10 @@ impl Turn {
         if self.wish == Vec3::ZERO {
             self.wish = front;
         }
+    }
+    /// He was put elsewhere: a turn right round that he had begun is over.
+    pub(super) fn follow(&mut self) {
+        self.round = 0.0;
     }
     /// A landing: a run that goes on with the front `kept` can turn right round for a while, and
     /// `slips` when the stick was pulled back just above the floor. A stop forgets it all.
@@ -175,6 +181,7 @@ impl Turn {
             self.turning = false;
         } else {
             rate *= self.steer(rule, up, if pushed { wish } else { Vec3::ZERO }, index[0]);
+            rate *= self.steep.unwrap_or(1.0);
             if !frozen {
                 self.front = self.step(rule, up, wish, rate);
             }

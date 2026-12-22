@@ -300,6 +300,7 @@ impl State {
         const PUSH: f32 = 0.01;
         let up = self.up;
         let amplitude = desired.length().min(1.0);
+        let steep = self.turns_on_a_slope();
         let push = std::mem::take(&mut self.wall_push);
         // A wall takes part of the velocity, but the front and the walk speed stay his own.
         let touches = push != Vec3::ZERO;
@@ -335,6 +336,7 @@ impl State {
         state.at = Some(self.time);
         let steps = [state.index, state.last_index];
         let stick = desired.clamp_length_max(1.0);
+        state.turn.steep = steep;
         let grip = state
             .turn
             .frame(turn, up, stick, state.last_stick, state.w, steps, spins);

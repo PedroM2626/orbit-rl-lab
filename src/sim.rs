@@ -6520,7 +6520,10 @@ impl State {
                 gravity_step = Vec3::ZERO;
                 if let Some(rule) = foot.slope {
                     let moves = if sub % half_control == 0 {
-                        self.slope_frame(rule, planar, self.velocity, desired)
+                        let shove = physics
+                            .galaxy_wall
+                            .and_then(|wall| self.steep_shove(c, wall));
+                        self.slope_frame(rule, planar, self.velocity, desired, shove)
                     } else {
                         self.slope.holds()
                     };
@@ -7839,6 +7842,9 @@ impl State {
     ) {
         let radius = self.body_radius();
         let steepest = foot.stance.map_or(0.55, |_| galaxy_stance::STEEPEST);
+        if walking && self.stands_on_a_slope(c, foot) {
+            return;
+        }
         if let Some(stance) = foot.stance {
             let lands = !walking && incoming <= 0.0;
             if (walking && self.sinking || lands)
@@ -9628,6 +9634,7 @@ impl Batch {
         state.up = up;
         state.grounded = grounded;
         state.follow_pound(&self.compiled.player_physics);
+        state.galaxy_walk.turn.follow();
         state.health = state.health.max(1);
         state.terminated = false;
         state.truncated = false;

@@ -473,8 +473,36 @@ A third round looked at landings, again from the recordings, with the Petari col
 
 Together they are worth little: 0.485 m to 0.461 m after 15 controls for network 10 of Twisty Trials, 0.494 m to
 0.460 m for network 12, 0.500 m to 0.443 m for network 6, and no change for network 8. The rest of the error has no single cause. Known gaps:
-the hang from a ledge, the choice between a pound and a long jump just past an edge, and the
-jump in speed when a slide starts on a ridge.
+the hang from a ledge, and the choice between a pound and a long jump just past an edge.
+
+A fourth round followed four recordings frame by frame on the steep sides of the prisms of Twisty Trials, where
+two of the four falls of network 15 in Dolphin began. The simulator was wrong in five ways, and each rule below was read in Petari and
+then checked against the memory of the second game:
+
+- **He hardly turns** (`Mario::mainMove`). On a floor of 45 degrees or more a turn is ten times slower: 0.22 degrees in the first
+  frame instead of 2.20. In a slide to the side it is 0.3 of the normal one. The simulator let him turn freely.
+- **A run down the slope** gains 1 unit per frame at once and up to 5 more per 20 degrees over 75 frames, and does not slip. Whether
+  he runs down is judged in the picture of the camera, not on the ground. The formula gives 2.995 units where the
+  memory has 2.996.
+- **The run fades in the slide** by a tenth per frame (12.98, 11.68, 10.52, 9.46 units), added to the slide's own
+  speed. This was the jump in speed at the start of a slide.
+- **A shove.** A face of 60 to 80 degrees that touches him while the floor has 30 or more starts a slide and takes the stick away
+  for 30 frames. On a prism it comes when the side under him passes 60 degrees: 59.82 in one frame, 60.02 in the next.
+- **One ray for steep floors** (`Mario::checkGroundOnSlope`). Past 40 degrees, or in a slide, only the floor under the middle of his feet
+  counts, and it holds him up to 79 degrees. In three of the four recordings the flag of this check first comes on
+  at 40.0 degrees. The simulator dropped him at 59.
+
+| Twisty Trials, 15 controls | Before | After |
+|---|---:|---:|
+| Network 6 | 0.443 m | 0.436 m |
+| Network 8 | 0.733 m | 0.727 m |
+| Network 10 | 0.461 m | 0.447 m |
+| Network 12 | 0.460 m | 0.426 m |
+| Network 15 | 0.410 m | 0.377 m |
+
+Errors of more than 0.1 m within one control fell from 3,442 to 2,817 of 47,469 controls. No floor of Sweet Sweet is this steep, and
+nothing changes there. The better test is the network itself: the simulator without these rules passed network 15 in 93 of 96
+runs, and with them in 84.
 
 The rules were found on these runs, so this is not a check on new data. What remains on Twisty is mostly one
 frame (1/60 s) of difference in when a spin, a landing or a stored jump begins. Networks trained before

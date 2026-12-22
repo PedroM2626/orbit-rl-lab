@@ -17,9 +17,21 @@ fn try_walk(degrees: f32, slope: Value, walk: Value) -> Result<CompiledLevel, St
 }
 
 fn try_view(degrees: f32, slope: Value, walk: Value, view: Value) -> Result<CompiledLevel, String> {
-    // A floor through the origin that goes down towards +x.
-    let (fall, run) = (degrees.to_radians().sin(), degrees.to_radians().cos());
-    let at = |d: f32, z: f32| json!([d * run, -d * fall, z]);
+    try_bent([degrees; 2], slope, walk, view)
+}
+
+/// A floor through the origin that goes down towards +x, first at one angle and past the origin at
+/// the other.
+fn try_bent(
+    degrees: [f32; 2],
+    slope: Value,
+    walk: Value,
+    view: Value,
+) -> Result<CompiledLevel, String> {
+    let at = |d: f32, z: f32| {
+        let (fall, run) = degrees[usize::from(d > 0.0)].to_radians().sin_cos();
+        json!([d * run, -d * fall, z])
+    };
     let mut foot = json!({"stance": {}});
     if !slope.is_null() {
         foot["slope"] = slope;
@@ -31,9 +43,11 @@ fn try_view(degrees: f32, slope: Value, walk: Value, view: Value) -> Result<Comp
         "bounds": {"min": [-200.0, -200.0, -200.0], "max": [200.0, 200.0, 200.0]},
         "platforms": [],
         "meshes": [{"id": "floor",
-                    "vertices": [at(-50.0, -40.0), at(-50.0, 40.0), at(150.0, 40.0), at(150.0, -40.0)],
-                    "triangles": [[0, 1, 2], [0, 2, 3]]}],
+                    "vertices": [at(-50.0, -40.0), at(-50.0, 40.0), at(0.0, 40.0), at(0.0, -40.0),
+                                 at(150.0, 40.0), at(150.0, -40.0)],
+                    "triangles": [[0, 1, 2], [0, 2, 3], [3, 2, 4], [3, 4, 5]]}],
         "player_physics": {
+            "galaxy_wall": {},
             "galaxy_foot": foot, "terminal_speed": 21.0, "galaxy_air": {"frame_law": {}},
             "ground_response": {
                 "start_speed": 0.0, "drive": 22.0, "drag": 2.6, "coast_deceleration": 9.0,
@@ -239,4 +253,91 @@ fn a_run_slantwise_over_a_tilted_floor_keeps_its_heading() {
         "{}",
         s.velocity
     );
+}
+
+/// He runs along the z axis at full speed, as after a run from a flatter floor, `below` the bend of
+/// the two floors by this much along the second.
+fn running(degrees: [f32; 2], below: f32) -> (CompiledLevel, State) {
+    let c = try_bent(degrees, json!({}), walk(), Value::Null).unwrap();
+    let mut s = State::new(&c, 0);
+    let (fall, run) = degrees[1].to_radians().sin_cos();
+    s.position = Vec3::new(below * run, 0.45 - below * fall, 20.);
+    s.velocity = Vec3::new(0., 0., -7.8);
+    s.facing = Vec3::NEG_Z;
+    s.grounded = true;
+    (c, s)
+}
+
+#[test]
+fn a_floor_too_steep_to_stand_on_lets_him_turn_ten_times_less() {
+    let turned = |degrees: f32| {
+        let (c, mut s) = running([degrees; 2], 5.);
+        for _ in 0..4 {
+            s.step(&c, &[-0.8, 0.6, 0., 0., 0.]);
+        }
+        s.facing.angle_between(Vec3::NEG_Z).to_degrees()
+    };
+    let (flat, steep) = (turned(43.), turned(46.));
+    assert!(flat > 10. && steep < 0.2 * flat, "{flat} {steep}");
+}
+
+#[test]
+fn a_run_down_a_steep_floor_speeds_up_and_does_not_slip() {
+    let (c, mut s) = running([50.; 2], 5.);
+    let stick = [0.6, -0.8, 0., 0., 0.];
+    s.facing = Vec3::new(0.6, 0., -0.8);
+    s.velocity = s.facing * 7.8;
+    let mut run = |controls: usize| {
+        for _ in 0..controls {
+            s.step(&c, &stick);
+        }
+        assert!(s.grounded);
+        s.velocity
+    };
+    let (early, late) = (run(2), run(20));
+    // 0.15 m/s per degree over 75 frames, of which these are 40, straight down the slope.
+    let more = late - early;
+    assert!((more.length() - 4.0).abs() < 0.3, "{early} {late}");
+    assert!(more.x > 0. && more.y < 0. && more.z.abs() < 0.1, "{more}");
+}
+
+#[test]
+fn a_slide_goes_on_down_a_floor_too_steep_to_land_on() {
+    for (degrees, holds) in [(66., true), (82., false)] {
+        let (c, mut s) = running([50., degrees], -4.);
+        s.velocity = Vec3::ZERO;
+        let mut below = 0;
+        for _ in 0..60 {
+            s.step(&c, &REST);
+            if s.position.x > 1.0 {
+                below += 1;
+                assert_eq!(s.grounded, holds, "{degrees}: {}", s.position);
+                if below == 5 {
+                    break;
+                }
+            }
+        }
+        assert_eq!(below, 5, "{degrees}: {}", s.position);
+    }
+}
+
+#[test]
+fn a_steeper_face_beside_him_starts_the_slide_and_the_run_fades() {
+    let after = |upper: f32, later: [f32; 5]| {
+        let (c, mut s) = running([upper, 46.], 0.1);
+        (0..6)
+            .map(|control| {
+                let ahead = [0., -1., 0., 0., 0.];
+                s.step(&c, if control == 0 { &ahead } else { &later });
+                s.velocity
+            })
+            .collect::<Vec<_>>()
+    };
+    let beside = after(65., REST);
+    let alone = after(46., [0., -1., 0., 0., 0.]);
+    // He slides down, and of the run a tenth goes in every frame.
+    assert!(beside[5].x > 1.0 + alone[5].x, "{beside:?} {alone:?}");
+    let left = beside[5].z / beside[4].z;
+    assert!((left - 0.81).abs() < 0.03, "{left} {beside:?}");
+    assert!((alone[5].z / alone[4].z - 1.0).abs() < 0.02, "{alone:?}");
 }

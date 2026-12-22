@@ -83,7 +83,9 @@ impl State {
         let normal = rotation * face;
         let slope = normal.dot(up);
         // Floors belong to the rays around his feet.
-        let Some(push) = push.filter(|_| slope <= STEEPEST) else {
+        // So does the steep floor that already holds him.
+        let holds = self.grounded && normal.dot(self.floor_normal) > 0.999;
+        let Some(push) = push.filter(|_| slope <= STEEPEST && !holds) else {
             return true;
         };
         self.resolved = true;
