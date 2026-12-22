@@ -3,8 +3,10 @@
 Run tools/build.ps1 -Gpu first. See docs/GPU.md for comparisons and limits.
 """
 import argparse
+import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import statistics
 import subprocess
@@ -21,7 +23,7 @@ from mario_rl.action_heads import ActionHeadPolicy, compute_gae_truncated, contr
 from mario_rl.env import NativeError
 from mario_rl.rollout import NativeRollout, Progress, crouch_masked_in_air
 from mario_rl.training_state import SETTINGS, read_state, restore_training, save_training
-from mario_rl.gpu import GpuBatchEnv
+from mario_rl.gpu import GpuBatchEnv, default_library
 from mario_rl.gpu_explore import GpuExplorationArchive, GpuReverseCurriculum
 from mario_rl.wrappers import action_table
 from train_ppo_pixels import PixelPolicy
@@ -632,6 +634,20 @@ def train(args, env, device, max_steps, goal, budget, estimate):
             reverse_curr.close()
 
 
+def training_library():
+    """The library that will hold the physics of the run, and its hash.
+
+    GPU batches read MARIO_RL_GPU_LIBRARY and ignore MARIO_RL_LIBRARY. A library older than the level
+    does not know its newer rules and skips them without a word, so naming only the other one is an error.
+    """
+    library = default_library().resolve()
+    named = os.environ.get("MARIO_RL_LIBRARY")
+    if named and Path(named).resolve() != library:
+        raise SystemExit(f"MARIO_RL_LIBRARY names {named}, but training would use {library}. "
+                         "Set MARIO_RL_GPU_LIBRARY to the GPU library to train with")
+    return dict(library=str(library), library_sha256=hashlib.sha256(library.read_bytes()).hexdigest())
+
+
 def main(argv=None):
     args = arguments(argv)
     args.out.mkdir(parents=True)
@@ -641,6 +657,7 @@ def main(argv=None):
         raise SystemExit("Requires PyTorch CUDA and tools/build.ps1 -Gpu")
     if args.precision == "bf16" and not torch.cuda.is_bf16_supported():
         raise SystemExit("This GPU does not support BF16")
+    library = training_library()
     device = torch.device("cuda", 0)
     torch.manual_seed(args.seed)
     level = args.level
@@ -657,7 +674,7 @@ def main(argv=None):
     goal = torch.zeros(3, device=device) if args.pixels else torch.tensor(
         sun.goal_position(level, args.variant), dtype=torch.float32, device=device)
     max_steps = json.loads(level.read_text(encoding="utf-8-sig")).get("max_steps", 18000)
-    (args.out / "training_args.json").write_text(json.dumps(vars(args), default=str, indent=2))
+    (args.out / "training_args.json").write_text(json.dumps({**vars(args), **library}, default=str, indent=2))
     try:
         budget, estimate = memory_check(args, level, device)
         with GpuBatchEnv(level, args.num_envs, args.variant, args.seed) as env:

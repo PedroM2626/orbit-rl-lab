@@ -2289,7 +2289,23 @@ impl State {
             (self.launcher.is_some() || self.gravity_road.is_some()) as u8 as f32,
         ]
     }
+    /// Seconds the mechanisms have already run (`random_initial_phase_s`); none for seed 0.
+    fn initial_phase(c: &CompiledLevel, seed: u64) -> f32 {
+        let span = c
+            .level
+            .player_physics
+            .map_or(0.0, |p| p.random_initial_phase_s);
+        if !(span > 0.0 && span.is_finite()) || seed == 0 {
+            return 0.0;
+        }
+        let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        ((z >> 40) as f32) * (1.0 / ((1u32 << 24) as f32)) * span
+    }
     pub fn new(c: &CompiledLevel, seed: u64) -> Self {
+        let phase = Self::initial_phase(c, seed);
         let gravity = c.gravity_at(c.spawn.position);
         let up = -if gravity.length_squared() > 1e-6 {
             gravity.normalize()
@@ -2470,6 +2486,9 @@ impl State {
                             d.normal_lift.init(rail, original.position);
                         }
                     }
+                    if c.level.meshes[mesh.mesh].runs_from_entry() {
+                        d.clock = phase;
+                    }
                     d
                 })
                 .collect(),
@@ -2540,23 +2559,7 @@ impl State {
             one_ups: 0,
             blue_coins: 0,
             stars: 0,
-            time: {
-                let phase_span = c
-                    .level
-                    .player_physics
-                    .map(|p| p.random_initial_phase_s)
-                    .unwrap_or(0.0);
-                if phase_span > 0.0 && phase_span.is_finite() && seed != 0 {
-                    let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
-                    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-                    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-                    z ^= z >> 31;
-                    let u = ((z >> 40) as f32) * (1.0 / ((1u32 << 24) as f32));
-                    u * phase_span
-                } else {
-                    0.0
-                }
-            },
+            time: phase,
             air_time: 0.0,
             walk_phase: 0.0,
             warp_cooldown: 0.0,

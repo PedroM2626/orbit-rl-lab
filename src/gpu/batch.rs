@@ -23,8 +23,10 @@ const SCENE_BYTES: usize = 256 << 20;
 /// Stack per GPU thread. Attached meshes are posed recursively, so the driver cannot
 /// size the stack itself. The step kernel now also constructs the next state
 /// (an additional 2648-byte PTX frame). A 12 KiB limit failed even without
-/// a reset on the RTX 4070 Laptop. Keep headroom for nested mesh poses.
-const STACK_BYTES: usize = 16 << 10;
+/// a reset on the RTX 4070 Laptop. The movement rules of the Galaxy decompilations deepened the
+/// longest chain of PTX frames from 7584 to 9784 bytes, and 16 KiB then failed with an illegal
+/// address. Keep headroom for nested mesh poses.
+const STACK_BYTES: usize = 24 << 10;
 
 /// The driver, the shared primary context (PyTorch's) and the compiled module.
 pub(super) struct Gpu {

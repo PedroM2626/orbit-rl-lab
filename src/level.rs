@@ -2388,7 +2388,8 @@ pub struct PlayerPhysics {
     /// Sticking to walls, jumping off them and spinning into them, as the games do it (opt-in).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub galaxy_wall: Option<GalaxyWall>,
-    /// Optional uniform random initial moving-platform phase window in seconds on State::new (opt-in sim-to-real DR).
+    /// Span of the random time the mechanisms have already run when a run starts, in seconds (opt-in).
+    /// Platforms and free-running meshes start there; those that wait for the player do not move.
     #[serde(default)]
     pub random_initial_phase_s: f32,
     /// Optional spread of the least certain Galaxy air measurements, drawn again for every run:
@@ -3771,6 +3772,27 @@ fn float_axis() -> Vec3 {
     Vec3::NEG_Y
 }
 impl Mesh {
+    /// Whether the motion depends only on the time since the stage began, so that a run may start
+    /// part-way through it. Meshes that wait for the player or keep a state of their own do not.
+    pub(crate) fn runs_from_entry(&self) -> bool {
+        self.assembly.is_none()
+            && self.motion.as_ref().is_some_and(|m| {
+                m.kind != "seesaw"
+                    && m.trigger_delay.is_none()
+                    && matches!(m.activation, None | Some(MeshActivation::Always))
+                    && m.sunshine_rail().is_none()
+                    && m.ttc.is_none()
+                    && m.ride_cloud.is_none()
+                    && m.sand_block.is_none()
+                    && m.fruit_boat.is_none()
+                    && m.float_on_sea.is_none()
+                    && !m.lava_step
+                    && m.ds_thwomp.is_none()
+                    && m.ds_clock.is_none()
+                    && m.sm64.is_none()
+                    && m.sampled_rotation.is_none()
+            })
+    }
     pub(crate) fn sampled_pose(&self, frame: u64) -> Option<(Vec3, Quat)> {
         let motion = self.motion.as_ref()?;
         let samples = motion.sampled_rotation.as_ref()?;
