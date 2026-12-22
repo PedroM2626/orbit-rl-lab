@@ -36,8 +36,19 @@ pub(super) enum Grip {
     Stops,
 }
 
+/// What he turns in a frame when the stick points straight behind him: the way between two
+/// opposite directions has no side, and the game then turns him 22.5 degrees to his left.
+const STRAIGHT_BACK: f32 = std::f32::consts::FRAC_PI_8;
+
+fn straight_back(from: Vec3, to: Vec3) -> bool {
+    from.dot(to) < -1.0 + 1e-6
+}
+
 /// The way from `from` to `to`, a `share` of the angle between them.
 fn blend(from: Vec3, to: Vec3, share: f32, up: Vec3) -> Vec3 {
+    if straight_back(from, to) {
+        return Quat::from_axis_angle(up, STRAIGHT_BACK) * from;
+    }
     let gap = from.angle_between(to);
     if gap < 1e-3 {
         return to;
@@ -57,6 +68,23 @@ impl Turn {
         if self.wish == Vec3::ZERO {
             self.wish = front;
         }
+    }
+    /// A landing: a run that goes on with the front `kept` can turn right round for a while, and
+    /// `slips` when the stick was pulled back just above the floor. A stop forgets it all.
+    pub(super) fn land(&mut self, rule: &GalaxyTurn, kept: Option<Vec3>, slips: bool) {
+        self.ready = if kept.is_some() { rule.ready_frames } else { 0 };
+        self.slips = slips && kept.is_some();
+        self.kept = kept.unwrap_or(self.kept);
+        self.stop = 0;
+        self.after = 0;
+        self.round = 0.0;
+    }
+    /// A jump: what was left of a slip or of a turn right round ends here (Mario::tryJump).
+    pub(super) fn jump(&mut self) {
+        self.ready = 0;
+        self.slips = false;
+        self.stop = 0;
+        self.after = 0;
     }
     /// One frame. `stick` is level and as long as the stick is pushed, `before` its length in the
     /// last frame; `w` is the walk speed before the frame and `index` its step.
@@ -215,6 +243,9 @@ impl Turn {
         if gap < 0.1 {
             return wish;
         }
+        if straight_back(self.front, wish) {
+            self.count = 0;
+        }
         if gap > rule.round_angle && self.count == rule.full_frames {
             self.round = if self.front.cross(wish).dot(up) > 0.0 {
                 1.0
@@ -227,3 +258,62 @@ impl Turn {
 }
 /// Frames in which a turn on the spot still brakes; the game waits for its animation.
 const AFTER: u16 = 30;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AHEAD: Vec3 = Vec3::NEG_Z;
+
+    fn frame(turn: &mut Turn, stick: Vec3) -> Grip {
+        turn.frame(
+            &GalaxyTurn::default(),
+            Vec3::Y,
+            stick,
+            stick.length(),
+            0.9,
+            [7, 7],
+            false,
+        )
+    }
+
+    #[test]
+    fn a_stick_straight_behind_turns_him_a_sixteenth_to_his_left() {
+        let from = AHEAD;
+        let to = blend(from, -from, 0.15, Vec3::Y);
+        assert!((from.angle_between(to) - STRAIGHT_BACK).abs() < 1e-5);
+        assert!(to.x < 0.0, "{to}");
+    }
+
+    #[test]
+    fn a_pull_just_above_the_floor_slips_until_he_turns_round() {
+        let rule = GalaxyTurn::default();
+        let mut turn = Turn {
+            front: AHEAD,
+            ..Turn::default()
+        };
+        turn.land(&rule, Some(AHEAD), true);
+        for _ in 1..rule.ready_frames {
+            assert_eq!(frame(&mut turn, -AHEAD), Grip::Slips);
+            assert!(turn.front.distance(AHEAD) < 1e-5);
+        }
+        assert_eq!(frame(&mut turn, -AHEAD), Grip::Stops);
+        assert!(turn.front.distance(-AHEAD) < 1e-5, "{}", turn.front);
+    }
+
+    #[test]
+    fn a_landing_without_the_pull_and_a_jump_do_not_slip() {
+        let rule = GalaxyTurn::default();
+        let mut turn = Turn {
+            front: AHEAD,
+            ..Turn::default()
+        };
+        turn.land(&rule, Some(AHEAD), false);
+        assert_eq!(frame(&mut turn, AHEAD), Grip::Runs);
+        turn.land(&rule, Some(AHEAD), true);
+        turn.jump();
+        assert_eq!(frame(&mut turn, AHEAD), Grip::Runs);
+        turn.land(&rule, None, true);
+        assert_eq!(frame(&mut turn, AHEAD), Grip::Runs);
+    }
+}

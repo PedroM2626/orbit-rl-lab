@@ -153,3 +153,35 @@ fn a_held_jump_rises_as_high_as_in_the_game() {
     assert!((apex(&arena(false), 40) - height).abs() < 0.02);
     assert!(apex(&arena(true), 3) < 2.0);
 }
+
+#[test]
+fn a_backflip_faces_ahead_and_the_stick_steers_it_that_way() {
+    let c = arena(true);
+    let level = |stick: f32| {
+        let mut s = State::new(&c, 0);
+        for _ in 0..20 {
+            s.step(&c, &[0.; 5]);
+        }
+        for _ in 0..4 {
+            s.step(&c, &[0., 0., 0., 1., 0.]);
+        }
+        for _ in 0..4 {
+            s.step(&c, &[0., 0., 1., 1., 0.]);
+        }
+        assert!(!s.grounded);
+        let ahead = s.facing;
+        let first = s.velocity.dot(ahead);
+        for _ in 0..10 {
+            s.step(&c, &[0., stick, 0., 0., 0.]);
+        }
+        assert!(s.facing.dot(ahead) > 0.999, "{}", s.facing);
+        (first, s.velocity.dot(ahead))
+    };
+    // Dolphin, both games: he flies backwards and faces ahead, so the stick held ahead slows him
+    // and never turns him round.
+    let (first, held) = level(1.0);
+    let (_, free) = level(0.0);
+    assert!((first + 3.5).abs() < 0.01, "{first}");
+    assert!(free < 0.75 * first, "{free}");
+    assert!(held > free + 0.5, "{free} {held}");
+}

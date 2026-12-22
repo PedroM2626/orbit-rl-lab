@@ -1,0 +1,1095 @@
+{
+ "date": "2026-12-21",
+ "rule": "docs/REVERSE_ENGINEERING.md, Luigi in motion",
+ "source": {
+  "petari": "Petari bfa933645d969a8f0b4fea24f490370ee85e7c29: MarioConst.hpp, MarioActor.cpp init2, MarioJump.cpp doAirWalk, doLanding and the start of a jump, MarioMove.cpp mainMove"
+ },
+ "character_switch": "tools/dolphin_character.py writes the number of the constants table in use, only in the emulator the tool started; checked on every frame of the frame traces",
+ "frame_checks": {
+  "walk": [
+   {
+    "trace": "center-ground-luigi",
+    "character": "luigi",
+    "checked": 134,
+    "frames": 357,
+    "exact": 132,
+    "max_error": 0.035693466663360596
+   },
+   {
+    "trace": "center-ground-mario",
+    "character": "mario",
+    "checked": 134,
+    "frames": 357,
+    "exact": 132,
+    "max_error": 0.07545548677444458
+   },
+   {
+    "trace": "center-jumps-luigi",
+    "character": "luigi",
+    "checked": 43,
+    "frames": 293,
+    "exact": 42,
+    "max_error": 0.17121446132659912
+   },
+   {
+    "trace": "center-jumps-mario",
+    "character": "mario",
+    "checked": 50,
+    "frames": 293,
+    "exact": 49,
+    "max_error": 0.19445526599884033
+   },
+   {
+    "trace": "center-kinds-luigi",
+    "character": "luigi",
+    "checked": 3,
+    "frames": 293,
+    "exact": 1,
+    "max_error": 0.10164260864257812
+   },
+   {
+    "trace": "center-kinds-mario",
+    "character": "mario",
+    "checked": 6,
+    "frames": 293,
+    "exact": 3,
+    "max_error": 0.10294398665428162
+   },
+   {
+    "trace": "sweet-sweet-ground-luigi",
+    "character": "luigi",
+    "checked": 196,
+    "frames": 357,
+    "exact": 193,
+    "max_error": 0.0349079966545105
+   },
+   {
+    "trace": "sweet-sweet-ground-mario",
+    "character": "mario",
+    "checked": 194,
+    "frames": 357,
+    "exact": 191,
+    "max_error": 0.09000003337860107
+   },
+   {
+    "trace": "sweet-sweet-jumps-luigi",
+    "character": "luigi",
+    "checked": 37,
+    "frames": 293,
+    "exact": 36,
+    "max_error": 0.1579223871231079
+   },
+   {
+    "trace": "sweet-sweet-jumps-mario",
+    "character": "mario",
+    "checked": 47,
+    "frames": 293,
+    "exact": 46,
+    "max_error": 0.19237357378005981
+   },
+   {
+    "trace": "sweet-sweet-kinds-luigi",
+    "character": "luigi",
+    "checked": 3,
+    "frames": 293,
+    "exact": 1,
+    "max_error": 0.10164260864257812
+   },
+   {
+    "trace": "sweet-sweet-kinds-mario",
+    "character": "mario",
+    "checked": 6,
+    "frames": 293,
+    "exact": 4,
+    "max_error": 0.10294398665428162
+   },
+   {
+    "trace": "twisty-ground-luigi",
+    "character": "luigi",
+    "checked": 196,
+    "frames": 357,
+    "exact": 193,
+    "max_error": 0.050002872943878174
+   },
+   {
+    "trace": "twisty-ground-mario",
+    "character": "mario",
+    "checked": 196,
+    "frames": 357,
+    "exact": 193,
+    "max_error": 0.13999980688095093
+   },
+   {
+    "trace": "twisty-jumps-luigi",
+    "character": "luigi",
+    "checked": 43,
+    "frames": 293,
+    "exact": 42,
+    "max_error": 0.17121446132659912
+   },
+   {
+    "trace": "twisty-jumps-mario",
+    "character": "mario",
+    "checked": 52,
+    "frames": 293,
+    "exact": 51,
+    "max_error": 0.1955145001411438
+   },
+   {
+    "trace": "twisty-kinds-luigi",
+    "character": "luigi",
+    "checked": 3,
+    "frames": 293,
+    "exact": 1,
+    "max_error": 0.10164260864257812
+   },
+   {
+    "trace": "twisty-kinds-mario",
+    "character": "mario",
+    "checked": 6,
+    "frames": 293,
+    "exact": 4,
+    "max_error": 0.10294398665428162
+   }
+  ],
+  "jump": [
+   {
+    "trace": "center-ground-luigi",
+    "character": "luigi",
+    "checked": 71,
+    "frames": 357,
+    "exact": 41,
+    "max_error": 0.005057012733401978
+   },
+   {
+    "trace": "center-ground-mario",
+    "character": "mario",
+    "checked": 69,
+    "frames": 357,
+    "exact": 40,
+    "max_error": 0.07400102770322692
+   },
+   {
+    "trace": "center-jumps-luigi",
+    "character": "luigi",
+    "checked": 178,
+    "frames": 293,
+    "exact": 171,
+    "max_error": 0.04632458410712914
+   },
+   {
+    "trace": "center-jumps-mario",
+    "character": "mario",
+    "checked": 162,
+    "frames": 293,
+    "exact": 162,
+    "max_error": 2.342462401827561e-06
+   },
+   {
+    "trace": "center-kinds-luigi",
+    "character": "luigi",
+    "checked": 201,
+    "frames": 293,
+    "exact": 201,
+    "max_error": 4.625320158879731e-06
+   },
+   {
+    "trace": "center-kinds-mario",
+    "character": "mario",
+    "checked": 246,
+    "frames": 293,
+    "exact": 246,
+    "max_error": 4.249810920953223e-06
+   },
+   {
+    "trace": "sweet-sweet-ground-luigi",
+    "character": "luigi",
+    "checked": 0,
+    "frames": 357,
+    "exact": 0,
+    "max_error": 0.0
+   },
+   {
+    "trace": "sweet-sweet-ground-mario",
+    "character": "mario",
+    "checked": 0,
+    "frames": 357,
+    "exact": 0,
+    "max_error": 0.0
+   },
+   {
+    "trace": "sweet-sweet-jumps-luigi",
+    "character": "luigi",
+    "checked": 184,
+    "frames": 293,
+    "exact": 184,
+    "max_error": 1.7642973837439513e-06
+   },
+   {
+    "trace": "sweet-sweet-jumps-mario",
+    "character": "mario",
+    "checked": 166,
+    "frames": 293,
+    "exact": 166,
+    "max_error": 2.342462401827561e-06
+   },
+   {
+    "trace": "sweet-sweet-kinds-luigi",
+    "character": "luigi",
+    "checked": 201,
+    "frames": 293,
+    "exact": 201,
+    "max_error": 4.625320158879731e-06
+   },
+   {
+    "trace": "sweet-sweet-kinds-mario",
+    "character": "mario",
+    "checked": 246,
+    "frames": 293,
+    "exact": 246,
+    "max_error": 4.249810920953223e-06
+   },
+   {
+    "trace": "twisty-ground-luigi",
+    "character": "luigi",
+    "checked": 0,
+    "frames": 357,
+    "exact": 0,
+    "max_error": 0.0
+   },
+   {
+    "trace": "twisty-ground-mario",
+    "character": "mario",
+    "checked": 0,
+    "frames": 357,
+    "exact": 0,
+    "max_error": 0.0
+   },
+   {
+    "trace": "twisty-jumps-luigi",
+    "character": "luigi",
+    "checked": 178,
+    "frames": 293,
+    "exact": 178,
+    "max_error": 1.7166137702417927e-06
+   },
+   {
+    "trace": "twisty-jumps-mario",
+    "character": "mario",
+    "checked": 161,
+    "frames": 293,
+    "exact": 161,
+    "max_error": 2.2888183579539145e-06
+   },
+   {
+    "trace": "twisty-kinds-luigi",
+    "character": "luigi",
+    "checked": 201,
+    "frames": 293,
+    "exact": 201,
+    "max_error": 4.577636715907829e-06
+   },
+   {
+    "trace": "twisty-kinds-mario",
+    "character": "mario",
+    "checked": 246,
+    "frames": 293,
+    "exact": 246,
+    "max_error": 4.1961669907664145e-06
+   }
+  ],
+  "air": [
+   {
+    "trace": "center-ground-luigi",
+    "character": "luigi",
+    "checked": 71,
+    "frames": 357,
+    "exact": 70,
+    "max_error": 1.862246229060427
+   },
+   {
+    "trace": "center-ground-mario",
+    "character": "mario",
+    "checked": 69,
+    "frames": 357,
+    "exact": 40,
+    "max_error": 1.9954638842106813
+   },
+   {
+    "trace": "center-jumps-luigi",
+    "character": "luigi",
+    "checked": 178,
+    "frames": 293,
+    "exact": 166,
+    "max_error": 0.009027126150631302
+   },
+   {
+    "trace": "center-jumps-mario",
+    "character": "mario",
+    "checked": 162,
+    "frames": 293,
+    "exact": 162,
+    "max_error": 0.0003493279282185057
+   },
+   {
+    "trace": "center-kinds-luigi",
+    "character": "luigi",
+    "checked": 201,
+    "frames": 293,
+    "exact": 201,
+    "max_error": 5.936850597662529e-07
+   },
+   {
+    "trace": "center-kinds-mario",
+    "character": "mario",
+    "checked": 246,
+    "frames": 293,
+    "exact": 246,
+    "max_error": 5.953624552086823e-07
+   },
+   {
+    "trace": "sweet-sweet-ground-luigi",
+    "character": "luigi",
+    "checked": 0,
+    "frames": 357,
+    "exact": 0,
+    "max_error": 0.0
+   },
+   {
+    "trace": "sweet-sweet-ground-mario",
+    "character": "mario",
+    "checked": 0,
+    "frames": 357,
+    "exact": 0,
+    "max_error": 0.0
+   },
+   {
+    "trace": "sweet-sweet-jumps-luigi",
+    "character": "luigi",
+    "checked": 184,
+    "frames": 293,
+    "exact": 184,
+    "max_error": 1.8666073293666787e-06
+   },
+   {
+    "trace": "sweet-sweet-jumps-mario",
+    "character": "mario",
+    "checked": 166,
+    "frames": 293,
+    "exact": 166,
+    "max_error": 2.127770890238248e-06
+   },
+   {
+    "trace": "sweet-sweet-kinds-luigi",
+    "character": "luigi",
+    "checked": 201,
+    "frames": 293,
+    "exact": 201,
+    "max_error": 5.936850597662531e-07
+   },
+   {
+    "trace": "sweet-sweet-kinds-mario",
+    "character": "mario",
+    "checked": 246,
+    "frames": 293,
+    "exact": 246,
+    "max_error": 5.953624552086826e-07
+   },
+   {
+    "trace": "twisty-ground-luigi",
+    "character": "luigi",
+    "checked": 0,
+    "frames": 357,
+    "exact": 0,
+    "max_error": 0.0
+   },
+   {
+    "trace": "twisty-ground-mario",
+    "character": "mario",
+    "checked": 0,
+    "frames": 357,
+    "exact": 0,
+    "max_error": 0.0
+   },
+   {
+    "trace": "twisty-jumps-luigi",
+    "character": "luigi",
+    "checked": 178,
+    "frames": 293,
+    "exact": 178,
+    "max_error": 1.5807390883581563e-06
+   },
+   {
+    "trace": "twisty-jumps-mario",
+    "character": "mario",
+    "checked": 161,
+    "frames": 293,
+    "exact": 161,
+    "max_error": 3.17686905191118e-06
+   },
+   {
+    "trace": "twisty-kinds-luigi",
+    "character": "luigi",
+    "checked": 201,
+    "frames": 293,
+    "exact": 201,
+    "max_error": 5.912780762784564e-07
+   },
+   {
+    "trace": "twisty-kinds-mario",
+    "character": "mario",
+    "checked": 246,
+    "frames": 293,
+    "exact": 246,
+    "max_error": 5.912780762784564e-07
+   }
+  ],
+  "turn": [
+   {
+    "trace": "center-ground-luigi",
+    "character": null,
+    "frames": 123,
+    "within_1e3": 110,
+    "counter": 122
+   },
+   {
+    "trace": "center-ground-mario",
+    "character": null,
+    "frames": 111,
+    "within_1e3": 104,
+    "counter": 110
+   },
+   {
+    "trace": "center-jumps-luigi",
+    "character": null,
+    "frames": 31,
+    "within_1e3": 31,
+    "counter": 31
+   },
+   {
+    "trace": "center-jumps-mario",
+    "character": null,
+    "frames": 42,
+    "within_1e3": 42,
+    "counter": 42
+   },
+   {
+    "trace": "center-kinds-luigi",
+    "character": null,
+    "frames": 1,
+    "within_1e3": 1,
+    "counter": 1
+   },
+   {
+    "trace": "center-kinds-mario",
+    "character": null,
+    "frames": 1,
+    "within_1e3": 1,
+    "counter": 1
+   },
+   {
+    "trace": "sweet-sweet-ground-luigi",
+    "character": null,
+    "frames": 184,
+    "within_1e3": 176,
+    "counter": 184
+   },
+   {
+    "trace": "sweet-sweet-ground-mario",
+    "character": null,
+    "frames": 170,
+    "within_1e3": 166,
+    "counter": 170
+   },
+   {
+    "trace": "sweet-sweet-jumps-luigi",
+    "character": null,
+    "frames": 25,
+    "within_1e3": 25,
+    "counter": 25
+   },
+   {
+    "trace": "sweet-sweet-jumps-mario",
+    "character": null,
+    "frames": 39,
+    "within_1e3": 39,
+    "counter": 39
+   },
+   {
+    "trace": "sweet-sweet-kinds-luigi",
+    "character": null,
+    "frames": 1,
+    "within_1e3": 1,
+    "counter": 1
+   },
+   {
+    "trace": "sweet-sweet-kinds-mario",
+    "character": null,
+    "frames": 1,
+    "within_1e3": 1,
+    "counter": 1
+   },
+   {
+    "trace": "twisty-ground-luigi",
+    "character": null,
+    "frames": 172,
+    "within_1e3": 167,
+    "counter": 172
+   },
+   {
+    "trace": "twisty-ground-mario",
+    "character": null,
+    "frames": 172,
+    "within_1e3": 168,
+    "counter": 172
+   },
+   {
+    "trace": "twisty-jumps-luigi",
+    "character": null,
+    "frames": 31,
+    "within_1e3": 31,
+    "counter": 31
+   },
+   {
+    "trace": "twisty-jumps-mario",
+    "character": null,
+    "frames": 44,
+    "within_1e3": 44,
+    "counter": 44
+   },
+   {
+    "trace": "twisty-kinds-luigi",
+    "character": null,
+    "frames": 1,
+    "within_1e3": 1,
+    "counter": 1
+   },
+   {
+    "trace": "twisty-kinds-mario",
+    "character": null,
+    "frames": 1,
+    "within_1e3": 1,
+    "counter": 1
+   }
+  ]
+ },
+ "variants": {
+  "before": "petari_moves (Mario) or petari_luigi (Luigi) with the source of commit 1c09247",
+  "now": "the same with this change",
+  "calibrated": "accepted calibration of 21 December 2026"
+ },
+ "recordings": {
+  "scripts": "ground, jumps and kinds scripts on three courses; the defects were found on them",
+  "policy_runs": "Luigi, delays 31, 179, 389 and 733 (Twisty, Sweet Sweet), 31 and 179 (Center); no cause was looked for on them before they were measured once with the final source",
+  "earlier_policy_runs": "two more sets of Luigi (delays 0, 37, 149, 430 and 71, 263, 547, 811) were used to find causes",
+  "finishes": "0 of 30 Luigi runs"
+ },
+ "window_errors_m": [
+  {
+   "recording": "scripts",
+   "character": "luigi",
+   "course": "twisty",
+   "traces": 3,
+   "windows": 128,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.012,
+    "5": 0.098,
+    "15": 0.677,
+    "30": 1.398
+   },
+   "before": {
+    "1": 0.006,
+    "5": 0.053,
+    "15": 0.308,
+    "30": 0.772
+   },
+   "now": {
+    "1": 0.004,
+    "5": 0.027,
+    "15": 0.122,
+    "30": 0.195
+   }
+  },
+  {
+   "recording": "scripts",
+   "character": "luigi",
+   "course": "sweet-sweet",
+   "traces": 3,
+   "windows": 128,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.011,
+    "5": 0.105,
+    "15": 0.723,
+    "30": 1.499
+   },
+   "before": {
+    "1": 0.007,
+    "5": 0.062,
+    "15": 0.266,
+    "30": 0.596
+   },
+   "now": {
+    "1": 0.004,
+    "5": 0.026,
+    "15": 0.112,
+    "30": 0.203
+   }
+  },
+  {
+   "recording": "scripts",
+   "character": "luigi",
+   "course": "center",
+   "traces": 3,
+   "windows": 128,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.014,
+    "5": 0.123,
+    "15": 0.75,
+    "30": 1.672
+   },
+   "before": {
+    "1": 0.009,
+    "5": 0.074,
+    "15": 0.411,
+    "30": 1.126
+   },
+   "now": {
+    "1": 0.008,
+    "5": 0.059,
+    "15": 0.336,
+    "30": 0.867
+   }
+  },
+  {
+   "recording": "scripts",
+   "character": "mario",
+   "course": "twisty",
+   "traces": 3,
+   "windows": 128,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.008,
+    "5": 0.074,
+    "15": 0.495,
+    "30": 1.157
+   },
+   "before": {
+    "1": 0.006,
+    "5": 0.054,
+    "15": 0.279,
+    "30": 0.675
+   },
+   "now": {
+    "1": 0.004,
+    "5": 0.027,
+    "15": 0.088,
+    "30": 0.14
+   }
+  },
+  {
+   "recording": "scripts",
+   "character": "mario",
+   "course": "sweet-sweet",
+   "traces": 3,
+   "windows": 128,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.007,
+    "5": 0.067,
+    "15": 0.49,
+    "30": 1.179
+   },
+   "before": {
+    "1": 0.005,
+    "5": 0.044,
+    "15": 0.203,
+    "30": 0.504
+   },
+   "now": {
+    "1": 0.004,
+    "5": 0.025,
+    "15": 0.083,
+    "30": 0.14
+   }
+  },
+  {
+   "recording": "scripts",
+   "character": "mario",
+   "course": "center",
+   "traces": 3,
+   "windows": 128,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.011,
+    "5": 0.094,
+    "15": 0.514,
+    "30": 1.31
+   },
+   "before": {
+    "1": 0.008,
+    "5": 0.058,
+    "15": 0.324,
+    "30": 0.996
+   },
+   "now": {
+    "1": 0.007,
+    "5": 0.049,
+    "15": 0.245,
+    "30": 0.721
+   }
+  },
+  {
+   "recording": "policy runs recorded last",
+   "character": "luigi",
+   "course": "twisty",
+   "traces": 4,
+   "windows": 185,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.04,
+    "5": 0.287,
+    "15": 1.048,
+    "30": 2.205
+   },
+   "before": {
+    "1": 0.034,
+    "5": 0.224,
+    "15": 0.819,
+    "30": 2.132
+   },
+   "now": {
+    "1": 0.035,
+    "5": 0.215,
+    "15": 0.791,
+    "30": 2.07
+   },
+   "now_with_marios_constants": {
+    "1": 0.035,
+    "5": 0.238,
+    "15": 0.856,
+    "30": 2.074
+   }
+  },
+  {
+   "recording": "policy runs recorded last",
+   "character": "luigi",
+   "course": "sweet-sweet",
+   "traces": 4,
+   "windows": 564,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.026,
+    "5": 0.223,
+    "15": 1.055,
+    "30": 2.603
+   },
+   "before": {
+    "1": 0.026,
+    "5": 0.146,
+    "15": 0.625,
+    "30": 1.561
+   },
+   "now": {
+    "1": 0.026,
+    "5": 0.153,
+    "15": 0.704,
+    "30": 1.758
+   },
+   "now_with_marios_constants": {
+    "1": 0.026,
+    "5": 0.152,
+    "15": 0.669,
+    "30": 1.643
+   }
+  },
+  {
+   "recording": "policy runs recorded last",
+   "character": "luigi",
+   "course": "center",
+   "traces": 2,
+   "windows": 377,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.038,
+    "5": 0.244,
+    "15": 1.157,
+    "30": 2.736
+   },
+   "before": {
+    "1": 0.03,
+    "5": 0.171,
+    "15": 0.636,
+    "30": 1.298
+   },
+   "now": {
+    "1": 0.03,
+    "5": 0.147,
+    "15": 0.564,
+    "30": 1.216
+   },
+   "now_with_marios_constants": {
+    "1": 0.031,
+    "5": 0.162,
+    "15": 0.599,
+    "30": 1.235
+   }
+  },
+  {
+   "recording": "later_runs_1",
+   "character": "mario",
+   "course": "twisty",
+   "traces": 4,
+   "windows": 433,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.045,
+    "5": 0.303,
+    "15": 1.247,
+    "30": 2.828
+   },
+   "before": {
+    "1": 0.032,
+    "5": 0.188,
+    "15": 0.734,
+    "30": 1.715
+   },
+   "now": {
+    "1": 0.032,
+    "5": 0.186,
+    "15": 0.727,
+    "30": 1.708
+   }
+  },
+  {
+   "recording": "later_runs_1",
+   "character": "mario",
+   "course": "sweet-sweet",
+   "traces": 4,
+   "windows": 172,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.021,
+    "5": 0.223,
+    "15": 1.186,
+    "30": 3.223
+   },
+   "before": {
+    "1": 0.015,
+    "5": 0.157,
+    "15": 0.789,
+    "30": 2.405
+   },
+   "now": {
+    "1": 0.014,
+    "5": 0.159,
+    "15": 0.808,
+    "30": 2.474
+   }
+  },
+  {
+   "recording": "later_runs_1",
+   "character": "mario",
+   "course": "center",
+   "traces": 1,
+   "windows": 1157,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.037,
+    "5": 0.384,
+    "15": 1.987,
+    "30": 5.374
+   },
+   "before": {
+    "1": 0.016,
+    "5": 0.083,
+    "15": 0.227,
+    "30": 0.162
+   },
+   "now": {
+    "1": 0.017,
+    "5": 0.079,
+    "15": 0.196,
+    "30": 0.121
+   }
+  },
+  {
+   "recording": "later_runs_2",
+   "character": "mario",
+   "course": "twisty",
+   "traces": 4,
+   "windows": 147,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.037,
+    "5": 0.27,
+    "15": 1.159,
+    "30": 2.636
+   },
+   "before": {
+    "1": 0.034,
+    "5": 0.247,
+    "15": 0.899,
+    "30": 2.494
+   },
+   "now": {
+    "1": 0.034,
+    "5": 0.238,
+    "15": 0.877,
+    "30": 2.477
+   }
+  },
+  {
+   "recording": "later_runs_2",
+   "character": "mario",
+   "course": "sweet-sweet",
+   "traces": 4,
+   "windows": 133,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.014,
+    "5": 0.137,
+    "15": 0.629,
+    "30": 2.147
+   },
+   "before": {
+    "1": 0.013,
+    "5": 0.093,
+    "15": 0.381,
+    "30": 1.369
+   },
+   "now": {
+    "1": 0.012,
+    "5": 0.092,
+    "15": 0.378,
+    "30": 1.361
+   }
+  },
+  {
+   "recording": "later_runs_2",
+   "character": "mario",
+   "course": "center",
+   "traces": 2,
+   "windows": 540,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.032,
+    "5": 0.306,
+    "15": 1.547,
+    "30": 4.345
+   },
+   "before": {
+    "1": 0.02,
+    "5": 0.092,
+    "15": 0.253,
+    "30": 0.368
+   },
+   "now": {
+    "1": 0.02,
+    "5": 0.084,
+    "15": 0.232,
+    "30": 0.352
+   }
+  },
+  {
+   "recording": "later_runs_3",
+   "character": "mario",
+   "course": "twisty",
+   "traces": 8,
+   "windows": 425,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.033,
+    "5": 0.23,
+    "15": 1.07,
+    "30": 3.069
+   },
+   "before": {
+    "1": 0.027,
+    "5": 0.183,
+    "15": 0.842,
+    "30": 2.287
+   },
+   "now": {
+    "1": 0.027,
+    "5": 0.179,
+    "15": 0.83,
+    "30": 2.3
+   }
+  },
+  {
+   "recording": "later_runs_3",
+   "character": "mario",
+   "course": "sweet-sweet",
+   "traces": 8,
+   "windows": 286,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.045,
+    "5": 0.306,
+    "15": 1.243,
+    "30": 3.08
+   },
+   "before": {
+    "1": 0.025,
+    "5": 0.176,
+    "15": 0.787,
+    "30": 2.132
+   },
+   "now": {
+    "1": 0.025,
+    "5": 0.177,
+    "15": 0.796,
+    "30": 2.155
+   }
+  },
+  {
+   "recording": "later_runs_3",
+   "character": "mario",
+   "course": "center",
+   "traces": 2,
+   "windows": 448,
+   "controls_ahead": "1, 5, 15 and 30 of 1/30 s",
+   "calibrated": {
+    "1": 0.039,
+    "5": 0.315,
+    "15": 1.453,
+    "30": 3.793
+   },
+   "before": {
+    "1": 0.032,
+    "5": 0.157,
+    "15": 0.532,
+    "30": 0.899
+   },
+   "now": {
+    "1": 0.035,
+    "5": 0.159,
+    "15": 0.506,
+    "30": 0.887
+   }
+  }
+ ],
+ "sweet_sweet_regression": {
+  "sets_m": [
+   [
+    2.429,
+    2.56
+   ],
+   [
+    2.399,
+    2.61
+   ],
+   [
+    1.561,
+    1.758
+   ]
+  ],
+  "order": "before, now; the two earlier sets, then the last one",
+  "cause": "a shared landing at decision 61: the simulator lands a frame after the game with the stick a frame ahead, slips, and loses the third jump of the sequence"
+ },
+ "simulator": "working copy with pending changes outside this commit: long-jump turn option, landing reach, steep drift and the tolerance at the spin speed cap",
+ "limits": "targets of 0.5, 0.2 and 0.05 m after one second are not met on policy runs; sounds, health and swimming of Luigi are not switched; no network was trained with these rules"
+}

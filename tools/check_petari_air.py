@@ -14,6 +14,8 @@ vector of length up to 1, `f` its part along Mario's front and `t` the frames si
   flights are cut at 32.
 - from the apex on, the frame's displacement also gets 1.95 m (13 x 0.15), which is not kept.
 
+39, 65 and 1.95 are 3, 5 and 0.15 times the walk speed of 13; Luigi's is 15.
+
 Galaxy 1 flattens the camera axes on the ground. Galaxy 2 does not, so that forward and back on
 the stick lose the camera's pitch: `m` is shorter by max(|cos|, |sin|) of it along that axis.
 
@@ -30,6 +32,7 @@ import check_petari_jump as jump
 
 TOLERANCE = 1e-3  # units per frame; the camera is rebuilt from telemetry
 STICK, FRONT, VELOCITY, BACK_FRAMES = 0x1C0, 0x208, 0x160, 0x3CA
+WALK_SPEED = {"mario": 13.0, "luigi": 15.0}  # mWalkSpeed
 # Offsets that differ: flags with the carried-jump bit, sensor of the floor he jumped from, stun.
 LAYOUT = {"RMGE01": (0x10, 0x8D8, 0x428), "SB4E01": (0x14, 0x8DC, 0x424)}
 
@@ -67,9 +70,9 @@ def state(raw, game):
                 stun=struct.unpack_from(">H", raw, stun_at)[0])
 
 
-def predict(prev, now, gravity, m, floor):
+def predict(prev, now, gravity, m, floor, who="mario"):
     """The next horizontal jump vector and the extra displacement of the frame."""
-    kind, frames = now["type"], prev["timer"]
+    kind, frames, walk = now["type"], prev["timer"], WALK_SPEED[who]
     speed, down = level(prev["jump"], gravity), now["jump"] @ gravity
     along = m @ now["front"]
     if kind != 8:
@@ -87,29 +90,30 @@ def predict(prev, now, gravity, m, floor):
         against = unit(m) @ unit(speed + down * gravity)
         if against < 0:
             speed = speed * (1 + 0.1 * against)
-    speed = speed + m * (65 / 300 if kind == 8 else 39 / (frames + 300))
+    speed = speed + m * walk * (5 / 300 if kind == 8 else 3 / (frames + 300))
     cap = 6.0 if kind == 8 else 32.0
     if np.linalg.norm(speed) > cap:
         speed = unit(speed) * cap
-    return speed, m * (1.95 if down >= 0 else 0.0)
+    return speed, m * (0.15 * walk if down >= 0 else 0.0)
 
 
 def check(directory):
     directory = Path(directory)
     rows = [json.loads(line) for line in (directory / "frames.jsonl").read_text().splitlines()]
-    game = json.loads((directory / "summary.json").read_text())["game"]
+    summary = json.loads((directory / "summary.json").read_text())
+    game, who = summary["game"], summary.get("character", "mario")
     states = [state(r.tobytes(), game) for r in np.load(directory / "mario_bytes.npz")["raw"]]
     errors, leans, misses, kinds, skipped, carried = [], [], [], {}, 0, 0
     for i in range(1, len(rows)):
         prev, now, row = states[i - 1], states[i], rows[i]
         gravity = np.array(row["gravity"], float)
-        if jump.predict(prev, now, gravity) is None or now["stun"] or now["type"] in (3, 11):
+        if jump.predict(prev, now, gravity, who) is None or now["stun"] or now["type"] in (3, 11):
             skipped += not row["grounded"]
             continue
         # The view matrix in memory is written a frame late.
         camera = rows[min(i + 1, len(rows) - 1)]["camera"]
         m = stick_vector(now["stick"], camera, gravity, game)
-        want, lean = predict(prev, now, gravity, m, row.get("floor_sensor"))
+        want, lean = predict(prev, now, gravity, m, row.get("floor_sensor"), who)
         got = level(now["jump"], gravity)
         error = float(np.linalg.norm(got - want))
         errors.append(error)
@@ -121,7 +125,7 @@ def check(directory):
                                carried=now["carried"], same_floor=row.get("floor_sensor") == now["left"],
                                got=got.round(3).tolist(), want=want.round(3).tolist()))
     errors, leans = np.array(errors), np.array(leans)
-    return dict(trace=str(directory), game=game, frames=len(rows), checked=int(errors.size),
+    return dict(trace=str(directory), game=game, character=who, frames=len(rows), checked=int(errors.size),
                 skipped_airborne=skipped, jump_types=kinds, late_carried=int(carried),
                 exact=int((errors <= TOLERANCE).sum()), displacement_exact=int((leans <= TOLERANCE).sum()),
                 max_error=float(errors.max()) if errors.size else 0.0, misses=misses[:40])

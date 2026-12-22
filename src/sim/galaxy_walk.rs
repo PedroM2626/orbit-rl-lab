@@ -37,7 +37,7 @@ pub(super) struct Walk {
     out: f32,
     /// The front under `turn`, with the velocity it gave the last frame and the step and the
     /// stick of the frame before it.
-    turn: Turn,
+    pub(super) turn: Turn,
     went: Vec3,
     last_index: u8,
     last_stick: f32,
@@ -158,15 +158,15 @@ impl Walk {
         }
     }
     /// One frame; returns the speed in m/s that moves him during it (the speed before the update).
-    fn frame(&mut self, walk: &GalaxyWalk, amplitude: f32, frames_since_jump: f32) -> f32 {
-        self.frame_under(walk, amplitude, frames_since_jump, Grip::Runs, None)
+    fn frame(&mut self, walk: &GalaxyWalk, amplitude: f32, frames_since_landing: f32) -> f32 {
+        self.frame_under(walk, amplitude, frames_since_landing, Grip::Runs, None)
     }
     /// The same with what the turn and a spin (its settings in `spin`) do to the speed.
     fn frame_under(
         &mut self,
         walk: &GalaxyWalk,
         amplitude: f32,
-        frames_since_jump: f32,
+        frames_since_landing: f32,
         grip: Grip,
         spin: Option<&GalaxyTurn>,
     ) -> f32 {
@@ -199,7 +199,7 @@ impl Walk {
         } else if w > 1.0 {
             walk.inertia_over_speed
         } else if target == 0.0 {
-            if frames_since_jump < walk.after_jump_frames as f32 {
+            if frames_since_landing < walk.after_jump_frames as f32 {
                 walk.inertia_after_jump
             } else if let Some(slip) = slip.filter(|_| grip == Grip::Slips) {
                 slip
@@ -247,12 +247,12 @@ impl State {
         }
         self.galaxy_walk.held = false;
         self.galaxy_walk.at = Some(self.time);
-        let since_jump = (self.time - self.last_jump) / CONTROL_DT * FRAMES as f32;
+        let landed = (self.time - self.last_landing) / CONTROL_DT * FRAMES as f32;
         let mut moved = 0.0;
         for frame in 0..FRAMES {
             moved += self
                 .galaxy_walk
-                .frame(&walk, amplitude, since_jump + frame as f32);
+                .frame(&walk, amplitude, landed + frame as f32);
         }
         let speed = moved / FRAMES as f32;
         self.galaxy_walk.out = speed;
@@ -293,9 +293,19 @@ impl State {
         if first && (late || !touches) {
             let speed = planar.length();
             if late || (speed - state.went.length()).abs() > RESYNC {
-                state.sync(walk, speed, amplitude);
-                state.last_index = state.index;
-                state.last_stick = amplitude;
+                if late || state.held {
+                    state.sync(walk, speed, amplitude);
+                    state.last_index = state.index;
+                    state.last_stick = amplitude;
+                } else {
+                    // Something changed the speed of a run: the step and the start ramp go on, and
+                    // the walk speed, a frame ahead of the one that moved him, changes as much.
+                    let was = state.went.length();
+                    let share = if speed < was { speed / was } else { 1.0 };
+                    let more = (speed - was).max(0.0) / walk.top;
+                    state.w = state.w * share + more;
+                    state.before = state.before * share + more;
+                }
                 state
                     .turn
                     .face(planar.try_normalize().unwrap_or(self.facing));
@@ -316,8 +326,8 @@ impl State {
             state.w = 0.0;
         }
         let front = state.turn.front;
-        let since_jump = (self.time - self.last_jump) * 60.0;
-        let speed = state.frame_under(walk, amplitude, since_jump, grip, spins.then_some(turn));
+        let landed = (self.time - self.last_landing) * 60.0;
+        let speed = state.frame_under(walk, amplitude, landed, grip, spins.then_some(turn));
         let mut went = front * speed;
         if let Some(normal) = push {
             // Mario::writeBackPhyisicalVector: he slides along a wall that pushed him, and the
@@ -382,6 +392,32 @@ mod tests {
                 state.w
             );
         }
+    }
+
+    /// A run whose speed something else changed.
+    fn checked(speed: f32) -> State {
+        let level = serde_json::from_value(serde_json::json!({
+            "schema_version": 1, "id": "walk", "name": "Walk",
+            "bounds": {"min": [-60.0, -9.0, -60.0], "max": [60.0, 60.0, 60.0]},
+            "spawn": {"position": [0.0, 1.0, 0.0]},
+            "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [60.0, 1.0, 60.0]}]
+        }))
+        .unwrap();
+        let mut state = State::new(&crate::sim::CompiledLevel::new(level, "").unwrap(), 0);
+        let (walk, turn) = (petari(), GalaxyTurn::default());
+        for frame in 0..8 {
+            state.galaxy_run_frame(&walk, &turn, Vec3::ZERO, Vec3::NEG_Z, false, frame == 0);
+        }
+        state.galaxy_run_frame(&walk, &turn, Vec3::NEG_Z * speed, Vec3::NEG_Z, false, true);
+        state
+    }
+
+    #[test]
+    fn a_changed_speed_keeps_the_step_and_the_start_ramp() {
+        let walk = petari();
+        let state = checked(3.9).galaxy_walk;
+        assert!(state.slow > 0 && state.index == 7, "{state:?}");
+        assert!((state.before - 3.9 / walk.top).abs() < 0.02, "{state:?}");
     }
 
     #[test]

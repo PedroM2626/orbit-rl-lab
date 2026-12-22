@@ -9,7 +9,9 @@ petari_air_fall and petari_all (with the fall cap, and with the walk too), shake
 petari_shake (galaxy_shake, the rule that turns the spin button into a spin, alone and with the
 air control), petari_jump (petari_shake with galaxy_jump, the jump sequence and the press just
 before landing), petari_full (all of these), petari_moves (petari_full with the walls, the
-stance, the landing, the braking, the turn and the slide on steep floors of the game), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
+stance, the landing, the braking, the turn and the slide on steep floors of the game), petari_luigi (petari_moves with
+Luigi's constants, for recordings of him; calibrated_luigi is the calibrated level played by him
+without them), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
 and the long-jump launch of mJumpHeight[5] (15 units per frame) taken as 9.0 m/s
 (long_launch_frame) or as 9.14 m/s, the launch of a continuous fall that matches the
 game's per-frame heights under its 0.475 units per frame squared (long_launch_continuous).
@@ -84,7 +86,24 @@ def with_moves(level):
     return level
 
 
+def with_luigi(level):
+    """Every law with Luigi's constants, for recordings of him."""
+    level = with_moves(level)
+    level["character"] = "luigi"
+    second = level["id"].startswith("twisty")
+    level["player_physics"]["galaxy_luigi"] = dict(inertia_brake=.98, inertia_slip=.95) if second else {}
+    return level
+
+
+def as_luigi(level):
+    """The calibrated level played by Luigi without his constants: he only jumps higher."""
+    level["character"] = "luigi"
+    return level
+
+
 VARIANTS = {
+    "petari_luigi": with_luigi,
+    "calibrated_luigi": as_luigi,
     "petari_air": with_air,
     "petari_air_fall": lambda level: with_physics(terminal_speed=21.0)(with_air(level)),
     "petari_all": lambda level: with_physics(terminal_speed=21.0)(with_air(with_walk(level))),

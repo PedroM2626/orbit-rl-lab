@@ -35,6 +35,11 @@ class PetariTurnTest(unittest.TestCase):
             self.assertEqual(after, expected)
             self.assertAlmostEqual(step, 0.15 * math.sqrt(expected / 15), places=6)
 
+    def test_a_stick_straight_behind_turns_him_to_his_left(self):
+        front, count = turn.predict(running(9), level(math.pi), True)
+        self.assertAlmostEqual(turn.angle(front, level(math.pi / 8)), 0.0, places=6)
+        self.assertEqual(count, 0)
+
     def test_slow_and_gentle_runs_have_their_own_steps(self):
         self.assertAlmostEqual(self.step(running(15, walk=0.05), 1.0)[0], 0.9, places=6)
         self.assertAlmostEqual(self.step(running(15, index=3), 1.0)[0], 0.04, places=6)

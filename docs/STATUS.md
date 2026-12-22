@@ -37,8 +37,11 @@ the slide on steep floors and
 [Luigi's own constants](REVERSE_ENGINEERING.md#walls-stance-landings-turn-slide-and-luigi-21-december-2026).
 On 18 Dolphin runs recorded after the last change, the one-second error against the calibrated
 physics falls from 3.07 to 2.29 m on Twisty, 3.08 to 2.13 m on Sweet Sweet and 3.79 to 0.90 m on
-Center, whose runs mostly repeat one part. The target of 0.05 to 0.5 m is not met. Luigi has not
-been compared in motion, and no network was trained with these rules.
+Center, whose runs mostly repeat one part. The target of 0.05 to 0.5 m is not met, and no network was trained with these rules.
+[Luigi was then recorded in motion](REVERSE_ENGINEERING.md#luigi-in-motion-21-december-2026). His frames follow
+the game's laws, and he exposed four defects that Mario shared. On scripted runs the one-second error of both fell to
+0.14-0.20 m on the two flat courses. On new policy runs of Luigi it is 2.07 m on Twisty and 1.22 m on Center, slightly better than
+before, and 1.76 m on Sweet Sweet, 0.20 m worse.
 
 ## 20 December 2026
 

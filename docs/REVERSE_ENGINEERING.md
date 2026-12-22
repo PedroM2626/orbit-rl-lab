@@ -17,6 +17,7 @@ decompiled output and frame dumps stay under `local_assets/` and `runs/`, which 
 | Tool | Does |
 |---|---|
 | [`tools/dolphin_frame_trace.py`](../tools/dolphin_frame_trace.py) | Replays a decision trace one game frame at a time and saves Mario's object every frame |
+| [`tools/dolphin_character.py`](../tools/dolphin_character.py) | Switches Mario to Luigi in the memory of a temporary Dolphin that this project started |
 | [`tools/check_petari_walk.py`](../tools/check_petari_walk.py) | Predicts each frame's walk speed from the previous frame with the decompiled rule |
 | [`tools/check_petari_jump.py`](../tools/check_petari_jump.py) | Predicts each airborne frame's vertical jump vector from the previous frame with the decompiled gravity |
 | [`tools/check_petari_air.py`](../tools/check_petari_air.py) | Predicts each airborne frame's horizontal jump vector and displacement with the decompiled air control |
@@ -285,8 +286,8 @@ and Luigi in the memory images of both games. The 12 values checked for Luigi in
 defaults. In Galaxy 2 one of them differs, `inertia_slip`, 0.95 instead of 0.98
 ([record](../benchmarks/petari_moves_20261221.json)).
 
-**Luigi has not been compared in motion.** No recording has him. The bridge to Dolphin opens the
-game's memory read-only, and the saved states all start with Mario.
+Luigi had no recording when these tables were made. The [next section](#luigi-in-motion-21-december-2026)
+compares him in motion.
 
 One-second errors over all windows, on average. The first group is the recordings used
 to find the causes:
@@ -333,3 +334,66 @@ trained networks were made without them, and no network was trained for this wor
 measurements also used small pending changes in the working copy of `src/sim.rs` and
 `src/level.rs` (long-jump turn option, landing reach, steep drift and the tolerance at the spin
 speed cap).
+
+### Luigi in motion, 21 December 2026
+
+The saved states all start with Mario. For a course played as Luigi the game changes one number,
+the table of constants in use. `--character luigi` in `dolphin_frame_trace.py` and
+`dolphin_robustness.py` writes that number after the state is loaded, and checks that it holds. The
+user allowed this write. It happens only in an emulator that the tool itself has opened, and no savestate,
+profile or disc image changes. He moves as Luigi and still looks like Mario. His sounds, health and
+swimming stay Mario's.
+
+**Frame by frame.** The same input scripts were recorded with both characters on the three
+courses. The checkers use the constants of the character in the recording:
+
+| Rule | Luigi | Mario |
+|---|---:|---:|
+| Walk speed, exact | 641 of 658 | 673 of 691 |
+| Jump gravity, exact | 1,177 of 1,214 | 1,267 of 1,296 |
+| Air control, exact | 1,201 of 1,214 | 1,267 of 1,296 |
+| Turn, within 0.001 rad | 543 of 569 | 566 of 581 |
+
+All the misses of Luigi in the air are in Center, where the gravity moves.
+
+**Four defects of the simulator showed up, all shared with Mario:**
+
+- A backflip looked the way it flew. In the game he faces ahead and the air control acts on that side.
+- The strong braking of 30 frames counts from the landing, not from the takeoff.
+- When something else changes the speed of a run, the start ramp and the delay of the stick go on. The
+  simulator started them again.
+- A stick pulled back just above the floor makes him land slipping. He brakes and then turns
+  round. A jump ends the slip.
+
+A stick exactly behind him turns him 22.5 degrees to his left, which was also missing.
+
+One-second errors, on average. "Before" is the simulator with all rules of the section above and
+Luigi's constants:
+
+| Recording | Course | Windows | Calibrated | Before | Now |
+|---|---|---:|---:|---:|---:|
+| Scripts, Luigi | Twisty Trials | 128 | 1.398 m | 0.772 m | 0.195 m |
+| Scripts, Luigi | Sweet Sweet | 128 | 1.499 m | 0.596 m | 0.203 m |
+| Scripts, Luigi | Center | 128 | 1.672 m | 1.126 m | 0.867 m |
+| Scripts, Mario | Twisty Trials | 128 | 1.157 m | 0.675 m | 0.140 m |
+| Scripts, Mario | Sweet Sweet | 128 | 1.179 m | 0.504 m | 0.140 m |
+| Scripts, Mario | Center | 128 | 1.310 m | 0.996 m | 0.721 m |
+| New policy runs, Luigi | Twisty Trials | 185 | 2.205 m | 2.132 m | 2.070 m |
+| New policy runs, Luigi | Sweet Sweet | 564 | 2.603 m | 1.561 m | 1.758 m |
+| New policy runs, Luigi | Center | 377 | 2.736 m | 1.298 m | 1.216 m |
+
+The scripts were used to find the defects. No cause was looked for on the policy runs of the table before
+they were measured, once, with the final source. They come from networks trained as Mario, and none of the
+30 Luigi runs recorded in all finished a course.
+
+**Sweet Sweet got worse for Luigi**, by 0.1 to 0.2 m in each of the three sets of policy runs. The
+largest single cause is one landing that the runs share, because their openings are the same. The simulator
+touches the floor a frame after the game and reads the stick a frame before it. The pull then
+counts as a pull in the air, he slips, and the next jump is a first one instead of a third. Without
+the slip rule one Sweet Sweet set improves from 2.61 to 2.50 m, another does not change, and a Twisty set
+gets worse, 1.94 instead of 1.85 m, so the rule of the game stayed. Reading the stick a frame later in the air gained
+little on the policy runs and lost a little on the scripts, so it was left out.
+
+For Mario the older sets move by a few centimetres ([record](../benchmarks/petari_luigi_20261221.json)). The
+targets of 0.5, 0.2 and 0.05 m are met on neither kind of policy run; the scripts on flat floors
+reach about 0.2 m.

@@ -83,7 +83,7 @@ def floor_sensor(memory, game, raw):
     return struct.unpack(">I", memory.reader.read_bytes(triangle + TRIANGLE_SENSOR, 4))[0]
 
 
-def record(course, source, output, decisions=None):
+def record(course, source, output, decisions=None, character="mario"):
     from dolphin_robustness import open_dolphin
     from dolphin_telemetry import observe
     from smg_rl.memory import MemoryFault
@@ -98,12 +98,19 @@ def record(course, source, output, decisions=None):
     raws, frames, mismatches, ended = [], [], 0, None
     try:
         emulator.load_slot(slot)
+        played = None
+        if character != "mario":
+            from dolphin_character import Character
+            played = Character(emulator)
+            number = played.use(character, observe(emulator)["actor"])
         with (output / "frames.jsonl").open("w") as stream:
             for i, row in enumerate(rows):
                 for half in (0, 1) if i else (1,):
                     if i:
                         emulator.advance(tuple(row["keys"]))
                     state = observe(emulator)
+                    if played and played.current(number) != character:
+                        raise RuntimeError("the game changed the character back")
                     pointer, raw = mario_bytes(emulator.memory, state["actor"])
                     entry = dict(decision=i, frame=2 * i - 1 + half if i else 0, keys=row["keys"],
                                  mario=pointer, floor_sensor=floor_sensor(emulator.memory, game, raw),
@@ -113,7 +120,7 @@ def record(course, source, output, decisions=None):
                     raws.append(np.frombuffer(raw, np.uint8))
                     frames.append(entry["frame"])
                 # The source trace was taken every two frames: the second frame must match.
-                mismatches += list(state["position"]) != row["position"]
+                mismatches += list(state["position"]) != row.get("position")
     except MemoryFault as error:  # the scene closed (death or exit): keep what was recorded
         if not raws:
             raise
@@ -121,7 +128,7 @@ def record(course, source, output, decisions=None):
     finally:
         emulator.close()
     np.savez_compressed(output / "mario_bytes.npz", frames=np.asarray(frames), raw=np.stack(raws))
-    summary = dict(course=course, game=game, source=str(source), decisions=len(rows) - 1,
+    summary = dict(course=course, game=game, character=character, source=str(source), decisions=len(rows) - 1,
                    frames=len(frames), position_mismatches=mismatches, ended=ended,
                    named_fields=["m_" + name for name, *_ in fields])
     (output / "summary.json").write_text(json.dumps(summary, indent=1))
@@ -134,8 +141,11 @@ def main():
     parser.add_argument("source", type=Path, help="trace.jsonl with keys and positions")
     parser.add_argument("output", type=Path)
     parser.add_argument("--decisions", type=int, help="Stop after this many decisions")
+    parser.add_argument("--character", choices=("mario", "luigi"), default="mario",
+                        help="luigi: his constants, written in the temporary emulator (tools/dolphin_character.py); "
+                             "the positions of a trace of Mario then no longer match")
     args = parser.parse_args()
-    print(json.dumps(record(args.course, args.source, args.output.resolve(), args.decisions)))
+    print(json.dumps(record(args.course, args.source, args.output.resolve(), args.decisions, args.character)))
 
 
 if __name__ == "__main__":

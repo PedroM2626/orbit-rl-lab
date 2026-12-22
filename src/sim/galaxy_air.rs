@@ -348,7 +348,15 @@ impl State {
         } else {
             self.ground_drive = drive;
         }
-        if self.air_spin_done || self.air_spin_index.is_some() {
+        let spins = self.air_spin_done || self.air_spin_index.is_some();
+        if let Some(turn) = response.galaxy_walk.and_then(|walk| walk.turn) {
+            let runs = turns && !spins && lands_at != Some(0.0);
+            let slips = self.galaxy_flight.is_some_and(|flight| flight.slips);
+            self.galaxy_walk
+                .turn
+                .land(&turn, runs.then_some(heading), slips);
+        }
+        if spins {
             return Vec3::ZERO;
         }
         if let Some(speed) = lands_at {

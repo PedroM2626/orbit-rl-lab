@@ -609,6 +609,11 @@ him by `sink` per frame, and at rest he slips off an edge by `slip` per frame.
 Walls meet the sphere `body_radius` wide at `body_height` above his feet. In the
 air he slides along walls and keeps his own speed for the moment they end.
 
+With `galaxy_air.frame_law` a backflip faces ahead and obeys the air control, and
+`galaxy_moves.backflip_decay` no longer applies. With `galaxy_walk.turn` too, a stick
+pulled back within `near_floor` of a floor makes him land slipping, for up to
+`ready_frames`.
+
 `galaxy_foot.slope` is optional; `{}` takes the game's constants. A floor of
 `steep` degrees or more makes him slide. The slide starts from his last move,
 gains `accel` per frame and degree, turns downhill by `assist` of the angle per
@@ -646,7 +651,7 @@ normalised speed `w` to `w * inertia + target * (1 - inertia)`. The inertia
 blends `inertia_stop` at rest with `inertia_max` at full speed. The game also
 blends in `inertia_start` by a share that falls as `w` nears the target.
 Without a target it is `inertia_release`, or `inertia_after_jump` for
-`after_jump_frames` after a jump. Above full speed it is `inertia_over_speed`.
+`after_jump_frames` after a landing. Above full speed it is `inertia_over_speed`.
 The stick picks an index into `targets`. An index rises when the amplitude
 reaches `raise[i]` and falls only below `lower[i]`. The index takes effect
 `stick_delay_frames` after the stick. A start from rest squares a ramp over

@@ -8,7 +8,8 @@ stick once per frame:
     front   <- the direction of the stick if it is closer than 0.1 rad, else `step` nearer to it
 
 The counter starts again when the turn changes side. A turn of more than 2.5 rad with a full
-counter goes on at 0.12 rad per frame. Letting go of the stick at speed holds the front for ten
+counter goes on at 0.12 rad per frame. A stick exactly behind him turns him pi / 8 to his left and
+starts the counter again. Letting go of the stick at speed holds the front for ten
 frames. The trace must come from tools/dolphin_frame_trace.py. Prints one JSON summary.
 """
 import argparse
@@ -69,6 +70,8 @@ def predict(prev, wish, stick_moved):
     gap = angle(front, wish)
     if gap < 0.1:
         return wish, count
+    if math.pi - gap < 1e-3:  # straight behind him: no side to turn to, 22.5 degrees to his left
+        return front * math.cos(math.pi / 8) + np.cross(up, front) * math.sin(math.pi / 8), 0
     share = min(1.0, rate / gap)
     return (front * math.sin(gap * (1 - share)) + wish * math.sin(gap * share)) / math.sin(gap), count
 

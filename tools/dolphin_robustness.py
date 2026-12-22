@@ -60,9 +60,13 @@ def load_policy(spec):
     return getattr(importlib.import_module(module), factory)(argument)
 
 
-def trial(emulator, slot, stage, policy, delay, noise, seed, limit, stream=None):
+def trial(emulator, slot, stage, policy, delay, noise, seed, limit, stream=None, character="mario"):
     rng = random.Random(seed)
     emulator.load_slot(slot)
+    if character != "mario":
+        from dolphin_character import Character
+        played = Character(emulator)
+        number = played.use(character, observe(emulator)["actor"])
     for _ in range(delay):
         emulator.advance(NEUTRAL)
     policy.emulator = emulator  # for policies that read more than the telemetry
@@ -100,7 +104,9 @@ def trial(emulator, slot, stage, policy, delay, noise, seed, limit, stream=None)
         if keys != requested and hasattr(policy, "feedback"):
             policy.feedback(requested, keys)
         previous = keys
-    return dict(delay=delay, noise=noise, seed=seed, decisions=step, errors=changed,
+    if character != "mario" and not state["dead"] and played.current(number) != character:
+        raise RuntimeError("the game changed the character back")
+    return dict(delay=delay, noise=noise, seed=seed, character=character, decisions=step, errors=changed,
                 falls=getattr(policy, "falls", None), assisted=getattr(policy, "assisted", 0),
                 goal="course_before_bowser" if goal else "game_complete",
                 complete=bool(success), game_complete=bool(state["complete"]), dead=bool(state["dead"]), health=state["health"],
@@ -108,7 +114,7 @@ def trial(emulator, slot, stage, policy, delay, noise, seed, limit, stream=None)
 
 
 def worker(job):
-    course, spec, trials, limit, output, index = job
+    course, spec, trials, limit, output, index, character = job
     output = Path(output) / f"w{index}"
     output.mkdir(parents=True)
     time.sleep(index * 1.5)
@@ -119,7 +125,7 @@ def worker(job):
             policy = load_policy(spec)
             name = f"d{delay}_n{noise}_s{seed}.jsonl"
             with (output / name).open("w") as stream:
-                row = trial(emulator, slot, stage, policy, delay, noise, seed, limit, stream)
+                row = trial(emulator, slot, stage, policy, delay, noise, seed, limit, stream, character)
             row["trace"] = f"w{index}/{name}"
             rows.append(row)
             print(json.dumps(row), flush=True)
@@ -147,15 +153,19 @@ def main():
     parser.add_argument("--seeds", type=int, nargs="+", default=[0])
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--limit", type=int, default=18000)
+    parser.add_argument("--character", choices=["mario", "luigi"], default="mario",
+                        help="luigi: his constants, written in the temporary emulator (tools/dolphin_character.py)")
     args = parser.parse_args()
+    if args.course == "ttc" and args.character != "mario":
+        parser.error("--character is for the Galaxy courses")
     args.output.mkdir(parents=True, exist_ok=False)
     trials = list(itertools.product(args.delays, args.noise, args.seeds))
-    jobs = [(args.course, args.policy, trials[i::args.workers], args.limit, str(args.output.resolve()), i)
+    jobs = [(args.course, args.policy, trials[i::args.workers], args.limit, str(args.output.resolve()), i, args.character)
             for i in range(min(args.workers, len(trials)))]
     with ProcessPoolExecutor(len(jobs)) as pool:
         rows = [row for part in pool.map(worker, jobs) for row in part]
     wins = sum(r["complete"] for r in rows)
-    result = dict(course=args.course, policy=args.policy, trials=len(rows), completed=wins,
+    result = dict(course=args.course, policy=args.policy, character=args.character, trials=len(rows), completed=wins,
                   completion_95ci=wilson(wins, len(rows)), rows=rows)
     (args.output / "result.json").write_text(json.dumps(result, indent=2))
     print(f"{args.course}: {wins}/{len(rows)} completed")

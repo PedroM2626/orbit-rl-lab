@@ -38,6 +38,8 @@ pub(super) struct Flight {
     frames: u32,
     /// Frames with the stick pulled back (Mario + 0x3CA).
     pulls: u32,
+    /// The stick was pulled back close to a floor: he lands slipping (+ 0x8, bit 0x10).
+    pub(super) slips: bool,
     /// Frames after takeoff in which the stick does nothing (a wall jump).
     still: u32,
     /// The moving floor he jumped from, while it is the last floor seen below him.
@@ -54,6 +56,7 @@ impl Flight {
             run: 0.0,
             frames: 1,
             pulls: 0,
+            slips: false,
             still,
             ride: None,
         }
@@ -90,6 +93,8 @@ impl Flight {
             } else {
                 if rise > 0.0 || !frame.near_floor {
                     self.pulls += 1;
+                } else {
+                    self.slips = true;
                 }
                 let left = law.pull_frames.saturating_sub(self.pulls) as f32;
                 let pull = law.pull * left / law.pull_frames as f32;
@@ -174,6 +179,7 @@ impl State {
         const LOOK_DOWN: f32 = 25.0;
         // Other laws may still change the run a little on the control of the takeoff.
         const SAME_RUN: f32 = 0.5;
+        const BACKWARDS: f32 = -0.9;
         let up = self.up;
         let drifts = planar.length_squared() > 1e-6;
         self.galaxy_walk.hold(stick.length().min(1.0), drifts);
@@ -182,14 +188,20 @@ impl State {
             let jump = self.airborne_from_jump || self.long_jump;
             let run = self.galaxy_run.map_or(planar, |(run, _)| run);
             let runs = !self.long_jump && planar.distance_squared(run) < SAME_RUN * SAME_RUN;
+            // A backflip carries him backwards while he faces ahead.
+            let way = planar.normalize_or_zero();
+            let flips = jump && !self.long_jump && way.dot(self.facing) < BACKWARDS;
+            if jump {
+                self.galaxy_walk.turn.jump();
+            }
             let mut speed = planar;
-            if jump && runs {
+            if jump && runs && !flips {
                 speed = run * law.jump_share;
             }
             let ahead = if self.long_jump { planar } else { run };
             let moves = planar.length_squared() > 1e-4;
             let front = ahead.try_normalize().or(planar.try_normalize());
-            let front = front.filter(|_| moves).unwrap_or(self.facing);
+            let front = front.filter(|_| moves && !flips).unwrap_or(self.facing);
             let level = |v: Vec3| v - up * v.dot(up);
             if let Some(ride) = ride {
                 let velocity = level(ride.velocity);
@@ -207,6 +219,7 @@ impl State {
                 run: run.length(),
                 frames: 0,
                 pulls: 0,
+                slips: false,
                 still: 0,
                 ride: ride.filter(|_| jump).map(|ride| ride.support),
             };
@@ -279,6 +292,7 @@ mod tests {
             run: speed.length(),
             frames,
             pulls: 0,
+            slips: false,
             still: 0,
             ride: None,
         }

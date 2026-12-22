@@ -131,6 +131,30 @@ fn his_spin_starts_faster_and_dies_sooner() {
 }
 
 #[test]
+fn a_run_let_go_after_a_landing_stops_as_fast_for_both() {
+    // Dolphin, both games: for 30 frames after a landing the run keeps 0.8 of itself a frame,
+    // whoever runs. Luigi keeps 0.95 of any other run, so he tells the two apart.
+    let kept = |jumps: bool| {
+        let c = arena("luigi", true);
+        let mut s = State::new(&c, 0);
+        run(&c, &mut s, 100, 1.0);
+        if jumps {
+            s.step(&c, &[0., 1., 1., 0., 0.]);
+            while !s.grounded {
+                s.step(&c, &[0., 1., 0., 0., 0.]);
+            }
+            run(&c, &mut s, 2, 1.0);
+        }
+        run(&c, &mut s, 3, 0.0);
+        let before = s.velocity.length();
+        run(&c, &mut s, 1, 0.0) / before
+    };
+    let (after_jump, run) = (kept(true), kept(false));
+    assert!((after_jump - 0.8 * 0.8).abs() < 0.01, "{after_jump}");
+    assert!((run - 0.95 * 0.95).abs() < 0.01, "{run}");
+}
+
+#[test]
 fn mario_and_a_luigi_without_the_rule_stay_as_they_were() {
     let tape = |character, rule| {
         let c = arena(character, rule);

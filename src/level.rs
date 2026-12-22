@@ -3146,7 +3146,7 @@ pub struct GalaxyWalk {
     pub inertia_release: f32,
     pub inertia_after_jump: f32,
     pub inertia_over_speed: f32,
-    /// Frames after a jump during which `inertia_after_jump` applies.
+    /// Frames after a landing during which `inertia_after_jump` applies (Mario + 0x3CE).
     pub after_jump_frames: u16,
     /// Normalised target speed of each stick index, then the stick amplitudes that raise
     /// the index (`raise[i]` reaches index `i + 1`) and that let it fall.

@@ -13,7 +13,7 @@ gravity after the apex. Galaxy 2 keeps the rule and the constants (Ghidra: SB4E0
 0x8039A600 adds gravity times 0x8039A810 times 0x8039AA40), with the jump fields moved
 4 bytes and the movement flags 4 bytes later. This tool predicts that
 component on each frame from the previous one, using the jump type, flags and jump
-vector read from Mario's object (tools/dolphin_frame_trace.py).
+vector read from Mario's object (tools/dolphin_frame_trace.py). Luigi has his own gravities.
 
     python tools/check_petari_jump.py runs/frames/sw-a
 """
@@ -25,10 +25,13 @@ import struct
 import numpy as np
 
 GRAVITY_JUMPING = (1.8, 1.8, 1.8, 1.8, 1.8, 0.95, 1.8, 2.2, 0.4, 0.9, 1.8, 0.5)
+GRAVITY_LUIGI = (1.6, 1.6, 1.6, 1.6, 1.6, 0.9, 1.6, 2.0, 0.35, 0.9, 1.6, 0.4)
 GRAVITY_AIR_WALK = 0.1
 GRAVITY_RATIO_A = 0.5
 MAX_DROP = 35.0  # mMaxDropSpeed[0], normal gravity
 SPIN_JUMP_GRAVITY = 0.25
+# mGravityJumping and mSpinJumpGravity of each character.
+CHARACTERS = {"mario": (GRAVITY_JUMPING, SPIN_JUMP_GRAVITY), "luigi": (GRAVITY_LUIGI, 0.45)}
 SPIN_FALL = 0.25
 JUMP_VEC, JUMP_TIMER, AIR_WALK = 0x2D4, 0x3BC, 0x3CC
 # Offsets that differ: movement flags, jump delay, spin flag, jump type.
@@ -52,7 +55,7 @@ def state(raw, game):
                 type=struct.unpack_from(">I", raw, type_at)[0], **flags(raw, flag_at))
 
 
-def predict(prev, now, gravity):
+def predict(prev, now, gravity, who="mario"):
     """Next gravity component of the jump vector, or None where the rule does not apply."""
     kind = now["type"]
     if (now["ground"] or prev["ground"] or now["timer"] != prev["timer"] + 1
@@ -61,7 +64,8 @@ def predict(prev, now, gravity):
         return None  # take-off, landing, the tornado boost and delayed jumps follow other code
     down = float(prev["jump"] @ gravity)
     rising = down < 0.0
-    accel = SPIN_JUMP_GRAVITY if kind == 8 else GRAVITY_JUMPING[kind]
+    jumping, spinning = CHARACTERS[who]
+    accel = spinning if kind == 8 else jumping[kind]
     if kind == 8 and not rising:
         accel *= SPIN_FALL
     if prev["air_walk"]:
@@ -74,12 +78,13 @@ def check(directory):
     directory = Path(directory)
     rows = [json.loads(line) for line in (directory / "frames.jsonl").open()]
     raw = np.load(directory / "mario_bytes.npz")["raw"]
-    game = json.loads((directory / "summary.json").read_text())["game"]
+    summary = json.loads((directory / "summary.json").read_text())
+    game, who = summary["game"], summary.get("character", "mario")
     states = [state(r.tobytes(), game) for r in raw]
     errors, worst, skipped, kinds = [], [], 0, {}
     for i in range(1, len(rows)):
         gravity = np.array(rows[i]["gravity"])
-        want = predict(states[i - 1], states[i], gravity)
+        want = predict(states[i - 1], states[i], gravity, who)
         if want is None:
             skipped += not rows[i]["grounded"]
             continue
@@ -90,7 +95,7 @@ def check(directory):
         if error > TOLERANCE:
             worst.append(dict(frame=rows[i]["frame"], type=states[i]["type"], got=got, want=want))
     errors = np.array(errors)
-    return dict(trace=str(directory), game=game, frames=len(rows), checked=int(errors.size),
+    return dict(trace=str(directory), game=game, character=who, frames=len(rows), checked=int(errors.size),
                 skipped_airborne=skipped, jump_types=kinds,
                 exact=int((errors <= TOLERANCE).sum()),
                 max_error=float(errors.max()) if errors.size else 0.0, misses=worst[:20])

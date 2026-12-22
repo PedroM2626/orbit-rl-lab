@@ -6106,7 +6106,8 @@ impl State {
                 }
             }
             if let Some(moves) = physics.galaxy_moves {
-                if self.backflip_hold && !self.grounded && sub == 0 {
+                let frames = physics.galaxy_air.is_some_and(|a| a.frame_law.is_some());
+                if self.backflip_hold && !frames && !self.grounded && sub == 0 {
                     // The backflip keeps its backward speed, then loses a share of it every control.
                     self.backflip_air += 1;
                     if self.backflip_air > moves.backflip_hold {
@@ -6137,11 +6138,11 @@ impl State {
                 self.galaxy_lean = None;
                 self.galaxy_spun = false;
                 self.galaxy_flight = None;
-            } else if let Some(air) = self.galaxy_air_of(physics).filter(|_| {
+            } else if let Some(air) = self.galaxy_air_of(physics).filter(|air| {
                 !launched_jump
                     && !in_water
                     && !self.ground_pound
-                    && !self.backflip_hold
+                    && (!self.backflip_hold || air.frame_law.is_some())
                     && !self.riding_yoshi
                     && self.launch_lag == 0.0
                     && self.pole.is_none()
