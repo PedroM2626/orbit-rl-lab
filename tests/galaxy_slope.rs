@@ -13,6 +13,10 @@ fn try_level(degrees: f32, slope: Value) -> Result<CompiledLevel, String> {
 }
 
 fn try_walk(degrees: f32, slope: Value, walk: Value) -> Result<CompiledLevel, String> {
+    try_view(degrees, slope, walk, Value::Null)
+}
+
+fn try_view(degrees: f32, slope: Value, walk: Value, view: Value) -> Result<CompiledLevel, String> {
     // A floor through the origin that goes down towards +x.
     let (fall, run) = (degrees.to_radians().sin(), degrees.to_radians().cos());
     let at = |d: f32, z: f32| json!([d * run, -d * fall, z]);
@@ -38,6 +42,9 @@ fn try_walk(degrees: f32, slope: Value, walk: Value) -> Result<CompiledLevel, St
     });
     if !walk.is_null() {
         value["player_physics"]["ground_response"]["galaxy_walk"] = walk;
+    }
+    if !view.is_null() {
+        value["player_physics"]["galaxy_foot"]["view"] = view;
     }
     let level: Level = serde_json::from_value(value).map_err(|error| error.to_string())?;
     CompiledLevel::new(level, "").map_err(|error| error.to_string())
@@ -175,16 +182,46 @@ fn a_weak_jump_can_keep_the_slide() {
     assert!(with.x > 1.0 && with.x < slides, "{with}");
 }
 
-#[test]
-fn a_run_slantwise_over_a_tilted_floor_keeps_its_heading() {
-    let walk = json!({
+fn walk() -> Value {
+    json!({
         "top": 7.8, "slow_start_frames": 10, "inertia_stop": 0.94, "inertia_max": 0.9,
         "inertia_start": 0.95, "inertia_release": 0.85, "inertia_after_jump": 0.8,
         "inertia_over_speed": 0.8, "after_jump_frames": 30,
         "targets": [0, 0.15, 0.25, 0.4, 0.5, 0.6, 0.8, 1.0],
         "raise": [0.15, 0.3, 0.45, 0.6, 0.7, 0.85, 0.99],
-        "lower": [0.02, 0.2, 0.4, 0.5, 0.65, 0.75, 0.98], "stick_delay_frames": 1, "turn": {}});
-    let c = try_walk(30.0, json!({}), walk).unwrap();
+        "lower": [0.02, 0.2, 0.4, 0.5, 0.65, 0.75, 0.98], "stick_delay_frames": 1, "turn": {}})
+}
+
+#[test]
+fn a_run_away_from_the_camera_follows_its_view_laid_on_the_floor() {
+    // Twisty Trials looks 34.3 degrees down. In 2,467 recorded controls on floors of up to
+    // 44 degrees this heading is off by 0.1 degrees in the median.
+    let view = json!([0.0, -0.564, -0.8258]);
+    let c = try_view(30.0, json!({}), walk(), view).unwrap();
+    let run = |stick: [f32; 2]| {
+        let mut s = landed(&c);
+        for _ in 0..60 {
+            s.step(&c, &[stick[0], stick[1], 0., 0., 0.]);
+        }
+        s.velocity
+    };
+    let (sin, cos) = 30f32.to_radians().sin_cos();
+    let ahead = run([0., -1.]);
+    // The level heading, before the floor tilts the velocity.
+    let heading = |v: Vec3| -v.x / v.z / (cos * cos);
+    assert!(
+        (heading(ahead) - 0.564 / 0.8258 * sin * cos).abs() < 2e-3,
+        "{ahead}"
+    );
+    assert!((ahead.length() - 7.8).abs() < 0.05, "{ahead}");
+    // A slanting stick keeps its heading.
+    let aslant = run([0.6, -0.8]);
+    assert!((heading(aslant) - 0.75).abs() < 2e-3, "{aslant}");
+}
+
+#[test]
+fn a_run_slantwise_over_a_tilted_floor_keeps_its_heading() {
+    let c = try_walk(30.0, json!({}), walk()).unwrap();
     let mut s = landed(&c);
     for _ in 0..60 {
         s.step(&c, &[-0.8, 0.6, 0., 0., 0.]);

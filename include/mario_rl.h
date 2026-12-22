@@ -22,6 +22,9 @@ int mrl_restore(void *handle, const void *snapshot, const uint8_t *mask, float *
 /* For a copy that follows a running game: puts environment `index` at pose[9] = position, velocity
  * and up (metres) and keeps its mechanisms' clock. An ended episode goes on. observations: 64 floats. */
 int mrl_follow(void *handle, size_t index, const float *pose, int grounded, float *observations);
+/* Sets the motion clock (seconds) of the mesh with id `mesh`, for a mechanism that the running game
+ * started at another time. The next step or mrl_follow shows it. */
+int mrl_set_mesh_clock(void *handle, size_t index, const char *mesh, float seconds);
 /* Live reload (level editors): moves environment `index` of a snapshot taken from an
  * EARLIER version of the level into this batch, which was built from the edited level.
  * Position, velocity, clock, score and each per-object table whose object count is

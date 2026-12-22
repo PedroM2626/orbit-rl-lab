@@ -397,3 +397,68 @@ little on the policy runs and lost a little on the scripts, so it was left out.
 For Mario the older sets move by a few centimetres ([record](../benchmarks/petari_luigi_20261221.json)). The
 targets of 0.5, 0.2 and 0.05 m are met on neither kind of policy run; the scripts on flat floors
 reach about 0.2 m.
+
+### Rules found by testing trained policies, 22 December 2026
+
+Networks trained with these rules were run in Dolphin, and each fall was compared with the simulator. That
+showed rules that no script had reached. All of them come from the Petari source, and the recordings
+only check them:
+
+- **Jumps off a steep floor.** The heading, the motion and the stick decide between a jump that takes the
+  slide along, a first jump without the spin, and a weak jump. See `weak_jump` in the [level format](LEVELS.md).
+- **Late spin.** A spin in the air can start in the second 60 Hz frame of a control.
+- **Knock-down.** A long jump square into a wall throws Mario back and leaves him on the floor. He
+  gets up alone after 68 frames, or with the jump button after 15.
+- **Electric shock.** A wire holds him still for a second, in the air too, and then throws him back. The
+  contact shape is an upright cylinder, not a sphere, and it sits lower in a long jump.
+- **Lower body in a long jump.** Walls are looked for 0.4 m above his feet instead of 0.6 m, so
+  he passes over ledges that the simulator took for walls.
+
+- **Weak jumps from a slide.** In 33 jumps off floors of 44 degrees or more, a weak jump keeps none of the run. It
+  keeps the slide down the slope, less the part that presses him into the floor. The lost walk speed
+  stays lost, so he slides at once when he lands on the next steep floor. The pressing part
+  (`5.1 + 15 exp(-frames / 2.2)` m/s) is fitted to 40 landings; it is not read from the source.
+
+A defect of our own mattered as much. On a tilted floor the simulator laid the run on the slope twice
+in each frame, which doubled the sideways drift and could turn Mario by itself. All networks trained before
+22 December 2026, 02:30, learned with it. With the correction and the weak-jump rule, the mean error after 15
+controls (0.5 s) fell in all four sets of Twisty runs: 0.88 to 0.80 m, 0.66 to 0.57 m, 0.90 to 0.85 m and
+0.80 to 0.73 m. The rules were found in the second set only. Sweet Sweet has no such floors and stays at
+0.51 m.
+
+Two more defects were not movement rules. The belts of Sweet Sweet ran with the wrong phase in the live
+observation. The phase now comes from 32 belt pieces read in two running games. The last belts start when Mario crosses a plane, not when
+he comes near (`"kind": "beyond"`).
+
+The second round compared every control of the recorded runs with the simulator.
+It found these:
+
+- **Camera and tilted floors.** The game lays the direction of its camera on the floor, but only for a stick
+  pushed straight ahead (`galaxy_foot.view`). It replaces a fitted sideways drift.
+- **Ground pound.** It never starts from a long jump without a spin, nor less than 1 m above a floor. A pound
+  that starts in a spin hangs for 20 controls instead of 7. It then falls at up to 99 m/s, where the simulator had
+  stopped at 21 m/s. The landing holds Mario still on any slope. The jump button frees him after 5 frames and
+  the stick after 15, or 45 after a spin. If the floor vanishes, the pound goes on.
+- **Narrow body.** While he crouches and through a whole long jump, the sphere that meets the walls shrinks from
+  0.6 m to 0.4 m.
+- **Wall jumps.** The simulator's old, easy wall jump still worked next to the ported rule. About 35 recorded
+  presses beside one wall of Sweet Sweet never gave a wall jump in the game, and always gave one in the
+  simulator. One network had learned to rely on it and fell. Walls with the codes `NotWallJump` and
+  `NoAction` now refuse it too.
+- **Jump button.** Letting the button go doubles the gravity until the top of the jump. Pressing it again changes
+  nothing: the gravity stayed doubled in all 339 recorded controls with a second press. This rule is measured, not read
+  from the source. The simulator had given the height back, up to 0.7 m.
+- **Steepest floor.** The rays around his feet accept floors up to 59 degrees, not 57.
+
+The mean error after 15 controls (0.5 s), on runs recorded before the rules were written, with all rules of this
+round:
+
+| Recorded runs | Before | After |
+|---|---:|---:|
+| Twisty Trials, network 6 | 0.573 m | 0.500 m |
+| Twisty Trials, network 8 | 0.857 m | 0.736 m |
+| Sweet Sweet, network 6 | 0.367 m | 0.262 m |
+
+The rules were found on these runs, so this is not a check on new data. What remains on Twisty is mostly one
+frame (1/60 s) of difference in when a spin, a landing or a stored jump begins. Networks trained before
+22 December 2026, 05:00, learned without these rules, and before 06:20 without the one for the jump button.

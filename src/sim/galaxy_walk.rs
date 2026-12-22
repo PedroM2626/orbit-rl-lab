@@ -31,6 +31,8 @@ pub(super) struct Walk {
     sticks: [f32; HISTORY],
     /// The history comes from the air he has just left.
     held: bool,
+    /// He gets up from a ground pound, and took the first frame of the walk with that.
+    gets_up: bool,
     /// Simulator time of the last control that used this rule; `None` before the first.
     at: Option<f32>,
     /// Speed this rule gave the last control, in m/s.
@@ -90,6 +92,10 @@ impl Walk {
             self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
             // Mario::stopWalk also takes the start spin away for two frames.
             self.plain = if stops { 2 } else { 0 };
+            if std::mem::take(&mut self.gets_up) {
+                self.w = walk.targets[self.index as usize] * (1.0 - walk.inertia_start);
+                self.before = self.w;
+            }
             return;
         }
         self.plain = 0;
@@ -126,6 +132,13 @@ impl Walk {
         self.held = true;
         self.sticks.rotate_right(1);
         self.sticks[0] = amplitude;
+    }
+    /// He walks off after a ground pound, through which the game went on reading the stick.
+    pub(super) fn gets_up(&mut self, amplitude: f32) {
+        self.held = false;
+        self.hold(amplitude, true);
+        (self.gets_up, self.at) = (true, None);
+        (self.w, self.slow) = (0.0, 0);
     }
     /// A jump leaves him this share of the walk speed, also for when he lands.
     pub(super) fn loses(&mut self, share: f32) {

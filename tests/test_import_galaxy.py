@@ -295,6 +295,18 @@ class ImportTests(unittest.TestCase):
                     if floor == 18:
                         self.assertTrue(any("SinkPoison" in warning for warning in result["import_report"]["warnings"]))
 
+    def test_walls_that_forbid_wall_jumps_keep_their_code(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_fixture(root)
+            for wall, surface in ((0, "KCL_GROUP_0"), (1, "KCL_NO_WALL_JUMP_0"), (2, "KCL_GROUP_0"), (8, "KCL_NO_WALL_JUMP_0")):
+                with self.subTest(wall=wall):
+                    (root / "ObjectData/Block.arc").write_bytes(archive({
+                        "Block.kcl": kcl(), "Block.pa": bcsv([{"Floor_code": 0, "Wall_code": wall}]),
+                    }))
+                    result = GalaxyImporter(root, "TestGalaxy").build()
+                    self.assertTrue(all(mesh["surfaces"] == [surface] for mesh in result["meshes"]))
+
 
 def stage_row(name, **fields):
     """A placement row with every Galaxy argument/switch explicitly unset (-1), like real BCSV."""

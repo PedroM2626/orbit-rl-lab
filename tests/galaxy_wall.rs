@@ -262,3 +262,34 @@ fn a_long_jump_just_below_the_top_of_a_wall_does_not_knock_him_down() {
     assert!(falls_back(-1.0));
     assert!(!falls_back(-0.2));
 }
+
+#[test]
+fn a_press_beside_a_wall_that_does_not_hold_him_is_no_wall_jump() {
+    let c = arena(true);
+    let mut s = thrown(&c, 2.35, -4.0);
+    for control in 0..8 {
+        // The stick along the wall, a little into it.
+        s.step(&c, &[0.2, 1., (control % 2) as f32, 0., 0.]);
+        assert!(s.velocity.y < 0.0, "{control}: {}", s.velocity);
+    }
+    assert!(s.position.x > 2.4, "{}", s.position.x);
+}
+
+#[test]
+fn a_wall_that_forbids_wall_jumps_does_not_hold_him() {
+    for (surface, holds) in [("KCL_GROUP_0", true), ("KCL_NO_WALL_JUMP_0", false)] {
+        let mut value = serde_json::to_value(&arena(true).level).unwrap();
+        value["platforms"].as_array_mut().unwrap().truncate(1);
+        value["meshes"] = json!([{"id": "wall", "surfaces": [surface, surface],
+            "vertices": [[3, -1, -20], [3, 50, -20], [3, 50, 20], [3, -1, 20]],
+            "triangles": [[0, 2, 1], [0, 3, 2]]}]);
+        let level: Level = serde_json::from_value(value).unwrap();
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = thrown(&c, 2.0, -1.0);
+        let held = (0..12).any(|_| {
+            s.step(&c, &RIGHT);
+            s.velocity.length() < 1e-3
+        });
+        assert_eq!(held, holds, "{surface}");
+    }
+}

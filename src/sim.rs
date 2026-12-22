@@ -1676,6 +1676,20 @@ struct StepEdge {
     fresh: bool,
 }
 
+/// The landing of a Galaxy pound (Mario::procHipDrop).
+#[derive(Clone, Copy, Debug)]
+struct PoundRest {
+    /// 60 Hz frames since he met the floor.
+    frames: u32,
+    /// The pound began in a spin, whose landing lasts longer.
+    spin: bool,
+    /// Frame of the fall that goes on if the floor leaves him.
+    fall: u32,
+}
+
+/// The fastest a Galaxy pound falls: `mLimitSpeedHipDrop` and one more frame of its gravity.
+const POUND_FALL_LIMIT: f32 = 99.0;
+
 fn galaxy_pound_fall_speed(frame: u32) -> f32 {
     // Downward displacement in cm/Wii frame. After the first two frames,
     // displacement approaches 165 cm, retaining 92% of the gap per frame.
@@ -2137,9 +2151,15 @@ pub struct State {
     /// The jump button went down just before a landing, under `player_physics.galaxy_jump`.
     #[serde(skip)]
     jump_stored: bool,
+    /// The button was let go since the last jump began, under `player_physics.galaxy_jump`.
+    #[serde(skip)]
+    jump_let_go: bool,
     /// What he does at a wall (`galaxy_wall`).
     #[serde(skip)]
     galaxy_wall: galaxy_wall::Wall,
+    /// How far the sphere of his body has shrunk, under `galaxy_foot.stance`.
+    #[serde(skip)]
+    low_body: galaxy_stance::LowBody,
     /// An electric shock that holds him (`galaxy_shock`).
     #[serde(skip)]
     galaxy_shock: Option<galaxy_shock::Shock>,
@@ -2195,6 +2215,9 @@ pub struct State {
     galaxy_pound_index: Option<u32>,
     #[serde(skip)]
     galaxy_pound_release: u32,
+    /// He sits on the floor after a pound, under `galaxy_moves.pound_fall_frame`.
+    #[serde(skip)]
+    pound_rest: Option<PoundRest>,
     /// Controls a Galaxy turn has swung the heading.
     turn_index: u32,
     #[serde(skip)]
@@ -2702,11 +2725,13 @@ impl State {
             air_spin_pending: false,
             air_spin_from_long_jump: false,
             jump_stored: false,
+            jump_let_go: false,
             sinking: false,
             wall_push: Vec3::ZERO,
             galaxy_walk_spins: false,
             slope: Default::default(),
             galaxy_wall: Default::default(),
+            low_body: Default::default(),
             galaxy_shock: None,
             airborne_from_jump: false,
             directional_spin: None,
@@ -2735,6 +2760,7 @@ impl State {
             launch_lag_forward: 0.0,
             galaxy_pound_index: None,
             galaxy_pound_release: 0,
+            pound_rest: None,
             turn_index: 0,
             crouch_held: false,
             ground_pound: false,
@@ -2858,11 +2884,13 @@ impl State {
         self.air_spin_pending = false;
         self.air_spin_from_long_jump = false;
         self.jump_stored = false;
+        self.jump_let_go = false;
         self.sinking = false;
         self.wall_push = Vec3::ZERO;
         self.galaxy_walk_spins = false;
         self.slope = Default::default();
         self.galaxy_wall_reset();
+        self.low_body = Default::default();
         self.galaxy_shock = None;
         self.airborne_from_jump = false;
         self.directional_spin = None;
@@ -2886,6 +2914,7 @@ impl State {
         self.launch_lag = 0.0;
         self.launch_lag_forward = 0.0;
         self.galaxy_pound_index = None;
+        self.pound_rest = None;
         self.turn_index = 0;
         self.npc_throw = Default::default();
         self.hover_target = f32::NAN;
@@ -4148,6 +4177,69 @@ impl State {
             }
         }
     }
+    /// A Galaxy pound meets the floor, which stops him.
+    fn lands_pound(&mut self, physics: &crate::level::PlayerPhysics) {
+        if let Some(first_fall) = physics.galaxy_moves.and_then(|m| m.pound_fall_frame) {
+            self.pound_rest = Some(PoundRest {
+                frames: 0,
+                spin: self.galaxy_pound_release > first_fall,
+                fall: self.galaxy_pound_index.unwrap_or(0).saturating_sub(1),
+            });
+            self.velocity = Vec3::ZERO;
+        }
+    }
+    /// Ends the pound, or the rest after it, that a pose copied from the game contradicts.
+    fn follow_pound(&mut self, physics: &crate::level::PlayerPhysics) {
+        let rise = self.velocity.dot(self.up);
+        let level = (self.velocity - self.up * rise).length();
+        let moves = rise > 0.1 || level > 0.3;
+        if self.ground_pound && (self.grounded || moves) {
+            if self.grounded && !moves {
+                self.lands_pound(physics);
+            }
+            self.ground_pound = false;
+            self.galaxy_pound_index = None;
+        }
+        if self.pound_rest.is_some() && moves {
+            self.pound_rest = None;
+        }
+    }
+    /// One control on the floor after a pound: whether it still holds him. The jump button frees
+    /// him after 5 frames; the stick after 15, or 45 when the pound began in a spin, and he walks
+    /// from the next control on. If the floor leaves him, the pound goes on.
+    fn pound_rests(&mut self, action: &[f32; 5]) -> bool {
+        let Some(mut rest) = self.pound_rest.take() else {
+            return false;
+        };
+        if !self.grounded {
+            if self.velocity.dot(self.up) <= 0.0 && !self.in_water && self.pole.is_none() {
+                self.ground_pound = true;
+                self.galaxy_pound_index = Some(rest.fall);
+            }
+            return false;
+        }
+        rest.frames += 2;
+        let jumps = action[2] > 0.5 && !self.jump_held && rest.frames > 5;
+        let stick = action[0].hypot(action[1]).min(1.0);
+        let walks = stick > 0.1 && rest.frames > 2 + if rest.spin { 45 } else { 15 };
+        if walks && !jumps {
+            self.galaxy_walk.gets_up(stick);
+        }
+        if jumps || walks {
+            return false;
+        }
+        self.pound_rest = Some(rest);
+        true
+    }
+    /// How fast he may fall.
+    fn fall_limit(&self, physics: &crate::level::PlayerPhysics) -> f32 {
+        let pound = physics.galaxy_moves.and_then(|m| m.pound_fall_frame);
+        if self.ground_pound && pound.is_some() {
+            POUND_FALL_LIMIT
+        } else {
+            physics.terminal_speed
+        }
+    }
     fn apply_flight_gravity(&mut self, delta: Vec3, terminal_speed: f32) {
         self.velocity = (self.velocity + delta).clamp_length_max(65.0);
         let falling = self.velocity.dot(self.up);
@@ -4332,6 +4424,10 @@ impl State {
             action = [0.0, 0.0, action[2], 0.0, 0.0];
         }
         if self.galaxy_shock.is_some() {
+            lies = true;
+            action = [0.0, 0.0, action[2], 0.0, 0.0];
+        }
+        if self.pound_rests(&action) {
             lies = true;
             action = [0.0, 0.0, action[2], 0.0, 0.0];
         }
@@ -4524,6 +4620,7 @@ impl State {
             && !self.source_flight(physics)
             && self.galaxy_burn.is_none()
             && !running_on
+            && !self.refuses_pound(c, galaxy_air)
         {
             self.ground_pound = true;
             self.long_jump = false;
@@ -4531,6 +4628,12 @@ impl State {
         }
         let previous_crouch_held = self.crouch_held;
         self.crouch_held = crouch_down;
+        self.low_body.control(
+            self.grounded,
+            crouch_down,
+            self.long_jump,
+            self.galaxy_wall.is_blown(),
+        );
         let mut ds_drive = None;
         let half_control = SUBSTEPS / 2;
         let measured_yoshi =
@@ -4766,6 +4869,11 @@ impl State {
             let launched = self.update_thrower_hold(c, body_radius);
             let (right, forward) = tangent(self.up);
             let mut desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
+            if let Some(view) = self.foot_rules.and_then(|foot| foot.view) {
+                if self.grounded {
+                    desired = self.laid_by_view(view, desired);
+                }
+            }
             if sub % half_control == 0 && measured_yoshi && !in_water {
                 if self
                     .yoshi_flight
@@ -5258,6 +5366,8 @@ impl State {
                     self.coyote = 0.0;
                     self.support = None;
                 } else if self.wall_timer > 0.0
+                    // The walls of `galaxy_wall` have a jump of their own.
+                    && physics.galaxy_wall.is_none()
                     && !self.hover_spent
                     && self.hover_target.is_nan()
                     && !self.source_flight(physics)
@@ -5902,6 +6012,9 @@ impl State {
             if !self.long_jump {
                 gscale *= physics.air_gravity_scale;
             }
+            if launched_jump || self.grounded {
+                self.jump_let_go = false;
+            }
             if let Some(response) = sampled_flight {
                 // The measured input transition arrives between the two 60 Hz samples.
                 let held = if sub < half_control {
@@ -5909,6 +6022,11 @@ impl State {
                 } else {
                     self.jump_held
                 };
+                if jump_rule.is_some() {
+                    // Letting go counts for the rest of the rise, whatever he presses later.
+                    self.jump_let_go |= sub >= half_control && !held;
+                }
+                let held = held && !self.jump_let_go;
                 gscale = response.gravity_scale
                     * if !held && rising_speed > 0.0 {
                         response.release_multiplier
@@ -6380,7 +6498,12 @@ impl State {
             let ds_ground = ds_drive.filter(|drive| drive.vertical.is_none() && !in_water);
             let n64_slope_ground = physics.n64_slope_sliding && self.grounded && !in_water;
             let foot_walks = self.foot_rules.is_some() && self.grounded && stays_down;
-            if let Some(foot) = self.foot_rules.filter(|_| foot_walks) {
+            if self.pound_rest.is_some() && foot_walks {
+                // Not even a steep floor moves him.
+                self.velocity = Vec3::ZERO;
+                self.slope = Default::default();
+                gravity_step = Vec3::ZERO;
+            } else if let Some(foot) = self.foot_rules.filter(|_| foot_walks) {
                 let heading = planar.normalize_or_zero();
                 let along = heading - self.floor_normal * heading.dot(self.floor_normal)
                     + self.cross_slope_drift(foot, heading).unwrap_or(Vec3::ZERO);
@@ -6421,10 +6544,11 @@ impl State {
                 flight_gravity = Vec3::ZERO;
                 self.velocity += gravity_step;
             }
-            self.velocity = self.velocity.clamp_length_max(65.0);
+            let fall_limit = self.fall_limit(physics);
+            self.velocity = self.velocity.clamp_length_max(fall_limit.max(65.0));
             let falling = self.velocity.dot(self.up);
-            if falling < -physics.terminal_speed && galaxy_fire_drive.is_none() {
-                self.velocity -= self.up * (falling + physics.terminal_speed);
+            if falling < -fall_limit && galaxy_fire_drive.is_none() {
+                self.velocity -= self.up * (falling + fall_limit);
             }
             if let Some(v) = pole_velocity {
                 self.velocity = v;
@@ -6453,10 +6577,17 @@ impl State {
                 let delta = self.velocity * DT;
                 let disp = delta.length();
                 let horiz_disp = (delta - self.up * delta.dot(self.up)).length();
-                if horiz_disp > body_radius * 0.55 {
+                // A Galaxy pound falls more than his own size in a substep. `galaxy_foot` looks for
+                // the floor along his whole way.
+                let plunges = self.fall_limit(physics) > physics.terminal_speed
+                    && self.foot_rules.is_none()
+                    && disp > body_radius * 0.9;
+                if horiz_disp > body_radius * 0.55 || plunges {
                     let hit_dist = self.ray_distance(c, self.position, delta, disp + body_radius);
                     if hit_dist < disp + body_radius {
-                        let stop = (hit_dist - body_radius).max(0.0);
+                        // The pound sinks a little into the floor it is to land on.
+                        let sink = if plunges { 0.05 } else { 0.0 };
+                        let stop = (hit_dist - body_radius + sink).max(0.0);
                         self.position += delta.normalize_or_zero() * stop;
                     } else {
                         self.position += delta;
@@ -7030,6 +7161,9 @@ impl State {
                 }
                 self.long_jump = false;
                 self.backflip_hold = false;
+                if ground_pound_attack && !in_water {
+                    self.lands_pound(physics);
+                }
                 self.galaxy_pound_index = None;
                 // The lava decides on the next control what its landing does.
                 if matches!(self.air_reaction, Some(AirReaction::LavaBoost { .. })) {
@@ -7643,8 +7777,38 @@ impl State {
         Some((normal, depth))
     }
 
+    /// Under the frame law a pound never starts from a long jump without a spin, nor with the feet
+    /// less than `POUND_HEIGHT` above a floor.
+    fn refuses_pound(&self, c: &CompiledLevel, air: Option<crate::level::GalaxyAir>) -> bool {
+        const POUND_HEIGHT: f32 = 1.0;
+        if air.is_none_or(|air| air.frame_law.is_none()) {
+            return false;
+        }
+        let reach = POUND_HEIGHT + self.body_radius();
+        self.long_jump || self.ray_distance(c, self.position, -self.up, reach) < reach
+    }
+
+    /// The stick `desired` as the game turns it on a tilted floor: only one pushed straight ahead
+    /// takes the turn that laying the camera's `view` on the floor makes.
+    fn laid_by_view(&self, view: Vec3, desired: Vec3) -> Vec3 {
+        let level = |v: Vec3| (v - self.up * v.dot(self.up)).normalize_or_zero();
+        let ahead = level(view);
+        if desired.dot(ahead) < 0.998 * desired.length() || ahead == Vec3::ZERO {
+            return desired;
+        }
+        let normal = self.floor_normal;
+        let laid = level(view - normal * view.dot(normal));
+        if laid == Vec3::ZERO {
+            return desired;
+        }
+        Quat::from_rotation_arc(ahead, laid) * desired
+    }
+
     /// Downhill drift for a level `heading` straight across the floor's slope.
     fn cross_slope_drift(&self, foot: crate::level::GalaxyFoot, heading: Vec3) -> Option<Vec3> {
+        if foot.view.is_some() {
+            return None;
+        }
         let normal = self.floor_normal;
         let down = normal * normal.dot(self.up) - self.up;
         let slope = down.length();
@@ -7665,6 +7829,7 @@ impl State {
         idle: bool,
     ) {
         let radius = self.body_radius();
+        let steepest = foot.stance.map_or(0.55, |_| galaxy_stance::STEEPEST);
         if let Some(stance) = foot.stance {
             let lands = !walking && incoming <= 0.0;
             if (walking && self.sinking || lands)
@@ -7687,7 +7852,7 @@ impl State {
             return;
         };
         let hit = self.floor_hit(c, feet + self.up * above, above + below);
-        let hit = hit.filter(|floor| floor.normal.dot(self.up) > 0.55);
+        let hit = hit.filter(|floor| floor.normal.dot(self.up) > steepest);
         let Some(floor) = hit else {
             if let Some(stance) = foot.stance.filter(|_| walking) {
                 self.stance_holds(c, stance, walking, frame, idle);
@@ -9446,10 +9611,26 @@ impl Batch {
         state.velocity = velocity;
         state.up = up;
         state.grounded = grounded;
+        state.follow_pound(&self.compiled.player_physics);
         state.health = state.health.max(1);
         state.terminated = false;
         state.truncated = false;
         state.observe(&self.compiled, obs);
+        Ok(())
+    }
+    /// Sets the motion clock of the mesh `id`, for a copy that follows a running game whose
+    /// mechanism started at another time than here.
+    pub fn set_mesh_clock(&mut self, index: usize, id: &str, seconds: f32) -> Result<(), String> {
+        if !(seconds.is_finite() && seconds >= 0.0) {
+            return Err("a mesh clock cannot be negative".into());
+        }
+        let (moving, meshes) = (&self.compiled.moving_meshes, &self.compiled.level.meshes);
+        let mesh = moving
+            .iter()
+            .position(|moving| meshes[moving.mesh].id == id);
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        let clock = mesh.and_then(|mesh| state.mesh_dyn.get_mut(mesh));
+        clock.ok_or_else(|| format!("no moving mesh {id}"))?.clock = seconds;
         Ok(())
     }
     pub fn goal_position(&self) -> Vec3 {

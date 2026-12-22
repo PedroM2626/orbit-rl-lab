@@ -547,7 +547,7 @@ pub enum MeshActivation {
         meters: f32,
     },
     /// Starts once the player's position reaches `offset` metres along `direction`, and never
-    /// stops: a switch area across the way, such as that of the last belt of Sweet Sweet Galaxy.
+    /// stops: a switch area across the way.
     Beyond {
         direction: Vec3,
         offset: f32,
@@ -3637,6 +3637,10 @@ pub struct GalaxyFoot {
     /// Downhill drift of a run straight across a slope, per sine of the slope and unit
     /// of forward speed. The recorded game shows none on any other heading.
     pub cross_slope_drift: f32,
+    /// Where the game's camera looks. The game lays this direction on the floor for a stick pushed
+    /// straight ahead, so a tilted floor turns the run. It replaces `cross_slope_drift`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub view: Option<Vec3>,
     /// The three rays by which the game decides that he stands (opt-in).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stance: Option<GalaxyStance>,
@@ -3744,6 +3748,8 @@ pub struct GalaxyStance {
     /// The sphere of his body, which meets the walls: its middle above his feet and its radius.
     pub body_height: f32,
     pub body_radius: f32,
+    /// Its radius while he crouches and through a long jump.
+    pub low_radius: f32,
 }
 impl Default for GalaxyStance {
     fn default() -> Self {
@@ -3754,6 +3760,7 @@ impl Default for GalaxyStance {
             slip: 0.06,
             body_height: 0.7,
             body_radius: 0.6,
+            low_radius: 0.4,
         }
     }
 }
@@ -3764,6 +3771,7 @@ impl Default for GalaxyFoot {
             step_down: 0.3,
             wall_radius: 0.45,
             cross_slope_drift: 0.65,
+            view: None,
             stance: None,
             slope: None,
         }
@@ -3775,6 +3783,9 @@ impl GalaxyFoot {
             .into_iter()
             .all(|value| value.is_finite() && value > 0.0 && value < 2.0)
             && (0.0..2.0).contains(&self.cross_slope_drift)
+            && self
+                .view
+                .is_none_or(|view| (view.length_squared() - 1.0).abs() < 0.01)
             && self.slope.is_none_or(|slope| slope.validate())
             && self.stance.is_none_or(|stance| {
                 [
@@ -3784,6 +3795,7 @@ impl GalaxyFoot {
                     stance.slip,
                     stance.body_height,
                     stance.body_radius,
+                    stance.low_radius,
                 ]
                 .into_iter()
                 .all(|value| (0.0..=1.0).contains(&value))

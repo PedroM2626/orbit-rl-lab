@@ -29,8 +29,30 @@ pub(super) fn face_depth(
     let push = (radius * radius - aside).sqrt() - out;
     (push > 0.0 && push <= thickness).then_some(push)
 }
+/// Cosine of the steepest floor that holds him (`Mario::_3C`), 59 degrees.
+pub(super) const STEEPEST: f32 = 0.515;
 /// The thickness of the collision of the courses, in metres.
 pub(super) const THICKNESS: f32 = 0.4;
+
+/// The sphere of his body shrinks while he crouches and through a whole long jump
+/// (MarioActor::calcCenterPos): 1 is as small as it gets.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct LowBody {
+    share: f32,
+    /// He left the floor in a long jump and has not met one since.
+    flight: bool,
+}
+impl LowBody {
+    /// The two frames of a control.
+    pub(super) fn control(&mut self, grounded: bool, crouch: bool, long_jump: bool, blown: bool) {
+        self.flight = !grounded && !blown && (long_jump || self.flight);
+        self.share = if self.flight || grounded && crouch {
+            1.0 - (1.0 - self.share) * 0.8 * 0.8
+        } else {
+            self.share * 0.9 * 0.9
+        };
+    }
+}
 
 impl State {
     /// Meets a triangle of a wall with the sphere of his body, if the level has the game's.
@@ -50,14 +72,14 @@ impl State {
         let up = self.up;
         let middle = self.position + up * (rule.body_height - self.body_radius());
         let local = rotation.conjugate() * (middle - position);
-        let contact = shape.scaled_triangle_contact(local, rule.body_radius, scale);
-        let push = contact.and_then(|(normal, depth)| {
-            face_depth(face, normal, depth, rule.body_radius, THICKNESS)
-        });
+        let radius = rule.body_radius + (rule.low_radius - rule.body_radius) * self.low_body.share;
+        let contact = shape.scaled_triangle_contact(local, radius, scale);
+        let push =
+            contact.and_then(|(normal, depth)| face_depth(face, normal, depth, radius, THICKNESS));
         let normal = rotation * face;
         let slope = normal.dot(up);
         // Floors belong to the rays around his feet.
-        let Some(push) = push.filter(|_| slope <= 0.55) else {
+        let Some(push) = push.filter(|_| slope <= STEEPEST) else {
             return true;
         };
         self.resolved = true;
@@ -127,14 +149,14 @@ impl State {
             .then(|| self.floor_hit(c, low, BELOW))
             .flatten()
             .map_or(self.floor_normal, |floor| floor.normal);
-        let normal = if below.dot(up) > 0.55 { below } else { up };
+        let normal = if below.dot(up) > STEEPEST { below } else { up };
         let front = self.galaxy_front();
         let ahead = (front - normal * front.dot(normal)).normalize_or_zero() * rule.radius;
         let feet = self.position - up * (self.body_radius() - rule.reach);
         [0.0, 1.0, 2.0].map(|third| {
             let turn = Quat::from_axis_angle(normal, third * std::f32::consts::TAU / 3.0);
             self.floor_hit(c, feet + turn * ahead, 2.0 * rule.reach)
-                .filter(|floor| floor.normal.dot(up) > 0.55)
+                .filter(|floor| floor.normal.dot(up) > STEEPEST)
         })
     }
 
@@ -171,7 +193,7 @@ impl State {
         let feet = self.position - up * (radius - rule.reach);
         let below = self
             .floor_hit(c, feet, 2.0 * rule.reach)
-            .filter(|floor| floor.normal.dot(up) > 0.55);
+            .filter(|floor| floor.normal.dot(up) > STEEPEST);
         self.grounded = true;
         self.support = hold.support;
         self.ground_velocity = hold.velocity;

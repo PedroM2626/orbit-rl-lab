@@ -187,3 +187,119 @@ fn bad_settings_are_refused() {
         assert!(CompiledLevel::new(level, "").is_err(), "{path}");
     }
 }
+
+/// The distance to the wall at which a jump along the floor and into it ends.
+fn gap_after_a_jump(long: bool) -> f32 {
+    // Without the knock-down that a long jump into a wall gives.
+    let c = arena(|p| p["galaxy_wall"] = json!({"blown_share": 0.0}));
+    let mut s = standing(&c, -45.0);
+    s.position.z = -6.0;
+    for _ in 0..40 {
+        s.step(&c, &[0.9, 0.4, 0., 0., 0.]);
+    }
+    s.position.z = 1.8;
+    s.step(&c, &[0.9, 0.4, 1., long as u8 as f32, 0.]);
+    for _ in 0..14 {
+        s.step(&c, &[0.9, 0.4, 1., 0., 0.]);
+        assert!(!s.grounded);
+    }
+    3.0 - s.position.z
+}
+
+#[test]
+fn his_body_is_narrower_through_a_long_jump() {
+    let (long, high) = (gap_after_a_jump(true), gap_after_a_jump(false));
+    assert!((long - 0.4).abs() < 0.05, "{long}");
+    assert!((high - 0.6).abs() < 0.03, "{high}");
+}
+
+/// Falls from 25 m, spins `spin` controls before he pounds, and lands.
+fn pounded(c: &CompiledLevel, spin: Option<usize>) -> (State, f32) {
+    let mut s = standing(c, -20.0);
+    s.position.y += 25.0;
+    s.grounded = false;
+    for _ in 0..8 {
+        s.step(c, &REST);
+    }
+    if let Some(controls) = spin {
+        s.step(c, &[0., 0., 0., 0., 1.]);
+        for _ in 1..controls {
+            s.step(c, &REST);
+        }
+    }
+    let mut fastest = 0.0_f32;
+    for _ in 0..90 {
+        s.step(c, &[0., 0., 0., 1., 0.]);
+        fastest = fastest.max(-s.velocity.y);
+        if s.grounded {
+            return (s, fastest);
+        }
+    }
+    panic!("he never lands: {}", s.position);
+}
+fn pound(p: &mut Value) {
+    p["galaxy_moves"] = json!({
+        "backflip_delay": 1, "backflip_hold": 8, "backflip_decay": 0.961, "long_jump_lag": 0.195,
+        "long_jump_lag_forward": 0.082, "long_jump_rise_gain": 0.126, "long_jump_fall_loss": 0.108,
+        "pound_press_speed": 5.52, "pound_hang_controls": 7,
+        "pound_fall": [3.6, 17.79, 30.27, 40.83, 49.8, 57.4, 63.9, 69.4, 74.1, 78.1, 81.5, 84.4],
+        "pound_fall_frame": 17, "pound_spin_fall_frame": 42});
+    p["air_spin_response"] = json!({
+        "lift_speed": 7.05, "step": 0.3, "lift_controls": 11, "tail": [3.27, 1.14, -0.78, 0.0],
+        "tail_controls": 3, "release_speed": -1.62});
+}
+
+#[test]
+fn a_pound_falls_past_the_limit_of_other_falls_and_holds_him_on_the_floor() {
+    let c = arena(pound);
+    // Controls after the landing until the held stick moves him: 15 frames, or 45 after a spin.
+    for (spin, still) in [(None, 8), (Some(4), 23)] {
+        let (mut s, fastest) = pounded(&c, spin);
+        assert!((60.0..99.0).contains(&fastest), "{fastest}");
+        let from = s.position;
+        let held = (0..60)
+            .take_while(|_| {
+                s.step(&c, &RUN);
+                s.position.distance(from) < 1e-3
+            })
+            .count();
+        assert_eq!(held, still, "{spin:?}");
+    }
+}
+
+#[test]
+fn the_jump_button_ends_the_landing_of_a_pound_from_the_sixth_frame() {
+    let c = arena(pound);
+    for wait in 1..5 {
+        let (mut s, _) = pounded(&c, None);
+        for _ in 1..wait {
+            s.step(&c, &REST);
+        }
+        s.step(&c, &[0., 0., 1., 0., 0.]);
+        assert_eq!(s.velocity.y > 5.0, wait >= 3, "{wait}: {}", s.velocity);
+    }
+}
+
+#[test]
+fn a_floor_holds_him_up_to_59_degrees() {
+    for (degrees, holds) in [(58.0_f32, true), (60.5, false)] {
+        let rise = degrees.to_radians().tan() * 40.0;
+        let mut level = arena(pound).level.clone();
+        level.platforms.clear();
+        level.meshes[0].vertices = vec![
+            [-40.0, -rise, -30.0].into(),
+            [40.0, rise, -30.0].into(),
+            [40.0, rise, 30.0].into(),
+            [-40.0, -rise, 30.0].into(),
+        ];
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = State::new(&c, 0);
+        s.position = [0.0, 12.0, 0.0].into();
+        s.grounded = false;
+        let landed = (0..40).any(|_| {
+            s.step(&c, &[0., 0., 0., 1., 0.]);
+            s.grounded
+        });
+        assert_eq!(landed, holds, "{degrees} {}", s.position);
+    }
+}

@@ -21,6 +21,8 @@ struct Near {
     normal: Vec3,
     distance: f32,
     square: bool,
+    /// The course forbids wall jumps on it.
+    bare: bool,
 }
 #[derive(Clone, Copy, Debug)]
 struct Stick {
@@ -53,6 +55,11 @@ struct Blown {
     /// Frames in the air, then on the floor.
     frames: u32,
     down: bool,
+}
+impl Wall {
+    pub(super) fn is_blown(&self) -> bool {
+        self.blown.is_some()
+    }
 }
 /// How one frame at a wall moves him.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -130,7 +137,7 @@ impl State {
         };
         let centre = self.position + self.up * (height - self.body_radius());
         let mut walls: [Option<Near>; 3] = [None; 3];
-        let mut found = |normal: Vec3, offset: Vec3| {
+        let mut found = |normal: Vec3, offset: Vec3, bare: bool| {
             let distance = offset.length();
             let contact = offset / distance.max(1e-6);
             let depth = face_depth(
@@ -157,6 +164,7 @@ impl State {
                     normal,
                     distance,
                     square: normal.dot(offset) > 0.999 * distance,
+                    bare,
                 });
             }
         };
@@ -165,13 +173,16 @@ impl State {
             centre,
             rule.reach,
             |shape, o, (rotation, scale, _)| match shape {
-                Shape::Triangle { vertices, .. } => {
+                Shape::Triangle {
+                    vertices, props, ..
+                } => {
                     let [a, b, c] = vertices.map(|v| v * scale);
                     let point = o * scale;
                     let normal = (b - a).cross(c - a).normalize_or_zero();
                     found(
                         rotation * normal,
                         rotation * (point - closest_triangle(point, a, b, c)),
+                        props.no_wall_jump,
                     );
                 }
                 Shape::Box {
@@ -184,7 +195,11 @@ impl State {
                     let axis = offset.abs().max_position();
                     let mut normal = Vec3::ZERO;
                     normal[axis] = offset[axis].signum();
-                    found(rotation * (*turn * normal), rotation * (*turn * offset));
+                    found(
+                        rotation * (*turn * normal),
+                        rotation * (*turn * offset),
+                        false,
+                    );
                 }
                 Shape::Sphere { .. } => {}
             },
@@ -201,7 +216,7 @@ impl State {
         rise: f32,
         ahead: Option<Near>,
     ) -> Option<Near> {
-        let wall = ahead.filter(|wall| wall.square)?;
+        let wall = ahead.filter(|wall| wall.square && !wall.bare)?;
         let upright = wall.normal.dot(self.up).abs() < 10f32.to_radians().sin();
         let pushes = self.galaxy_wall.jumped || stick.dot(wall.normal) < -0.5;
         let body = self.body_radius();

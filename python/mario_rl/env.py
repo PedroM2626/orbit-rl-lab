@@ -135,6 +135,9 @@ def _bind(path: Path):
     if hasattr(lib, "mrl_follow"):
         lib.mrl_follow.argtypes = [ct.c_void_p, ct.c_size_t, f32, ct.c_int, f32]
         lib.mrl_follow.restype = ct.c_int
+    if hasattr(lib, "mrl_set_mesh_clock"):
+        lib.mrl_set_mesh_clock.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_char_p, ct.c_float]
+        lib.mrl_set_mesh_clock.restype = ct.c_int
     if hasattr(lib, "mrl_render"):
         lib.mrl_render.argtypes = [
             ct.c_void_p,
@@ -724,6 +727,15 @@ class BatchEnv:
         self._check(self._lib.mrl_follow(self._handle, index, pose, int(bool(grounded)), self.observations[index]))
         self._terminated[index] = self._truncated[index] = 0
         return self.observations
+
+    def set_mesh_clock(self, mesh, seconds, index=0):
+        """Set the motion clock of the mesh with id `mesh`, before the `follow` or step that shows it."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_set_mesh_clock"):
+            raise NativeError("Rebuild the native library to set the clock of a mechanism")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        self._check(self._lib.mrl_set_mesh_clock(self._handle, index, mesh.encode(), seconds))
 
     def restore(self, snapshot, mask=None):
         """Broadcast an exact state to all slots or a mask, without replaying actions."""

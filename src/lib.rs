@@ -491,6 +491,26 @@ pub unsafe extern "C" fn mrl_follow(
         batch.follow(index, pose, grounded != 0, out)
     })
 }
+/// Sets the motion clock of one mesh of environment `index`, in seconds, for a copy that follows
+/// a running game. The observation shows it from the next step or `mrl_follow` on.
+/// # Safety
+/// Valid batch; `id` is a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_set_mesh_clock(
+    batch: *mut Batch,
+    index: usize,
+    id: *const c_char,
+    seconds: f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if id.is_null() {
+            return Err("null mesh id".into());
+        }
+        let id = CStr::from_ptr(id).to_str().map_err(|e| e.to_string())?;
+        batch.set_mesh_clock(index, id, seconds)
+    })
+}
 /// Live reload for editors: copies environment `index` of `snapshot` (taken from a
 /// batch built from an earlier version of the level) into `batch`, which is built from
 /// the edited level. Kinematics, clock, score and every per-object table whose object

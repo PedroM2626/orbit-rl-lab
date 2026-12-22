@@ -118,7 +118,8 @@ impl SurfaceProps {
             .strip_prefix("SMS_BG_0x")
             .and_then(|value| u16::from_str_radix(value, 16).ok());
         let mut props = Self {
-            no_wall_jump: kind.is_some_and(|kind| matches!(kind, 0x0005 | 0x8005)),
+            no_wall_jump: kind.is_some_and(|kind| matches!(kind, 0x0005 | 0x8005))
+                || name.starts_with("KCL_NO_WALL_JUMP"),
             ..Self::default()
         };
         // `TBGCheckData::isUnk1`, `isSlider`, `isUnk2` and `isWetGround`.

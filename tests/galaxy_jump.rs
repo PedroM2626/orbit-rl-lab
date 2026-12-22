@@ -185,3 +185,34 @@ fn a_backflip_faces_ahead_and_the_stick_steers_it_that_way() {
     assert!(free < 0.75 * first, "{free}");
     assert!(held > free + 0.5, "{free} {held}");
 }
+
+/// The highest point of a standing jump with these controls of the button, held from then on.
+fn height(c: &CompiledLevel, button: &[f32]) -> f32 {
+    let mut s = State::new(c, 0);
+    for _ in 0..20 {
+        s.step(c, &[0.; 5]);
+    }
+    let floor = s.position.y;
+    (0..40)
+        .map(|control| {
+            let held = button.get(control).copied().unwrap_or(1.0);
+            s.step(c, &[0., 0., held, 0., 0.]);
+            s.position.y - floor
+        })
+        .take_while(|height| *height > 0.0)
+        .fold(0.0, f32::max)
+}
+
+#[test]
+fn a_button_let_go_counts_for_the_whole_rise() {
+    let c = arena(true);
+    let full = height(&c, &[1.]);
+    let mut never = vec![0.0; 40];
+    never[0] = 1.0;
+    let (low, again) = (height(&c, &never), height(&c, &[1., 0.]));
+    assert!((again - low).abs() < 1e-3, "{again} {low}");
+    assert!(full > low + 0.5, "{full} {low}");
+    // Without the rule a second press gives him the height back, as before.
+    let c = arena(false);
+    assert!(height(&c, &[1., 0.]) > height(&c, &never) + 0.5);
+}

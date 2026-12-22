@@ -94,3 +94,34 @@ fn a_stick_pulled_back_brakes_and_the_law_is_off_by_default() {
         "the option must not change existing files"
     );
 }
+
+/// Whether a crouch pressed `wait` controls after take-off starts a pound, which falls straight.
+fn pounds(c: &CompiledLevel, long: bool, wait: usize) -> bool {
+    let mut s = State::new(c, 0);
+    for _ in 0..80 {
+        s.step(c, &[0., 1., 0., 0., 0.]);
+    }
+    s.step(c, &[0., 1., 1., long as u8 as f32, 0.]);
+    for _ in 1..wait {
+        s.step(c, &[0., 1., 1., 0., 0.]);
+    }
+    assert!(!s.grounded);
+    for _ in 0..2 {
+        s.step(c, &[0., 1., 0., 1., 0.]);
+    }
+    s.grounded || s.velocity.y < -20.0
+}
+
+#[test]
+fn a_pound_needs_one_metre_of_height_and_never_leaves_a_long_jump() {
+    let c = arena(190.0, json!({}));
+    assert!(!pounds(&c, false, 1));
+    assert!(pounds(&c, false, 8));
+    assert!(!pounds(&c, true, 8));
+    // Without the frame law he pounds at any height, as before.
+    let mut level = c.level.clone();
+    let air = level.player_physics.as_mut().unwrap().galaxy_air.as_mut();
+    air.unwrap().frame_law = None;
+    let c = CompiledLevel::new(level, "").unwrap();
+    assert!(pounds(&c, false, 1) && pounds(&c, true, 8));
+}

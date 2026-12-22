@@ -38,6 +38,31 @@ def route_phase(course, first):
     return max(0, mechanism_phase(first) + (6 if course == "sweet-sweet" else 0))
 
 
+class LateBelts:
+    """The belts of Sweet Sweet that stand still until the camera shows them.
+
+    The simulator starts them where Mario crosses a plane, up to nine controls early or late,
+    which puts them up to 1 m wrong. The running game tells where they are.
+    """
+
+    def __init__(self, level):
+        self.belts = []
+        for mesh in level.get("meshes", []):
+            motion = mesh.get("motion") or {}
+            if (motion.get("activation") or {}).get("kind") == "beyond" and "path" in motion:
+                path = motion["path"]
+                self.belts.append((mesh["id"], mesh["position"][0], abs(path[0][0] - path[-1][0]), motion["path_speed"]))
+
+    def clocks(self, state):
+        """Seconds that each belt has run, by mesh. The first piece read is the one that starts nearest."""
+        if not self.belts or not state.get("belts"):
+            return {}
+        _, start, length, speed = min(self.belts, key=lambda belt: belt[1])
+        gone = start - state["belts"][0]
+        seconds = 0. if abs(gone) < .005 else gone % length / speed
+        return {belt[0]: seconds for belt in self.belts}
+
+
 def center_mechanisms(level):
     """Upgrade a pre-lava import in memory without invalidating its fixed replays."""
     rotations = {o["id"]: o["rotation"] for o in level.get("source_objects", []) if "rotation" in o}

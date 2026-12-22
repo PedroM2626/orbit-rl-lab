@@ -59,6 +59,9 @@ def arguments(argv=None):
     p.add_argument("--action-slip", type=float, default=0.0,
                    help="share of decisions in which the last action goes on instead of the chosen one, inside "
                         "NativeRollout CUDA graphs")
+    p.add_argument("--learning-rate", type=float, default=None,
+                   help="of the policy; by default 2.5e-4 from pixels and 3e-4 from the state")
+    p.add_argument("--entropy", type=float, default=0.01, help="weight of the policy's entropy in the loss")
     p.add_argument("--spin-actions", action="store_true",
                    help="replace the Sunshine dives of the action table by Galaxy spins")
     p.add_argument("--standing-anchors", type=int, nargs="?", const=3, default=0, metavar="CONTROLS",
@@ -343,7 +346,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         buffers = [torch.empty((t, n, sun.FEATURE_DIM), device=device) for _ in range(2 if args.overlap else 1)]
         repeat, gamma = 2, 0.995
     actor = Actor(model, precision=args.precision, compiler=args.compile, graphs=args.graphs,
-                  lr=2.5e-4 if pixels else 3e-4, clip=0.2, entropy=0.01)
+                  lr=args.learning_rate or (2.5e-4 if pixels else 3e-4), clip=0.2, entropy=args.entropy)
     intrinsic = Intrinsic(device, args.overlap) if args.rnd else None
     gae = GraphCall(lambda r, v, tail, d: advantages(r, v, tail, d, gamma, 0.95), args.graphs)
     starts = torch.as_tensor(first, device=device)

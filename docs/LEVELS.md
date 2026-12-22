@@ -595,6 +595,8 @@ frame of the control in which he lands. `landing_stick` (off by default, 0.9 in
 the game) decides what a landing leaves of the run: with the stick pushed
 further than this he runs on. Otherwise the third jump, a long jump and a spin
 stop him.
+With it a jump button let go doubles the gravity until the top of the jump, even if it is
+pressed again.
 
 `player_physics.galaxy_wall` is optional; `{}` takes the game's constants. On
 the way down, a wall within `reach` that the stick points to holds him for
@@ -606,6 +608,8 @@ speed, falls and lies on the floor without control. He gets up by himself after
 `blown_frames`, or with the jump button once `blown_wait` frames have passed.
 `"blown_share": 0` turns it off.
 Walls are looked for `centre` above his feet, or `low_centre` in a long jump.
+A press of the jump button beside a wall that does not hold him does nothing, and a mesh
+surface whose name starts with `KCL_NO_WALL_JUMP` never holds him.
 
 `player_physics.galaxy_shock` is optional and needs `galaxy_wall`; `{}` takes the
 game's constants. An electric rail then holds him still for `frames`, in the air too.
@@ -618,10 +622,22 @@ his feet (`low_centre` in a long jump).
 `radius` around his feet, decide whether he stands: one that meets a floor
 within `reach` of the height of his feet is enough. He sinks to the floor under
 him by `sink` per frame, and at rest he slips off an edge by `slip` per frame.
-Walls meet the sphere `body_radius` wide at `body_height` above his feet. In the
+Walls meet the sphere `body_radius` wide at `body_height` above his feet, which shrinks to
+`low_radius` while he crouches and through a whole long jump. Floors up to 59 degrees
+hold him. In the
 air he slides along walls and keeps his own speed for the moment they end.
 
-With `galaxy_air.frame_law` a backflip faces ahead and obeys the air control, and
+`galaxy_foot.view` is optional: the direction in which the game's camera looks, as a unit
+vector. The game lays it on the floor for a stick pushed straight ahead, so the run turns
+on a tilted floor; other directions keep their level heading. It replaces
+`cross_slope_drift`.
+
+With `galaxy_air.frame_law` a ground pound never starts from a long jump without a spin,
+nor less than 1 m above a floor. With `galaxy_moves.pound_fall_frame` it falls at up to
+99 m/s, past `terminal_speed`, and ends in a landing that holds him still on any slope: the
+jump button frees him after 5 frames, the stick after 15 (45 when the pound began in a
+spin, `pound_spin_fall_frame`). If the floor vanishes meanwhile, the pound goes on.
+With `frame_law` a backflip also faces ahead and obeys the air control, and
 `galaxy_moves.backflip_decay` no longer applies. With `galaxy_walk.turn` too, a stick
 pulled back within `near_floor` of a floor makes him land slipping, for up to
 `ready_frames`.
@@ -876,7 +892,7 @@ Galaxy imports use `shrink_to: 0.3`, following the [pinned CollapsePlane source]
 ```
 
 - `path_once` (non-looping path without `path_pauses`): the mesh travels the path once at `path_speed` and stays at its last point instead of ping-ponging.
-- `activation` (free-running meshes): when the motion clock starts. `{"kind": "always"}` is the default. `{"kind": "distance", "meters": m}` runs it while the player is that close. `{"kind": "beyond", "direction": [x, y, z], "offset": m}` starts it once the player's position reaches `offset` metres along the unit vector `direction`, and it never stops again: a switch area across the way. The last line of belts of Sweet Sweet Galaxy starts this way. A mesh with an activation other than `always` ignores `random_initial_phase_s`.
+- `activation` (free-running meshes): when the motion clock starts. `{"kind": "always"}` is the default. `{"kind": "distance", "meters": m}` runs it while the player is that close. `{"kind": "beyond", "direction": [x, y, z], "offset": m}` starts it once the player's position reaches `offset` metres along the unit vector `direction`, and it never stops again: a switch area across the way. The last line of belts of Sweet Sweet Galaxy uses it as an approximation: in the game they start when the camera first shows them, nine controls before to nine after this plane. A mesh with an activation other than `always` ignores `random_initial_phase_s`.
 - `trigger_delay` (seconds, any motion kind): the mesh's motion clock stays at zero until the character has stood on it, uninterrupted and grounded, for that long; from then on the clock runs from zero. A mesh nobody stands on never moves. This is SM64's `PlatformOnTrack` (waits 21 frames) and, with a delay of 0, the elevator.
 - After the trip ends (`path_once` + `trigger_delay` required): `trigger_return: true` sends the mesh back to the start once nobody stands on it and re-arms it when the character has stepped off (the elevator); `fall_gravity` (m/s²) makes it fall from the end of its path (the carpets, 9 m/s²); `reset_seconds` puts it back at the start, ready again, after that long without anyone on it (the carpets blink out after 231 frames). `reset_seconds` works for a falling mesh and for a parked one that has no `trigger_return`.
 - The simulator's snapshot gives the current pose of every moving mesh in `mesh_poses` (`{"id": {"position": [x, y, z], "rotation": [x, y, z, w]}}`), so viewers draw triggered, tilting and falling meshes exactly where the simulation has them; the editor's **Play** and `tools/render_video.py` use it.

@@ -13,7 +13,7 @@ from dolphin_imitation import Observation, decide  # noqa: E402
 from dolphin_telemetry import ground_axes, mechanism_phase, world_direction  # noqa: E402
 from ds_floor import Floor  # noqa: E402
 from route_physics import tangent  # noqa: E402
-from calibrate_retail_routes import route_phase  # noqa: E402
+from calibrate_retail_routes import LateBelts, route_phase  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEED = 0.6  # units per 60 Hz frame to metres per second
@@ -121,7 +121,9 @@ class SimulatorPolicy:
             level = Path(folder) / Path(level).name
             self.phase_offset = int(profile["changes"].get("phase", 0))
         self.goal = np.asarray(T.goal_position(Path(level), variant))
-        self.max_steps = json.loads(Path(level).read_text(encoding="utf-8")).get("max_steps", 18000)
+        loaded = json.loads(Path(level).read_text(encoding="utf-8"))
+        self.max_steps = loaded.get("max_steps", 18000)
+        self.late_belts = LateBelts(loaded)
         self.mirror = BatchEnv(level, variant=variant, num_envs=1, seed=0)
         self.reset()
 
@@ -145,6 +147,9 @@ class SimulatorPolicy:
         velocity = np.array(state["velocity"]) * SPEED
         follows = hasattr(self.mirror._lib, "mrl_follow")
         if follows:
+            belts = getattr(self, "late_belts", None)
+            for mesh, seconds in (belts.clocks(state) if belts else {}).items():
+                self.mirror.set_mesh_clock(mesh, seconds)
             self.mirror.follow(centre, velocity, state["grounded"], up)
         return up, centre, velocity, follows
 

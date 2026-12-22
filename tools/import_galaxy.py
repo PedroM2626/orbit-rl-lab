@@ -517,7 +517,9 @@ class GalaxyImporter:
                     self.warnings.append(f"{obj['id']}: PA SinkPoison is lethal on contact, following the description of Galaxy 2's poison floor; "
                                          "Galaxy 1's poison swamp may behave differently")
                 else:
-                    surface = f"KCL_GROUP_{group}"
+                    # Wall codes NotWallJump and NoAction (Petari CollisionCode.cpp).
+                    bare = attribute.get("Wall_code", 0) in (1, 8, "NotWallJump", "NoAction")
+                    surface = f"KCL_NO_WALL_JUMP_{group}" if bare else f"KCL_GROUP_{group}"
                 surfaces.append(surface)
             mesh = {"id": f"{obj['id']}_collision_{part_index}", "vertices": vertices,
                     "triangles": triangles, "surfaces": surfaces, "variants": obj["variants"],
