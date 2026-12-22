@@ -5227,6 +5227,7 @@ impl State {
                                         vertical.launch_speed = speed;
                                     }
                                     planar *= share;
+                                    self.galaxy_walk.loses(share);
                                     self.galaxy_run = None;
                                     self.jump_combo = 0;
                                 }
@@ -6391,6 +6392,9 @@ impl State {
                     } else {
                         self.slope.holds()
                     };
+                    if moves.is_none() && self.galaxy_run.is_some() {
+                        self.slope.tilts(planar, self.velocity);
+                    }
                     self.velocity = moves.unwrap_or(self.velocity);
                 }
             } else if let Some(floor) = walking_floor.filter(|_| {

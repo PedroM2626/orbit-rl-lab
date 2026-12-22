@@ -16,11 +16,15 @@ pub(super) struct Slope {
     /// The slide in m/s, and the share of the sideways speed that the stick has reached.
     slide: Vec3,
     side: f32,
+    /// Frames of the slide so far.
+    slid: u32,
     /// Where he was at the start of this frame and of the one before.
     places: [Vec3; 2],
     /// The run that goes on under the slide, and the velocity that the two gave.
     run: Vec3,
     out: Option<Vec3>,
+    /// The same for a floor that only tilts the run.
+    tilted: Option<Vec3>,
 }
 
 impl Slope {
@@ -39,8 +43,18 @@ impl Slope {
     pub(super) fn landed(&mut self, position: Vec3) {
         self.places[0] = position - (self.places[0] - self.places[1]);
     }
+    /// A run on a floor that has no other part in it than its tilt: the level velocity `run` moves
+    /// him by `out`. Taking the level part of that again would turn him along the slope.
+    pub(super) fn tilts(&mut self, run: Vec3, out: Vec3) {
+        self.run = run;
+        self.tilted = Some(out);
+    }
     /// The run below the slide. What a wall took from the velocity since is lost to the slide.
     pub(super) fn run_below(&mut self, velocity: Vec3) -> Option<Vec3> {
+        const SAME: f32 = 1e-3;
+        if let Some(out) = self.tilted.take() {
+            return (velocity.distance_squared(out) < SAME * SAME).then_some(self.run);
+        }
         let out = self.out?;
         if self.slides {
             self.slide += velocity - out;
@@ -66,6 +80,13 @@ pub(super) struct SteepJump {
     pub crouches: bool,
     /// The slide that a jump down the slope takes along.
     pub slide: Vec3,
+}
+
+/// How hard a slide is pressed into the floor after `slid` frames, in m/s: a lot after a landing and
+/// then less. The floor stops it, but a jump takes it along. Measured in 40 landings on the prisms
+/// of Twisty Trials.
+fn press(slid: u32) -> f32 {
+    5.1 + 15.0 * (-(slid as f32) / 2.2).exp()
 }
 
 /// From the direction `a`, `share` of the angle to `b` (MR::vecBlendSphere).
@@ -106,12 +127,22 @@ impl State {
             });
         }
         let weak = !(faces_up && pushes_down);
+        let slides_down = level(self.velocity).dot(normal) > 0.0;
+        // The floor does not let a jump go into it.
+        let slide = level(self.velocity - normal * press(self.slope.slid));
+        let into = level(normal).normalize_or_zero();
+        let slide = slide - into * slide.dot(into).min(0.0);
+        let keeps = weak && slides && slides_down;
         Some(SteepJump {
             weak: weak.then_some((rule.weak_jump, rule.weak_run)),
             still: if weak { u32::MAX } else { 0 },
             no_spin: u32::MAX,
             crouches: !weak && !slides,
-            slide: Vec3::ZERO,
+            slide: if keeps {
+                slide * rule.weak_slide
+            } else {
+                Vec3::ZERO
+            },
         })
     }
 
@@ -166,6 +197,7 @@ impl State {
                 slope.slides = false;
             }
         }
+        slope.slid = if slope.slides { slope.slid + 1 } else { 0 };
         slope.slide -= normal * slope.slide.dot(normal);
         if !slope.slides && slope.slide.length() < 0.01 {
             slope.slide = Vec3::ZERO;

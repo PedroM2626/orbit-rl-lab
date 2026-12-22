@@ -127,6 +127,11 @@ impl Walk {
         self.sticks.rotate_right(1);
         self.sticks[0] = amplitude;
     }
+    /// A jump leaves him this share of the walk speed, also for when he lands.
+    pub(super) fn loses(&mut self, share: f32) {
+        self.w *= share;
+        self.before *= share;
+    }
     /// The speed he runs at, in m/s.
     pub(super) fn speed(&self, walk: Option<GalaxyWalk>) -> f32 {
         walk.map_or(0.0, |walk| self.w * walk.top)

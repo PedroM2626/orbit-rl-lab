@@ -635,7 +635,8 @@ moves him sideways up to `side_speed`. A fast run loses its grip bit by bit
 A jump from such a floor depends on where he faces and moves and on the stick. Straight
 down the slope it takes the slide along. Facing up with the stick downhill it is a
 first jump without the spin in the air. Any other one leaves at `weak_jump` with
-`weak_run` of his run, without the spin, and crouching does not change it.
+`weak_run` of his run, without the spin, and crouching does not change it. `weak_slide` (0 by default, 1 in the game)
+adds the slide he already has down the slope, less the part that presses him into the floor.
 
 `player_physics.galaxy_luigi` is optional; `{}` takes the constants of Galaxy 1.
 It turns the measured laws of Mario into Luigi's when the avatar is Luigi. He

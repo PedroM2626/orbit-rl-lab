@@ -3675,6 +3675,9 @@ pub struct GalaxySlope {
     /// spin in the air.
     pub weak_jump: f32,
     pub weak_run: f32,
+    /// The share of a slide down the slope that such a jump takes along, less what presses the slide
+    /// into the floor.
+    pub weak_slide: f32,
 }
 impl Default for GalaxySlope {
     fn default() -> Self {
@@ -3695,6 +3698,7 @@ impl Default for GalaxySlope {
             finish: 0.95,
             weak_jump: 14.4,
             weak_run: 0.5,
+            weak_slide: 0.0,
         }
     }
 }
@@ -3709,6 +3713,7 @@ impl GalaxySlope {
             self.cancel,
             self.finish,
             self.weak_run,
+            self.weak_slide,
         ];
         let speeds = [
             self.stands,
