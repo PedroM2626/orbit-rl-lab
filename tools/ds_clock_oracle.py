@@ -116,9 +116,11 @@ class Platform:
 class Hand:
     """d_a_obj_ct_mecha10.cpp (CT_MECHA10)."""
 
-    def __init__(self, clock, step=0, dwell=0):
+    def __init__(self, clock, step=0, dwell=0, start=0):
+        # The angle counts from the yaw it was placed at, `start`; the game's own goes from there to its first
+        # target, zero.
         self.clock, self.speed, self.dwell = clock, step, dwell
-        self.angle, self.target, self.step_timer = [0], 0, [dwell]
+        self.angle, self.target, self.step_timer = [0], s16(-start), [dwell]
         self.direction_timer, self.turn_step, self.rate = [0], step, 0
 
     def step(self, rng):

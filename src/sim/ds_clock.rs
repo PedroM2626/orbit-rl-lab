@@ -103,6 +103,8 @@ impl Mechanism {
             "hand" => {
                 self.timer = spec.wait;
                 self.step = spec.step;
+                // The mesh stands at the yaw of its placement, from which its angle counts.
+                self.target = i32::from((-spec.start) as i16);
             }
             "cube" => {
                 self.timer = spec.wait;
@@ -380,6 +382,17 @@ impl Mechanism {
         }
     }
 
+    /// The angle its model and its collision stand at. The game's sine table has 4,096 steps, so the lowest four
+    /// bits are lost.
+    pub fn turned(&self) -> f32 {
+        let angle = if self.rounds {
+            self.angle & !15
+        } else {
+            self.angle
+        };
+        angle as f32 * std::f32::consts::TAU / 65536.0
+    }
+
     /// The belt's surface speed along its heading, in metres per second.
     pub fn belt_velocity(&self, spec: &DsClockMotion) -> f32 {
         // `MoveActorOnBelt` adds four times the belt speed each frame.
@@ -418,6 +431,7 @@ mod tests {
             step: 0,
             wait: 0,
             travel: 0,
+            start: 0,
         }
     }
     #[test]

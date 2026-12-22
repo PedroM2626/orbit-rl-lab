@@ -491,6 +491,44 @@ pub unsafe extern "C" fn mrl_follow(
         batch.follow(index, pose, grounded != 0, out)
     })
 }
+/// Puts the player of environment `index` of a `ds_body` level exactly where a running Super Mario 64 DS has him:
+/// `player` holds 33 of the game's own integers (see `Batch::follow_ds`).
+/// # Safety
+/// Valid batch; `player` has 33 integers and obs has 64 floats for this environment.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_follow_ds(
+    batch: *mut Batch,
+    index: usize,
+    player: *const i32,
+    obs: *mut f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if player.is_null() || obs.is_null() {
+            return Err("null player or observations".into());
+        }
+        let player = &*player.cast::<[i32; 33]>();
+        batch.follow_ds(index, player, std::slice::from_raw_parts_mut(obs, OBS_DIM))
+    })
+}
+/// Puts the Super Mario 64 DS Thwomps of environment `index` where a running game's stands
+/// (see `Batch::set_ds_thwomp`).
+/// # Safety
+/// Valid batch; `thwomp` has 5 integers.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_set_ds_thwomp(
+    batch: *mut Batch,
+    index: usize,
+    thwomp: *const i32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if thwomp.is_null() {
+            return Err("null Thwomp".into());
+        }
+        batch.set_ds_thwomp(index, &*thwomp.cast::<[i32; 5]>())
+    })
+}
 /// Sets the motion clock of one mesh of environment `index`, in seconds, for a copy that follows
 /// a running game. The observation shows it from the next step or `mrl_follow` on.
 /// # Safety

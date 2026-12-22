@@ -78,6 +78,31 @@ pub(super) struct FloorHit {
 const NUDGE: f32 = 2e-5;
 /// Candidates this far around a ray's bounds include every one a nudged ray could meet.
 const NEAR: f32 = 3e-5;
+/// The outward normal of a box or a sphere at a point of its surface.
+fn outward(shape: &Shape, point: Vec3) -> Vec3 {
+    match shape {
+        Shape::Box {
+            center,
+            half,
+            rotation,
+        } => {
+            let local = rotation.conjugate() * (point - *center) / *half;
+            let axis = local.abs().max_position();
+            let mut face = Vec3::ZERO;
+            face[axis] = local[axis].signum();
+            *rotation * face
+        }
+        Shape::Sphere { center, .. } => (point - *center).normalize_or_zero(),
+        Shape::Triangle { .. } => shape.face_normal(Vec3::ONE).unwrap_or_default(),
+    }
+}
+
+/// Where a line enters a box or a sphere from outside, from 0 to 1, and the surface's normal there.
+pub(super) fn front_hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<(f32, Vec3)> {
+    let share = hit(shape, origin, delta).filter(|&share| share > 0.0)?;
+    Some((share, outward(shape, origin + delta * share)))
+}
+
 impl State {
     /// The distance from `point` down to the floor, looking where the source's
     /// `find_floor` does: whole centimetres, rounded toward zero. Returns `reach`
@@ -279,22 +304,7 @@ impl State {
                     *props,
                     *surface_velocity,
                 ),
-                Shape::Box {
-                    center,
-                    half,
-                    rotation,
-                } => {
-                    let local = rotation.conjugate() * (point - *center) / *half;
-                    let axis = local.abs().max_position();
-                    let mut face = Vec3::ZERO;
-                    face[axis] = local[axis].signum();
-                    (*rotation * face, Default::default(), Vec3::ZERO)
-                }
-                Shape::Sphere { center, .. } => (
-                    (point - *center).normalize_or_zero(),
-                    Default::default(),
-                    Vec3::ZERO,
-                ),
+                _ => (outward(shape, point), Default::default(), Vec3::ZERO),
             };
             let mut normal = rotation * normal;
             if normal.dot(delta) > 0.0 {
@@ -334,7 +344,7 @@ impl State {
     /// Every solid near a ray, with the ray in the shape's frame and that frame's
     /// rotation, scale and support.
     #[inline(always)]
-    fn cast_shapes(
+    pub(super) fn cast_shapes(
         &self,
         c: &CompiledLevel,
         origin: Vec3,

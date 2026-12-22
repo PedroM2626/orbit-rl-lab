@@ -876,19 +876,79 @@ Verified in DeSmuME on 5 December 2026
   from rotating meshes and triggers planted (no-hop) `St_BurnFire` on a moving
   class-1 gear (`tests/test_ds_burn.py`).
 
-Still not ported or not verified: the snap onto class 1 floors
-(`func_ov002_020c231c`); slides on the slide courses, which keep the level's
-rules; ledge grabs by the game's rules (the simulator's own remain); the length
-of the third jump's landing, which was not recorded and takes the other jumps';
-and the speed of a half-pushed analog stick, which is read from the
-decompilation only.
+Still not ported or not verified: slides on the slide courses, which keep the
+level's rules; the length of the third jump's landing, which was not recorded and
+takes the other jumps'; and the speed of a half-pushed analog stick, which is read
+from the decompilation only. Ledges, poles, the ground pound and the snap onto
+class 1 floors keep the framework's rules here and follow the game under
+[`ds_body`](#the-games-own-collision-22-december-2026).
+
+### The game's own collision (22 December 2026)
+
+`player_physics.ds_body` moves the character through the level as the game does,
+after `ds_motion` has decided his speeds. `src/sim/ds_body.rs` ports it from the
+same pinned decompilation and the collision code in the game's fast memory:
+
+- **Body:** a sphere of 50 units, its lines and their order, floors, walls and ceilings
+  by the collision file's own prisms (depth, edge and corner rules, triangle order), and
+  the snap onto a floor just left.
+- **Platforms:** a mechanism carries him from its old pose to its new one through the
+  game's 12-bit inverse matrix. Even a hand of the clock that stands still moves him
+  a third of a unit a control.
+- **Moves:** ledge grab, hang and climb; poles with their jump; the ground pound.
+- **Falls:** more than 1,150 units cost two wedges of health, more than 3,000 cost
+  four and knock him down.
+- **Order of the buttons:** the pad starts the walk before a jump is looked at, so
+  pad and jump pressed together from rest lose the jump. Luigi and Yoshi end the jump
+  combo when they let go of the button after kicking.
+
+`player_physics.ds_pad` gives the stick the game's digital pad: pushed over three
+quarters it is the pad with Y held (run), less is the pad alone (walk).
+
+```powershell
+python tools/import_sm64ds.py --rom ROM --mode original --output LEVEL.json --random-clock --game-body
+```
+
+`--game-body` turns on both, the floor classes, every mechanism's source state
+machine and the measured clock, and writes each mesh's prism depth and scale.
+
+[`tools/compare_sm64ds_course.py`](../tools/compare_sm64ds_course.py) records the
+game over the course and compares. It plays the buttons of a finished star 4 run
+and, from states 250 controls apart along it, four seconds of random buttons as
+each character. The simulator starts from the game's state and gets the same
+buttons ([report](../benchmarks/ds_course_comparison_20261222.json)):
+
+| Character | Controls | Over 0.5 cm in one control | Over 10 cm | After 1 s, median | 90% | Mean |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mario | 4,143 | 13 | 1 | 0.15 mm | 0.7 mm | 3.4 cm |
+| Luigi | 4,149 | 9 | 0 | 0.12 mm | 0.5 mm | 0.1 cm |
+| Wario | 4,265 | 11 | 2 | 0.15 mm | 0.8 mm | 1.6 cm |
+| Yoshi | 4,212 | 8 | 1 | 0.14 mm | 1.5 mm | 8.9 cm |
+| The finished run (Mario, seen while porting) | 7,934 | 15 | 1 | 0.15 mm | 1.6 mm | 0.6 cm |
+
+The four characters' stretches were recorded after the last change to the rules; 41 of their
+16,769 controls end over half a centimetre from the game's. The means after a second come from the few
+contacts listed below.
+
+Known differences:
+
+- on a pole the game turns him with the camera, and the simulator has none;
+- the headstand on top of a pole is not ported;
+- a pad let go counts as pulled away from what he faces, as with a camera behind him;
+- the Amps move all the time (the game moves them only in view), so they were left
+  out of the comparison, and the Thwomp's random waits were copied from the game;
+- the time to get up after a fall of over 3,000 units was not measured;
+- a few contacts still differ: a jump off a pole, being squeezed by a mechanism, and
+  Mario sliding while knocked down.
+
+The committed levels keep both options off: their routes were found without them.
 
 ### Limits
 
 A flat floor, two of its walls, two ramps and the digital pad, in an emulator
 rather than on a console; the other characters were changed into by writing the
-game's memory. Camera-relative control, slide courses, water, poles, ledges,
-punches and dives were not measured.
+game's memory. Camera-relative control, slide courses, water, punches and dives were
+not measured.
 
 ## Unsupported records and behavior limits
 
@@ -901,7 +961,7 @@ punches and dives were not measured.
 | Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
 | CLPS effects | Death/burning and type 17 Vanish walls are mapped. The optional floor classes set traction and slip rules for the ported movement. Sound, water, camera and some floor reactions remain open. |
 | Path/node tables, doors, exits, teleports | TTC does not use these categories. Synthetic reader tests do not validate all original layouts. |
-| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported (the [ported states](#the-movement-states-ported-4-december-2026) are an option, off in every level). Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
+| DS player controller | Source character ratios and selected powers exist; the [ported states](#the-movement-states-ported-4-december-2026) and [collision](#the-games-own-collision-22-december-2026) are options, off in every committed level; water, caps, punches and dives are not ported. Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
 approximate; the random clock's offscreen belts, and its actor update order while `ds_measured_clock`

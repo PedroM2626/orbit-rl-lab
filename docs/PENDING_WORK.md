@@ -487,9 +487,14 @@ Rico Ex0's `RollBlockY` ([comparison](../benchmarks/rico_ex0_rotation_candidate_
   ([floor classes](IMPORT_DS.md#floor-classes)), low ceiling (`HasLowCeiling`), and
   moving class-1 floors verified in DeSmuME on 5 December
   ([capture](../benchmarks/ds_slope_burn_ceiling_moving_20261205.json)). Off by default
-  so existing routes remain valid. Ledge grab, class-1 snap (`func_ov002_020c231c`),
-  slide floors, cap/Power Flower states, pole handstands, and full CLPS semantics
-  remain open.
+  so existing routes remain valid. Slide floors, cap/Power Flower states, pole
+  handstands, and full CLPS semantics remain open.
+- DS collision (`ds_body`, `--game-body`, 22 December,
+  [port and comparison](IMPORT_DS.md#the-games-own-collision-22-december-2026)): moves the four
+  characters over the moving clock as the game does. Open: the camera's turn on a pole, the
+  Amps standing still out of view, the time to get up after a fall of over 3,000 units, and a
+  few contacts (pole jumps, squeezes, sliding while knocked down). No policy has been trained on
+  such a level yet, and the committed levels and routes keep the framework's collision.
 - Fixed-clock 100-coin variants (21 total) pass 8/8 per tested runtime (Linux GNU uses
   feedback on slow/fast clocks; [evidence](IMPORT_DS.md#objectives-and-mission-filters)).
 - DS Princess's Secret Slide (`levels/sm64ds_pss_slide_original.json`, 5 December):

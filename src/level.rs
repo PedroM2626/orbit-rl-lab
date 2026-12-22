@@ -1198,9 +1198,15 @@ pub struct DsClockMotion {
     /// The table's wait in frames: hand dwell, cube wait, plunger wait.
     #[serde(default)]
     pub wait: i32,
+    /// The yaw a hand was placed at, in angle units. The game turns it from there to zero before its first step.
+    #[serde(default, skip_serializing_if = "no_start")]
+    pub start: i32,
     /// Plunger strike or elevator range, in 20.12 units.
     #[serde(default)]
     pub travel: i64,
+}
+fn no_start(start: &i32) -> bool {
+    *start == 0
 }
 impl DsClockMotion {
     fn validate(&self) -> bool {
@@ -1214,6 +1220,8 @@ impl DsClockMotion {
             && self.travel <= 0x7fff_ffff
             && (-0x10000..=0x10000).contains(&self.speed)
             && (-0x10000..=0x10000).contains(&self.step)
+            && (-0x8000..0x8000).contains(&self.start)
+            && (self.start == 0 || self.actor == "hand")
             && (0..=0x7fff).contains(&self.wait)
     }
 }
@@ -2359,6 +2367,14 @@ pub struct PlayerPhysics {
     /// Use the walking speed cap for DS policies whose action space omits Y.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ds_walk_only: bool,
+    /// With `ds_motion`: move through the level as the game does too, with its sphere, its lines, its
+    /// platforms' ways of carrying, its ledges and its ground pound, instead of the framework's collision.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ds_body: bool,
+    /// With `ds_motion`: a stick pushed less than three quarters is the directional pad alone, which
+    /// walks, and one pushed further the pad with the button Y held, which runs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ds_pad: bool,
     /// Lava throws Mario up and burns him, as `ACT_LAVA_BOOST` of Super Mario 64 does.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_lava_boost: bool,
@@ -2463,6 +2479,8 @@ impl Default for PlayerPhysics {
             n64_walking: false,
             ds_motion: false,
             ds_walk_only: false,
+            ds_body: false,
+            ds_pad: false,
             n64_lava_boost: false,
             n64_hurt_counter: false,
             n64_flame_burn: false,
@@ -3866,6 +3884,14 @@ pub struct Mesh {
     /// Galaxy `AssemblyBlock`: the part waits at a home point and flies into place when the character comes near.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assembly: Option<Assembly>,
+    /// Super Mario 64 DS: the prism depth of the mesh's `.kcl` file, in metres: how far behind a face a body
+    /// may be and still be pushed out of it. One game unit where absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ds_depth: Option<f32>,
+    /// Super Mario 64 DS: the scale, in 4,096ths, a moving collider's file is loaded at. The game works out the way
+    /// into the collider's own space with 12 bits, so a file loaded at a tenth has sides a few hundredths off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ds_scale: Option<u16>,
 }
 fn assembly_home() -> Vec3 {
     Vec3::new(0.0, 10.0, 10.0)
@@ -4230,6 +4256,11 @@ impl Level {
             self.physics_profile == "mario64_ds"
                 || self.player_physics.is_none_or(|p| !p.ds_motion),
             "ds_motion requires the mario64_ds physics profile",
+        )?;
+        check(
+            self.player_physics
+                .is_none_or(|p| !p.ds_body || p.ds_motion),
+            "ds_body requires ds_motion",
         )?;
         check(
             self.ds_floor_classes.values().all(|&class| class <= 5)

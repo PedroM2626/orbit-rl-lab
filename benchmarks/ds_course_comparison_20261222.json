@@ -1,0 +1,851 @@
+{
+ "description": "The simulator's player (player_physics.ds_body) against a running Super Mario 64 DS (USA Rev 1, DeSmuME) in Tick Tock Clock, star 4, fast clock, made with tools/compare_sm64ds_course.py. Each stretch starts from the game's own state and gets the same buttons. The recordings stay out of the repository.",
+ "method": {
+  "single_controls": "One control (1/30 s) after another; the simulator is put back on the game's player after one that ends more than 0.5 cm away.",
+  "starts": "Distances after 1 to 30 controls without correction, from starts every 6 controls (12 on the route).",
+  "tuning": "The route and the random stretches named _1_ and _2_ were looked at while porting. Those named _3_ were recorded after the last change to the rules, and nothing was changed for them.",
+  "left_out": "The two Amps, which the game moves only while the camera sees them. The Thwomp's random waits are copied from the game each control."
+ },
+ "fresh_random_stretches": {
+  "single_controls": 16769,
+  "over_0.5_cm": 41,
+  "over_2_cm": 14,
+  "over_10_cm": 4,
+  "starts": 2212
+ },
+ "random_stretches_seen_while_porting": {
+  "single_controls": 33598,
+  "over_0.5_cm": 57,
+  "over_2_cm": 29,
+  "over_10_cm": 10,
+  "starts": 4413
+ },
+ "route": {
+  "single_controls": 7934,
+  "over_0.5_cm": 15,
+  "over_2_cm": 8,
+  "over_10_cm": 1,
+  "starts": 656
+ },
+ "recordings": {
+  "random_luigi_1_0": {
+   "starts": 288,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.0001,
+    0.00011,
+    0.00011,
+    0.00012,
+    0.00012,
+    0.00013
+   ],
+   "p90_m": [
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0004,
+    0.0004,
+    0.0004
+   ],
+   "mean_m": [
+    0.0001,
+    0.0001,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002
+   ],
+   "single_controls": 2160,
+   "over_0.5_cm": 3,
+   "over_2_cm": 1,
+   "over_10_cm": 0
+  },
+  "random_luigi_1_1": {
+   "starts": 274,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.0001,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.00011,
+    0.00012
+   ],
+   "p90_m": [
+    0.0006,
+    0.0006,
+    0.0006,
+    0.0006,
+    0.0006,
+    0.0009
+   ],
+   "mean_m": [
+    0.0002,
+    0.0002,
+    0.001,
+    0.0037,
+    0.0083,
+    0.0222
+   ],
+   "single_controls": 2089,
+   "over_0.5_cm": 2,
+   "over_2_cm": 2,
+   "over_10_cm": 0
+  },
+  "random_luigi_2_0": {
+   "starts": 279,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.0001,
+    0.0001,
+    0.00011,
+    0.00012,
+    0.00012,
+    0.00013
+   ],
+   "p90_m": [
+    0.0011,
+    0.0011,
+    0.0011,
+    0.0011,
+    0.0012,
+    0.0012
+   ],
+   "mean_m": [
+    0.0003,
+    0.0003,
+    0.0005,
+    0.0006,
+    0.0012,
+    0.0029
+   ],
+   "single_controls": 2109,
+   "over_0.5_cm": 3,
+   "over_2_cm": 0,
+   "over_10_cm": 0
+  },
+  "random_luigi_2_1": {
+   "starts": 252,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    9e-05,
+    9e-05,
+    0.0001,
+    0.0001,
+    0.00013,
+    0.00016
+   ],
+   "p90_m": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004
+   ],
+   "mean_m": [
+    0.0001,
+    0.0032,
+    0.0031,
+    0.0031,
+    0.0091,
+    0.0124
+   ],
+   "single_controls": 1985,
+   "over_0.5_cm": 2,
+   "over_2_cm": 1,
+   "over_10_cm": 1
+  },
+  "random_luigi_3_0": {
+   "starts": 544,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    9e-05,
+    9e-05,
+    0.0001,
+    0.0001,
+    0.00011,
+    0.00012
+   ],
+   "p90_m": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0005
+   ],
+   "mean_m": [
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0004,
+    0.0008
+   ],
+   "single_controls": 4149,
+   "over_0.5_cm": 9,
+   "over_2_cm": 4,
+   "over_10_cm": 0
+  },
+  "random_mario_1_0": {
+   "starts": 275,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.00011,
+    0.00011,
+    0.00011,
+    0.00011,
+    0.00013,
+    0.00019
+   ],
+   "p90_m": [
+    0.0008,
+    0.0008,
+    0.0009,
+    0.001,
+    0.001,
+    0.0027
+   ],
+   "mean_m": [
+    0.0003,
+    0.0007,
+    0.0014,
+    0.003,
+    0.0073,
+    0.0208
+   ],
+   "single_controls": 2116,
+   "over_0.5_cm": 12,
+   "over_2_cm": 7,
+   "over_10_cm": 0
+  },
+  "random_mario_1_1": {
+   "starts": 280,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.0001,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.00013
+   ],
+   "p90_m": [
+    0.0002,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003
+   ],
+   "mean_m": [
+    0.0002,
+    0.0003,
+    0.0005,
+    0.0011,
+    0.004,
+    0.0078
+   ],
+   "single_controls": 2145,
+   "over_0.5_cm": 5,
+   "over_2_cm": 0,
+   "over_10_cm": 0
+  },
+  "random_mario_2_0": {
+   "starts": 277,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.00014,
+    0.00015,
+    0.00015,
+    0.00015,
+    0.00017,
+    0.00018
+   ],
+   "p90_m": [
+    0.0008,
+    0.0008,
+    0.0008,
+    0.0009,
+    0.0009,
+    0.001
+   ],
+   "mean_m": [
+    0.0003,
+    0.0003,
+    0.0004,
+    0.0047,
+    0.0225,
+    0.0869
+   ],
+   "single_controls": 2102,
+   "over_0.5_cm": 2,
+   "over_2_cm": 2,
+   "over_10_cm": 0
+  },
+  "random_mario_2_1": {
+   "starts": 278,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.00012,
+    0.00013,
+    0.00013,
+    0.00013,
+    0.00014,
+    0.00014
+   ],
+   "p90_m": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004
+   ],
+   "mean_m": [
+    0.0002,
+    0.0003,
+    0.0005,
+    0.0029,
+    0.0128,
+    0.0315
+   ],
+   "single_controls": 2100,
+   "over_0.5_cm": 13,
+   "over_2_cm": 8,
+   "over_10_cm": 7
+  },
+  "random_mario_3_0": {
+   "starts": 545,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.00012,
+    0.00012,
+    0.00012,
+    0.00013,
+    0.00014,
+    0.00015
+   ],
+   "p90_m": [
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0004,
+    0.0006,
+    0.0007
+   ],
+   "mean_m": [
+    0.0002,
+    0.0003,
+    0.0005,
+    0.0011,
+    0.0033,
+    0.0344
+   ],
+   "single_controls": 4143,
+   "over_0.5_cm": 13,
+   "over_2_cm": 2,
+   "over_10_cm": 1
+  },
+  "route_star_4_fast": {
+   "starts": 656,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.00013,
+    0.00013,
+    0.00015,
+    0.00014,
+    0.00014,
+    0.00015
+   ],
+   "p90_m": [
+    0.0014,
+    0.0015,
+    0.0014,
+    0.0014,
+    0.0015,
+    0.0016
+   ],
+   "mean_m": [
+    0.0005,
+    0.0006,
+    0.0006,
+    0.0016,
+    0.0031,
+    0.0061
+   ],
+   "single_controls": 7934,
+   "over_0.5_cm": 15,
+   "over_2_cm": 8,
+   "over_10_cm": 1
+  },
+  "random_wario_1_0": {
+   "starts": 288,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.0001,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.00012
+   ],
+   "p90_m": [
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0005,
+    0.0017
+   ],
+   "mean_m": [
+    0.0003,
+    0.0004,
+    0.0058,
+    0.01,
+    0.034,
+    0.1682
+   ],
+   "single_controls": 2160,
+   "over_0.5_cm": 6,
+   "over_2_cm": 3,
+   "over_10_cm": 1
+  },
+  "random_wario_1_1": {
+   "starts": 274,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    9e-05,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.00011,
+    0.00015
+   ],
+   "p90_m": [
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0004
+   ],
+   "mean_m": [
+    0.0001,
+    0.0002,
+    0.0009,
+    0.0033,
+    0.0075,
+    0.0084
+   ],
+   "single_controls": 2090,
+   "over_0.5_cm": 1,
+   "over_2_cm": 1,
+   "over_10_cm": 0
+  },
+  "random_wario_2_0": {
+   "starts": 279,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    9e-05,
+    9e-05,
+    9e-05,
+    9e-05,
+    9e-05,
+    0.00011
+   ],
+   "p90_m": [
+    0.0002,
+    0.0002,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003
+   ],
+   "mean_m": [
+    0.0001,
+    0.0001,
+    0.0003,
+    0.0006,
+    0.0027,
+    0.0139
+   ],
+   "single_controls": 2111,
+   "over_0.5_cm": 3,
+   "over_2_cm": 2,
+   "over_10_cm": 0
+  },
+  "random_wario_2_1": {
+   "starts": 265,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    8e-05,
+    9e-05,
+    9e-05,
+    9e-05,
+    0.00011,
+    0.00013
+   ],
+   "p90_m": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0005,
+    0.0006
+   ],
+   "mean_m": [
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002
+   ],
+   "single_controls": 2041,
+   "over_0.5_cm": 0,
+   "over_2_cm": 0,
+   "over_10_cm": 0
+  },
+  "random_wario_3_0": {
+   "starts": 566,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.00012,
+    0.00012,
+    0.00012,
+    0.00012,
+    0.00013,
+    0.00015
+   ],
+   "p90_m": [
+    0.0003,
+    0.0004,
+    0.0004,
+    0.0005,
+    0.0007,
+    0.0008
+   ],
+   "mean_m": [
+    0.0003,
+    0.0006,
+    0.0017,
+    0.003,
+    0.0069,
+    0.0164
+   ],
+   "single_controls": 4265,
+   "over_0.5_cm": 11,
+   "over_2_cm": 4,
+   "over_10_cm": 2
+  },
+  "random_yoshi_1_0": {
+   "starts": 288,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.0001,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.00012,
+    0.00013
+   ],
+   "p90_m": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0005
+   ],
+   "mean_m": [
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0003
+   ],
+   "single_controls": 2160,
+   "over_0.5_cm": 1,
+   "over_2_cm": 0,
+   "over_10_cm": 0
+  },
+  "random_yoshi_1_1": {
+   "starts": 274,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.0001,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.0001,
+    0.00013
+   ],
+   "p90_m": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004
+   ],
+   "mean_m": [
+    0.0002,
+    0.0002,
+    0.0009,
+    0.0033,
+    0.0076,
+    0.0085
+   ],
+   "single_controls": 2090,
+   "over_0.5_cm": 1,
+   "over_2_cm": 1,
+   "over_10_cm": 0
+  },
+  "random_yoshi_2_0": {
+   "starts": 279,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    9e-05,
+    9e-05,
+    9e-05,
+    9e-05,
+    9e-05,
+    0.00011
+   ],
+   "p90_m": [
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0005
+   ],
+   "mean_m": [
+    0.0001,
+    0.0001,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0031
+   ],
+   "single_controls": 2111,
+   "over_0.5_cm": 2,
+   "over_2_cm": 1,
+   "over_10_cm": 1
+  },
+  "random_yoshi_2_1": {
+   "starts": 263,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.0001,
+    0.0001,
+    0.0001,
+    0.00011,
+    0.00012,
+    0.00014
+   ],
+   "p90_m": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0005,
+    0.0005
+   ],
+   "mean_m": [
+    0.0001,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002,
+    0.0002
+   ],
+   "single_controls": 2029,
+   "over_0.5_cm": 1,
+   "over_2_cm": 0,
+   "over_10_cm": 0
+  },
+  "random_yoshi_3_0": {
+   "starts": 557,
+   "after_controls": [
+    1,
+    3,
+    5,
+    8,
+    15,
+    30
+   ],
+   "median_m": [
+    0.00012,
+    0.00012,
+    0.00012,
+    0.00013,
+    0.00013,
+    0.00014
+   ],
+   "p90_m": [
+    0.0009,
+    0.0008,
+    0.0011,
+    0.0011,
+    0.0012,
+    0.0015
+   ],
+   "mean_m": [
+    0.0003,
+    0.0004,
+    0.0011,
+    0.0022,
+    0.016,
+    0.0887
+   ],
+   "single_controls": 4212,
+   "over_0.5_cm": 8,
+   "over_2_cm": 4,
+   "over_10_cm": 1
+  }
+ }
+}

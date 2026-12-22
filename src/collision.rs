@@ -67,6 +67,11 @@ pub struct SurfaceProps {
     pub galaxy_fire_floor: bool,
     /// Super Mario 64 DS: `CLPS::GetFloorClass`, from the level's `ds_floor_classes`.
     pub ds_class: u8,
+    /// Super Mario 64 DS: the prism depth of the triangle's `.kcl` file in millimetres, 0 where it is not known.
+    pub ds_depth: u16,
+    /// Super Mario 64 DS: the place of the triangle in its file, where the depth is known. The first floor counts,
+    /// and the last wall.
+    pub ds_order: u16,
 }
 /// The DS floor class of a surface no level gives one: nothing slides below 90 degrees.
 pub const DS_FLOOR: u8 = 2;
@@ -97,6 +102,8 @@ impl Default for SurfaceProps {
             burning: false,
             galaxy_fire_floor: false,
             ds_class: DS_FLOOR,
+            ds_depth: 0,
+            ds_order: 0,
         }
     }
 }

@@ -13,7 +13,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "python")]
 import ds_clock_oracle as oracle
 from measure_sm64ds_clock import compare, poses
 from mario_rl import BatchEnv
-from mario_rl.env import _find_library
+from mario_rl.env import NativeError, _find_library
 
 READY = _find_library(None).is_file()
 CLOCKS = ("slow", "fast", "random", "stopped")
@@ -124,6 +124,36 @@ class NativeClock(unittest.TestCase):
                             self.assertGreater(len(values), 3, (actor, clock))
                     stopped = {row[1:] for row in rows if row[0] == "stopped"}
                     self.assertLessEqual(len(stopped), 1, actor)
+
+    def test_a_hand_placed_turned_first_goes_to_zero(self):
+        level, order = fixture()
+        placed = {"slow": 16384, "random": -700}
+        for mesh in level["meshes"]:
+            spec = mesh["motion"]["ds_clock"]
+            if spec["actor"] == "hand" and spec["clock"] in placed:
+                spec["start"] = placed[spec["clock"]]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "level.json"
+            path.write_text(json.dumps(level), encoding="utf-8")
+            with BatchEnv(path, num_envs=1, seed=0) as env:
+                machines = [oracle.Hand(clock, parameters["step"], parameters["wait"], placed.get(clock, 0))
+                            if actor == "hand" else make(actor, clock, parameters)
+                            for _, actor, clock, parameters in order]
+                rng = [0]
+                for frame in range(400):
+                    env.step(np.zeros((1, 5), np.float32))
+                    for machine in machines:
+                        machine.step(rng)
+                    clocks = env.state(0)["ds_clocks"]
+                    for (name, actor, _, _), machine in zip(order, machines):
+                        if actor == "hand":
+                            self.assertEqual(clocks[name], machine.state(), (frame, name))
+            spec = next(mesh["motion"]["ds_clock"] for mesh in level["meshes"]
+                        if mesh["motion"]["ds_clock"]["actor"] == "gear")
+            spec["start"] = 5
+            path.write_text(json.dumps(level), encoding="utf-8")
+            with self.assertRaises(NativeError):
+                BatchEnv(path, num_envs=1, seed=0)
 
     def test_the_measured_clock_draws_in_the_game_order_and_rounds_as_it_does(self):
         level, order = fixture()

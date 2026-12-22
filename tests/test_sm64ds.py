@@ -654,6 +654,28 @@ class OriginalImportTests(unittest.TestCase):
             else:
                 self.assertNotIn("ds_clock", mesh.get("motion", {}))
 
+    def test_the_game_body_brings_depths_scales_and_the_games_controls(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "ttc.nds"
+            path.write_bytes(ttc_synthetic_rom()[0])
+            plain, _, _ = import_original_rom(path, scale=10, source_actors="all", floor_classes=True)
+            level, _, _ = import_original_rom(path, scale=10, game_body=True)
+        self.assertEqual({key: level["player_physics"][key] for key in ("ds_motion", "ds_body", "ds_pad")},
+                         {"ds_motion": True, "ds_body": True, "ds_pad": True})
+        self.assertTrue(level["ds_measured_clock"])
+        for before, mesh in zip(plain["meshes"], level["meshes"], strict=True):
+            name = mesh.get("source", {}).get("internal_name")
+            small = name == "DOSUN" or mechanisms.KCL_SCALE.get(name, 1.0) != 1.0
+            # Five units in the file's header.
+            self.assertAlmostEqual(mesh["ds_depth"], 0.05 * (0x199 / 0x1000 if small else 1), places=6)
+            self.assertEqual(mesh.get("ds_scale"), 0x199 if small and "motion" in mesh else None)
+            if mesh.get("motion", {}).get("ds_clock", {}).get("actor") == "hand":
+                turned = round(mesh["rotation"][1] / math.tau * 65536)
+                self.assertEqual(mesh["motion"]["ds_clock"].pop("start", 0), turned)
+            for key in ("ds_depth", "ds_scale"):
+                mesh.pop(key, None)
+            self.assertEqual(mesh, before)
+
     def test_star_switch_high_byte_and_defaults_reach_the_imported_star(self):
         for raw, frames in ((0, 400), (255, 400), (30, 300), (254, 2540)):
             records = list(STANDARD_RECORDS)

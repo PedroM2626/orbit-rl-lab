@@ -11,6 +11,7 @@ use rayon::prelude::*;
 mod abilities;
 pub(crate) mod actor_ai;
 mod ds_amp;
+mod ds_body;
 mod ds_clock;
 mod ds_drive;
 mod ds_flame;
@@ -794,6 +795,10 @@ impl CompiledLevel {
                     SurfaceProps::from_label(surface);
                 if let Some(&class) = level.ds_floor_classes.get(surface) {
                     surface_props.ds_class = class;
+                }
+                if let Some(depth) = m.ds_depth {
+                    surface_props.ds_depth = (depth * 1000.0).round().clamp(1.0, 65535.0) as u16;
+                    surface_props.ds_order = i.min(65535) as u16;
                 }
                 let local_vertices = [
                     m.vertices[t[0] as usize],
@@ -4629,6 +4634,8 @@ impl State {
             && !self.source_flight(physics)
             && self.galaxy_burn.is_none()
             && !running_on
+            // The ported movement starts its own.
+            && !(physics.ds_body && self.ds_driven.is_some())
             && !self.refuses_pound(c, galaxy_air)
         {
             self.ground_pound = true;
@@ -4643,7 +4650,9 @@ impl State {
             self.long_jump,
             self.galaxy_wall.is_blown(),
         );
-        let mut ds_drive = None;
+        let mut ds_drive: Option<ds_drive::Drive> = None;
+        // Where the platform under him stood when the control began, for the game's own collision.
+        let mut ds_ride = None;
         let half_control = SUBSTEPS / 2;
         let measured_yoshi =
             self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.measured_flutter);
@@ -4952,7 +4961,9 @@ impl State {
                 self.sun_slide = None;
             }
             let ride_from = self.position;
-            if self.grounded {
+            // The game's own collision carries him itself, once a control.
+            let ds_rides = physics.ds_body && self.ds_driven.is_some();
+            if self.grounded && !ds_rides {
                 self.position += self.ground_velocity * DT;
             }
             let old_pose = match self.support {
@@ -4966,8 +4977,13 @@ impl State {
                 Some(Support::Mesh(j)) => self.mesh_scale(c, j),
                 _ => Vec3::ONE,
             };
+            if let (0, Some(support), Some((at, turned))) = (sub, self.support, old_pose) {
+                ds_ride = Some((support, at, turned));
+            }
             self.update_mesh_dynamics(c);
-            if let (Some(support), Some((oldp, oldq))) = (self.support, old_pose) {
+            if let (Some(support), Some((oldp, oldq))) =
+                (self.support.filter(|_| !ds_rides), old_pose)
+            {
                 let (newp, newq) = match support {
                     Support::Platform(i) => {
                         c.level.platforms[i].pose((self.time + DT) * c.time_scale)
@@ -5872,6 +5888,9 @@ impl State {
                 self.facing = drive.facing;
                 self.long_jump = drive.long_jump;
                 self.air_reaction = None;
+                if physics.ds_body {
+                    self.ground_pound = drive.pounds;
+                }
                 if let Some(stage) = drive.stage {
                     self.jump_combo = stage;
                     self.ds_triple = stage == 3;
@@ -6578,6 +6597,14 @@ impl State {
             {
                 slid_speed = self.slide_past(c);
             }
+            // The game's own collision moves him whole at the end of the control. The framework's then finds only
+            // what hurts him where he stands.
+            let ds_parked = (physics.ds_body && ds_drive.is_some()).then(|| {
+                if sub + 1 == SUBSTEPS {
+                    self.ds_body_step(c, ds_ride);
+                }
+                self.ds_park()
+            });
             let previous_position = self.position;
             let approach_velocity = self.velocity;
             let incoming = self.velocity.dot(self.up);
@@ -6987,6 +7014,9 @@ impl State {
                     };
                     rebound_next = Some(normal * speed);
                 }
+            }
+            if let Some(parked) = ds_parked {
+                self.ds_unpark(parked);
             }
             // Collapsing meshes: standing on one starts its countdown; at zero it is gone for good.
             if let (true, Some(Support::Collapse(j))) = (self.grounded, self.support) {
@@ -8275,10 +8305,7 @@ impl State {
                 let (base, axis) = c.ttc_frames[j];
                 return (
                     self.mesh_position(c, j),
-                    crate::level::axis_rotation(
-                        axis,
-                        d.ds_clock.angle as f32 * std::f32::consts::TAU / 65536.0,
-                    ) * base,
+                    crate::level::axis_rotation(axis, d.ds_clock.turned()) * base,
                 );
             }
             if let Some(pose) = c.sand_block_poses[j] {
@@ -8777,6 +8804,13 @@ impl State {
         let Some(k) = self.pole else {
             return (None, false);
         };
+        if self
+            .ds_driven
+            .is_some_and(|driven| self.ds_ready(&driven.body))
+        {
+            // The game's own collision holds him on it.
+            return (None, false);
+        }
         let pole = &c.level.poles[k];
         if c.sunshine_pole {
             // `TMario::barWait` / `TMario::barClimb` (`doldecomp/sms src/Player/MarioSpecial.cpp:22-175`,
@@ -8885,6 +8919,12 @@ impl State {
             return;
         }
         if self.grounded || self.coyote > 0.0 || self.terminated || self.pole_block > 0.0 {
+            return;
+        }
+        if self
+            .ds_driven
+            .is_some_and(|driven| self.ds_ready(&driven.body))
+        {
             return;
         }
         for &k in &c.poles {
@@ -9639,6 +9679,41 @@ impl Batch {
         state.terminated = false;
         state.truncated = false;
         state.observe(&self.compiled, obs);
+        Ok(())
+    }
+    /// Puts the player of a `ds_body` level exactly where the running game has him, his state included. `player` is
+    /// position, facing, heading, speed, rise, gravity, terminal speed, action, timers, flags, floor and wall in the
+    /// game's own integers.
+    pub fn follow_ds(
+        &mut self,
+        index: usize,
+        player: &[i32; 33],
+        obs: &mut [f32],
+    ) -> Result<(), String> {
+        if !self.compiled.player_physics.ds_body {
+            return Err("follow_ds needs a level with ds_body".into());
+        }
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        state.follow_ds(&self.compiled, player);
+        state.observe(&self.compiled, obs);
+        Ok(())
+    }
+    /// Puts the Super Mario 64 DS Thwomps where a running game's stands, for a copy that follows it: `thwomp` holds
+    /// its height over its home and speed in fx32, state, timer and hold.
+    pub fn set_ds_thwomp(&mut self, index: usize, thwomp: &[i32; 5]) -> Result<(), String> {
+        let c = &self.compiled;
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        for (j, moving) in c.moving_meshes.iter().enumerate() {
+            let motion = c.level.meshes[moving.mesh].motion.as_ref();
+            if motion.is_some_and(|motion| motion.ds_thwomp.is_some()) {
+                let actor = &mut state.mesh_dyn[j].ds_thwomp;
+                actor.height = i64::from(thwomp[0]);
+                actor.speed = thwomp[1];
+                actor.state = thwomp[2] as u8;
+                actor.timer = thwomp[3] as u8;
+                actor.hold = thwomp[4] as u16;
+            }
+        }
         Ok(())
     }
     /// Sets the motion clock of the mesh `id`, for a copy that follows a running game whose

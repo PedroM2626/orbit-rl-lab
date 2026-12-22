@@ -1,5 +1,16 @@
 # Implemented content and fidelity limits
 
+## 22 December 2026
+
+Tick Tock Clock DS can now be imported with the
+[game's own collision](IMPORT_DS.md#the-games-own-collision-22-december-2026)
+(`--game-body`, `player_physics.ds_body`) for Mario, Luigi, Wario and Yoshi:
+their sphere, floors, ledges, poles, ground pound, falls and the way each
+mechanism carries them. On random buttons recorded in DeSmuME after the last
+change, 41 of 16,769 controls ended over half a centimetre from the game, and
+one second without correction ended a median of 0.12 to 0.15 mm away.
+Committed levels keep it off, and no policy has been trained with it yet.
+
 ## 21 December 2026
 
 [Physics and transfer checks](EMULATOR_COMPLETIONS.md) found lower mean

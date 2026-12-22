@@ -5,6 +5,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## December 2026
 
+- [The DS character and the running game over Tick Tock Clock, all four characters](ds_course_comparison_20261222.json)
 - [Walk speed from the Petari decompilation: frame checks and window errors](petari_walk_20261221.json)
 - [Jump gravity from the decompilations: frame checks and window errors](petari_jump_20261221.json)
 - [Air control from the decompilations: frame checks and window errors](petari_air_20261221.json)

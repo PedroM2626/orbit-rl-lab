@@ -135,6 +135,12 @@ def _bind(path: Path):
     if hasattr(lib, "mrl_follow"):
         lib.mrl_follow.argtypes = [ct.c_void_p, ct.c_size_t, f32, ct.c_int, f32]
         lib.mrl_follow.restype = ct.c_int
+    if hasattr(lib, "mrl_follow_ds"):
+        i32 = ct.POINTER(ct.c_int32)
+        lib.mrl_follow_ds.argtypes = [ct.c_void_p, ct.c_size_t, i32, f32]
+        lib.mrl_follow_ds.restype = ct.c_int
+        lib.mrl_set_ds_thwomp.argtypes = [ct.c_void_p, ct.c_size_t, i32]
+        lib.mrl_set_ds_thwomp.restype = ct.c_int
     if hasattr(lib, "mrl_set_mesh_clock"):
         lib.mrl_set_mesh_clock.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_char_p, ct.c_float]
         lib.mrl_set_mesh_clock.restype = ct.c_int
@@ -727,6 +733,33 @@ class BatchEnv:
         self._check(self._lib.mrl_follow(self._handle, index, pose, int(bool(grounded)), self.observations[index]))
         self._terminated[index] = self._truncated[index] = 0
         return self.observations
+
+    def follow_ds(self, player, index=0):
+        """Put the player of a ``ds_body`` level exactly where a running Super Mario 64 DS has him.
+
+        `player` holds the game's own 33 integers; `tools/compare_sm64ds_course.py` lists them.
+        """
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_follow_ds"):
+            raise NativeError("Rebuild the native library to follow a running Super Mario 64 DS")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        if len(player) != 33:
+            raise ValueError("player needs 33 integers")
+        values = (ct.c_int32 * 33)(*(int(value) for value in player))
+        self._check(self._lib.mrl_follow_ds(self._handle, index, values, self.observations[index]))
+        self._terminated[index] = self._truncated[index] = 0
+        return self.observations
+
+    def set_ds_thwomp(self, height, speed, state, timer, hold, index=0):
+        """Put the Super Mario 64 DS Thwomp where a running game's stands: height over its home and speed in fx32."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_set_ds_thwomp"):
+            raise NativeError("Rebuild the native library to follow a running Super Mario 64 DS")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        values = (ct.c_int32 * 5)(int(height), int(speed), int(state), int(timer), int(hold))
+        self._check(self._lib.mrl_set_ds_thwomp(self._handle, index, values))
 
     def set_mesh_clock(self, mesh, seconds, index=0):
         """Set the motion clock of the mesh with id `mesh`, before the `follow` or step that shows it."""

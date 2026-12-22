@@ -26,6 +26,9 @@ const CRAWL_PUSH: i32 = 0x200;
 pub(super) const FALL_HEIGHT: i32 = 0x28000;
 /// `data_ov002_0210a59c`: the launch speed of each stage of the jump combo.
 const LAUNCH: [i32; 3] = [0x2A000, 0x34000, 0x45000];
+/// How far below a pole's foot he can hang, and the controls catching it takes.
+const POLE_BELOW: i32 = 0x64000;
+const POLE_CATCH: i32 = 30;
 const GRAVITY: i32 = -0x4000;
 const TERMINAL: i32 = -0x4B000;
 pub(super) const GROUND_FALL: i32 = -0x8000;
@@ -41,6 +44,9 @@ const GET_UP: i32 = 22;
 /// The get-up interval after sliding to a stop from a throw.
 const THROW_GET_UP: i32 = 35;
 const THROW_STEP: u8 = 4;
+/// The falls that cost health, 1,150 units, and that also knock him down, 3,000.
+const DAMAGE_FALL: i32 = 0x47E000;
+const HARD_FALL: i32 = 0xBB8000;
 /// The landing from Luigi's spin, in controls.
 const SPIN_LANDING: i32 = 12;
 /// Getting up after a slide has stopped, on the seat and on the belly, in controls.
@@ -55,6 +61,21 @@ pub(super) const CEILING: i32 = 0x96000;
 /// A slide this high above any floor, this long after leaving it, becomes a fall.
 pub(super) const SLIDE_FALL: i32 = 0x1F4000;
 const SLIDE_FALL_AFTER: u8 = 30;
+/// `St_GroundPound_Main`: the hop before the drop and the pause after it, in controls.
+const POUND_HOP: i32 = 12;
+const POUND_PAUSE: i32 = 2;
+/// How long a landed pound holds him before the pad moves him, and the getting up that follows.
+const POUND_HOLD: i32 = 6;
+const POUND_UP: i32 = 20;
+/// Catching a ledge from above, pulling himself up onto it and jumping onto it, in controls.
+const LEDGE_CATCH: i32 = 13;
+const LEDGE_CLIMB: i32 = 35;
+const LEDGE_JUMP: i32 = 20;
+/// The flattest floor normal a ledge may have before he slips off it.
+const LEDGE_SLIPS: i32 = 0xDDB;
+/// How far back and down `func_ov002_020d0948` puts him when he lets a ledge go.
+const LEDGE_BACK: i32 = 0x40;
+const LEDGE_DOWN: i32 = -0x64000;
 /// A resting wall this close along the slope's pull stops the pull, in fx32.
 const PULL_REACH: i32 = 0x46000;
 
@@ -83,6 +104,12 @@ pub(super) enum Action {
     SlopeJump,
     /// Luigi's slow spinning fall after a back flip.
     Spin,
+    GroundPound,
+    /// Hanging from a ledge, whose top his position is on, and getting up onto it.
+    LedgeHang,
+    LedgeClimb,
+    /// Holding on to a pole.
+    Climb,
 }
 
 impl Action {
@@ -104,6 +131,11 @@ impl Action {
 
     pub(super) fn slides(self) -> bool {
         matches!(self, Action::ButtSlide | Action::StomachSlide)
+    }
+
+    /// `mIsInAirState`, which the jumps and falls set: only they meet ceilings and catch ledges.
+    pub(super) fn in_air_state(self) -> bool {
+        self.flies() && self != Action::WallSlide
     }
 }
 
@@ -157,6 +189,22 @@ pub(super) struct Input {
     pub high: bool,
     /// How far ahead along the facing a wall stands, in fx32; `i32::MAX` where none does.
     pub ahead: i32,
+    /// The game's own collision moved him: `rise` is what it left.
+    pub own_rise: bool,
+    /// What surrounds the ledge he hangs from.
+    pub ledge: Ledge,
+    /// The pad's sideways and upward parts, in fx32, as a pole takes them.
+    pub pad: [i32; 2],
+}
+
+/// What `St_LedgeHang_Main` finds around the ledge.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Ledge {
+    /// Something behind him keeps him from climbing (`func_ov002_020cfaf0`).
+    pub blocked: bool,
+    /// Something makes him climb (`func_ov002_020cfea4`) or drop (`func_ov002_020cfbdc`).
+    pub climbs: bool,
+    pub drops: bool,
 }
 
 /// The floor a collision found under Mario.
@@ -194,6 +242,8 @@ pub(super) struct Wall {
     /// How far Mario's centre is from the wall along it, at the heights a slide and a push look at.
     pub slide_gap: i32,
     pub push_gap: i32,
+    /// Only an upright wall gets an answer (`func_ov002_020c2138`).
+    pub upright: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -231,7 +281,7 @@ pub(super) struct Mario {
     crouch_timer: i32,
     /// The wall the last collision met, and what the last control held.
     wall: Option<i32>,
-    wanted: i32,
+    pub(super) wanted: i32,
     pushing: bool,
     ahead: i32,
     /// A jump that left facing a close wall does not slide down it.
@@ -246,13 +296,30 @@ pub(super) struct Mario {
     floor: Floor,
     /// The controls a walk started from standing leaves a class 0 slope without pull.
     walk_timer: i32,
+    /// The controls after catching a ledge on which what he touches does not count.
+    wait: i32,
     /// A slide's bounce in the air, its getting up once stopped, or the flutter Yoshi has left in a jump.
     work: bool,
     /// A slide has been on the floor.
     on_floor: bool,
     /// How far this control puts Mario down onto the floor before he moves, in fx32.
     pub snap: i32,
+    /// What this control moves him by before anything else, in fx32: the drop from a ledge.
+    pub shift: [i32; 3],
     low_ceiling: bool,
+    /// On a pole: how far up it he is, how high it goes and how fast he turns about it.
+    pub height: i32,
+    pub pole_height: i32,
+    spin: i32,
+    /// The controls after leaving a pole on which he takes no other (`mClimbCooldown`).
+    let_go: i32,
+    /// How high his feet are, and the highest they have been since he left the floor (`mPeakY`), in fx32.
+    pub place: i32,
+    pub peak: i32,
+    /// The health a fall has just cost him.
+    pub hurt: u32,
+    /// What Luigi's and Yoshi's legs do in a jump; the pose of a fall ends the combo.
+    legs: Legs,
 }
 
 impl Default for Mario {
@@ -295,12 +362,63 @@ impl Default for Mario {
             wall_gap: i32::MAX,
             floor: Floor::default(),
             walk_timer: 0,
+            wait: 0,
             work: false,
             on_floor: false,
             snap: 0,
+            shift: [0; 3],
             low_ceiling: false,
+            height: 0,
+            pole_height: 0,
+            spin: 0,
+            place: 0,
+            peak: 0,
+            hurt: 0,
+            legs: Legs::Still,
+            let_go: 0,
         }
     }
+}
+
+/// The movement fields of the running game's player, in its own units.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Player {
+    pub action: i32,
+    pub heading: i32,
+    pub face: i32,
+    pub speed: i32,
+    pub rise: i32,
+    pub gravity: i32,
+    pub terminal: i32,
+    pub timer: i32,
+    pub stage: i32,
+    pub combo: i32,
+    pub crouch_timer: i32,
+    pub walk_timer: i32,
+    pub airborne: bool,
+    pub no_slide: bool,
+    pub hidden: Option<Hidden>,
+}
+
+/// What a control's own numbers do not show.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Hidden {
+    /// `mTurnRamp`, `mStateStep`, `mStateWork` and `mStatePhase`.
+    pub ramp: i32,
+    pub step: i32,
+    pub work: i32,
+    pub phase: i32,
+    /// `mPeakY` and `mPrevVertSpeed`.
+    pub peak: i32,
+    pub prev_rise: i32,
+    pub animation: i32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Legs {
+    Still,
+    Kicking,
+    Falling,
 }
 
 fn s16(value: i32) -> i32 {
@@ -360,6 +478,16 @@ pub(super) fn atan2(y: i32, x: i32) -> i32 {
 fn length(x: i32, z: i32) -> i32 {
     let square = i64::from(x) * i64::from(x) + i64::from(z) * i64::from(z);
     (((square << 2) as u64).isqrt() as i32 + 1) >> 1
+}
+
+/// `ApproachLinear` for angles.
+fn approach_linear_angle(current: i32, target: i32, step: i32) -> i32 {
+    let difference = s16(target - current);
+    if difference.abs() <= step {
+        s16(target)
+    } else {
+        s16(current + step * difference.signum())
+    }
 }
 
 /// `ApproachAngle`: a fraction of the way, at least `smallest` and at most `largest`.
@@ -592,6 +720,7 @@ impl Mario {
     pub(super) fn control(&mut self, input: Input) {
         let jumped = input.jump && !self.jump_held;
         self.jump_held = input.jump;
+        let crouched = input.crouch && !self.crouch_held;
         self.crouch_held = input.crouch;
         self.wanted = input.wanted;
         self.pushing = input.pad();
@@ -600,26 +729,34 @@ impl Mario {
         self.low_ceiling = input.low_ceiling;
         self.ceiling = input.ceiling;
         self.snap = 0;
+        self.shift = [0; 3];
         self.airborne = !input.grounded;
-        if input.grounded {
+        if input.grounded && !input.own_rise {
             // The game's collision leaves him falling as fast again as the floor led him down.
             self.rise = GROUND_FALL + input.floor.follow;
         }
         self.timer = (self.timer - 1).max(0);
         self.grace = (self.grace - 1).max(0);
+        self.let_go = (self.let_go - 1).max(0);
         self.combo = (self.combo - 1).max(0);
         self.crouch_timer = (self.crouch_timer - 1).max(0);
         self.walk_timer = (self.walk_timer - 1).max(0);
         match self.action {
+            Action::Climb => self.on_pole(jumped, crouched, input),
             Action::Wait => {
                 if self.slippery() {
                     self.begin_sliding(3);
-                } else if !self.leaves_ground(jumped, input.high, true) && input.pad() {
-                    if input.magnitude < STICK_LOW {
+                } else {
+                    if input.pad() && input.magnitude < STICK_LOW {
                         self.heading = input.wanted;
                         self.face = input.wanted;
-                    } else {
+                    }
+                    // `func_ov002_020d22ec`: he sets off before the buttons count, so a jump pressed with the
+                    // stick on the same control is lost.
+                    if input.magnitude >= STICK_LOW {
                         self.start_walk(true, input);
+                    } else {
+                        self.leaves_ground(jumped, input.high, true);
                     }
                 }
             }
@@ -640,7 +777,13 @@ impl Mario {
             Action::StomachSlide => self.stomach_slide(jumped, input),
             Action::SlopeJump => self.slope_jump(input),
             Action::Spin => self.spin(input),
-            _ => self.fly(jumped, input),
+            Action::GroundPound => self.ground_pound(jumped, input),
+            Action::LedgeHang => self.ledge_hang(jumped, crouched, input),
+            Action::LedgeClimb => self.ledge_climb(input),
+            _ => self.fly(jumped, crouched, input),
+        }
+        if !self.airborne || self.peak < self.place {
+            self.peak = self.place;
         }
         self.rise = (self.rise + self.gravity).max(self.terminal);
     }
@@ -651,6 +794,26 @@ impl Mario {
         self.gravity = GRAVITY;
         self.terminal = TERMINAL;
         self.no_slide = false;
+        if matches!(action, Action::Fall | Action::Walk) {
+            self.peak = self.place;
+        }
+    }
+
+    /// `CheckFallDamage`: a long fall costs him health, and one longer still knocks him down.
+    fn check_fall(&mut self) {
+        let fallen = self.peak - self.place;
+        self.peak = self.place;
+        if fallen > HARD_FALL {
+            self.hurt = 4;
+            self.change(Action::Hurt, 0);
+            self.step = 2;
+            self.phase = 0;
+            self.age = 0;
+            self.prev_rise = self.rise;
+        } else if fallen > DAMAGE_FALL && !self.slippery() {
+            self.hurt = 2;
+            self.rise = 0;
+        }
     }
 
     /// `ScaleByCharFactor`.
@@ -755,7 +918,7 @@ impl Mario {
     fn leaves_ground(&mut self, jumped: bool, high: bool, standing: bool) -> bool {
         if self.should_slide() {
             self.begin_sliding(3);
-        } else if self.crouch_held && self.action != Action::Crawl {
+        } else if self.crouch_held && !matches!(self.action, Action::Crawl | Action::GroundPound) {
             self.crouch(jumped);
             // `St_Wait_Main` goes on to advance the new animation on this control; `St_Walk_Main` returns.
             self.age += i32::from(standing);
@@ -1123,6 +1286,7 @@ impl Mario {
         self.stage = stage;
         // Yoshi may flutter once in any jump but the third of the combo.
         self.work = self.character == Character::Yoshi && stage != 2;
+        self.legs = Legs::Still;
         self.step = 0;
         self.speed = fx_mul(self.speed.min(self.scaled(0x64000)), 0xCCC);
         if angle_difference(self.heading, self.face) >= 0x4000 {
@@ -1209,7 +1373,284 @@ impl Mario {
         }
     }
 
-    fn fly(&mut self, jumped: bool, input: Input) {
+    /// `CheckAirCancels`: whether the crouch button starts a ground pound.
+    fn pounds(&mut self, crouched: bool) -> bool {
+        if !crouched
+            || !matches!(
+                self.action,
+                Action::Jump
+                    | Action::SideFlip
+                    | Action::BackFlip
+                    | Action::WallJump
+                    | Action::Fall
+            )
+        {
+            return false;
+        }
+        if self.action == Action::SideFlip {
+            self.face = s16(self.face + 0x8000);
+        }
+        self.change(Action::GroundPound, 0);
+        self.stage = 0;
+        self.rise = 0;
+        self.speed = 0;
+        self.heading = self.face;
+        self.step = 2;
+        self.age = 0;
+        true
+    }
+
+    /// `St_GroundPound_Main`: the hop (step 2), the pause (1), the drop and its landing (0) and getting up (3).
+    fn ground_pound(&mut self, jumped: bool, input: Input) {
+        match self.step {
+            2 => {
+                self.rise = 0xA000;
+                self.age += 1;
+                if self.age >= POUND_HOP {
+                    self.step = 1;
+                    self.age = 0;
+                }
+            }
+            1 => {
+                self.rise = 0;
+                self.age += 1;
+                if self.age >= POUND_PAUSE {
+                    self.step = 0;
+                    self.rise = -0x32000;
+                    self.peak = self.place;
+                }
+            }
+            0 if self.timer > 0 => {
+                if self.timer == 1 {
+                    self.step = 3;
+                    self.age = 0;
+                }
+                if self.slippery() {
+                    self.begin_sliding(1);
+                }
+            }
+            0 => {
+                if !self.airborne {
+                    self.timer = POUND_HOLD;
+                    self.check_fall();
+                }
+            }
+            _ => {
+                self.age += 1;
+                if input.pad() || self.age >= POUND_UP {
+                    self.start_walk(false, input);
+                } else {
+                    self.leaves_ground(jumped, input.high, false);
+                }
+            }
+        }
+    }
+
+    /// Whether a pound is falling on what is below.
+    pub(super) fn is_pounding(&self) -> bool {
+        self.action == Action::GroundPound && self.step == 0 && self.airborne
+    }
+
+    /// Goes on from what the game's own player holds; what it does not tell stays while the action does.
+    pub(super) fn adopt(&mut self, player: &Player) {
+        const ACTIONS: [Action; 25] = [
+            Action::Wait,
+            Action::Walk,
+            Action::TurnAround,
+            Action::Crouch,
+            Action::Crawl,
+            Action::Jump,
+            Action::LongJump,
+            Action::SideFlip,
+            Action::BackFlip,
+            Action::Fall,
+            Action::Land,
+            Action::OnWall,
+            Action::WallSlide,
+            Action::WallJump,
+            Action::Hurt,
+            Action::BurnFire,
+            Action::ButtSlide,
+            Action::StomachSlide,
+            Action::SlideKickRecover,
+            Action::SlopeJump,
+            Action::Spin,
+            Action::GroundPound,
+            Action::LedgeHang,
+            Action::LedgeClimb,
+            Action::Climb,
+        ];
+        let action = ACTIONS[player.action.clamp(0, 24) as usize];
+        if action != self.action {
+            if action == Action::Land && self.action.flies() {
+                self.start_landing();
+            }
+            self.change(action, 0);
+            self.age = 0;
+            self.phase = 0;
+            self.step = match action {
+                Action::GroundPound if !player.airborne || player.rise < 0 => 0,
+                Action::GroundPound if player.rise == 0 => 1,
+                Action::GroundPound => 2,
+                Action::LedgeHang | Action::Climb => 1,
+                _ => 0,
+            };
+            self.around = -1;
+            self.braking = false;
+            self.stopped = 0;
+            self.work = self.character == Character::Yoshi && player.stage != 2;
+        }
+        self.heading = player.heading;
+        self.face = player.face;
+        self.speed = player.speed;
+        self.rise = player.rise;
+        self.gravity = player.gravity;
+        self.terminal = player.terminal;
+        self.timer = player.timer;
+        self.stage = player.stage.clamp(0, 2) as usize;
+        self.combo = player.combo;
+        self.crouch_timer = player.crouch_timer;
+        self.walk_timer = player.walk_timer;
+        self.airborne = player.airborne;
+        self.no_slide = player.no_slide;
+        self.prev_rise = player.rise;
+        self.hurt = 0;
+        if let Some(hidden) = player.hidden {
+            self.ramp = hidden.ramp;
+            self.peak = hidden.peak;
+            match action {
+                Action::Jump => {
+                    self.step = (hidden.step & 7) as u8;
+                    self.work = hidden.work == 1;
+                    self.legs = match hidden.animation {
+                        0x3F => Legs::Kicking,
+                        0x54 => Legs::Falling,
+                        _ => Legs::Still,
+                    };
+                }
+                Action::Hurt => {
+                    self.step = (hidden.step & 7) as u8;
+                    self.phase = hidden.phase as u8;
+                    self.prev_rise = hidden.prev_rise;
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// The floor turned him by `turn`.
+    pub(super) fn turn(&mut self, turn: i32) {
+        self.heading = s16(self.heading + turn);
+        self.face = s16(self.face + turn);
+    }
+
+    /// The floor under the place he has been put.
+    pub(super) fn floor_moved(&mut self, floor: Floor) {
+        self.floor = floor;
+    }
+
+    /// Whether he may catch a ledge he has flown into.
+    pub(super) fn may_catch(&self) -> bool {
+        self.airborne && self.action.in_air_state() && self.rise <= 0
+    }
+
+    /// Whether he is falling slowly enough to catch a ledge behind him.
+    pub(super) fn may_catch_behind(&self) -> bool {
+        self.action == Action::Fall && self.airborne && self.speed <= self.scaled(0x14000)
+    }
+
+    /// `St_LedgeHang_Init`, facing the wall: at once when he flew into it, or lowering himself from the edge above.
+    pub(super) fn catch_ledge(&mut self, face: i32, behind: bool) {
+        self.change(Action::LedgeHang, 0);
+        self.step = u8::from(!behind);
+        self.age = 0;
+        self.face = face;
+        self.heading = face;
+        self.rise = 0;
+        self.speed = 0;
+        self.airborne = false;
+        self.crouch_timer = 0;
+        self.wait = 2;
+    }
+
+    /// The buttons the last control held.
+    pub(super) fn hold(&mut self, jump: bool, crouch: bool) {
+        self.jump_held = jump;
+        self.crouch_held = crouch;
+    }
+
+    pub(super) fn just_caught(&self) -> bool {
+        self.wait > 0
+    }
+
+    pub(super) fn is_airborne(&self) -> bool {
+        self.airborne
+    }
+
+    fn ledge_hang(&mut self, jumped: bool, crouched: bool, input: Input) {
+        self.wait = (self.wait - 1).max(0);
+        if self.floor.drop.abs() < FALL_HEIGHT {
+            self.snap = self.floor.drop;
+            self.airborne = false;
+            if self.floor.normal[1] < LEDGE_SLIPS {
+                self.let_go();
+                return;
+            }
+        }
+        if self.airborne {
+            self.let_go();
+        } else if self.step == 0 {
+            self.age += 1;
+            if self.age >= LEDGE_CATCH {
+                self.step = 1;
+            }
+        } else if (jumped && !input.ledge.blocked) || input.ledge.climbs {
+            self.climb(1);
+        } else if input.ledge.drops || crouched {
+            self.let_go();
+        } else if input.pad() {
+            if angle_difference(input.wanted, self.face) >= 0x4000 {
+                self.let_go();
+            } else if !input.ledge.blocked {
+                self.climb(0);
+            }
+        }
+    }
+
+    fn climb(&mut self, step: u8) {
+        self.change(Action::LedgeClimb, 0);
+        self.step = step;
+        self.age = 0;
+    }
+
+    /// `func_ov002_020d0948`.
+    fn let_go(&mut self) {
+        let back = s16(self.face + 0x8000);
+        self.shift = [
+            sine(back) * LEDGE_BACK,
+            LEDGE_DOWN,
+            cosine(back) * LEDGE_BACK,
+        ];
+        self.speed = -0x8000;
+        self.change(Action::Fall, 0);
+        self.airborne = true;
+        self.stage = 0;
+    }
+
+    /// `St_LedgeGrab_Main`: the animation, and then the walk.
+    fn ledge_climb(&mut self, input: Input) {
+        self.age += 1;
+        let controls = if self.step == 0 {
+            LEDGE_CLIMB
+        } else {
+            LEDGE_JUMP
+        };
+        if self.age >= controls {
+            self.start_walk(false, input);
+        }
+    }
+
+    fn fly(&mut self, jumped: bool, crouched: bool, input: Input) {
         let acceleration = if self.action == Action::Jump {
             0xD00
         } else {
@@ -1222,13 +1663,17 @@ impl Mario {
         if !self.airborne {
             self.buffered = self.action == Action::Jump && self.timer != 0;
             self.start_landing();
+            self.check_fall();
+            return;
+        }
+        if jumped && self.action == Action::Jump {
+            self.timer = 5;
+        }
+        if self.pounds(crouched) {
             return;
         }
         match self.action {
             Action::Jump | Action::WallJump => {
-                if jumped && self.action == Action::Jump {
-                    self.timer = 5;
-                }
                 if self.action == Action::Jump && self.stage == 2 {
                     self.gravity = if self.rise >= 0 { -0x3400 } else { GRAVITY };
                 } else if self.character == Character::Yoshi {
@@ -1240,6 +1685,9 @@ impl Mario {
                     } else if self.character == Character::Luigi && self.jump_held {
                         // Luigi's scuttle.
                         self.gravity = self.character_gravity(GRAVITY);
+                        self.legs = Legs::Kicking;
+                    } else if self.legs == Legs::Kicking {
+                        self.legs = Legs::Falling;
                     }
                 }
             }
@@ -1273,6 +1721,7 @@ impl Mario {
             }
             self.step = 0;
             self.work = false;
+            self.legs = Legs::Falling;
             return;
         }
         self.gravity = self.character_gravity(GRAVITY);
@@ -1285,6 +1734,7 @@ impl Mario {
         } else if self.rise < -0x8000 && self.jump_held && self.work {
             self.step = 1;
             self.gravity = 0;
+            self.legs = Legs::Kicking;
         }
     }
 
@@ -1294,6 +1744,10 @@ impl Mario {
         if !self.airborne {
             self.face = self.heading;
             self.start_landing();
+            self.check_fall();
+            if self.action == Action::Hurt {
+                return;
+            }
         }
         self.terminal = if self.jump_held { -0x9000 } else { -0xC000 };
         self.face = s16(self.face + if self.jump_held { 0x2000 } else { 0x1800 });
@@ -1306,7 +1760,9 @@ impl Mario {
         self.age = 0;
         self.landing = match origin {
             Action::Jump => {
-                self.combo = 8;
+                if self.legs != Legs::Falling {
+                    self.combo = 8;
+                }
                 [Landing::Jump, Landing::Double, Landing::Triple][self.stage]
             }
             Action::LongJump => Landing::Long,
@@ -1519,16 +1975,27 @@ impl Mario {
 impl Mario {
     /// The wall half of the collision at the end of a control (`func_ov002_020c2138`).
     pub(super) fn collide(&mut self, wall: Option<Wall>, airborne: bool, floor: Floor) {
+        self.touch(wall, airborne, floor);
+        if let Some(wall) = wall {
+            self.meet(wall);
+        }
+    }
+
+    /// Notes what the collision met.
+    pub(super) fn touch(&mut self, wall: Option<Wall>, airborne: bool, floor: Floor) {
         self.wall = wall.map(|wall| wall.angle);
         self.airborne = airborne;
         self.floor = floor;
-        let Some(wall) = wall else {
-            return;
-        };
-        if self.action == Action::BurnFire {
+        if let Some(wall) = wall {
+            self.wall_gap = wall.push_gap;
+        }
+    }
+
+    /// Answers the wall met.
+    pub(super) fn meet(&mut self, wall: Wall) {
+        if self.action == Action::BurnFire || !wall.upright {
             return;
         }
-        self.wall_gap = wall.push_gap;
         if angle_difference(wall.angle, self.heading) < 0x6000 {
             return;
         }
@@ -1673,6 +2140,7 @@ impl Mario {
 
     /// `St_WallSlide_Main`.
     fn wall_slide(&mut self, jumped: bool, input: Input) {
+        self.peak = self.place;
         if !self.airborne {
             self.start_walk(false, input);
         } else if jumped {
@@ -1683,6 +2151,102 @@ impl Mario {
         } else if self.wall.is_none() {
             self.change(Action::Fall, 0);
         }
+    }
+
+    /// `daPly_c::StartClimb`: whether he takes a pole he touches.
+    pub(super) fn may_climb(&self) -> bool {
+        self.let_go == 0 && self.airborne && self.action.in_air_state()
+    }
+
+    /// `St_Climb_Init`: `height` up a pole `pole_height` tall.
+    pub(super) fn climb_on(&mut self, height: i32, pole_height: i32) {
+        let speed = self.speed;
+        self.change(Action::Climb, 0);
+        self.height = height.max(-POLE_BELOW);
+        self.pole_height = pole_height;
+        self.step = u8::from(speed <= 0xA000);
+        self.spin = if self.step == 1 {
+            0
+        } else {
+            s16(speed / 16).min(0x3000)
+        };
+        self.age = 0;
+        self.speed = 0;
+        self.rise = 0;
+        self.gravity = 0;
+        self.stage = 0;
+        self.combo = 0;
+    }
+
+    /// `St_Climb_Main`.
+    fn on_pole(&mut self, jumped: bool, crouched: bool, input: Input) {
+        if self.step == 0 {
+            self.spin = approach_angle(self.spin, 0, 8, 0x2000, 0x200);
+            self.age += 1;
+            if self.age > POLE_CATCH {
+                self.step = 1;
+            }
+        } else {
+            let [across, up] = input.pad;
+            if crouched {
+                let back = s16(self.face + 0x8000);
+                self.shift = [
+                    fx_mul(sine(back), 0x64000),
+                    0,
+                    fx_mul(cosine(back), 0x64000),
+                ];
+                self.leave_pole();
+                self.change(Action::Fall, 0);
+                return;
+            }
+            if up > 0x400 {
+                self.spin = 0;
+                self.face = approach_linear_angle(self.face, input.wanted + 0x8000, 0x200);
+                if self.pole_height <= self.height {
+                    self.height = self.pole_height;
+                    self.rise = 0;
+                } else {
+                    let most = fx_mul(if input.run { 0xC000 } else { 0x6660 }, up);
+                    self.rise = (self.rise + 0x800).clamp(-most, most);
+                }
+            } else if up < -0x200 {
+                let most = fx_mul(if input.run { 0x1E000 } else { 0xFFF0 }, -up);
+                self.rise = (self.rise - 0x800).clamp(-most, most);
+                self.spin = (self.spin - 0x40).min(-up);
+                if self.height < -POLE_BELOW {
+                    self.leave_pole();
+                    self.change(Action::Fall, 0);
+                    return;
+                }
+            } else {
+                self.rise = 0;
+                let most = fx_mul(across.abs(), 0x480);
+                self.spin = (self.spin + fx_mul(across, 0x80)).clamp(-most, most);
+            }
+            if !self.airborne {
+                self.leave_pole();
+                self.start_walk(false, input);
+                return;
+            }
+            if jumped {
+                self.leave_pole();
+                self.wall_jump();
+                self.work = true;
+                return;
+            }
+        }
+        self.height = self.height.max(-POLE_BELOW).min(self.pole_height);
+        self.face = s16(self.face + self.spin);
+        self.height += self.rise;
+        self.gravity = 0;
+        self.airborne = true;
+    }
+
+    /// `St_Climb_Cleanup`.
+    fn leave_pole(&mut self) {
+        self.let_go = 8;
+        self.heading = self.face;
+        self.combo = 0;
     }
 
     /// `St_WallJump_Init`.
@@ -1775,6 +2339,9 @@ impl Mario {
             }
         }
         self.prev_rise = self.rise;
+        if !self.airborne {
+            self.check_fall();
+        }
     }
 }
 
@@ -1836,12 +2403,14 @@ mod tests {
                     grounded: row[3].as_bool().unwrap(),
                     high: row[4].as_bool().unwrap(),
                     ahead: row[10].as_i64().map_or(i32::MAX, |v| v as i32),
+                    ..Input::default()
                 });
                 // The wall the game's collision met at the end of the control, and whether he left the floor.
                 let wall = row[11].as_array().map(|wall| Wall {
                     angle: number(&wall[0]),
                     slide_gap: number(&wall[1]),
                     push_gap: number(&wall[1]),
+                    upright: true,
                 });
                 let airborne = row[12].as_bool().unwrap();
                 mario.collide(wall, airborne, floor(&row[14], !airborne));

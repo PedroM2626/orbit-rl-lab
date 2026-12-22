@@ -1094,6 +1094,13 @@ effects are visual work, not another source contact-damage mechanism.
   State JSON adds `ds_thwomps[id]` phase/timer/height/speed/cursor counters and
   `ds_rng_state`. Snapshots include the hidden accumulator and RNG. This is a
   nominal motion adapter with reference player contact; see [DS limits](IMPORT_DS.md#thwomp-collision-and-nominal-cycle).
+- `player_physics.ds_motion`, `ds_body` and `ds_pad` (false by default, `mario64_ds`
+  profile): the DS character's own states, his own collision (needs `ds_motion`) and the
+  digital pad, where a stick pushed over three quarters is the pad with Y held. `ds_floor_classes`
+  gives the floor class of each surface label. A mesh's `ds_depth` is the prism depth of
+  its collision file in metres (1 unit, 0.01 m, where absent), its `ds_scale` the scale the
+  game loads the file at, in 4,096ths, and `motion.ds_clock.start` the angle a clock hand was
+  placed at, in 65,536ths of a turn. See [DS collision](IMPORT_DS.md#the-games-own-collision-22-december-2026).
 
 The legacy action ABI remains five columns. Optional eight-column actions are
 `[move_x, move_z, jump, crouch, spin_or_spray, dive, nozzle_switch, spray_pitch]`.

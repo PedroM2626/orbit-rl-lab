@@ -955,6 +955,40 @@ def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale, *, sampled_ha
     return meshes, mapped, assets
 
 
+def prism_depth(rom, files, path):
+    """How far behind a face the game still pushes a body out: the fifth word of the ``.kcl`` header, in file units."""
+    entry = files[path]
+    data = decompress_lz10(rom[entry.offset:entry.offset + entry.size])
+    return _unpack("<i", data, 16, "SM64DS KCL depth")[0] / 65536000
+
+
+def add_game_body(level, rom, files, scale):
+    """Give the level what the game's own collision needs (``player_physics.ds_body``).
+
+    Every mesh gets the prism depth of its file, and a moving one whose file the actor loads scaled the scale in
+    4,096ths; a clock hand gets the yaw it was placed at, from which the game first turns it to zero. The controls
+    become the directional pad with the run button, and the clock runs as measured.
+    """
+    level.setdefault("player_physics", {}).update(ds_motion=True, ds_body=True, ds_pad=True)
+    level["ds_measured_clock"] = True
+    depths = {}
+    for mesh in level["meshes"]:
+        source = mesh.get("source", {})
+        name = source.get("internal_name")
+        path = source.get("kcl") or (SIGN_KCL if name == "TATEFUDA" else TTC_PATH)
+        load = {"DOSUN": thwomp.LOAD_SCALE, "TATEFUDA": SIGN_LOAD_SCALE}.get(name, mechanisms.KCL_SCALE.get(name, 1.0))
+        if path not in depths:
+            depths[path] = prism_depth(rom, files, path)
+        mesh["ds_depth"] = round(depths[path] * load * scale, 6)
+        motion = mesh.get("motion") or {}
+        if load != 1.0 and ("ds_clock" in motion or "ds_thwomp" in motion):
+            mesh["ds_scale"] = round(load * 4096)
+        if motion.get("ds_clock", {}).get("actor") == "hand":
+            start = round(mesh["rotation"][1] / math.tau * 65536)
+            if start:
+                motion["ds_clock"]["start"] = start
+
+
 def build_thwomp_meshes(parsed, files, rom, ttc, scale, static_mesh):
     """DOSUN's own collision, with a bounded port of its untriggered cycle."""
     records = [row for row in _records(parsed) if row[3] == "DOSUN"]
@@ -1056,7 +1090,7 @@ def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
 
 def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_clock=False, source_actors=False,
                         amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False, flame_chomp=False,
-                        enemy_spawners=False, floor_classes=False, source_switches=False):
+                        enemy_spawners=False, floor_classes=False, source_switches=False, game_body=False):
     """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM.
 
     ``random_clock`` adds the random clock setting (variants ``star_N_random``) and ``source_actors`` drives
@@ -1066,8 +1100,11 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
     and the ported player movement. ``heave_ho_motion`` enables the mobile thrower. ``flame_chomp``
     adds the aimed fire emitter and its projectiles. ``enemy_spawners`` enables reusable enemy tags
     and their linked Bob-omb spawners. ``floor_classes`` enables the ported player movement and assigns
-    CLPS floor classes to the level's static and actor collision surfaces.
+    CLPS floor classes to the level's static and actor collision surfaces. ``game_body`` moves the player
+    through the level by the game's own collision too; it turns ``source_actors`` and ``floor_classes`` on.
     """
+    if game_body:
+        source_actors, floor_classes = "all", True
     global CLOCKS
     previous = CLOCKS
     CLOCKS = mechanisms.RANDOM_CLOCKS if random_clock else mechanisms.CLOCKS
@@ -1076,13 +1113,14 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
                                     source_actors=source_actors, amps=amps, signs=signs,
                                     heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
                                     flame_chomp=flame_chomp, enemy_spawners=enemy_spawners,
-                                    floor_classes=floor_classes, source_switches=source_switches)
+                                    floor_classes=floor_classes, source_switches=source_switches,
+                                    game_body=game_body)
     finally:
         CLOCKS = previous
 
 
 def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, signs, heave_ho_throw, heave_ho_motion,
-                         flame_chomp, enemy_spawners, floor_classes, source_switches):
+                         flame_chomp, enemy_spawners, floor_classes, source_switches, game_body):
     rom_path = Path(rom_path)
     rom = rom_path.read_bytes()
     if rom[:12] != b"S.MARIO64DS\0":
@@ -1292,6 +1330,8 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
         level.setdefault("player_physics", {})["ds_motion"] = True
     # Mario's walk, run and jumps as measured in the game (docs/IMPORT_DS.md).
     add_measured_responses(level)
+    if game_body:
+        add_game_body(level, rom, files, scale)
     return level, rom, files
 
 
@@ -1364,6 +1404,9 @@ def main(argv=None):
                         help="Add reusable enemy tags and their Bob-omb spawners (original mode)")
     parser.add_argument("--floor-classes", action="store_true",
                         help="Use decoded floor classes and enable DS movement (original mode)")
+    parser.add_argument("--game-body", action="store_true",
+                        help="Move the player through the level by the game's own collision, with the directional pad and "
+                             "the measured clock; implies --floor-classes and --source-actors all (original mode)")
     parser.add_argument("--source-switches", action="store_true",
                         help="Enable daObjSwitch_c 5-state debounce/rearming rules on switches (original mode)")
     parser.add_argument("--source-actors", nargs="?", const="all", choices=("all", "approximated"),
@@ -1387,12 +1430,12 @@ def main(argv=None):
                 random_clock=args.random_clock, source_actors=args.source_actors, amps=args.amps, signs=args.signs,
                 heave_ho_throw=args.heave_ho_throw, heave_ho_motion=args.heave_ho_motion, flame_chomp=args.flame_chomp,
                 enemy_spawners=args.enemy_spawners, floor_classes=args.floor_classes,
-                source_switches=args.source_switches
+                source_switches=args.source_switches, game_body=args.game_body
             )
         else:
             if any((args.sampled_hand, args.random_clock, args.source_actors, args.amps, args.signs,
                     args.heave_ho_throw, args.heave_ho_motion, args.flame_chomp, args.enemy_spawners,
-                    args.floor_classes, args.source_switches)):
+                    args.floor_classes, args.source_switches, args.game_body)):
                 raise FormatError("Clock, actor and floor-class options require original mode")
             level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
         if args.extract_dir:

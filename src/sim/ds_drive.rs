@@ -1,6 +1,8 @@
 //! Runs `ds_motion` in a `ds_motion` level: it takes the character over while he walks, jumps and lands on dry
 //! ground or against a wall, and hands him back for water, poles, the ground pound and knockbacks.
-use super::{ds_motion, CompiledLevel, State, COLLISION_SKIN, CONTROL_DT, WALL_CONTACT_GRACE};
+use super::{
+    ds_body::Body, ds_motion, CompiledLevel, State, COLLISION_SKIN, CONTROL_DT, WALL_CONTACT_GRACE,
+};
 use crate::collision::SurfaceProps;
 use crate::level::{DsThrow, PlayerPhysics};
 use glam::Vec3;
@@ -26,11 +28,13 @@ const STEP_DOWN: f32 = 0.4;
 /// The machine and the velocity it last handed out.
 #[derive(Clone, Copy)]
 pub(super) struct Driven {
-    mario: ds_motion::Mario,
-    planar: Vec3,
-    vertical: Option<f32>,
+    pub(super) mario: ds_motion::Mario,
+    pub(super) planar: Vec3,
+    pub(super) vertical: Option<f32>,
     /// The wall the last control met.
     wall: Option<Vec3>,
+    /// What the game's own collision last met, where the level asks for it.
+    pub(super) body: Body,
 }
 
 /// What one control moves with.
@@ -47,6 +51,8 @@ pub(super) struct Drive {
     pub takes_off: bool,
     /// He is sliding, on the seat or on the belly.
     pub slides: bool,
+    /// The machine's own ground pound is falling.
+    pub pounds: bool,
 }
 
 /// The 16-bit heading of a level direction, and back.
@@ -109,6 +115,7 @@ impl State {
             planar: Vec3::ZERO,
             vertical: (!planted).then_some(rise),
             wall: None,
+            body: Body::default(),
         });
     }
 
@@ -167,7 +174,110 @@ impl State {
             planar,
             vertical: Some(rise),
             wall: None,
+            body: Body::default(),
         });
+    }
+
+    /// Goes on from the running game's own player: position, facing, heading, speed, rise, gravity, terminal speed,
+    /// action, timers, `mClsnFlags`, floor and wall, in the game's units, and what `ds_motion::Hidden` holds where
+    /// its peak is known.
+    pub(super) fn follow_ds(&mut self, c: &CompiledLevel, player: &[i32; 33]) {
+        let [x, y, z, face, heading, run, rise, gravity, terminal, action, timer, stage, combo, crouch_timer, walk_timer, flags, contact, class, nx, ny, nz, ground, wall_x, wall_y, wall_z, jump_held, ramp, step, work, phase, peak, prev_rise, animation] =
+            *player;
+        let length = UNIT / 4096.0;
+        let grounded = contact & 1 != 0;
+        self.position =
+            Vec3::new(x as f32, y as f32, z as f32) * length + self.up * self.body_radius();
+        let mut driven = self.ds_driven.unwrap_or_else(|| Driven {
+            mario: ds_motion::Mario::resume(
+                self.avatar.character,
+                heading,
+                face,
+                run,
+                grounded,
+                rise,
+                false,
+                false,
+            ),
+            planar: Vec3::ZERO,
+            vertical: None,
+            wall: None,
+            body: Body::default(),
+        });
+        // Hanging from a ledge he is off the floor to the collision, and not to the player.
+        let hangs = matches!(action, 22 | 23);
+        driven.mario.place = y;
+        driven.mario.peak = y;
+        driven.mario.adopt(&ds_motion::Player {
+            action,
+            heading,
+            face,
+            speed: run,
+            rise,
+            gravity,
+            terminal,
+            timer,
+            stage,
+            combo,
+            crouch_timer,
+            walk_timer,
+            airborne: !grounded && !hangs,
+            no_slide: flags & 0x200 != 0,
+            hidden: (peak != i32::MIN).then_some(ds_motion::Hidden {
+                ramp,
+                step,
+                work,
+                phase,
+                peak,
+                prev_rise,
+                animation,
+            }),
+        });
+        self.pole = None;
+        if action == 24 {
+            let feet = self.ds_feet();
+            self.pole = self.ds_finds_pole(c, feet);
+            if let Some(pole) = self.pole.map(|k| &c.level.poles[k]) {
+                driven.mario.height = ((feet.y - pole.position.y) / length).round() as i32;
+                driven.mario.pole_height = (pole.height / length).round() as i32;
+            }
+        }
+        let part = |[a, b, c]: [i32; 3]| Vec3::new(a as f32, b as f32, c as f32) / 4096.0;
+        self.grounded = grounded || hangs;
+        driven.body = self.ds_body_at(
+            c,
+            grounded,
+            (class as u8, part([nx, ny, nz])),
+            (ground != i32::MIN).then_some(ground as f32 * length),
+            (contact & 2 != 0).then(|| part([wall_x, wall_y, wall_z])),
+            contact & 12 != 0,
+        );
+        driven.mario.touch(
+            (contact & 2 != 0).then(|| ds_motion::Wall {
+                angle: ds_motion::atan2(wall_x, wall_z),
+                slide_gap: 0,
+                push_gap: 0,
+                upright: true,
+            }),
+            !self.grounded,
+            driven.body.floor_under(self.ds_feet()),
+        );
+        self.support = driven.body.support();
+        self.floor_normal = driven.body.normal;
+        self.facing = direction(face);
+        driven.planar = ds_motion::fixed_heading(heading) * (run as f32 * SPEED);
+        driven.vertical = (!self.grounded).then_some(rise as f32 * SPEED);
+        self.velocity = driven.planar + self.up * driven.vertical.unwrap_or(0.0);
+        self.jump_held = jump_held & 1 != 0;
+        self.crouch_held = jump_held & 2 != 0;
+        driven.mario.hold(self.jump_held, self.crouch_held);
+        self.ds_driven = Some(driven);
+        self.ds_touch = None;
+        self.air_reaction = None;
+        self.ground_pound = driven.mario.is_pounding();
+        self.health = self.health.max(1);
+        self.terminated = false;
+        self.truncated = false;
     }
 
     /// Whether the ported movement holds Mario low: crouched, crawling or sliding.
@@ -194,6 +304,7 @@ impl State {
             stage: None,
             takes_off: false,
             slides: false,
+            pounds: false,
         }
     }
 
@@ -307,9 +418,9 @@ impl State {
             && !self.cloud_form
             && !self.in_water
             && !self.diving
-            && !self.ground_pound
+            && (!self.ground_pound || physics.ds_body)
             && !c.slide
-            && self.pole.is_none()
+            && (self.pole.is_none() || physics.ds_body)
             && self.up.y > 0.999
             && !self.npc_throw.busy()
             // A reaction someone else started moves him its own way.
@@ -321,7 +432,7 @@ impl State {
         if self.ds_shock > 0 {
             return Some(self.ds_shocked_drive());
         }
-        if burning && !self.grounded && vertical.y <= 0.0 {
+        if burning && !physics.ds_body && !self.grounded && vertical.y <= 0.0 {
             // A hop that landed on the collision skin counts as supported on the next control,
             // including sloped floors where the sphere centre rests at `radius / ny` vertically.
             let radius = self.body_radius();
@@ -358,11 +469,19 @@ impl State {
                     planar: along,
                     vertical: None,
                     wall: None,
+                    body: Body::default(),
                 }
             }
         };
         // A cap can change who he is in the middle of anything.
         driven.mario.character = self.avatar.character;
+        if physics.ds_body && !self.ds_ready(&driven.body) {
+            driven.body = self.ds_new_body(c);
+            driven
+                .mario
+                .floor_moved(driven.body.floor_under(self.ds_feet()));
+            driven.mario.peak = (self.ds_feet().y / UNIT * 4096.0).round() as i32;
+        }
         // A wall he leans on or slides down need not push back on every control.
         let leaning = matches!(
             driven.mario.action,
@@ -396,17 +515,26 @@ impl State {
                     },
                 ),
                 push_gap: gap(LOW),
+                upright: true,
             }
         });
-        let mut floor = self.ds_floor(c, driven.mario.action);
+        let feet = self.ds_feet();
+        let mut floor = if physics.ds_body {
+            driven.mario.place = (feet.y / UNIT * 4096.0).round() as i32;
+            driven.body.floor_under(feet)
+        } else {
+            self.ds_floor(c, driven.mario.action)
+        };
         if floor.contact && driven.vertical.is_none() {
             // How fast the floor led him down over the last control, whose velocity this was.
             let [x, _, z] = floor.normal.map(|part| part as f32 / 4096.0);
             floor.follow = speed(-(driven.planar.x * x + driven.planar.z * z));
         }
-        driven.mario.collide(wall, !self.grounded, floor);
+        if !physics.ds_body {
+            driven.mario.collide(wall, !self.grounded, floor);
+        }
         // The machine answers walls itself; ceilings and bumps change the velocity under its feet.
-        if wall.is_none()
+        if (wall.is_none() || physics.ds_body)
             && (along - driven.planar).length() > NUDGE + NUDGE_SHARE * driven.planar.length()
         {
             let forward = direction(driven.mario.heading);
@@ -428,14 +556,32 @@ impl State {
                 driven.mario.rise = speed(rising);
             }
         }
-        let magnitude = (desired.length().min(1.0) * 4096.0).round() as i32;
-        let high = !self.grounded && {
-            let reach = self.body_radius() + ds_motion::FALL_HEIGHT as f32 / 4096.0 * UNIT;
-            self.source_floor_distance(c, self.position, reach) >= reach
+        let push = desired.length().min(1.0);
+        // The directional pad is all or nothing; what tells a walk from a run is the button Y.
+        const HOLDS_Y: f32 = 0.75;
+        let (magnitude, run) = if physics.ds_pad && push > 0.0 {
+            (0x1000, push > HOLDS_Y)
+        } else {
+            ((push * 4096.0).round() as i32, true)
+        };
+        let high = if physics.ds_body {
+            !self.grounded && floor.drop >= ds_motion::FALL_HEIGHT
+        } else {
+            !self.grounded && {
+                let reach = self.body_radius() + ds_motion::FALL_HEIGHT as f32 / 4096.0 * UNIT;
+                self.source_floor_distance(c, self.position, reach) >= reach
+            }
         };
         let grounded = self.grounded;
         // Only a jump looks ahead for a wall.
-        let ahead = if jump || driven.mario.action == ds_motion::Action::Land {
+        let looks = jump || driven.mario.action == ds_motion::Action::Land;
+        let ahead = if physics.ds_body {
+            if looks && self.ds_faces_wall(c, feet, driven.mario.face, 100.0, 50.0) {
+                0
+            } else {
+                i32::MAX
+            }
+        } else if looks {
             let radius = self.body_radius();
             let reach = radius + ds_motion::JUMP_REACH as f32 / 4096.0 * UNIT - RADIUS;
             self.ds_wall_within(c, direction(driven.mario.face), LOW, reach.max(0.0))
@@ -451,9 +597,19 @@ impl State {
             let feet = self.position - self.up * (self.body_radius() - COLLISION_SKIN);
             self.ray_distance(c, feet, self.up, reach) < reach
         };
+        let ceiling = if physics.ds_body {
+            driven.body.ceiling
+        } else {
+            ceiling
+        };
+        let ledge = if driven.mario.action == ds_motion::Action::LedgeHang {
+            self.ds_ledge(c, &driven.body, &driven.mario)
+        } else {
+            Default::default()
+        };
         driven.mario.control(ds_motion::Input {
             magnitude,
-            run: !physics.ds_walk_only,
+            run: run && !physics.ds_walk_only,
             jump,
             crouch,
             wanted: if magnitude > 0 {
@@ -467,10 +623,24 @@ impl State {
             grounded,
             high,
             ahead,
+            own_rise: physics.ds_body,
+            ledge,
+            pad: {
+                // On a pole the pad is the camera's: `action[1]` climbs.
+                let pad = Vec3::new(action[0], 0.0, action[1]);
+                let pad = pad.normalize_or_zero() * (magnitude as f32);
+                [pad.x.round() as i32, pad.z.round() as i32]
+            },
         });
+        if magnitude == 0 {
+            // A pad let go counts as pulled towards the camera, which follows him: away from what he faces.
+            driven.mario.wanted = driven.mario.face + 0x8000;
+        }
+        let lost = std::mem::take(&mut driven.mario.hurt);
         let mario = &driven.mario;
-        if mario.fire_damage_due() {
-            self.health = self.health.saturating_sub(1);
+        let lost = lost + u32::from(mario.fire_damage_due());
+        if lost > 0 {
+            self.health = self.health.saturating_sub(lost);
             if self.health == 0 {
                 self.terminated = true;
             }
@@ -481,7 +651,7 @@ impl State {
             ds_motion::Action::Hurt | ds_motion::Action::ButtSlide | ds_motion::Action::BurnFire
         ) && mario.rise > 0;
         let takes_off = grounded && (mario.action.flies() || bounces);
-        let airborne = !grounded || takes_off;
+        let airborne = !grounded || takes_off || physics.ds_body;
         let heading = if burning {
             ds_motion::fixed_heading(mario.heading)
         } else {
@@ -499,6 +669,7 @@ impl State {
             stage: mario.jump_stage(),
             takes_off,
             slides: mario.action.slides(),
+            pounds: mario.is_pounding(),
         };
         driven.planar = drive.planar;
         driven.vertical = drive.vertical;
