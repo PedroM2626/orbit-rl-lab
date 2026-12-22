@@ -34,6 +34,7 @@ mod galaxy_shock;
 mod galaxy_slope;
 mod galaxy_spin;
 mod galaxy_stance;
+mod galaxy_stray;
 mod galaxy_turn;
 mod galaxy_walk;
 mod galaxy_wall;
@@ -2181,6 +2182,9 @@ pub struct State {
     galaxy_coast: Option<galaxy_air::Coast>,
     /// This run's factors on the uncertain Galaxy air measurements (`galaxy_air_dr`).
     galaxy_air_draw: [f32; 4],
+    /// The random numbers of `galaxy_stray`, 0 for a run that never strays.
+    #[serde(skip)]
+    galaxy_stray: u64,
     /// Stick of the last frame on the way down, which carries the extra speed of `galaxy_air`.
     #[serde(skip)]
     galaxy_lean: Option<Vec3>,
@@ -2741,6 +2745,10 @@ impl State {
             galaxy_coast: None,
             galaxy_air_draw: galaxy_air::draw(
                 c.level.player_physics.map_or(0.0, |p| p.galaxy_air_dr),
+                seed,
+            ),
+            galaxy_stray: galaxy_stray::start(
+                c.level.player_physics.map_or(0.0, |p| p.galaxy_stray),
                 seed,
             ),
             galaxy_swing: Default::default(),
@@ -4389,6 +4397,7 @@ impl State {
             &c.character_physics[self.avatar.character as usize]
         };
         let body_radius = self.body_radius();
+        self.strays(physics.galaxy_stray);
         self.sunshine_controls(c, action);
         self.update_sunshine_submersion(c);
         self.yoshi_remount_delay = (self.yoshi_remount_delay - CONTROL_DT).max(0.0);
@@ -7853,6 +7862,13 @@ impl State {
         };
         let hit = self.floor_hit(c, feet + self.up * above, above + below);
         let hit = hit.filter(|floor| floor.normal.dot(self.up) > steepest);
+        // The game draws nobody down to a floor this steep: on a ridge he keeps his height.
+        let hit = hit.filter(|floor| {
+            foot.stance.is_none()
+                || !walking
+                || floor.distance <= above
+                || floor.normal.dot(self.up) > galaxy_stance::DRAWS_DOWN
+        });
         let Some(floor) = hit else {
             if let Some(stance) = foot.stance.filter(|_| walking) {
                 self.stance_holds(c, stance, walking, frame, idle);

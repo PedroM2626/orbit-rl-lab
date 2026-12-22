@@ -459,6 +459,23 @@ round:
 | Twisty Trials, network 8 | 0.857 m | 0.736 m |
 | Sweet Sweet, network 6 | 0.367 m | 0.262 m |
 
+A third round looked at landings, again from the recordings, with the Petari collision code beside them:
+
+- **One-sided faces.** A ray that comes from behind a triangle passes through it. The three rays under his feet
+  now do the same.
+- **Level rays in Galaxy 2.** In Twisty Trials the three rays stand around him level, not in the plane of the floor. On a slope
+  the uphill ray then finds the floor early, so he lands up to 0.3 m + 0.5 m times the slope above it and goes down
+  to it afterwards. This is measured, not read: Petari decompiles the first game. Landings that the game had and
+  the simulator missed fell from 138 to 23. The opposite case rose from 24 to 64, mostly by one control. The recordings of
+  Sweet Sweet fit the tilted rays better, so the first game keeps them (`galaxy_foot.stance.level`).
+- **No pull toward steep floors.** A floor of 55 degrees or more under his feet does not draw him down, so he
+  keeps his height on a ridge.
+
+Together they are worth little: 0.485 m to 0.461 m after 15 controls for network 10 of Twisty Trials, 0.494 m to
+0.460 m for network 12, 0.500 m to 0.443 m for network 6, and no change for network 8. The rest of the error has no single cause. Known gaps:
+the hang from a ledge, the choice between a pound and a long jump just past an edge, and the
+jump in speed when a slide starts on a ridge.
+
 The rules were found on these runs, so this is not a check on new data. What remains on Twisty is mostly one
 frame (1/60 s) of difference in when a spin, a landing or a stored jump begins. Networks trained before
 22 December 2026, 05:00, learned without these rules, and before 06:20 without the one for the jump button.

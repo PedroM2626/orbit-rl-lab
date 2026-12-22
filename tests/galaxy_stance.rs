@@ -303,3 +303,100 @@ fn a_floor_holds_him_up_to_59_degrees() {
         assert_eq!(landed, holds, "{degrees} {}", s.position);
     }
 }
+
+#[test]
+fn the_back_of_a_face_is_no_floor() {
+    // A sheet at a height of 4, facing up or down, and a fall from above it.
+    let lands = |up: bool| {
+        let mut level = arena(|_| ()).level;
+        level.meshes[0].vertices = vec![
+            [-20.0, 4.0, -20.0].into(),
+            [0.0, 4.0, -20.0].into(),
+            [0.0, 4.0, 20.0].into(),
+            [-20.0, 4.0, 20.0].into(),
+        ];
+        if up {
+            level.meshes[0].triangles = vec![[0, 2, 1], [0, 3, 2]];
+        } else {
+            level.meshes[0].triangles = vec![[0, 1, 2], [0, 2, 3]];
+        }
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = State::new(&c, 0);
+        s.position = [-10.0, 7.0, 0.0].into();
+        for _ in 0..90 {
+            s.step(&c, &REST);
+        }
+        assert!(s.grounded);
+        s.position.y
+    };
+    assert!(lands(true) > 4.0, "{}", lands(true));
+    assert!(lands(false) < 1.0, "{}", lands(false));
+}
+
+#[test]
+fn a_level_ring_lands_him_early_on_a_slope() {
+    // How high above a slope he can be when he lands, and once he has gone down to it.
+    let heights = |degrees: f32, ring: bool| {
+        let rise = degrees.to_radians().tan();
+        let c = arena(|physics| physics["galaxy_foot"]["stance"]["level"] = json!(ring));
+        let mut level = c.level.clone();
+        level.platforms.clear();
+        level.meshes[0].vertices = vec![
+            [-40.0, -rise * 40.0, -30.0].into(),
+            [40.0, rise * 40.0, -30.0].into(),
+            [40.0, rise * 40.0, 30.0].into(),
+            [-40.0, -rise * 40.0, 30.0].into(),
+        ];
+        let c = CompiledLevel::new(level, "").unwrap();
+        // Falls from several heights meet the slope at different points of a frame.
+        let (mut first, mut last) = (0.0_f32, 0.0_f32);
+        for start in 0..20 {
+            let mut s = State::new(&c, 0);
+            s.position = [0.0, 6.0 + 0.05 * start as f32, 0.0].into();
+            s.grounded = false;
+            s.facing = [1.0, 0.0, 0.0].into();
+            let mut seen = Vec::new();
+            for _ in 0..60 {
+                s.step(&c, &REST);
+                if s.grounded {
+                    seen.push(s.position.y - 0.45 - rise * s.position.x);
+                }
+            }
+            first = first.max(seen[0]);
+            last = last.max(seen.last().unwrap().abs());
+        }
+        (first, last)
+    };
+    for degrees in [20.0, 30.0] {
+        let (first, last) = heights(degrees, true);
+        assert!(first > 0.35, "{degrees} {first}");
+        assert!(heights(degrees, false).0 <= 0.3, "{degrees}");
+        assert!(last < 0.1, "{degrees} {last}");
+    }
+    // On a level floor both are the same.
+    assert_eq!(heights(0.0, true), heights(0.0, false));
+}
+
+#[test]
+fn a_very_steep_side_of_a_ridge_does_not_draw_him_down() {
+    // The floor ends at x = 6, where a slope goes down from its edge.
+    let drop = |degrees: f32| {
+        let fall = degrees.to_radians().tan() * 20.0;
+        let mut level = arena(|_| ()).level.clone();
+        level.meshes[0].vertices = vec![
+            [6.0, 0.0, -30.0].into(),
+            [26.0, -fall, -30.0].into(),
+            [26.0, -fall, 30.0].into(),
+            [6.0, 0.0, 30.0].into(),
+        ];
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = standing(&c, 0.0);
+        s.position.x = 6.1;
+        let height = s.position.y;
+        s.step(&c, &REST);
+        assert!(s.grounded);
+        height - s.position.y
+    };
+    assert!(drop(50.0) > 0.05, "{}", drop(50.0));
+    assert!(drop(57.0) < 0.01, "{}", drop(57.0));
+}

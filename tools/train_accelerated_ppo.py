@@ -69,6 +69,9 @@ def arguments(argv=None):
     p.add_argument("--eight-way-stick", action="store_true",
                    help="pass the stick through the eight key directions of a randomly turned camera, as the retail games get it")
     p.add_argument("--galaxy-air-dr", type=float, default=0.0, help="per-run spread (0 to 1) of the uncertain Galaxy air measurements: coast, ledge, spin_wall and fall_entry (sim-to-real physics DR)")
+    p.add_argument("--galaxy-stray", type=float, default=0.0, metavar="SCALE",
+                   help="small random shifts and changes of speed on every control; 1 is about how far the simulator "
+                        "strays from recorded runs of Super Mario Galaxy")
     p.add_argument("--phase-dr-s", type=float, default=0.0, help="uniform random initial moving-platform phase window in seconds on GPU env resets (sim-to-real phase DR)")
     p.add_argument(
         "--action-head",
@@ -670,13 +673,15 @@ def main(argv=None):
     level = args.level
     if not args.pixels:
         level, _ = sun.derived_level(level, args.variant, {**sun.DEFAULT_REWARD, "idle_steps": args.idle_steps}, args.out)
-        if args.phase_dr_s > 0.0 or args.galaxy_air_dr > 0.0:
+        if args.phase_dr_s > 0.0 or args.galaxy_air_dr > 0.0 or args.galaxy_stray > 0.0:
             lvl_doc = json.loads(level.read_text(encoding="utf-8-sig"))
             physics = lvl_doc.setdefault("player_physics", {})
             if args.phase_dr_s > 0.0:
                 physics["random_initial_phase_s"] = float(args.phase_dr_s)
             if args.galaxy_air_dr > 0.0:
                 physics["galaxy_air_dr"] = float(args.galaxy_air_dr)
+            if args.galaxy_stray > 0.0:
+                physics["galaxy_stray"] = float(args.galaxy_stray)
             level.write_text(json.dumps(lvl_doc), encoding="utf-8")
     goal = torch.zeros(3, device=device) if args.pixels else torch.tensor(
         sun.goal_position(level, args.variant), dtype=torch.float32, device=device)

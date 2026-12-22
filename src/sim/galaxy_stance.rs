@@ -31,6 +31,10 @@ pub(super) fn face_depth(
 }
 /// Cosine of the steepest floor that holds him (`Mario::_3C`), 59 degrees.
 pub(super) const STEEPEST: f32 = 0.515;
+/// How far below his feet a floor still draws him down after a landing on its high side, in metres.
+const LEVEL_DROP: f32 = 1.2;
+/// Cosine of the steepest floor that draws him down to it, 55 degrees (Mario::checkGround).
+pub(super) const DRAWS_DOWN: f32 = 0.5736;
 /// The thickness of the collision of the courses, in metres.
 pub(super) const THICKNESS: f32 = 0.4;
 
@@ -149,7 +153,11 @@ impl State {
             .then(|| self.floor_hit(c, low, BELOW))
             .flatten()
             .map_or(self.floor_normal, |floor| floor.normal);
-        let normal = if below.dot(up) > STEEPEST { below } else { up };
+        let normal = if below.dot(up) > STEEPEST && !rule.level {
+            below
+        } else {
+            up
+        };
         let front = self.galaxy_front();
         let ahead = (front - normal * front.dot(normal)).normalize_or_zero() * rule.radius;
         let feet = self.position - up * (self.body_radius() - rule.reach);
@@ -191,9 +199,11 @@ impl State {
         };
         // The floor right under him, as far as he goes down to it or climbs.
         let feet = self.position - up * (radius - rule.reach);
+        // A level ring also lands him on the high side of a slope, and he goes down to it from there.
+        let deep = rule.reach + if rule.level { LEVEL_DROP } else { rule.reach };
         let below = self
-            .floor_hit(c, feet, 2.0 * rule.reach)
-            .filter(|floor| floor.normal.dot(up) > STEEPEST);
+            .floor_hit(c, feet, deep)
+            .filter(|floor| floor.normal.dot(up) > DRAWS_DOWN);
         self.grounded = true;
         self.support = hold.support;
         self.ground_velocity = hold.velocity;

@@ -2412,6 +2412,11 @@ pub struct PlayerPhysics {
     /// `1 - spread` to `1 + spread` (opt-in sim-to-real DR; 0 keeps the measured values).
     #[serde(default)]
     pub galaxy_air_dr: f32,
+    /// Random small shifts and changes of speed on every control, for training only (opt-in):
+    /// 1 strays about as far as the simulator does from recorded runs of Super Mario Galaxy.
+    /// Runs with seed 0 never stray.
+    #[serde(default, skip_serializing_if = "is_zero_seconds")]
+    pub galaxy_stray: f32,
 }
 impl Default for PlayerPhysics {
     fn default() -> Self {
@@ -2475,6 +2480,7 @@ impl Default for PlayerPhysics {
             galaxy_shock: None,
             random_initial_phase_s: 0.0,
             galaxy_air_dr: 0.0,
+            galaxy_stray: 0.0,
         }
     }
 }
@@ -2553,6 +2559,7 @@ impl PlayerPhysics {
             && self.random_initial_phase_s.is_finite()
             && self.random_initial_phase_s >= 0.0
             && (0.0..1.0).contains(&self.galaxy_air_dr)
+            && (0.0..=4.0).contains(&self.galaxy_stray)
     }
 }
 /// Gravity as one step per 30 Hz control, as `Super Mario 64 DS` applies it: the step comes
@@ -3750,6 +3757,8 @@ pub struct GalaxyStance {
     pub body_radius: f32,
     /// Its radius while he crouches and through a long jump.
     pub low_radius: f32,
+    /// The rays stand around him level, as in Super Mario Galaxy 2, not in the plane of the floor.
+    pub level: bool,
 }
 impl Default for GalaxyStance {
     fn default() -> Self {
@@ -3761,6 +3770,7 @@ impl Default for GalaxyStance {
             body_height: 0.7,
             body_radius: 0.6,
             low_radius: 0.4,
+            level: false,
         }
     }
 }

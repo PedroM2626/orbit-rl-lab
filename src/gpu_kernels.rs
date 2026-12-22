@@ -240,7 +240,9 @@ pub unsafe extern "gpu-kernel" fn restore(
     let source = *sources.add(i) as *const u8;
     if !source.is_null() {
         let from = source.add(STATE_OFFSET) as *const State;
+        let luck = state(slabs, stride, i).luck();
         copy_state(from, slabs.add(i * stride as usize), stride);
+        state(slabs, stride, i).keep_luck(luck);
     }
     let out = core::slice::from_raw_parts_mut(obs.add(i * OBS_DIM), OBS_DIM);
     state(slabs, stride, i).observe(&*level, out);

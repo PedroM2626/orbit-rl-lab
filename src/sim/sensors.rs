@@ -252,7 +252,7 @@ impl State {
         self.surface_hit(c, origin, -self.up * range)
     }
     /// The first surface on the line from `origin` to `origin + delta`, with the normal of the side
-    /// it is met from.
+    /// it is met from. With the game's stance the back of a triangle is no surface.
     pub(super) fn surface_hit(
         &self,
         c: &CompiledLevel,
@@ -262,6 +262,7 @@ impl State {
         let range = delta.length();
         let mut nearest = 1.0_f32;
         let mut found = None;
+        let one_sided = self.foot_rules.is_some_and(|foot| foot.stance.is_some());
         self.cast_shapes(c, origin, delta, 0.0, |shape, o, d, place| {
             let Some(t) = hit(shape, o, d).filter(|&t| t <= nearest) else {
                 return;
@@ -297,6 +298,10 @@ impl State {
             };
             let mut normal = rotation * normal;
             if normal.dot(delta) > 0.0 {
+                // The game's rays pass through a face from behind (KCHitArrow).
+                if one_sided && matches!(shape, Shape::Triangle { .. }) {
+                    return;
+                }
                 normal = -normal;
             }
             let surface = match support {

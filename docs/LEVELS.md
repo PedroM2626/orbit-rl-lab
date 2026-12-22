@@ -626,6 +626,10 @@ Walls meet the sphere `body_radius` wide at `body_height` above his feet, which 
 `low_radius` while he crouches and through a whole long jump. Floors up to 59 degrees
 hold him. In the
 air he slides along walls and keeps his own speed for the moment they end.
+The back of a triangle is no floor. A floor of 55 degrees or more under the
+middle of his feet does not draw him down, so on a ridge he keeps the height of the flatter side. `level` (off) keeps the rays level instead of in the plane of
+the floor: on a slope he then lands early, on its high side, and goes down to it at `sink` per
+frame. Super Mario Galaxy 2 does this and the first game does not.
 
 `galaxy_foot.view` is optional: the direction in which the game's camera looks, as a unit
 vector. The game lays it on the floor for a stick pushed straight ahead, so the run turns
@@ -666,6 +670,14 @@ from `1 - galaxy_air_dr` to `1 + galaxy_air_dr` for `coast`, `ledge`,
 `spin_wall` and `fall_entry`. Runs with seed 0 keep the measured values, as do
 the offline probes. `tools/train_accelerated_ppo.py --galaxy-air-dr 0.4` sets it
 on the training copy of the level.
+
+`player_physics.galaxy_stray` (0 by default, at most 4) is also for training
+only. Before every control it shifts him to a random side and changes his level
+speed a little: at 1, by up to 0.12 m and 2 m/s, and by 0.015 m at the median.
+Two runs with the same buttons then part about as fast as a recorded run and
+the simulator do. Runs with seed 0 never stray, and a run that starts from a
+stored state keeps the random numbers of its own slot on the GPU.
+`tools/train_accelerated_ppo.py --galaxy-stray 1` sets it on the training copy.
 
 `ground_response.turn.swing` is optional. It replaces the turn rate on the
 ground with a measured swing. The stick is read one frame late. Frame n of a
