@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "examples"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import train_sunshine_secret_pure_rl as sun  # noqa: E402
+import build_supreme_challenge as bsc  # noqa: E402
 
 
 class PureRlGalaxyFlagsTest(unittest.TestCase):
@@ -79,6 +80,23 @@ class PureRlGalaxyFlagsTest(unittest.TestCase):
 
         self.assertGreater(sharp_frontier_hits, legacy_frontier_hits * 2)
         self.assertGreater(sharp_frontier_hits / draws, 0.30)
+
+    def test_build_supreme_challenge_translates_gravity_fields(self):
+        gf = {
+            "id": "globalsegmentgravity_test",
+            "center": [10.0, 20.0, 30.0],
+            "region_center": [12.0, 22.0, 32.0],
+            "end": [15.0, 25.0, 35.0],
+        }
+        bsc.move(gf, [1000.0, -5.0, -100.0])
+        self.assertEqual(gf["center"], [1010.0, 15.0, -70.0])
+        self.assertEqual(gf["region_center"], [1012.0, 17.0, -68.0])
+        self.assertEqual(gf["end"], [1015.0, 20.0, -65.0])
+
+        gf_none = {"id": "point_test", "center": [1.0, 2.0, 3.0], "region_center": None}
+        bsc.move(gf_none, [10.0, 20.0, 30.0])
+        self.assertEqual(gf_none["center"], [11.0, 22.0, 33.0])
+        self.assertIsNone(gf_none["region_center"])
 
 
 if __name__ == "__main__":

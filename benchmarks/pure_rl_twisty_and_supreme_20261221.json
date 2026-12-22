@@ -215,6 +215,55 @@
         "diagnosis": "Direct single-rollout GAE credit assignment reached first stage-578 wins in 4x fewer transitions (2.1M vs 6M), confirming the 1-meter / 0.27-deg sideways ground-pound exploit window is fundamentally too razor-thin for stochastic single-policy PPO consolidation."
       }
     ],
-    "canonical_spawn_policy_success_rate": 0.0
+    "canonical_spawn_policy_success_rate": 0.0,
+    "completability_and_gravity_fixes": {
+      "file": "tools/build_supreme_challenge.py",
+      "fixes": [
+        "Translate gravity_fields region_center and end in move() (fixed 32 misaligned Center of the Universe box/segment gravity fields).",
+        "Add non-overlapping uniform [0, -28, 0] downward gravity boxes covering flat-gravity sections (sweet_sweet, ttc_n64_fast, rico_ex1) so global retain_direction cannot leak tilted planet gravity across stages.",
+        "Replace non-solid 0.55 m N64 TTC Star-4 Thwomp enemy sphere (script_enemy_000) with a solid rideable retail-dimension Thwomp block (3.68 x 4.09 x 2.90 m, 4.0 m rise), resolving the verified 6.24 m vertical reachability gap to link_3_to_rico_ex1 under Galaxy Mario physics (500-trial probe max_y=116.19 m vs 118.2 m alcove).",
+        "Calibrate wall_jump_speed=20.0 and wall_jump_horizontal=7.2 (6.17 m wall-kick height under Galaxy 1.157x air gravity, matching SM64 6.18 m), resolving the verified reachability gap on Rico Ex1's 11.0 m wall-kick shaft (300-trial probe max_y=16.46 m vs 22.4 m under fallback 12.0 m/s)."
+      ],
+      "rico_ex1_galaxy_physics_verification": {
+        "run1": {"updates": 281, "transitions": 36831232, "elapsed_s": 216.8, "sps": 169905, "best_m": 30.4, "highest_landing_m": 119.92},
+        "run2": {"updates": 143, "transitions": 18743296, "elapsed_s": 126.4, "sps": 148307, "first_star_transitions": 655360, "lineage_decisions": 1648, "arch_succ": 35, "backward_band_succ": 42287, "backward_band_eps": 60554}
+      }
+    },
+    "clean_4_launch_star_phase_1_discovery": {
+      "status": "SOLVED_ZERO_EXPLOIT_4_LAUNCH_STARS_REPLAY_VERIFIED",
+      "staged_passes": [
+        {"pass": 1, "run_dir": "runs/pure_rl_galaxy/supreme_clean_v1", "stage_covered": "Stage 1 (Sweet Sweet) -> link_1 -> Stage 2 (Center) -> superspindriver -> link_2 -> Stage 3 (TTC y=36 m)", "updates": 623, "transitions": 40828928, "elapsed_s": 3076.8, "sps": 13270, "archive_cells": 5614, "best_m": 262.0, "highest_landing_m": 395.37},
+        {"pass": 2, "run_dir": "runs/pure_rl_galaxy/supreme_clean_v2", "stage_covered": "Stage 3 (TTC y=36->118.6 m via Thwomp) -> link_3 -> Stage 4 (Rico Ex1, 57 cells)", "updates": 156, "transitions": 10223616, "elapsed_s": 1356.5, "sps": 7537, "archive_cells": 1031, "best_m": 92.5, "highest_landing_m": 118.63},
+        {"pass": 3, "run_dir": "runs/pure_rl_galaxy/supreme_clean_v3", "stage_covered": "Stage 4 (Rico Ex1) -> supreme_star (12 autonomous wins)", "updates": 120, "transitions": 7864320, "elapsed_s": 520.7, "sps": 15103, "archive_cells": 1215, "best_m": 2.6, "highest_landing_m": 101.39, "arch_succ": 12}
+      ],
+      "total_discovery_transitions": 58916864,
+      "total_discovery_minutes": 82.6,
+      "verified_lineage": {
+        "path": "runs/pure_rl_galaxy/supreme_clean_v3/lineage_decisions.json",
+        "decisions": 7773,
+        "controls": 15545,
+        "duration_s": 518.17,
+        "deterministic_spawn_replay_reaches_star": true,
+        "gpu_verify_explore_finish_passed": true,
+        "launchers_fired_in_order": [
+          {"control": 1380, "id": "link_1_to_center", "position": [539.9, 14.7, -116.3]},
+          {"control": 7680, "id": "superspindriver_3c33b45347b9", "position": [1524.5, 352.0, 176.2]},
+          {"control": 8430, "id": "link_2_to_ttc_n64_fast", "position": [1726.3, 395.1, 148.9]},
+          {"control": 12360, "id": "link_3_to_rico_ex1", "position": [2686.9, 132.0, 25.0]}
+        ],
+        "gravity_up_verified_flat_in_stages_1_3_4": true
+      }
+    },
+    "clean_phase_2_gpu_consolidation": {
+      "run_dir": "runs/pure_rl_galaxy/supreme_clean_accel_v1",
+      "status": "IN_PROGRESS_PAUSED_AT_STAGE_310_FOR_GPU_CONTENTION",
+      "backend": "train_accelerated_ppo.py --native-rollout --graphs --precision bf16 --rnd --overlap (2048 envs, T=32, 320 anchors)",
+      "updates": 321,
+      "transitions": 42074112,
+      "uncontended_sps": 62635,
+      "stage_progress": "319 -> 310 / 320 (12.4 m -> 76.0 m in 12.6 min uncontended; paused when concurrent sim-twisty-h + sim-sweet-h saturated 7.1/8.2 GiB VRAM and throttled update_sps to 1,317)",
+      "checkpoint_saved": "runs/pure_rl_galaxy/supreme_clean_accel_v1/latest.pt (update 300, stage 311)",
+      "canonical_spawn_policy_success_rate_so_far": 0.0
+    }
   }
 }

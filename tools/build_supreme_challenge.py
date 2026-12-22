@@ -61,8 +61,8 @@ def add(point, offset):
 
 def move(o, offset):
     """Shift one object, with every absolute point it carries."""
-    for key in ("position", "center"):
-        if key in o:
+    for key in ("position", "center", "region_center", "end"):
+        if o.get(key) is not None:
             o[key] = add(o[key], offset)
     for key in ("path", "patrol"):
         if o.get(key):
@@ -85,7 +85,12 @@ def build():
         level = json.loads((ROOT / "levels" / file).read_text(encoding="utf-8"))
         variant = next(v for v in level["variants"] if v["id"] == variant_id)
         if name == "center":
-            physics = level["player_physics"]
+            physics = dict(level["player_physics"])
+            # Center of the Universe omits wall-jump fields, falling back to Orbit's 12 m/s
+            # placeholder (2.22 m under Galaxy's 1.157x air gravity), which leaves TTC's and
+            # Rico Ex1's 11 m wall-kick shafts unclimbable. Match SM64's 6.18 m wall-kick height.
+            physics.setdefault("wall_jump_speed", 20.0)
+            physics.setdefault("wall_jump_horizontal", 7.2)
         goal = next(c for c in level["collectibles"] if c["id"] == variant["goal_star"])
         spawn = variant.get("spawn") or level["spawn"]
         objects = {}
@@ -107,6 +112,62 @@ def build():
                 o.pop("variants", None)
                 move(o, offset)
                 out[key].append(o)
+        if name == "ttc_n64_fast":
+            # N64 TTC imports the Star 4 ("Stomp on the Thwomp") actor as a non-solid
+            # enemy sphere, leaving the y=118.2 m alcove unreachable under Galaxy Mario's
+            # jump height; replace it with a solid rising Thwomp block matching retail
+            # SM64/DS dimensions (3.68 x 4.09 x 2.90 m, 4.0 m vertical rise).
+            thwomp = next((e for e in out["enemies"] if e.get("id") == "script_enemy_000" and e.get("kind") == "thwomp"), None)
+            if thwomp is not None:
+                out["enemies"].remove(thwomp)
+                tx, ty, tz = thwomp["position"]
+                hx, hy, hz = 1.84, 4.09, 1.45
+                verts = [
+                    [-hx, 0.0, -hz], [hx, 0.0, -hz], [hx, 0.0, hz], [-hx, 0.0, hz],
+                    [-hx, hy, -hz], [hx, hy, -hz], [hx, hy, hz], [-hx, hy, hz],
+                ]
+                tris = [
+                    [0, 1, 2], [0, 2, 3],  # bottom (-y)
+                    [4, 6, 5], [4, 7, 6],  # top (+y, rideable)
+                    [0, 5, 1], [0, 4, 5],  # -z
+                    [2, 7, 3], [2, 6, 7],  # +z
+                    [1, 6, 2], [1, 5, 6],  # +x
+                    [3, 4, 0], [3, 7, 4],  # -x
+                ]
+                out["meshes"].append({
+                    "id": "ttc_star04_thwomp_block",
+                    "position": [float(tx), float(ty + 1.5), float(tz)],
+                    "rotation": [0.0, 0.0, 0.0],
+                    "vertices": verts,
+                    "triangles": tris,
+                    "motion": {"kind": "ping_pong", "axis": [0.0, 1.0, 0.0], "amplitude": 2.0, "speed": 1.4, "phase": 0.0},
+                })
+        if not objects["gravity_fields"]:
+            # Flat-gravity sections need an explicit downward box so global retain_direction
+            # cannot carry Center of the Universe's tilted planet gravity across stages.
+            sec_lo = lo + offset
+            sec_hi = hi + offset
+            pad = np.array([min(35.0, GAP * 0.45), 120.0, 120.0])
+            box_center = ((sec_lo + sec_hi) * 0.5).tolist()
+            half_extents = ((sec_hi - sec_lo) * 0.5 + pad).tolist()
+            out["gravity_fields"].append({
+                "id": f"section_gravity_{name}",
+                "kind": "uniform",
+                "center": box_center,
+                "region_center": box_center,
+                "vector": [0.0, -28.0, 0.0],
+                "strength": 28.0,
+                "priority": 0,
+                "radius": 0.01,
+                "region_shape": "box",
+                "half_extents": half_extents,
+                "rotation": [0.0, 0.0, 0.0],
+                "inverse": False,
+                "falloff": "inverse_square",
+                "distance_offset": 0.0,
+                "reference_distance": 20.0,
+                "distance_mode": "constant",
+            })
         starts.append({"position": add(spawn["position"], offset), "yaw": spawn.get("yaw", 0.0), "name": name})
         goal = dict(goal, position=add(goal["position"], offset))
         goal.pop("variants", None)

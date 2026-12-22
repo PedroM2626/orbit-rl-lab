@@ -84,10 +84,51 @@ We ran six controlled Phase 2 experiments attempting to consolidate a single neu
 
 ---
 
-## 4. Recommended Next Engineering Steps for Full Spawn-to-Star *Supreme Challenge* Consolidation
+## 4. Completability & Gravity Fixes in `tools/build_supreme_challenge.py` and Verified 4-Launch-Star Pure-RL Discovery
 
-1. **Fix the cross-stage tilted-gravity leak in `levels/supreme_challenge_original.json`** (add explicit `[0, 1, 0]` upward-gravity volumes covering *Tick Tock Clock* and *Sunshine Rico Ex1*, or reset `up` on stage entry). Re-running Phase 1 (`--spin-actions --frontier-exp 24`) will then discover the intended Launch Star path (`link_1 -> superspindriver -> link_2 -> link_3 -> supreme_star`), whose `2.5 m`-radius spin triggers are orders of magnitude wider and far more robust for GPU-native reverse curriculum (`accel_v2` proved normal 3D platforming consolidates at `55k–64k sps`).
-2. **Alternatively, preserve the exploit as a benchmark for hierarchical/hybrid RL:** Keep the `11,818`-control exploit lineage as a stress test comparing monolithic PPO against option-level / stage-switched policies or minimal BC/DAgger warm-start solely across the two razor-thin ground-pound sniper windows.
+Diagnosing the cross-stage gravity leak and testing the intended 4-Launch-Star path uncovered **four genuine engineering bugs** in `tools/build_supreme_challenge.py` (whose header previously warned *"Nothing here was checked for being completable"*):
+
+1. **Untranslated `gravity_fields` world coordinates:** `move(o, offset)` only shifted `position` and `center`, leaving `region_center` and `end` at *Center of the Universe*'s raw untranslated coordinates (`> 1,100 m` outside Stage 2). Fixed in `move()` (unit-tested in `tests/test_pure_rl_galaxy_flags.py`).
+2. **Missing downward gravity boxes on flat-gravity stages:** Global `"retain_direction": True` permanently carried *Center of the Universe*'s tilted planet gravity across Stages 3 and 4. Fixed by emitting non-overlapping uniform `[0, -28, 0]` box gravity fields (`pad_x = 35 m < GAP/2 = 40 m`) for every section without native `gravity_fields` (`sweet_sweet`, `ttc_n64_fast`, `rico_ex1`).
+3. **Unrideable N64 TTC Star-4 Thwomp:** `tick_tock_clock_original.json` imports Star 4 (*"Stomp on the Thwomp"*) as a non-solid `0.55 m` enemy sphere (`script_enemy_000`). A 500-trial backflip+wall-kick+spin probe from the top platform (`y = 110.03 m`) proved Galaxy Mario tops out at `116.19 m` (`2.01 m` below the `118.2 m` alcove and `6.24 m` away from `link_3_to_rico_ex1`'s `2.95 m` trigger radius). Fixed by replacing `script_enemy_000` with a solid, deterministic `ping_pong` Thwomp block (`ttc_star04_thwomp_block`) matching retail SM64/DS dimensions (`3.68 x 4.09 x 2.90 m`, `4.0 m` rise).
+4. **Underpowered fallback wall-jump velocity:** `center_of_the_universe_original.json` omits `wall_jump_speed`, falling back to Orbit's `12.0 m/s` placeholder (`2.22 m` under Galaxy's `1.157x` air gravity), which a 300-trial probe proved left *Sunshine Rico Ex1*'s `11.0 m` wall-kick shaft unclimbable (`max_y = 16.46 m` vs `22.4 m`). Fixed by setting `wall_jump_speed = 20.0`, `wall_jump_horizontal = 7.2` (`6.17 m` wall-kick height under Galaxy gravity, matching SM64's `6.18 m` and below Sunshine's `6.76 m`). An isolated Galaxy-physics verification run on *Rico Ex1* (`runs/pure_rl_galaxy/rico_galaxy_check/run1..run2`) immediately reached the Shine in `3.9 min` (`1,648` decisions, `42,287 / 60,554 = 69.8%` backward win rate).
+
+### 4.1 Verified Zero-Exploit 4-Launch-Star Pure-RL Discovery (Phase 1 Solved!)
+
+Re-running Pure-RL Phase 1 on the rebuilt `levels/supreme_challenge_original.json` (`346` meshes, `32` aligned gravity fields) solved the entire `2,655.7 m` gauntlet in **`58.92M` transitions (`82.6 min` across 3 frontier-focused passes)** with **zero human routes, zero external planners, and zero gravity exploits**:
+
+| Pass | Scope | Transitions | Elapsed | Peak Height / Best Dist | Milestone |
+|---|---|---:|---:|---:|---|
+| `supreme_clean_v1` | Stage 1 (*Sweet Sweet*) $\rightarrow$ `link_1` $\rightarrow$ Stage 2 (*Center*) $\rightarrow$ `superspindriver` $\rightarrow$ `link_2` $\rightarrow$ Stage 3 (*TTC*) | `40.83M` | `51.3 min` | `395.37 m` / `262.0 m` | Cleared Stages 1 & 2 cleanly; `276` TTC cells (`y = 36 m`). |
+| `supreme_clean_v2` | Stage 3 (*TTC*) via `ttc_star04_thwomp_block` $\rightarrow$ `link_3` $\rightarrow$ Stage 4 (*Rico Ex1*) | `10.22M` | `22.6 min` | `118.63 m` / `92.5 m` | Climbed all of TTC legitimately, rode Thwomp, fired `link_3_to_rico_ex1` (`57` Rico Ex1 cells). |
+| `supreme_clean_v3` | Stage 4 (*Rico Ex1*) $\rightarrow$ `supreme_star` | `7.86M` | `8.7 min` | `101.39 m` / **`2.6 m` (STAR)** | **`12` autonomous wins**; wrote verified `lineage_decisions.json` (`replay_ok = True`). |
+
+Exact deterministic replay verification of `runs/pure_rl_galaxy/supreme_clean_v3/lineage_decisions.json` (`7,773` decisions / `15,545` controls = `518.2 s`, `success = True`):
+- `control 1,380`: **`link_1_to_center`** (`[539.9, 14.7, -116.3]`, `up = [0, 1, 0]`)
+- `control 7,680`: **`superspindriver_3c33b45347b9`** (`[1524.5, 352.0, 176.2]`, genuine 3D Center gravity)
+- `control 8,430`: **`link_2_to_ttc_n64_fast`** (`[1726.3, 395.1, 148.9]`, `up = [0, 1, 0]` restored on TTC landing)
+- `control 12,360`: **`link_3_to_rico_ex1`** (`[2686.9, 132.0, 25.0]`, `up = [0, 1, 0]` on Rico Ex1 landing)
+- `control 15,544`: **`supreme_star`** (`[2905.1, 102.8, -44.9]`, **`success = True`**)
+
+### 4.2 GPU-Native Phase 2 Consolidation Status (`supreme_clean_accel_v1`)
+
+GPU-native reverse curriculum (`train_accelerated_ppo.py --native-rollout --graphs --precision bf16 --rnd --overlap`, `2048` envs, `320` anchors, `--verify-explore-finish`) validated all `15,545` controls on GPU, ran at **`62,635 sps`** uncontended, and smoothly consolidated **`stages 319 -> 310 / 320` (`12.4 m -> 76.0 m`, up to `134` wins/update)** in `12.6 min`. Training was cleanly paused at `update 321` (checkpoint saved at `runs/pure_rl_galaxy/supreme_clean_accel_v1/latest.pt`, `update 300`, `stage 311`) when two concurrent retail transfer jobs (`sim-twisty-h`, `sim-sweet-h`) filled `7.1 / 8.2 GiB` VRAM and throttled throughput to `1,317 sps`.
+
+Once the GPU is uncontended, resume consolidation from `stage 310 -> 0` (canonical spawn) at full `~62k sps`:
+
+```powershell
+python -u tools/train_accelerated_ppo.py `
+  --level levels/supreme_challenge_original.json --variant main `
+  --out runs/pure_rl_galaxy/supreme_clean_accel_v2 `
+  --init-policy runs/pure_rl_galaxy/supreme_clean_accel_v1/latest.pt `
+  --num-envs 2048 --steps 32 --minibatch 16384 --updates 8000 `
+  --precision bf16 --graphs --native-rollout --rnd --overlap `
+  --hold-jump --spin-actions --idle-steps 108000 `
+  --explore-route runs/pure_rl_galaxy/supreme_clean_v3/lineage_decisions.json `
+  --explore-anchors 320 --standing-anchors 0 --explore-start-stage 310 `
+  --explore-reset-prob 0.92 --explore-advance-rate 0.50 --explore-rehearsal-prob 0.25 `
+  --verify-explore-finish --checkpoint-every 50 --eval-every 400 --eval-episodes 8 --seed 113
+```
 
 ---
 
