@@ -87,3 +87,53 @@ fn the_rule_belongs_to_the_galaxy_profile() {
     assert!(CompiledLevel::new(level("galaxy", 1.0, true), "").is_ok());
     assert!(CompiledLevel::new(level("mario64_ds", 1.0, true), "").is_err());
 }
+
+/// Heights after each control of a fall, with the controller at the phase drawn from `seed`.
+fn heights(keys: &str, seed: u64, span: f32) -> Vec<f32> {
+    let mut level = level("galaxy", 120.0, true);
+    level
+        .player_physics
+        .as_mut()
+        .unwrap()
+        .random_initial_phase_s = span;
+    let c = CompiledLevel::new(level, "").unwrap();
+    let mut s = State::new(&c, seed);
+    keys.chars()
+        .map(|key| {
+            let (jump, spin) = (f32::from(key == 'J'), f32::from(key == 'S'));
+            s.step(&c, &[0., 0., jump, 0., spin]);
+            s.position.y
+        })
+        .collect()
+}
+
+#[test]
+fn a_lift_in_the_second_frame_climbs_midway_between_its_neighbours() {
+    let near = |a: &[f32], b: &[f32], e: f32| a.iter().zip(b).all(|(a, b)| (a - b).abs() < e);
+    let whole: Vec<_> = (3..20)
+        .map(|wait| {
+            heights(
+                &format!("{}S{}", ".".repeat(wait), ".".repeat(29 - wait)),
+                0,
+                0.0,
+            )
+        })
+        .collect();
+    // The jump button hides the shake for ten frames: a held spin starts when it comes round again.
+    let keys = "....JSSSSSSSS".to_owned() + &".".repeat(17);
+    let (mut same, mut halves) = (0, 0);
+    for seed in 0..40 {
+        let run = heights(&keys, seed, 30.0);
+        if whole.iter().any(|w| near(&run, w, 0.002)) {
+            same += 1;
+            continue;
+        }
+        let between = whole.windows(2).any(|w| {
+            let mid: Vec<_> = w[0].iter().zip(&w[1]).map(|(a, b)| 0.5 * (a + b)).collect();
+            near(&run, &mid, 0.05)
+        });
+        assert!(between, "seed {seed}: {run:?}");
+        halves += 1;
+    }
+    assert!(same > 5 && halves > 5, "{same} whole, {halves} half");
+}

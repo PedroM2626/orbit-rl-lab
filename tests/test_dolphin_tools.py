@@ -244,7 +244,7 @@ class CourseRecoveryTests(unittest.TestCase):
         calibrated(level, "center")
         self.assertNotIn("charge_seconds", level["launchers"][0])
         self.assertAlmostEqual(level["launchers"][1]["charge_seconds"], .85)
-        self.assertEqual(route_phase("sweet-sweet", dict(stage="BeltConveyerExGalaxy", scene_frame=1323)), 704)
+        self.assertEqual(route_phase("sweet-sweet", dict(stage="BeltConveyerExGalaxy", scene_frame=1323)), 717)
         self.assertEqual(route_phase("ttc", {}), 274)
 
     def test_galaxy_motion_replaces_what_the_importer_guessed(self):

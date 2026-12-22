@@ -56,6 +56,9 @@ def arguments(argv=None):
     p.add_argument("--mask-clock", action="store_true", help="zero episode-clock (slot 17) and sin/cos time-phase tail so policies rely on geometry/raycast rather than fixed spawn phase")
     p.add_argument("--obs-noise", type=float, default=0.0, help="RAM-calibrated position/velocity observation noise scale inside NativeRollout CUDA graphs")
     p.add_argument("--yaw-dr-deg", type=float, default=0.0, help="per-env stick yaw domain randomization (+/- deg) inside NativeRollout CUDA graphs")
+    p.add_argument("--action-slip", type=float, default=0.0,
+                   help="share of decisions in which the last action goes on instead of the chosen one, inside "
+                        "NativeRollout CUDA graphs")
     p.add_argument("--spin-actions", action="store_true",
                    help="replace the Sunshine dives of the action table by Galaxy spins")
     p.add_argument("--standing-anchors", type=int, nargs="?", const=3, default=0, metavar="CONTROLS",
@@ -433,7 +436,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 if native is None:
                     native = NativeRollout(env, actor, features, sun.RAYS, starts, holds, progress, buffers,
                                            actions, logps, values, rewards, done, wins,
-                                           obs_noise=args.obs_noise, yaw_dr_deg=args.yaw_dr_deg, eight_way_stick=args.eight_way_stick)
+                                           obs_noise=args.obs_noise, yaw_dr_deg=args.yaw_dr_deg, eight_way_stick=args.eight_way_stick,
+                                           action_slip=args.action_slip)
                 tail = native.collect(slot, args.seed + ((update - 1) * t + 1) * n)
                 if reverse_curr is not None:
                     any_done = done.any(dim=0)

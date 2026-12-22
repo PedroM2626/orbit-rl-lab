@@ -167,3 +167,98 @@ fn without_the_rule_nothing_holds_him() {
     }
     assert!(s.velocity.y < -10.0);
 }
+
+/// A long jump towards the wall: the place at the start of each control and whether he stands.
+fn long_jump(c: &CompiledLevel, jump_again: Option<usize>) -> Vec<([f32; 3], bool)> {
+    let mut s = State::new(c, 0);
+    s.position = [-9.0, 0.45, 0.0].into();
+    let mut landed = None;
+    (0..150)
+        .map(|i| {
+            let mut keys = RIGHT;
+            if (25..27).contains(&i) {
+                (keys[2], keys[3]) = (f32::from(i == 26), 1.0);
+            }
+            if s.grounded && i > 40 && landed.is_none() {
+                landed = Some(i);
+            }
+            if landed.is_some_and(|l| jump_again == Some(i - l)) {
+                keys[2] = 1.0;
+            }
+            s.step(c, &keys);
+            (s.position.into(), s.grounded)
+        })
+        .collect()
+}
+
+#[test]
+fn a_long_jump_into_a_wall_knocks_him_down_until_he_gets_up() {
+    let c = arena(true);
+    let run = long_jump(&c, None);
+    let hit = (27..60).find(|i| run[*i].0[0] < run[i - 1].0[0]).unwrap();
+    let step = |i: usize, axis: usize| run[i].0[axis] - run[i - 1].0[axis];
+    // Thrown back at a fifth of the speed: up for two frames, then falling from rest.
+    let back = step(hit + 1, 0);
+    let share = -back / step(hit - 1, 0);
+    assert!((share - 0.2).abs() < 0.015, "{share}");
+    for (i, rise) in [(1, -0.01), (2, -0.05), (3, -0.09)] {
+        assert!(
+            (step(hit + i, 1) - rise).abs() < 0.0015,
+            "{i}: {}",
+            step(hit + i, 1)
+        );
+        assert!((step(hit + i, 0) - back).abs() < 1e-4);
+    }
+    // On the floor he keeps 95% of the speed per frame and the stick does nothing.
+    let land = (hit..150).find(|i| run[*i].1).unwrap();
+    for (i, (_, stands)) in run.iter().enumerate().take(land + 30).skip(land + 3) {
+        let ratio = step(i, 0) / step(i - 1, 0);
+        assert!(
+            (ratio - 0.9025).abs() < 0.03 || step(i, 0).abs() < 2e-3,
+            "{i}: {ratio}"
+        );
+        assert!(*stands && step(i, 0) <= 0.0);
+    }
+    // He gets up by himself after 34 or 35 controls and walks to the wall again.
+    let up = (land + 20..150).find(|i| step(*i, 0) > 1e-3).unwrap();
+    assert!((33..=36).contains(&(up - land)), "{}", up - land);
+}
+
+#[test]
+fn the_jump_button_gets_him_up_after_fifteen_frames() {
+    let c = arena(true);
+    let rises = |press: usize| {
+        let run = long_jump(&c, Some(press));
+        let land = (30..150).find(|i| run[*i].1).unwrap();
+        (land + 1..land + 25).find(|i| !run[*i].1).map(|i| i - land)
+    };
+    assert_eq!(rises(4), None);
+    assert!(rises(12).is_some_and(|i| (11..=14).contains(&i)));
+}
+
+#[test]
+fn a_long_jump_just_below_the_top_of_a_wall_does_not_knock_him_down() {
+    // The wall ends lower than the centre of his body.
+    let c = arena(true);
+    let falls_back = |feet: f32| {
+        let mut s = State::new(&c, 0);
+        s.position = [-9.0, 0.45, 0.0].into();
+        for i in 0..27 {
+            let mut keys = RIGHT;
+            if i >= 25 {
+                (keys[2], keys[3]) = (f32::from(i == 26), 1.0);
+            }
+            s.step(&c, &keys);
+        }
+        // The wall's top is at y = 50.
+        s.position = [1.9, 50.0 + feet + 0.45, 0.0].into();
+        s.velocity.y = -1.0;
+        (0..4).any(|_| {
+            let x = s.position.x;
+            s.step(&c, &RIGHT);
+            s.position.x < x - 0.02
+        })
+    };
+    assert!(falls_back(-1.0));
+    assert!(!falls_back(-0.2));
+}

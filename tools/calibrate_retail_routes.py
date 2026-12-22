@@ -34,7 +34,8 @@ def route_phase(course, first):
     if course == "ttc":
         # Measured from the first platform's pitch in ds8, before any delay.
         return 274
-    return max(0, mechanism_phase(first) - (7 if course == "sweet-sweet" else 0))
+    # Sweet Sweet's belts, read from the running game: 32 pieces over two runs.
+    return max(0, mechanism_phase(first) + (6 if course == "sweet-sweet" else 0))
 
 
 def center_mechanisms(level):

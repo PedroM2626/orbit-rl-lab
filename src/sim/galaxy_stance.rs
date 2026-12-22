@@ -120,11 +120,14 @@ impl State {
     /// behind him.
     fn stance_rays(&self, c: &CompiledLevel, rule: GalaxyStance) -> [Option<FloorHit>; 3] {
         let up = self.up;
-        let normal = if self.floor_normal.dot(up) > 0.55 {
-            self.floor_normal
-        } else {
-            up
-        };
+        // The plane of the rays is that of the floor below him, which a flight has yet to meet.
+        const BELOW: f32 = 10.0;
+        let low = self.position - up * self.body_radius();
+        let below = (!self.grounded)
+            .then(|| self.floor_hit(c, low, BELOW))
+            .flatten()
+            .map_or(self.floor_normal, |floor| floor.normal);
+        let normal = if below.dot(up) > 0.55 { below } else { up };
         let front = self.galaxy_front();
         let ahead = (front - normal * front.dot(normal)).normalize_or_zero() * rule.radius;
         let feet = self.position - up * (self.body_radius() - rule.reach);
@@ -193,6 +196,7 @@ impl State {
         self.foot_floor = Some((self.position - up * radius).dot(up));
         if !walking {
             self.velocity -= up * self.velocity.dot(up);
+            self.slope.landed(self.position);
         }
         true
     }

@@ -5,6 +5,8 @@ use crate::level::GalaxySlope;
 use glam::Vec3;
 
 const FRAME: f32 = 1.0 / 60.0;
+/// Frames for which a jump out of a slide obeys nothing (Mario + 0x428).
+const SLIDE_JUMP: u32 = 30;
 
 #[derive(Clone, Copy, Debug, Default, serde::Serialize)]
 pub(super) struct Slope {
@@ -32,6 +34,11 @@ impl Slope {
             };
         }
     }
+    /// He landed at `position`, where this frame began, so the frame moved him nowhere. A slide
+    /// begins with the last move of the fall (MarioActor::getLastMove), which must not be lost.
+    pub(super) fn landed(&mut self, position: Vec3) {
+        self.places[0] = position - (self.places[0] - self.places[1]);
+    }
     /// The run below the slide. What a wall took from the velocity since is lost to the slide.
     pub(super) fn run_below(&mut self, velocity: Vec3) -> Option<Vec3> {
         let out = self.out?;
@@ -47,6 +54,20 @@ impl Slope {
     }
 }
 
+/// What a steep floor makes of a jump (Mario::tryJump).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SteepJump {
+    /// The rise of a jump against the slope and its share of the run. It is never a crouched jump.
+    pub weak: Option<(f32, f32)>,
+    /// Frames of the flight in which the stick does nothing, and in which he cannot spin.
+    pub still: u32,
+    pub no_spin: u32,
+    /// Crouching still makes the long jump or the backflip.
+    pub crouches: bool,
+    /// The slide that a jump down the slope takes along.
+    pub slide: Vec3,
+}
+
 /// From the direction `a`, `share` of the angle to `b` (MR::vecBlendSphere).
 fn nearer(a: Vec3, b: Vec3, share: f32) -> Vec3 {
     let angle = a.dot(b).clamp(-1.0, 1.0).acos();
@@ -57,6 +78,43 @@ fn nearer(a: Vec3, b: Vec3, share: f32) -> Vec3 {
 }
 
 impl State {
+    /// What the floor makes of a jump now, given the stick of the frame before: the game jumps
+    /// before it reads the new one. `None` on a floor that is not steep.
+    pub(super) fn steep_jump(&self, stick: Vec3, crouch: bool) -> Option<SteepJump> {
+        let rule = self.foot_rules?.slope?;
+        let (up, normal) = (self.up, self.floor_normal);
+        let degrees = normal.dot(up).clamp(-1.0, 1.0).acos().to_degrees();
+        if !self.grounded || degrees < rule.steep {
+            return None;
+        }
+        let level = |v: Vec3| v - up * v.dot(up);
+        let slides = self.slope.slides;
+        let faces_up = self.facing.dot(normal) < 0.0;
+        let pushes_down = level(stick).dot(normal) > 0.0;
+        let moves_up = level(self.velocity).dot(normal) < -1e-4;
+        if !(faces_up || !pushes_down || moves_up || crouch) {
+            return Some(SteepJump {
+                weak: None,
+                still: if slides { SLIDE_JUMP } else { 0 },
+                no_spin: if slides { SLIDE_JUMP } else { 0 },
+                crouches: true,
+                slide: if slides {
+                    level(self.velocity)
+                } else {
+                    Vec3::ZERO
+                },
+            });
+        }
+        let weak = !(faces_up && pushes_down);
+        Some(SteepJump {
+            weak: weak.then_some((rule.weak_jump, rule.weak_run)),
+            still: if weak { u32::MAX } else { 0 },
+            no_spin: u32::MAX,
+            crouches: !weak && !slides,
+            slide: Vec3::ZERO,
+        })
+    }
+
     /// One frame on the floor. `run` is the level velocity of the run and `along` the same on the
     /// floor. Returns the velocity that moves him if the floor has a part in it.
     pub(super) fn slope_frame(

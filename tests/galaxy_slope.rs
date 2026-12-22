@@ -25,7 +25,7 @@ fn try_level(degrees: f32, slope: Value) -> Result<CompiledLevel, String> {
                     "vertices": [at(-50.0, -40.0), at(-50.0, 40.0), at(150.0, 40.0), at(150.0, -40.0)],
                     "triangles": [[0, 1, 2], [0, 2, 3]]}],
         "player_physics": {
-            "galaxy_foot": foot, "terminal_speed": 21.0,
+            "galaxy_foot": foot, "terminal_speed": 21.0, "galaxy_air": {"frame_law": {}},
             "ground_response": {
                 "start_speed": 0.0, "drive": 22.0, "drag": 2.6, "coast_deceleration": 9.0,
                 "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
@@ -112,4 +112,40 @@ fn bad_settings_are_refused() {
     ] {
         assert!(try_level(50.0, slope).is_err());
     }
+}
+
+/// He runs or slides on a floor of 50 degrees with `stick` for `controls`, then jumps and holds
+/// `later`. Returns the states of the flight.
+fn jumps(stick: [f32; 2], controls: usize, later: [f32; 2]) -> Vec<State> {
+    let c = try_level(50.0, json!({})).unwrap();
+    let mut s = landed(&c);
+    for _ in 0..controls {
+        s.step(&c, &[stick[0], stick[1], 0., 0., 0.]);
+    }
+    let mut flight = Vec::new();
+    s.step(&c, &[stick[0], stick[1], 1., 0., 0.]);
+    for _ in 0..14 {
+        s.step(&c, &[later[0], later[1], 0., 0., 0.]);
+        flight.push(s.clone());
+    }
+    flight
+}
+
+#[test]
+fn a_jump_against_a_steep_floor_is_higher_and_ignores_the_stick() {
+    // The stick uphill, then across the slope.
+    let flight = jumps([-1., 0.], 2, [0., 1.]);
+    assert!(flight.iter().all(|s| !s.grounded));
+    let level = |s: &State| (s.velocity.x, s.velocity.z);
+    for s in &flight {
+        assert!((level(s).0 - level(&flight[0]).0).abs() < 1e-3);
+        assert!((level(s).1 - level(&flight[0]).1).abs() < 1e-3);
+    }
+}
+
+#[test]
+fn a_jump_down_a_slide_takes_it_along() {
+    let flight = jumps([1., 0.], 20, [1., 0.]);
+    assert!(flight.iter().all(|s| !s.grounded));
+    assert!(flight[0].velocity.x > 5.0, "{}", flight[0].velocity);
 }

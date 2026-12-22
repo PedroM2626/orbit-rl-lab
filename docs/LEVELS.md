@@ -601,6 +601,18 @@ the way down, a wall within `reach` that the stick points to holds him for
 `stick_frames`, after which he slides towards `slide_speed`. A jump leaves at
 `jump_up` and `jump_out`, without air control for `still_frames`. A stick held
 away for `away_frames` lets go. A spin next to a wall throws him back.
+A long jump into a wall knocks him down: he is thrown back at `blown_share` of his
+speed, falls and lies on the floor without control. He gets up by himself after
+`blown_frames`, or with the jump button once `blown_wait` frames have passed.
+`"blown_share": 0` turns it off.
+Walls are looked for `centre` above his feet, or `low_centre` in a long jump.
+
+`player_physics.galaxy_shock` is optional and needs `galaxy_wall`; `{}` takes the
+game's constants. An electric rail then holds him still for `frames`, in the air too.
+After `air_frames` more he falls, thrown back at `throw`; on the floor he steps back
+at `back` for `ground_frames`. Nothing hurts him for `guard_frames` after it. The wire
+must touch an upright cylinder around him: `radius`, `half_height`, and `centre` above
+his feet (`low_centre` in a long jump).
 
 `galaxy_foot.stance` is optional; `{}` takes the game's constants. Three rays,
 `radius` around his feet, decide whether he stands: one that meets a floor
@@ -620,6 +632,10 @@ gains `accel` per frame and degree, turns downhill by `assist` of the angle per
 frame and settles at `fast`, or at `braked` with the stick uphill. The stick
 moves him sideways up to `side_speed`. A fast run loses its grip bit by bit
 (`slipping`); at rest he slips at once. The way he faces is not changed.
+A jump from such a floor depends on where he faces and moves and on the stick. Straight
+down the slope it takes the slide along. Facing up with the stick downhill it is a
+first jump without the spin in the air. Any other one leaves at `weak_jump` with
+`weak_run` of his run, without the spin, and crouching does not change it.
 
 `player_physics.galaxy_luigi` is optional; `{}` takes the constants of Galaxy 1.
 It turns the measured laws of Mario into Luigi's when the avatar is Luigi. He
@@ -859,6 +875,7 @@ Galaxy imports use `shrink_to: 0.3`, following the [pinned CollapsePlane source]
 ```
 
 - `path_once` (non-looping path without `path_pauses`): the mesh travels the path once at `path_speed` and stays at its last point instead of ping-ponging.
+- `activation` (free-running meshes): when the motion clock starts. `{"kind": "always"}` is the default. `{"kind": "distance", "meters": m}` runs it while the player is that close. `{"kind": "beyond", "direction": [x, y, z], "offset": m}` starts it once the player's position reaches `offset` metres along the unit vector `direction`, and it never stops again: a switch area across the way. The last line of belts of Sweet Sweet Galaxy starts this way. A mesh with an activation other than `always` ignores `random_initial_phase_s`.
 - `trigger_delay` (seconds, any motion kind): the mesh's motion clock stays at zero until the character has stood on it, uninterrupted and grounded, for that long; from then on the clock runs from zero. A mesh nobody stands on never moves. This is SM64's `PlatformOnTrack` (waits 21 frames) and, with a delay of 0, the elevator.
 - After the trip ends (`path_once` + `trigger_delay` required): `trigger_return: true` sends the mesh back to the start once nobody stands on it and re-arms it when the character has stepped off (the elevator); `fall_gravity` (m/s²) makes it fall from the end of its path (the carpets, 9 m/s²); `reset_seconds` puts it back at the start, ready again, after that long without anyone on it (the carpets blink out after 231 frames). `reset_seconds` works for a falling mesh and for a parked one that has no `trigger_return`.
 - The simulator's snapshot gives the current pose of every moving mesh in `mesh_poses` (`{"id": {"position": [x, y, z], "rotation": [x, y, z, w]}}`), so viewers draw triggered, tilting and falling meshes exactly where the simulation has them; the editor's **Play** and `tools/render_video.py` use it.

@@ -546,6 +546,12 @@ pub enum MeshActivation {
     Distance {
         meters: f32,
     },
+    /// Starts once the player's position reaches `offset` metres along `direction`, and never
+    /// stops: a switch area across the way, such as that of the last belt of Sweet Sweet Galaxy.
+    Beyond {
+        direction: Vec3,
+        offset: f32,
+    },
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Motion {
@@ -888,6 +894,12 @@ impl Motion {
             && self.path_speed >= 0.0
             && self.path_phase.is_finite()
             && self.path_offset.is_finite()
+            && match &self.activation {
+                Some(MeshActivation::Beyond { direction, offset }) => {
+                    offset.is_finite() && (direction.length() - 1.0).abs() < 1e-3
+                }
+                _ => true,
+            }
             && self.path_pauses.iter().all(|p| {
                 p.distance.is_finite()
                     && p.distance >= 0.0
@@ -2388,6 +2400,9 @@ pub struct PlayerPhysics {
     /// Sticking to walls, jumping off them and spinning into them, as the games do it (opt-in).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub galaxy_wall: Option<GalaxyWall>,
+    /// What electricity does to him, as the games do it (opt-in; needs `galaxy_wall`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub galaxy_shock: Option<GalaxyShock>,
     /// Span of the random time the mechanisms have already run when a run starts, in seconds (opt-in).
     /// Platforms and free-running meshes start there; those that wait for the player do not move.
     #[serde(default)]
@@ -2457,6 +2472,7 @@ impl Default for PlayerPhysics {
             galaxy_jump: None,
             galaxy_luigi: None,
             galaxy_wall: None,
+            galaxy_shock: None,
             random_initial_phase_s: 0.0,
             galaxy_air_dr: 0.0,
         }
@@ -2530,6 +2546,9 @@ impl PlayerPhysics {
             && self.galaxy_air.is_none_or(|air| air.validate())
             && self.galaxy_jump.is_none_or(|jump| jump.validate())
             && self.galaxy_wall.is_none_or(|wall| wall.validate())
+            && self
+                .galaxy_shock
+                .is_none_or(|shock| shock.validate() && self.galaxy_wall.is_some())
             && self.galaxy_luigi.is_none_or(|luigi| luigi.validate())
             && self.random_initial_phase_s.is_finite()
             && self.random_initial_phase_s >= 0.0
@@ -2689,9 +2708,10 @@ pub struct GalaxyAir {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GalaxyWall {
-    /// Walls this near a point `centre` above his feet count.
+    /// Walls this near a point `centre` above his feet count, or `low_centre` in a long jump.
     pub reach: f32,
     pub centre: f32,
+    pub low_centre: f32,
     /// The wall must go on at this height, and the floor be this far below.
     pub head: f32,
     pub min_height: f32,
@@ -2720,12 +2740,22 @@ pub struct GalaxyWall {
     pub punch_out: f32,
     pub punch_air: f32,
     pub punch_gravity: f32,
+    /// A long jump into a wall knocks him back with this share of his speed (0: it does not). He
+    /// rises for two frames, falls, slides on the floor keeping `blown_keep` of his speed per frame
+    /// and gets up by himself after `blown_frames`, or with the jump button after `blown_wait`.
+    pub blown_share: f32,
+    pub blown_up: f32,
+    pub blown_gravity: f32,
+    pub blown_keep: f32,
+    pub blown_frames: u32,
+    pub blown_wait: u32,
 }
 impl Default for GalaxyWall {
     fn default() -> Self {
         Self {
             reach: 0.8,
             centre: 0.6,
+            low_centre: 0.4,
             head: 1.2,
             min_height: 1.0,
             gap: 0.6,
@@ -2745,6 +2775,12 @@ impl Default for GalaxyWall {
             punch_out: 3.0,
             punch_air: 0.75,
             punch_gravity: 32.4,
+            blown_share: 0.2,
+            blown_up: 6.0,
+            blown_gravity: 36.0,
+            blown_keep: 0.95,
+            blown_frames: 68,
+            blown_wait: 15,
         }
     }
 }
@@ -2753,6 +2789,7 @@ impl GalaxyWall {
         [
             self.reach,
             self.centre,
+            self.low_centre,
             self.head,
             self.min_height,
             self.gap,
@@ -2766,13 +2803,73 @@ impl GalaxyWall {
             self.punch_out,
             self.punch_air,
             self.punch_gravity,
+            self.blown_share,
+            self.blown_up,
+            self.blown_gravity,
+            self.blown_keep,
         ]
         .into_iter()
         .all(|x| x.is_finite() && (0.0..=100.0).contains(&x))
             && self.reach > 0.0
             && self.reach <= 3.0
             && self.slide_keep <= 1.0
+            && self.blown_share <= 1.0
+            && self.blown_keep <= 1.0
             && self.away_frames <= self.stick_frames.saturating_add(self.slide_frames)
+    }
+}
+/// The electric shock of Super Mario Galaxy, with the constants of the Petari decompilation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyShock {
+    /// 60 Hz frames in which he does not move, not even in the air.
+    pub frames: u32,
+    /// Frames more in the air, after which he falls, thrown back at `throw`.
+    pub air_frames: u32,
+    pub throw: f32,
+    /// Frames more on the floor, in which he steps back at `back`.
+    pub ground_frames: u32,
+    pub back: f32,
+    /// Frames after it in which nothing hurts him.
+    pub guard_frames: u32,
+    /// The upright cylinder that a wire must touch: its radius, its half height and the height of
+    /// its centre above his feet, which is lower in a long jump.
+    pub radius: f32,
+    pub half_height: f32,
+    pub centre: f32,
+    pub low_centre: f32,
+}
+impl Default for GalaxyShock {
+    fn default() -> Self {
+        Self {
+            frames: 60,
+            air_frames: 10,
+            throw: 6.0,
+            ground_frames: 30,
+            back: 1.8,
+            guard_frames: 120,
+            radius: 0.35,
+            half_height: 0.6,
+            centre: 0.6,
+            low_centre: 0.4,
+        }
+    }
+}
+impl GalaxyShock {
+    fn validate(&self) -> bool {
+        [self.throw, self.back]
+            .into_iter()
+            .all(|x| x.is_finite() && (0.0..=100.0).contains(&x))
+            && [self.radius, self.half_height, self.centre, self.low_centre]
+                .into_iter()
+                .all(|x| (0.0..=1.0).contains(&x))
+            && self.frames > 0
+            && self.air_frames > 0
+            && self.ground_frames > 0
+            && [self.frames, self.air_frames, self.ground_frames]
+                .into_iter()
+                .chain([self.guard_frames])
+                .all(|n| n <= 6000)
     }
 }
 /// The jumps of Super Mario Galaxy, with the constants of the Petari decompilation.
@@ -3574,6 +3671,10 @@ pub struct GalaxySlope {
     /// What each frame keeps of the slide once it is over, with the stick and without.
     pub cancel: f32,
     pub finish: f32,
+    /// A jump against the slope leaves at this speed with this share of the run, and without the
+    /// spin in the air.
+    pub weak_jump: f32,
+    pub weak_run: f32,
 }
 impl Default for GalaxySlope {
     fn default() -> Self {
@@ -3592,6 +3693,8 @@ impl Default for GalaxySlope {
             side_keep: 0.98,
             cancel: 0.94,
             finish: 0.95,
+            weak_jump: 14.4,
+            weak_run: 0.5,
         }
     }
 }
@@ -3605,6 +3708,7 @@ impl GalaxySlope {
             self.side_keep,
             self.cancel,
             self.finish,
+            self.weak_run,
         ];
         let speeds = [
             self.stands,
@@ -3612,6 +3716,7 @@ impl GalaxySlope {
             self.fast,
             self.braked,
             self.side_speed,
+            self.weak_jump,
         ];
         shares.iter().all(|share| (0.0..=1.0).contains(share))
             && speeds.iter().all(|speed| (0.0..=65.0).contains(speed))

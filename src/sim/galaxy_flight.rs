@@ -220,7 +220,7 @@ impl State {
                 frames: 0,
                 pulls: 0,
                 slips: false,
-                still: 0,
+                still: std::mem::take(&mut self.steep_still),
                 ride: ride.filter(|_| jump).map(|ride| ride.support),
             };
             // The frame of the takeoff itself already steers.

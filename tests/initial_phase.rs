@@ -86,3 +86,46 @@ fn seed_zero_and_levels_without_the_option_start_at_zero() {
         );
     }
 }
+
+#[test]
+fn a_mesh_behind_a_plane_starts_when_the_player_crosses_it_and_never_stops() {
+    let level = |offset: f32, direction: Value| {
+        let square = json!([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]]);
+        let belt = json!({"kind": "rotate", "axis": [0, 1, 0], "speed": 0.0, "path": [[0, 0, 0], [9, 0, 0]],
+                          "path_speed": 3.0, "path_loop": true,
+                          "activation": {"kind": "beyond", "direction": direction, "offset": offset}});
+        let level: Level = serde_json::from_value(json!({
+            "schema_version": 1, "id": "plane", "name": "Start plane", "physics_profile": "galaxy",
+            "player_physics": {"random_initial_phase_s": 30.0},
+            "spawn": {"position": [0.0, 0.5, 0.0]},
+            "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+            "bounds": {"min": [-60.0, -20.0, -30.0], "max": [60.0, 30.0, 30.0]},
+            "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [40.0, 1.0, 6.0]}],
+            "meshes": [{"id": "belt", "position": [30, -3, 0], "vertices": square,
+                        "triangles": [[0, 2, 1], [0, 3, 2]], "motion": belt}]
+        }))
+        .unwrap();
+        CompiledLevel::new(level, "")
+    };
+    assert!(level(2.0, json!([2, 0, 0])).is_err());
+    let c = level(2.0, json!([1, 0, 0])).unwrap();
+    let mut s = State::new(&c, 5);
+    let start = pose(&c, &s, "belt");
+    while s.position.x < 2.0 {
+        assert_eq!(pose(&c, &s, "belt"), start);
+        s.step(&c, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    let mut last = pose(&c, &s, "belt");
+    for i in 0..60 {
+        // He turns back: the belt goes on.
+        s.step(&c, &[-1.0, 0.0, 0.0, 0.0, 0.0]);
+        let now = pose(&c, &s, "belt");
+        let moved = (now[0] - last[0]).rem_euclid(9.0);
+        assert!(
+            i == 0 || (moved - 0.1).abs() < 1e-3,
+            "{i}: {last:?} {now:?}"
+        );
+        last = now;
+    }
+    assert!(s.position.x < 2.0);
+}

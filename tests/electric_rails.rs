@@ -152,3 +152,64 @@ fn an_endpoint_still_damages_at_its_original_position_after_gravity_changes() {
         "the fixed endpoint is present although the wire layer turns"
     );
 }
+
+/// Rules of the game's shock with the rail 3 m ahead of him.
+fn shocking() -> CompiledLevel {
+    fixture(json!({
+        "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+        "player_physics": {"max_health": 3, "galaxy_air": {"frame_law": {}}, "galaxy_wall": {},
+            "galaxy_shock": {}, "galaxy_jump": {}, "air_gravity_scale": 32.4 / 28.0},
+        "hazards": [{"id": "rail", "kind": "electric_rail", "position": [0, 0, 0],
+            "electric_rail": {"path": [[3.0, 0.45, -4.0], [3.0, 0.45, 4.0]]}}]}))
+}
+const RUN: [f32; 5] = [1., 0., 0., 0., 0.];
+
+#[test]
+fn the_shock_of_the_game_holds_him_on_the_floor_and_then_moves_him_back() {
+    let c = shocking();
+    let mut s = State::new(&c, 0);
+    while s.health == 3 {
+        s.step(&c, &RUN);
+    }
+    assert_eq!(s.health, 2);
+    let mut moves = Vec::new();
+    for _ in 0..60 {
+        let x = s.position.x;
+        s.step(&c, &[1., 0., 1., 0., 1.]);
+        moves.push(s.position.x - x);
+    }
+    let still = moves.iter().take_while(|d| d.abs() < 1e-4).count();
+    assert!((29..=30).contains(&still), "{still}");
+    // Fifteen controls back at 3 units per frame, whatever he presses.
+    for d in &moves[still + 1..still + 14] {
+        assert!((d + 0.06).abs() < 1e-3, "{d}");
+    }
+    assert!(moves[still + 17] > -1e-3);
+    assert_eq!(s.health, 2);
+}
+
+#[test]
+fn the_shock_of_the_game_holds_him_in_the_air_and_then_drops_him() {
+    let c = shocking();
+    let mut s = State::new(&c, 0);
+    s.position = [2.0, 1.2, 0.0].into();
+    s.velocity = [8.0, 0.0, 0.0].into();
+    s.grounded = false;
+    while s.health == 3 {
+        s.step(&c, &RUN);
+    }
+    let place = s.position;
+    let still = (0..60)
+        .take_while(|_| {
+            s.step(&c, &[0.; 5]);
+            s.position.distance(place) < 0.02
+        })
+        .count();
+    assert!((34..=35).contains(&still), "{still}");
+    assert!(s.position.x < place.x && !s.grounded);
+    // Still over the wire, but safe for two seconds.
+    for _ in 0..25 {
+        s.step(&c, &RUN);
+    }
+    assert_eq!(s.health, 2);
+}

@@ -84,7 +84,7 @@ class NativeRollout:
     @torch.no_grad()
     def __init__(self, env, actor, features, directions, starts, holds, progress, buffers,
                  actions, logps, values, rewards, done, wins, *, obs_noise: float = 0.0, yaw_dr_deg: float = 0.0,
-                 eight_way_stick: bool = False):
+                 eight_way_stick: bool = False, action_slip: float = 0.0):
         # Raw CUDA graph addresses must remain live even if the caller releases
         # its references to the policy or action tables.
         self.bindings = (actor, starts, holds, progress, buffers, actions, logps, values, rewards, done, wins)
@@ -94,6 +94,8 @@ class NativeRollout:
         self.obs_noise = float(obs_noise)
         self.yaw_dr_rad = math.radians(float(yaw_dr_deg))
         self.eight_way = bool(eight_way_stick)
+        self.action_slip = float(action_slip)
+        self.last_action = actions.new_zeros(n)
         self.stick_error = torch.zeros((n, 2), dtype=torch.float32, device=env.device)
         self.cos_camera = torch.ones(n, dtype=torch.float32, device=env.device)
         self.sin_camera = torch.zeros(n, dtype=torch.float32, device=env.device)
@@ -125,6 +127,11 @@ class NativeRollout:
             action, logp, value = actor._act(x)
             for dst, src in ((obs, x), (actions, action), (logps, logp), (values, value)):
                 store(dst, src)
+            if self.action_slip > 0.0:
+                # The last action goes on for one more decision; the policy learns from its own choice.
+                slips = torch.rand(action.shape, device=action.device) < self.action_slip
+                action = torch.where(slips, self.last_action, action)
+                self.last_action.copy_(action)
             torch.index_select(starts, 0, action, out=self.first)
             torch.index_select(holds, 0, action, out=self.held)
             if self.yaw_dr_rad > 0.0:

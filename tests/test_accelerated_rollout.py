@@ -173,6 +173,28 @@ class RolloutTests(unittest.TestCase):
             self.assertTrue(rows[4].any())
             model.update_stats(buffers[slot].flatten(0, 1))
 
+    def test_a_slip_repeats_the_last_action_and_keeps_the_choice(self):
+        first, held = (torch.as_tensor(x, device="cuda") for x in sun.action_tables())
+        model = sun.Policy(sun.FEATURE_DIM, len(first), 32).cuda()
+        actor = Actor(model, precision="fp32", compiler="off", graphs=True, lr=3e-4, clip=0.2, entropy=0.01)
+        rows = [torch.empty(8, 16, device="cuda", dtype=dtype) for dtype in
+                (torch.long, torch.float, torch.float, torch.float, torch.bool, torch.bool)]
+        progress = Progress(self.env.observations, torch.tensor([0., 1., 42.], device="cuda"), True)
+        collector = NativeRollout(self.env, actor, sun.Featurizer(16, 5), sun.RAYS, first, held, progress,
+                                  [torch.empty(8, 16, sun.FEATURE_DIM, device="cuda")], *rows, action_slip=0.5)
+        collector.index.zero_()
+        slipped = []
+        for _ in range(64):
+            last = collector.last_action.clone()
+            collector.before[0].replay()
+            chosen, done = rows[0][0], collector.last_action
+            self.assertTrue(((done == chosen) | (done == last)).all())
+            torch.testing.assert_close(collector.first, first[done])
+            slipped.append((done != chosen).float().mean())
+        # Other environments slip on every decision, about half of them.
+        self.assertGreater(len({float(x) for x in slipped}), 3)
+        self.assertTrue(0.35 < float(torch.stack(slipped).mean()) < 0.55)
+
     def test_callback_failure_drains_group_and_releases_lock(self):
         env = self.env
         rays = env.sense_body(sun.RAYS, 12.0)

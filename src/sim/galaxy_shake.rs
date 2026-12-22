@@ -79,14 +79,23 @@ pub(super) struct Body {
 }
 
 impl Shake {
-    /// One control. Returns whether the game starts a spin in it.
-    pub fn control(&mut self, spin: bool, jump: bool, body: Body) -> bool {
+    /// The clock of the emulated controller runs free of the game's, so an episode that starts at
+    /// a random moment (`random_initial_phase_s`) starts at any phase of it too.
+    pub fn drawn(phase: f32) -> Self {
+        let mut shake = Self::default();
+        if phase > 0.0 {
+            shake.clock = (phase * 200.0).fract();
+        }
+        shake
+    }
+    /// One control. Returns the frame of it in which the game starts a spin, if it does.
+    pub fn control(&mut self, spin: bool, jump: bool, body: Body) -> Option<usize> {
         if body.landed_spun {
             self.wait = LANDED_WAIT + 1;
         }
         let pressed = jump && !self.jump_held;
         self.jump_held = jump;
-        let mut spins = false;
+        let mut spins = None;
         for frame in 0..FRAMES {
             let shook = self.shaking;
             self.shaking = self.sample(spin);
@@ -105,7 +114,7 @@ impl Shake {
             }
             if asked && self.wait == 0 && body.able {
                 self.wait = WAIT;
-                spins = true;
+                spins = Some(frame);
             }
         }
         spins
@@ -187,7 +196,7 @@ mod tests {
         let mut shake = Shake::default();
         keys.chars()
             .enumerate()
-            .filter(|(_, key)| shake.control(*key == 'S', *key == 'J', body))
+            .filter(|(_, key)| shake.control(*key == 'S', *key == 'J', body).is_some())
             .map(|(i, _)| i)
             .collect()
     }
@@ -228,8 +237,8 @@ mod tests {
             landed_spun: true,
             ..FLOOR
         };
-        assert!(!shake.control(true, false, landed));
-        assert!(!shake.control(false, false, FLOOR));
+        assert_eq!(shake.control(true, false, landed), None);
+        assert_eq!(shake.control(false, false, FLOOR), None);
         assert_eq!(shake.wait, 13);
     }
 }

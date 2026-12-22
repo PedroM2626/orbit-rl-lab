@@ -1,6 +1,7 @@
 //! What Mario does at a wall in Super Mario Galaxy (`player_physics.galaxy_wall`): he sticks to it
-//! on the way down, slides, lets go or jumps off, and a spin next to it throws him back. From the
-//! Petari decompilation (MarioWall.cpp, Mario::checkAllWall and MarioActor::updatePunching).
+//! on the way down, slides, lets go or jumps off, and a spin next to it throws him back. A long jump
+//! into one knocks him down. From the Petari decompilation (MarioWall.cpp, Mario::checkAllWall,
+//! MarioActor::updatePunching, Mario::checkWallJumpHit and MarioBlown.cpp).
 use super::{
     galaxy_flight::Flight,
     galaxy_stance::{face_depth, THICKNESS},
@@ -42,6 +43,16 @@ pub(super) struct Wall {
     punched: bool,
     /// Frames in which the last press of the jump button still counts at a new wall.
     pressed: u32,
+    /// A long jump hit a wall: he falls back and lies on the floor without control.
+    blown: Option<Blown>,
+}
+#[derive(Clone, Copy, Debug)]
+struct Blown {
+    /// Level with the floor.
+    velocity: Vec3,
+    /// Frames in the air, then on the floor.
+    frames: u32,
+    down: bool,
 }
 /// How one frame at a wall moves him.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -50,9 +61,58 @@ pub(super) enum Motion {
     /// Off the wall, with the velocity of the first frame.
     Jump(Vec3),
     Punch(Vec3),
+    /// Without control on the floor.
+    Down(Vec3),
+    /// Falling again, with this velocity, when a shock ends in the air.
+    Thrown(Vec3),
 }
 
 impl State {
+    /// Whether a knock from a wall keeps the controls from him.
+    pub(super) fn galaxy_blown(&self) -> bool {
+        self.galaxy_wall.blown.is_some()
+    }
+    /// A press of the jump button gets him up once he has lain on the floor for a while.
+    pub(super) fn galaxy_gets_up(&mut self, rule: GalaxyWall) -> bool {
+        // The game reads the button in the second frame of the control.
+        let up = self
+            .galaxy_wall
+            .blown
+            .is_some_and(|b| b.down && self.grounded && b.frames + 2 > rule.blown_wait);
+        if up {
+            self.galaxy_wall.blown = None;
+        }
+        up
+    }
+
+    /// One frame of the knock (MarioBlown::update), or none once it is over.
+    fn galaxy_blown_frame(&mut self, rule: GalaxyWall, mut blown: Blown) -> Option<Motion> {
+        if self.grounded && !blown.down {
+            blown.down = true;
+            blown.frames = 0;
+        }
+        let over = blown.down && (!self.grounded || blown.frames >= rule.blown_frames);
+        blown.frames += 1;
+        let motion = if blown.down {
+            let motion = Motion::Down(blown.velocity);
+            blown.velocity *= rule.blown_keep;
+            motion
+        } else {
+            // Two frames up; the rest of the rise is cut.
+            let rise = if blown.frames <= 2 {
+                rule.blown_up
+            } else {
+                -rule.blown_gravity * FRAME * (blown.frames - 3) as f32
+            };
+            Motion::Held(blown.velocity + self.up * rise)
+        };
+        self.galaxy_wall = Wall {
+            blown: (!over).then_some(blown),
+            ..Wall::default()
+        };
+        (!over).then_some(motion)
+    }
+
     /// The spin of this control hits walls from now on.
     pub(super) fn galaxy_wall_spin(&mut self, rule: GalaxyWall) {
         self.galaxy_wall.punch = rule.punch_frames;
@@ -63,7 +123,12 @@ impl State {
 
     /// The walls around his chest, nearest first in each direction: ahead, behind and beside him.
     fn galaxy_walls(&self, c: &CompiledLevel, rule: GalaxyWall, front: Vec3) -> [Option<Near>; 3] {
-        let centre = self.position + self.up * (rule.centre - self.body_radius());
+        let height = if self.long_jump {
+            rule.low_centre
+        } else {
+            rule.centre
+        };
+        let centre = self.position + self.up * (height - self.body_radius());
         let mut walls: [Option<Near>; 3] = [None; 3];
         let mut found = |normal: Vec3, offset: Vec3| {
             let distance = offset.length();
@@ -156,16 +221,20 @@ impl State {
             .then_some(wall)
     }
 
-    /// One frame at a wall. `rise` is his vertical speed and `pressed` a new press of the jump button.
+    /// One frame at a wall. `rise` is his vertical speed, `planar` the rest of his velocity and
+    /// `pressed` a new press of the jump button.
     pub(super) fn galaxy_wall_frame(
         &mut self,
         c: &CompiledLevel,
         rule: GalaxyWall,
         stick: Vec3,
-        rise: f32,
+        (rise, planar): (f32, Vec3),
         pressed: bool,
     ) -> Option<Motion> {
         let up = self.up;
+        if let Some(blown) = self.galaxy_wall.blown {
+            return self.galaxy_blown_frame(rule, blown);
+        }
         let wall = &mut self.galaxy_wall;
         wall.pressed = if pressed {
             6
@@ -199,6 +268,22 @@ impl State {
         }
         if self.grounded {
             return None;
+        }
+        if self.long_jump && rule.blown_share > 0.0 {
+            let [ahead, ..] = self.galaxy_walls(c, rule, front);
+            if let Some(wall) = ahead.filter(|wall| wall.square && planar.dot(wall.normal) < 0.0) {
+                let back = planar - wall.normal * (2.0 * planar.dot(wall.normal));
+                let level = (back - up * back.dot(up)) * rule.blown_share;
+                self.facing = (-level).normalize_or(self.facing);
+                return self.galaxy_blown_frame(
+                    rule,
+                    Blown {
+                        velocity: level,
+                        frames: 0,
+                        down: false,
+                    },
+                );
+            }
         }
         if self.galaxy_wall.letting_go > 0 {
             self.galaxy_wall.letting_go -= 1;
@@ -266,7 +351,7 @@ impl State {
         self.galaxy_run = None;
         self.jump_combo = 0;
         let (velocity, front, still, fall) = match motion {
-            Motion::Held(_) => {
+            Motion::Held(_) | Motion::Down(_) => {
                 self.air_reaction = None;
                 self.air_spin_done = false;
                 self.galaxy_spun = false;
@@ -277,6 +362,11 @@ impl State {
                 self.air_spin_done = false;
                 self.galaxy_spun = false;
                 (v, v - up * v.dot(up), rule.still_frames, rule.jump_gravity)
+            }
+            Motion::Thrown(v) => {
+                self.air_spin_done = false;
+                self.galaxy_spun = false;
+                (v, self.galaxy_front(), 0, rule.punch_gravity)
             }
             Motion::Punch(v) => {
                 self.air_spin_done = true;

@@ -30,6 +30,7 @@ mod galaxy_fire;
 mod galaxy_flight;
 mod galaxy_jump;
 mod galaxy_shake;
+mod galaxy_shock;
 mod galaxy_slope;
 mod galaxy_spin;
 mod galaxy_stance;
@@ -1189,8 +1190,8 @@ impl CompiledLevel {
                 ));
             }
             if let Some(rail) = &h.electric_rail {
-                let margin =
-                    Vec3::splat((rail.layers - 1) as f32 + BODY_RADIUS + rail.radius.max(0.35));
+                // A metre more than the sphere for the taller body of `galaxy_shock`.
+                let margin = Vec3::splat(rail.layers as f32 + BODY_RADIUS + rail.radius.max(0.35));
                 electric_rails.push(CompiledElectricRail {
                     hazard: index,
                     sleep: h.sleep_signal.as_deref().map(&mut intern),
@@ -2105,6 +2106,21 @@ pub struct State {
     air_spin_index: Option<u32>,
     /// The flight's spin was spent.
     air_spin_done: bool,
+    /// The lift began in the second frame of the last control.
+    #[serde(skip)]
+    air_spin_late: bool,
+    /// So the lift runs a frame behind the controls: each has half of two of its speeds.
+    #[serde(skip)]
+    air_spin_halves: bool,
+    /// Frames of this flight that still refuse a spin, after a jump off a steep floor.
+    #[serde(skip)]
+    air_spin_refused: u32,
+    /// Frames in which that jump ignores the stick, for the flight that begins.
+    #[serde(skip)]
+    steep_still: u32,
+    /// The stick of the last control, on the plane of his feet.
+    #[serde(skip)]
+    last_stick: Vec3,
     air_spin_pending: bool,
     #[serde(skip)]
     air_spin_from_long_jump: bool,
@@ -2124,6 +2140,9 @@ pub struct State {
     /// What he does at a wall (`galaxy_wall`).
     #[serde(skip)]
     galaxy_wall: galaxy_wall::Wall,
+    /// An electric shock that holds him (`galaxy_shock`).
+    #[serde(skip)]
+    galaxy_shock: Option<galaxy_shock::Shock>,
     #[serde(skip)]
     airborne_from_jump: bool,
     #[serde(skip)]
@@ -2672,9 +2691,14 @@ impl State {
             n64_turnaround: Default::default(),
             floor_normal: Vec3::Y,
             spin_held: false,
-            galaxy_shake: Default::default(),
+            galaxy_shake: galaxy_shake::Shake::drawn(phase),
             air_spin_index: None,
             air_spin_done: false,
+            air_spin_late: false,
+            air_spin_halves: false,
+            air_spin_refused: 0,
+            steep_still: 0,
+            last_stick: Vec3::ZERO,
             air_spin_pending: false,
             air_spin_from_long_jump: false,
             jump_stored: false,
@@ -2683,6 +2707,7 @@ impl State {
             galaxy_walk_spins: false,
             slope: Default::default(),
             galaxy_wall: Default::default(),
+            galaxy_shock: None,
             airborne_from_jump: false,
             directional_spin: None,
             world_pause: 0,
@@ -2825,6 +2850,11 @@ impl State {
         self.galaxy_shake = Default::default();
         self.air_spin_index = None;
         self.air_spin_done = false;
+        self.air_spin_late = false;
+        self.air_spin_halves = false;
+        self.air_spin_refused = 0;
+        self.steep_still = 0;
+        self.last_stick = Vec3::ZERO;
         self.air_spin_pending = false;
         self.air_spin_from_long_jump = false;
         self.jump_stored = false;
@@ -2833,6 +2863,7 @@ impl State {
         self.galaxy_walk_spins = false;
         self.slope = Default::default();
         self.galaxy_wall_reset();
+        self.galaxy_shock = None;
         self.airborne_from_jump = false;
         self.directional_spin = None;
         self.world_pause = 0;
@@ -4293,6 +4324,17 @@ impl State {
         if self.ds_shock > 0 {
             action = [0.0, 0.0, action[2], 0.0, 0.0];
         }
+        // Knocked down by a wall, he can only get up, with an ordinary jump.
+        let mut lies = false;
+        if let Some(rule) = physics.galaxy_wall.filter(|_| self.galaxy_blown()) {
+            let press = action[2] > 0.5 && !self.jump_held;
+            lies = !(press && self.galaxy_gets_up(rule));
+            action = [0.0, 0.0, action[2], 0.0, 0.0];
+        }
+        if self.galaxy_shock.is_some() {
+            lies = true;
+            action = [0.0, 0.0, action[2], 0.0, 0.0];
+        }
         if let Some(moves) = physics.galaxy_moves.filter(|m| m.backflip_delay > 0) {
             // The backflip's launch comes some controls after its press.
             let flat = self.velocity - self.up * self.velocity.dot(self.up);
@@ -4315,7 +4357,7 @@ impl State {
             }
         }
         let previous_jump_held = self.jump_held;
-        let mut jump = action[2] > 0.5 && !previous_jump_held;
+        let mut jump = action[2] > 0.5 && !previous_jump_held && !lies;
         let jump_rule = physics.galaxy_jump.filter(|_| {
             c.level.physics_profile == "galaxy"
                 && self.moves_as_measured(physics)
@@ -4341,14 +4383,20 @@ impl State {
         let flying = !self.grounded && !coasts;
         let pressed = action[4] > 0.5 && !self.spin_held && self.galaxy_burn.is_none();
         let shaken = physics.galaxy_shake && c.level.physics_profile == "galaxy";
+        // A spin in the air may start with the second frame of the control.
+        let mut late_spin = false;
         let action_edge = if shaken {
             let body = galaxy_shake::Body {
                 flying,
                 landed_spun: self.grounded && self.air_spin_done,
-                able: self.galaxy_burn.is_none() && !(flying && self.air_spin_done),
+                able: self.galaxy_burn.is_none()
+                    && !(flying && (self.air_spin_done || self.air_spin_refused > 0)),
             };
-            self.galaxy_shake
-                .control(action[4] > 0.5, action[2] > 0.5, body)
+            let frame = self
+                .galaxy_shake
+                .control(action[4] > 0.5, action[2] > 0.5, body);
+            late_spin = frame == Some(1) && flying && !tongue;
+            frame.is_some() && !late_spin
         } else {
             pressed
         };
@@ -4446,6 +4494,17 @@ impl State {
         // `update_mario_button_inputs` reads neither Z nor B while Mario is squished.
         let crouch = crouch_down && !(self.squished > 0 && physics.n64_walking);
         let crouch_pressed = crouch && !self.crouch_held;
+        // A steep floor may turn a crouched jump into an ordinary one, or end the sequence of jumps.
+        let steep_stick = {
+            let (right, forward) = tangent(self.up);
+            let stick = right * action[0] + forward * action[1];
+            std::mem::replace(&mut self.last_stick, stick)
+        };
+        if self.air_spin_refused != u32::MAX {
+            self.air_spin_refused = self.air_spin_refused.saturating_sub(2);
+        }
+        let steep_jump = self.steep_jump(steep_stick, crouch).filter(|_| jump);
+        let crouch = crouch && steep_jump.is_none_or(|steep| steep.crouches);
         if self.riding_yoshi && crouch && jump {
             self.leave_yoshi();
         }
@@ -4584,7 +4643,8 @@ impl State {
         let mut sampled_launch = match jump_rule {
             Some(rule) if jump && !crouch && self.grounded => {
                 let speed = (self.velocity - self.up * self.velocity.dot(self.up)).length();
-                let quick = self.time - self.last_landing < physics.combo_seconds;
+                let quick = self.time - self.last_landing < physics.combo_seconds
+                    && steep_jump.is_none_or(|steep| steep.no_spin != u32::MAX);
                 let number = self.galaxy_jump_number(rule, quick, speed);
                 sampled_launch
                     .or_else(|| {
@@ -4652,7 +4712,10 @@ impl State {
                 {
                     self.velocity += self.landing_resume.take().unwrap_or_default();
                     let speed = (self.velocity - self.up * self.velocity.dot(self.up)).length();
-                    let number = self.galaxy_jump_number(rule, true, speed);
+                    let quick = self
+                        .steep_jump(steep_stick, crouch)
+                        .is_none_or(|steep| steep.no_spin != u32::MAX);
+                    let number = self.galaxy_jump_number(rule, quick, speed);
                     vertical.launch_speed = rule.speeds[number as usize - 1];
                     self.jump_stored = false;
                     jump = true;
@@ -5001,13 +5064,18 @@ impl State {
                     vertical = self.up * SWIM_STROKE;
                     self.coyote = 0.0;
                 } else if self.grounded || self.coyote > 0.0 {
-                    let jump_speed;
+                    let mut jump_speed;
                     self.long_jump = false;
                     self.air_reaction = None;
                     self.n64_jump_ascent = false;
                     self.ds_triple = false;
                     self.ds_side_flip = false;
                     launched_jump = true;
+                    let steep = self
+                        .steep_jump(steep_stick, jump_crouch)
+                        .filter(|_| side_flip_heading.is_none());
+                    self.air_spin_refused = steep.map_or(0, |steep| steep.no_spin);
+                    self.steep_still = steep.map_or(0, |steep| steep.still);
                     if let Some(heading) = side_flip_heading {
                         jump_speed = physics.sideflip_speed;
                         planar = heading * physics.sideflip_horizontal;
@@ -5076,7 +5144,8 @@ impl State {
                             self.last_jump
                         };
                         self.jump_combo = if let Some(rule) = jump_rule {
-                            let quick = self.time - self.last_landing < physics.combo_seconds;
+                            let quick = self.time - self.last_landing < physics.combo_seconds
+                                && steep.is_none_or(|steep| steep.no_spin != u32::MAX);
                             self.galaxy_jump_number(rule, quick, speed)
                         } else if self.time - since < physics.combo_seconds
                             && (c.sunshine
@@ -5148,6 +5217,20 @@ impl State {
                                 && self.ground_props.wind != Vec3::ZERO)
                             {
                                 planar *= physics.jump_horizontal_factor;
+                            }
+                            if let Some(steep) = steep {
+                                if let Some((speed, share)) = steep.weak {
+                                    jump_speed = speed;
+                                    if let Some(AirReaction::SampledJump { vertical, .. }) =
+                                        &mut self.air_reaction
+                                    {
+                                        vertical.launch_speed = speed;
+                                    }
+                                    planar *= share;
+                                    self.galaxy_run = None;
+                                    self.jump_combo = 0;
+                                }
+                                planar += steep.slide;
                             }
                             if physics.jump_response.is_some()
                                 || (physics.air_jump_response.is_some() && ds_measured)
@@ -5986,6 +6069,9 @@ impl State {
             if let Some(response) = physics.air_spin_response {
                 if self.grounded {
                     self.air_spin_done = false;
+                    self.air_spin_refused = 0;
+                    self.air_spin_late = false;
+                    self.air_spin_halves = false;
                     self.air_spin_index = None;
                     self.air_spin_pending = false;
                     self.air_spin_from_long_jump = false;
@@ -6013,6 +6099,9 @@ impl State {
                             self.long_jump = false;
                             self.launch_lag = 0.0;
                         }
+                    } else if std::mem::take(&mut self.air_spin_late) {
+                        // This control still has a frame of the first one of the lift.
+                        self.air_spin_halves = true;
                     } else if let Some(index) = self.air_spin_index {
                         if response.speed(index + 1).is_some() {
                             self.air_spin_index = Some(index + 1);
@@ -6020,14 +6109,39 @@ impl State {
                             // Gravity takes over from the measured release speed.
                             self.air_spin_index = None;
                             vertical = self.up * response.release_speed;
+                            if self.air_spin_halves {
+                                vertical += gravity * gscale * (0.5 * CONTROL_DT);
+                            }
                         }
                     }
                     if starts && !shaken {
                         self.ask_air_spin(response, !coasting);
                     }
+                } else if sub == half_control
+                    && late_spin
+                    && !self.air_spin_done
+                    && self.air_spin_measured(c, physics)
+                    && !in_water
+                    && self.pole.is_none()
+                    && !self.ground_pound
+                {
+                    self.galaxy_coast = None;
+                    self.ask_air_spin(response, false);
+                    self.air_spin_index = Some(0);
+                    self.air_spin_late = true;
+                    self.air_spin_from_long_jump =
+                        self.long_jump && response.long_jump_drive.is_some();
+                    if self.air_spin_from_long_jump || physics.galaxy_air.is_some() {
+                        self.long_jump = false;
+                        self.launch_lag = 0.0;
+                    }
                 }
                 if let Some(speed) = self.air_spin_index.and_then(|index| response.speed(index)) {
-                    vertical = self.up * speed;
+                    let next = self
+                        .air_spin_index
+                        .filter(|_| self.air_spin_halves)
+                        .map(|index| response.speed(index + 1).unwrap_or(response.release_speed));
+                    vertical = self.up * next.map_or(speed, |next| 0.5 * (speed + next));
                     gscale = 0.0;
                 }
                 if let Some(drive) = response
@@ -6204,7 +6318,12 @@ impl State {
                     // The game reads the buttons one frame after they go down.
                     let pressed = jump && sub == half_control;
                     let rise = vertical.dot(self.up);
-                    wall_motion = self.galaxy_wall_frame(c, rule, desired, rise, pressed);
+                    let shock = physics
+                        .galaxy_shock
+                        .and_then(|shock| self.galaxy_shock_frame(shock));
+                    wall_motion = shock.or_else(|| {
+                        self.galaxy_wall_frame(c, rule, desired, (rise, planar), pressed)
+                    });
                     if let Some(motion) = wall_motion {
                         self.galaxy_leaves_flight(rule, motion, gravity.length());
                     }
@@ -6212,11 +6331,15 @@ impl State {
                 if let Some(motion) = wall_motion {
                     let (galaxy_wall::Motion::Held(velocity)
                     | galaxy_wall::Motion::Jump(velocity)
-                    | galaxy_wall::Motion::Punch(velocity)) = motion;
-                    vertical = self.up * velocity.dot(self.up);
-                    planar = velocity - vertical;
-                    gscale = 0.0;
-                    flight_gravity = Vec3::ZERO;
+                    | galaxy_wall::Motion::Punch(velocity)
+                    | galaxy_wall::Motion::Down(velocity)
+                    | galaxy_wall::Motion::Thrown(velocity)) = motion;
+                    planar = velocity - self.up * velocity.dot(self.up);
+                    if !matches!(motion, galaxy_wall::Motion::Down(_)) {
+                        vertical = self.up * velocity.dot(self.up);
+                        gscale = 0.0;
+                        flight_gravity = Vec3::ZERO;
+                    }
                 }
             }
             self.velocity = planar + vertical;
@@ -8354,6 +8477,9 @@ impl State {
                     Some(crate::level::MeshActivation::Distance { meters }) => {
                         self.position.distance(mesh.position) <= *meters
                     }
+                    Some(crate::level::MeshActivation::Beyond { direction, offset }) => {
+                        d.clock > 0.0 || player.dot(*direction) >= *offset
+                    }
                 };
                 if active {
                     d.clock += DT;
@@ -8641,6 +8767,7 @@ impl State {
             .normalize_or(Vec3::Y)
     }
     fn update_electric_rails(&mut self, c: &CompiledLevel, squat: bool) {
+        let shock = c.character_physics[self.avatar.character as usize].galaxy_shock;
         let body_radius = self.body_radius();
         for (k, compiled) in c.electric_rails.iter().enumerate() {
             if compiled.disable.is_some_and(|s| self.signals[s]) {
@@ -8683,14 +8810,19 @@ impl State {
                         let a = edge[0] + self.rail_up(c, k, edge[0]) * layer as f32;
                         let b = edge[1] + self.rail_up(c, k, edge[1]) * layer as f32;
                         let segment = b - a;
+                        let from = shock.map_or(self.position, |rule| self.shock_centre(rule));
                         let near = a + segment
-                            * ((self.position - a).dot(segment)
-                                / segment.length_squared().max(1e-12))
-                            .clamp(0.0, 1.0);
-                        if self.position.distance_squared(near)
-                            < (body_radius + rail.radius).powi(2)
-                        {
-                            self.damage(self.position - near);
+                            * ((from - a).dot(segment) / segment.length_squared().max(1e-12))
+                                .clamp(0.0, 1.0);
+                        let touches = shock.map_or_else(
+                            || {
+                                self.position.distance_squared(near)
+                                    < (body_radius + rail.radius).powi(2)
+                            },
+                            |rule| self.shock_reaches(rule, near, rail.radius),
+                        );
+                        if touches {
+                            self.electric_damage(shock, self.position - near);
                             break;
                         }
                     }
@@ -8699,8 +8831,12 @@ impl State {
                 // attack a crouching player (35 game units).
                 let start = layer as usize * rail.posts.len();
                 for &point in &compiled.posts[start..start + rail.posts.len()] {
-                    if self.position.distance_squared(point) < (body_radius + 0.35).powi(2) {
-                        self.damage(self.position - point);
+                    let touches = shock.map_or_else(
+                        || self.position.distance_squared(point) < (body_radius + 0.35).powi(2),
+                        |rule| self.shock_reaches(rule, point, 0.35),
+                    );
+                    if touches {
+                        self.electric_damage(shock, self.position - point);
                         break;
                     }
                 }
