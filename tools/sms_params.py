@@ -98,7 +98,7 @@ REFERENCE_FILES = [
     "mario/watergun/nozzlenormal.prm",
     "mario/watergun/nozzletrgturbo.prm",
 ]
-UNITS_TO_M_S = 0.3  # inferred: 1 game unit per update = 0.3 m/s if the update runs 120 times a second
+UNITS_TO_M_S = 0.3  # speeds are in units per four updates, and the running game updates 120 times a second
 
 
 class ParamError(ValueError):

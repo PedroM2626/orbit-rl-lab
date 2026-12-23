@@ -142,7 +142,7 @@ impl SurfaceProps {
             Some(0x0004 | 0x4004 | 0x8004 | 0xC004) => Slip::Wet,
             _ => Slip::Ordinary,
         };
-        props.n64_kind = n64_surface(name);
+        props.n64_kind = kind.unwrap_or_else(|| n64_surface(name));
         props.n64_force = parameter as u16 as i16;
         props.burning = has("BURNING");
         props.galaxy_fire_floor = matches!(

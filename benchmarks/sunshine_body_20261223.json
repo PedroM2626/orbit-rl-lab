@@ -1,0 +1,164 @@
+{
+ "date": "2026-12-23",
+ "subject": "Super Mario Sunshine: the ported Mario (player_physics.sun_body) against the running game",
+ "moving_objects": {
+  "reference": "a native PC build of the decompiled game, checked against Dolphin on running and jumping",
+  "meaning": "about 5 s of random stick, jump, dive, spray and crouch after landing on each moving object; no correction; error at the end. The per-update stick direction comes from the reference, because its camera turns within a frame",
+  "courses": {
+   "coro_ex0": {
+    "sequences": 24,
+    "median_m": 0.001,
+    "within_5_cm": 24,
+    "over_30_cm": 0,
+    "worst_m": 0.023
+   },
+   "coro_ex1": {
+    "sequences": 24,
+    "median_m": 0.0015,
+    "within_5_cm": 22,
+    "over_30_cm": 2,
+    "worst_m": 7.504
+   },
+   "coro_ex2": {
+    "sequences": 24,
+    "median_m": 0.0045,
+    "within_5_cm": 23,
+    "over_30_cm": 1,
+    "worst_m": 1.487
+   },
+   "coro_ex4": {
+    "sequences": 16,
+    "median_m": 0.0005,
+    "within_5_cm": 14,
+    "over_30_cm": 2,
+    "worst_m": 1.37
+   },
+   "coro_ex5": {
+    "sequences": 24,
+    "median_m": 0.0095,
+    "within_5_cm": 22,
+    "over_30_cm": 2,
+    "worst_m": 0.541
+   },
+   "coro_ex6": {
+    "sequences": 24,
+    "median_m": 0.007,
+    "within_5_cm": 21,
+    "over_30_cm": 2,
+    "worst_m": 314.728
+   },
+   "mam_ex0": {
+    "sequences": 24,
+    "median_m": 0.007,
+    "within_5_cm": 22,
+    "over_30_cm": 0,
+    "worst_m": 0.099
+   },
+   "mam_ex1": {
+    "sequences": 24,
+    "median_m": 0.0,
+    "within_5_cm": 19,
+    "over_30_cm": 5,
+    "worst_m": 34.703
+   },
+   "rico_ex1": {
+    "sequences": 24,
+    "median_m": 0.004,
+    "within_5_cm": 20,
+    "over_30_cm": 2,
+    "worst_m": 5.333
+   },
+   "sirena_ex0": {
+    "sequences": 24,
+    "median_m": 0.0045,
+    "within_5_cm": 22,
+    "over_30_cm": 1,
+    "worst_m": 9.137
+   },
+   "sirena_ex1": {
+    "sequences": 24,
+    "median_m": 0.004,
+    "within_5_cm": 23,
+    "over_30_cm": 0,
+    "worst_m": 0.07
+   }
+  },
+  "all": {
+   "sequences": 256,
+   "median_m": 0.003,
+   "within_5_cm": 232,
+   "over_30_cm": 17,
+   "worst_m": 314.728
+  }
+ },
+ "plaza": {
+  "reference": "Dolphin, European version, read-only memory",
+  "meaning": "recorded button sequences of 1 to 4 s in Delfino Plaza; no correction; error at the end. turbo and rocket use those nozzles",
+  "recordings": {
+   "plaza": {
+    "sequences": 62,
+    "median_m": 0.0035,
+    "within_5_cm": 53,
+    "over_30_cm": 2,
+    "worst_m": 7.017
+   },
+   "plaza2": {
+    "sequences": 4,
+    "median_m": 0.029,
+    "within_5_cm": 2,
+    "over_30_cm": 1,
+    "worst_m": 3.091
+   },
+   "plaza3": {
+    "sequences": 8,
+    "median_m": 0.0135,
+    "within_5_cm": 8,
+    "over_30_cm": 0,
+    "worst_m": 0.035
+   },
+   "plaza4": {
+    "sequences": 60,
+    "median_m": 0.0275,
+    "within_5_cm": 39,
+    "over_30_cm": 4,
+    "worst_m": 3.033
+   },
+   "plaza5": {
+    "sequences": 22,
+    "median_m": 0.072,
+    "within_5_cm": 8,
+    "over_30_cm": 3,
+    "worst_m": 18.881
+   },
+   "turbo": {
+    "sequences": 7,
+    "median_m": 0.014,
+    "within_5_cm": 5,
+    "over_30_cm": 2,
+    "worst_m": 0.522
+   },
+   "rocket": {
+    "sequences": 7,
+    "median_m": 0.0,
+    "within_5_cm": 5,
+    "over_30_cm": 0,
+    "worst_m": 0.284
+   }
+  },
+  "all": {
+   "sequences": 170,
+   "median_m": 0.02,
+   "within_5_cm": 120,
+   "over_30_cm": 12,
+   "worst_m": 18.881
+  }
+ },
+ "limits": [
+  "rico_ex0 has no aligned clock and is not counted; mare_ex0 does not start in the reference",
+  "four of the five mam_ex1 misses start on a cloud the simulator already presses",
+  "wires, revolving fences, objects he pulls, Yoshi, crushing blocks and water puddles are not ported",
+  "enemies keep the older reference behaviour",
+  "the simulator assumes the camera behind him for aiming, poles and fences",
+  "no route or network has been trained with it"
+ ]
+}

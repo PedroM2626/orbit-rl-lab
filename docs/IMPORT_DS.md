@@ -943,6 +943,18 @@ Known differences:
 
 The committed levels keep both options off: their routes were found without them.
 
+For training a network that has to finish in the emulator, import the level with everything the game has:
+
+```powershell
+python tools/import_sm64ds.py --rom ROM --mode original --output local_assets/ds_train/ttc_game.json --random-clock --game-body --amps --signs --heave-ho-throw --heave-ho-motion
+```
+
+Train on the variant `star_4_fast`: the entry state of `tools/ds_live.py` is star 4 with the fast clock.
+`SimulatorPolicy` in `tools/dolphin_policies.py` presses the DS buttons as `ds_pad` reads them: Y with a stick
+pushed over three quarters, no Y below, and on a pole the pad itself, where up climbs. In DeSmuME it made Mario
+run and walk in the direction the stick asked for (23 December 2026); poles were not tried there. No network has
+been trained on this level yet.
+
 ### Limits
 
 A flat floor, two of its walls, two ramps and the digital pad, in an emulator

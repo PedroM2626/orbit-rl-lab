@@ -73,11 +73,12 @@ def secret_scenes(fs):
     return sorted(p.rsplit("/", 1)[-1][:-4] for p in fs.list("data/scene/") if re.search(r"_ex\d+\.szs$", p))
 
 
-def parse_col(data, scale=SCALE, water=None):
+def parse_col(data, scale=SCALE, water=None, values=False):
     """Return (vertices, triangles, surfaces, skipped) from a Sunshine `.col` file.
 
     Water surfaces never become collision; when a list is passed as `water`, their triangles are
-    appended to it as three [x, y, z] vertices each.
+    appended to it as three [x, y, z] vertices each. `values` keeps the number a group gives each
+    triangle (`TMapCollisionGroup::mAdditionalDatas`), such as the speed of a launch pad, as `@number`.
     """
     if len(data) < 16:
         raise ImportFailure("collision file is too short")
@@ -88,6 +89,7 @@ def parse_col(data, scale=SCALE, water=None):
     triangles, surfaces, skipped = [], [], {}
     for g in range(group_count):
         kind, count, _flags, _pad, index_offset = struct.unpack_from(">HHHHI", data, group_offset + 24 * g)
+        value_offset, = struct.unpack_from(">I", data, group_offset + 24 * g + 20)
         base = kind & 0x0FFF
         if index_offset + 6 * count > len(data):
             raise ImportFailure("collision group indices point outside the file")
@@ -106,7 +108,10 @@ def parse_col(data, scale=SCALE, water=None):
             if max(a, b, c) >= vertex_count:
                 raise ImportFailure("collision triangle references a missing vertex")
             triangles.append([a, b, c])
-            surfaces.append(surface)
+            value = 0
+            if values and value_offset:
+                value, = struct.unpack_from(">H", data, value_offset + 2 * t)
+            surfaces.append(f"{surface}@{value}" if value and base not in DEATH_TYPES else surface)
     return vertices, triangles, surfaces, skipped
 
 
@@ -211,7 +216,7 @@ def rail_name(obj):
     return None
 
 
-def normal_lift_motion(nodes):
+def normal_lift_motion(nodes, *, spline=False):
     """TNormalLift: mYaw speed, mPitch wait, graph links and recycle flags."""
     if len(nodes) < 2:
         return None
@@ -220,9 +225,19 @@ def normal_lift_motion(nodes):
     if any(node["flags"] & ~(0x80 | 0x100 | 0x800 | 0x1000) for node in nodes):
         raise ImportFailure("NormalLift has unported rail-node flags")
     return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0,
-            "normal_lift": {"unit_scale": SCALE, "nodes": [
+            "normal_lift": {"unit_scale": SCALE, **({"spline": True} if spline else {}), "nodes": [
                 {**{key: node[key] for key in ("connections", "flags", "pitch", "yaw", "roll")},
                  "position": scaled(node["position"])} for node in nodes]}}
+
+
+def cloud_breath(files):
+    """The sizes a cloud's model goes through while it waits: `cloud_wait.bck`, a frame every two updates."""
+    from calibrate_motion import sample, tracks
+    data = files.get("mapobj/cloud_wait.bck")
+    if data is None:
+        return []
+    frames, joints, _ = tracks(data, 1)
+    return [[sample(joints[0][axis], frame) for axis in (0, 3, 6)] for frame in range(frames)]
 
 
 def rail_block_motion(nodes):
@@ -292,11 +307,11 @@ def fruit_boat(obj, files, stage):
                                       "attack_radius": radius, "attack_height": height}}}
 
 
-def roll_motion(obj):
+def roll_motion(obj, hz=CONTROL_HZ):
     """TRollBlock::load/control/calcRootMatrix: base rotation times local Rz.
 
-    The scene stores signed hundredths of a degree per actor frame. Actors run
-    at the 30 Hz control rate; the 120 Hz Mario unit conversion does not apply.
+    The scene stores signed hundredths of a degree per actor update: 120 a second in the game, and
+    30 in the levels verified before that was measured.
     Native motion pre-multiplies a world-axis rotation, so rotate local +Z by
     the existing base orientation to obtain an equivalent world axis.
     """
@@ -307,7 +322,7 @@ def roll_motion(obj):
     # TRollBlock::calcRootMatrix spins about local Z of the MsMtxSetXYZRPH base.
     matrix = game_matrix(obj["rotation"])
     axis = [matrix[i][2] for i in range(3)]
-    return {"kind": "rotate", "axis": axis, "speed": math.radians(raw * 0.01) * CONTROL_HZ}, raw
+    return {"kind": "rotate", "axis": axis, "speed": math.radians(raw * 0.01) * hz}, raw
 
 
 def scan_nodes(scene, wanted=None):
@@ -541,7 +556,8 @@ def timer_frames(obj):
     return 0
 
 
-def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_course=False, expanded_actors=False):
+def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_course=False, expanded_actors=False,
+                game_body=False):
     if expanded_actors:
         from enemy_ai_catalog import SUNSHINE_ACTORS, reference_enemy
         extra_actors = True
@@ -550,8 +566,11 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
         raise ImportFailure(f"{scene_name}: archive has no map/map.col or map/scene.bin")
     report = {"scene": scene_name, "skipped_collision_types": {}, "unmapped_actor_counts": {}, "warnings": [],
               "original_runtime_ported": False}
+    # The game's own Mario comes with everything that moves updating 120 times a second.
+    actor_hz = 120 if game_body else CONTROL_HZ
+    breath = cloud_breath(files) if game_body else []
     water_triangles = []
-    vertices, triangles, surfaces, skipped = parse_col(files["map/map.col"], water=water_triangles)
+    vertices, triangles, surfaces, skipped = parse_col(files["map/map.col"], water=water_triangles, values=game_body)
     for key, count in skipped.items():
         report["skipped_collision_types"][key] = report["skipped_collision_types"].get(key, 0) + count
     meshes = [{"id": f"{scene_name}_map", "vertices": vertices, "triangles": triangles, "surfaces": surfaces,
@@ -800,7 +819,7 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
         if path is None:
             report["unmapped_actor_counts"][obj["type"]] = report["unmapped_actor_counts"].get(obj["type"], 0) + 1
             continue
-        v, t, s, sk = parse_col(files[path])
+        v, t, s, sk = parse_col(files[path], values=game_body)
         if not t:
             continue
         sx, sy, sz = obj["scale"]
@@ -815,10 +834,10 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
                 "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"]}}
         if obj["type"] in ROLL_OBJECTS:
             try:
-                mesh["motion"], raw_speed = roll_motion(obj)
-                mesh["source"]["roll"] = {"angular_speed_raw": raw_speed, "actor_hz": CONTROL_HZ,
+                mesh["motion"], raw_speed = roll_motion(obj, actor_hz)
+                mesh["source"]["roll"] = {"angular_speed_raw": raw_speed, "actor_hz": actor_hz,
                     "reference": "doldecomp/sms src/MoveBG/MapObjRailBlock.cpp TRollBlock",
-                    "notice": "Serialized local-Z rotation at 30 actor frames/s; native continuous interpolation. Original animation/culling and the shared base transform calibration remain unvalidated."}
+                    "notice": "Serialized local-Z rotation at actor_hz updates a second; native continuous interpolation. Original animation/culling and the shared base transform calibration remain unvalidated."}
                 report["rotating_blocks"] = report.get("rotating_blocks", 0) + 1
             except ImportFailure as exc:
                 report["warnings"].append(str(exc))
@@ -882,6 +901,8 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
             cloud_rail = rail_name(obj)
             if cloud_rail in rails or cloud_rail is None and b"(null)" in obj["rest"]:
                 mesh["motion"] = ride_cloud_motion(rails.get(cloud_rail), spline=bool(cloud_rail and cloud_rail.startswith("S_")), water_radius=3 * abs(sx))
+                if breath:
+                    mesh["motion"]["ride_cloud"]["breath"] = breath
                 mesh["source"]["ride_cloud"] = {"rail": cloud_rail, "source": "doldecomp/sms src/MoveBG/MapObjCloud.cpp and src/Enemy/graph.cpp/spline.cpp",
                     "notice": "30 Hz source rail/cushion/growth states; S_ uses the natural cubic spline. A source-sized cylinder receives one event per unobstructed nominal spray ray, not the original particle manager. Culling, animations, source matrix/player calibration and complete water-particle behavior remain unverified."}
                 report["ride_cloud_actors"] = report.get("ride_cloud_actors", 0) + 1
@@ -892,7 +913,7 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
             else:
                 report["warnings"].append(f"RideCloud {obj['id']}: missing or undecoded graph; motion remains unsupported")
         if obj["type"] in WOOD_BLOCK_OBJECTS and rail_name(obj) in rails:
-            motion = normal_lift_motion(rails[rail_name(obj)])
+            motion = normal_lift_motion(rails[rail_name(obj)], spline=game_body and rail_name(obj).startswith("S_"))
             if motion:
                 mesh["motion"] = motion
                 mesh["source"]["rail"] = {"name": rail_name(obj), "nodes": len(rails[rail_name(obj)]),
@@ -901,7 +922,7 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
                 report["moving_lifts"] = report.get("moving_lifts", 0) + 1
         name = rail_name(obj) if obj["type"] in RAIL_OBJECTS else None
         if name and name in rails:
-            motion = normal_lift_motion(rails[name]) if obj["type"] in NORMAL_LIFT_OBJECTS else rail_block_motion(rails[name])
+            motion = normal_lift_motion(rails[name], spline=game_body and name.startswith("S_")) if obj["type"] in NORMAL_LIFT_OBJECTS else rail_block_motion(rails[name])
             if motion:
                 mesh["motion"] = motion
                 mesh["source"]["rail"] = {"name": name, "nodes": len(rails[name]),
@@ -958,6 +979,8 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
     prefix = re.split(r"(?:_ex|\d|[A-Z])", scene_name)[0]
     world = WORLDS.get(prefix, prefix)
     level_id = f"sunshine_{scene_name}_main" if main_course else f"sms_{scene_name}_original"
+    if game_body:
+        level_id = f"sms_{scene_name}_game"
     course_kind = "main course" if main_course else "secret course"
     document = {
         "schema_version": 1, "id": level_id, "name": f"Super Mario Sunshine {course_kind} {scene_name} ({world}, local disc import)",
@@ -970,6 +993,8 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
                        "notice": "Original locally read collision/placement data with simplified physics. See import_report."},
         "import_report": report,
     }
+    if game_body:
+        document["player_physics"] = {"sun_body": True}
     if fludd:
         document["fludd"] = {**fludd, "water_max": 100.0,
                              "nozzles": source_info.get("movement_parameters", {}).get("nozzle_settings", {})}
@@ -1025,6 +1050,7 @@ def main(argv=None):
     parser.add_argument("--extra-actors", action="store_true", help="include opt-in reference adapters for MapObjFloatOnSea, HamukuriLauncher, SamboHead, Yumbo, TabePuku, and Puku launch pads")
     parser.add_argument("--source-sunshine-pole", action="store_true", help="enable TMario::barWait/barClimb pole climbing rules from doldecomp/sms MarioSpecial.cpp")
     parser.add_argument("--source-sunshine-swim", action="store_true", help="enable TMario::checkSwimJump/swimPaddleStart swim stroke rules from doldecomp/sms MarioSwim.cpp")
+    parser.add_argument("--game-body", action="store_true", help="play as the Mario ported from the game (player_physics.sun_body), with objects that update 120 times a second; the levels are sms_SCENE_game")
     parser.add_argument("--output", type=Path, help="output file (with --scene)")
     parser.add_argument("--output-dir", type=Path, default=Path("levels"))
     parser.add_argument("--force", action="store_true")
@@ -1050,7 +1076,7 @@ def main(argv=None):
                             "parameters": sms_params.reference_parameters(params),
                             "nozzle_settings": sms_params.nozzle_settings(params),
                             "note": "The sunshine physics profile hard-codes the calibrated values of these tables (src/sim.rs SUN_*). "
-                                    "units_to_m_s assumes 120 Mario updates per second (an inference). Nozzle rates assume full pressure and successful nominal particle emission; emitter clipping and the original water manager are not ported. mismatches lists any constant that differs on this disc."}
+                                    "units_to_m_s follows from 120 Mario updates per second, counted in the running game. Nozzle rates assume full pressure and successful nominal particle emission; emitter clipping and the original water manager are not ported. mismatches lists any constant that differs on this disc."}
             except (OSError, ValueError, KeyError) as exc:  # the parameter archive is optional context
                 movement = {"error": str(exc)}
             archive_data = fs.read("data/stageArc.bin")
@@ -1062,7 +1088,7 @@ def main(argv=None):
                         "stage_contexts": contexts.get(name, []), "stage_archive_sha256": hashlib.sha256(archive_data).hexdigest(),
                         "source_file": {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}}
                 is_main = args.main_courses or ("_ex" not in name)
-                document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main, expanded_actors=args.expanded_actors)
+                document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main, expanded_actors=args.expanded_actors, game_body=args.game_body)
                 if args.source_sunshine_pole:
                     document["sunshine_pole"] = True
                 if args.source_sunshine_swim:

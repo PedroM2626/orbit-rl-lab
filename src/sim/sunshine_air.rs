@@ -65,7 +65,7 @@ impl State {
     }
 
     pub(super) fn advance_sunshine_air(&mut self, c: &CompiledLevel) -> bool {
-        if self.terminated || self.sunshine_air.is_none() {
+        if self.terminated || self.sunshine_air.is_none() || self.sun_driven.is_some() {
             return false;
         }
         self.update_sunshine_submersion(c);

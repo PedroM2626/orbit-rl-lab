@@ -1,6 +1,6 @@
 //! Linear TNormalLift/TRailBlock states from doldecomp/sms MapObjRailBlock.cpp.
 //! The imported secret-course graphs have at most two connections per node.
-//! Spline rails and ambiguous branching graphs are deliberately not accepted.
+//! Lifts on `S_` graphs follow the spline through the nodes; ambiguous branching graphs are not accepted.
 use crate::level::NormalLiftRail;
 use glam::{EulerRot, Quat, Vec3};
 
@@ -14,6 +14,9 @@ pub(super) struct Lift {
     target_rotation: Vec3,
     rotation_velocity: Vec3,
     accumulated_rotation: Quat,
+    /// `mRotation.y` in degrees, which turns whoever rides a block.
+    pub turned: f32,
+    initial_turn: f32,
     target: usize,
     previous: Option<usize>,
     speed: f32,
@@ -22,35 +25,61 @@ pub(super) struct Lift {
     reset_wait: u16,
     after_reset: bool,
     stop: bool,
-    riding: bool,
+    pub riding: bool,
     recycle: Option<u16>,
     draw: bool,
     frame: u64,
+    /// Where on its spline the actor is.
+    parameter: f32,
+    /// The pose is built from the game's sine table (`table_angle`).
+    table: bool,
 }
 impl Lift {
-    pub fn init(&mut self, rail: &NormalLiftRail, initial: Vec3) {
+    pub fn init(&mut self, rail: &NormalLiftRail, initial: Vec3, table: bool) {
         *self = Self {
             position: initial,
             collision_position: initial,
             target: nearest(rail, initial),
             speed: 1.0,
             draw: true,
+            table,
             ..Self::default()
         };
+        if rail.curve.is_some() {
+            self.position = rail.nodes[self.target].position;
+            self.collision_position = self.position;
+            self.previous = Some(self.target);
+            self.target = super::ride_cloud::next_node(rail, self.target, None);
+        }
         // initGraphTracer reads only the start-node 0x80 flag. Arrival reads
         // the remaining flags on the first actor update, even at distance zero.
         self.stop = rail.nodes[self.target].flags & 0x80 != 0;
         self.reset_step(rail);
     }
-    pub fn init_block(&mut self, rail: &NormalLiftRail, initial: Vec3, rotation: Vec3) {
-        self.init(rail, initial);
+    pub fn init_block(
+        &mut self,
+        rail: &NormalLiftRail,
+        initial: Vec3,
+        rotation: Vec3,
+        table: bool,
+    ) {
+        self.init(rail, initial, table);
         self.block = true;
         self.speed = 2.0;
         self.rotation = rotation * (180.0 / std::f32::consts::PI);
         self.target_rotation = self.rotation;
+        self.turned = self.rotation.y;
+        self.initial_turn = self.turned;
         self.accumulated_rotation = Quat::IDENTITY;
-        self.collision_rotation = rph(self.rotation);
+        self.collision_rotation = self.rph(self.rotation);
         self.reset_step(rail);
+    }
+    fn rph(&self, degrees: Vec3) -> Quat {
+        rph(if self.table {
+            degrees.map(|angle| table_angle(angle).to_degrees())
+        } else {
+            degrees
+        })
     }
     fn reset_step(&mut self, rail: &NormalLiftRail) {
         self.steps_left = if self.speed > 0.0 {
@@ -112,7 +141,7 @@ impl Lift {
             self.accumulated_rotation = if self.stop {
                 Quat::IDENTITY
             } else {
-                let rotation = rph(self.target_rotation) * self.accumulated_rotation;
+                let rotation = self.rph(self.target_rotation) * self.accumulated_rotation;
                 if [Vec3::X, Vec3::Y, Vec3::Z]
                     .into_iter()
                     .all(|axis| ((rotation * axis) - axis).abs().max_element() < 0.02)
@@ -183,6 +212,7 @@ impl Lift {
                     true
                 } else {
                     self.position = initial;
+                    self.turned = self.initial_turn;
                     self.target = nearest(rail, initial);
                     self.previous = None;
                     self.recycle = None;
@@ -197,7 +227,25 @@ impl Lift {
             if !recycling && (!self.block || !self.stop) {
                 let delta = rail.nodes[self.target].position - self.position;
                 let speed = self.speed * rail.unit_scale;
-                if delta.length_squared() < speed * speed * 2.0 || self.steps_left == 0 {
+                if let Some(curve) = &rail.curve {
+                    let (t, arrived) =
+                        curve.advance(self.parameter, self.previous, self.target, speed);
+                    self.parameter = t;
+                    let (position, rotation) = curve.pose(t);
+                    self.position = position;
+                    self.collision_rotation = rotation;
+                    if self.table {
+                        let ahead = rotation * Vec3::Z;
+                        self.turned = ahead.x.atan2(ahead.z).to_degrees();
+                        let pitch = -ahead.y.clamp(-1.0, 1.0).asin().to_degrees();
+                        self.collision_rotation = self.rph(Vec3::new(pitch, self.turned, 0.0));
+                    }
+                    self.steps_left = (self.steps_left - 1).max(0);
+                    if arrived {
+                        self.read_flags(rail);
+                        self.move_to_next(rail);
+                    }
+                } else if delta.length_squared() < speed * speed * 2.0 || self.steps_left == 0 {
                     self.read_flags(rail);
                     self.position = rail.nodes[self.target].position;
                     self.move_to_next(rail);
@@ -205,6 +253,7 @@ impl Lift {
                     self.position += delta.normalize_or_zero() * speed;
                     if self.block {
                         self.rotation += self.rotation_velocity;
+                        self.turned = wrap(self.turned + self.rotation_velocity.y, 0.0, 360.0);
                     }
                     if self.steps_left > 0 {
                         self.steps_left -= 1;
@@ -217,7 +266,7 @@ impl Lift {
         if !(self.after_reset && self.reset_wait != 0) && self.recycle != Some(0) {
             self.collision_position = self.position;
             if self.block {
-                self.collision_rotation = rph(self.rotation) * self.accumulated_rotation;
+                self.collision_rotation = self.rph(self.rotation) * self.accumulated_rotation;
             }
         }
     }
@@ -232,6 +281,11 @@ fn wrap(mut value: f32, low: f32, high: f32) -> f32 {
     value
 }
 /// MsMtxSetRotRPH: Rz(h) * Ry(p) * Rx(r), with source degree angles.
+/// The angle in radians that Super Mario Sunshine builds a pose with: its sines come from a table of 4,096 steps a turn.
+pub(super) fn table_angle(degrees: f32) -> f32 {
+    let units = (degrees * (65536.0 / 360.0)) as i32 & 0xFFF0;
+    units as f32 * (std::f32::consts::TAU / 65536.0)
+}
 fn rph(degrees: Vec3) -> Quat {
     let a = degrees * (std::f32::consts::PI / 180.0);
     Quat::from_euler(EulerRot::ZYX, a.z, a.y, a.x)
@@ -255,6 +309,8 @@ mod tests {
     fn rail() -> NormalLiftRail {
         NormalLiftRail {
             unit_scale: 0.01,
+            spline: false,
+            curve: None,
             nodes: vec![
                 NormalLiftNode {
                     position: Vec3::ZERO,
@@ -295,7 +351,7 @@ mod tests {
             * Quat::from_rotation_y(initial.y)
             * Quat::from_rotation_x(initial.x);
         let mut lift = Lift::default();
-        lift.init_block(&rail, Vec3::ZERO, initial);
+        lift.init_block(&rail, Vec3::ZERO, initial, false);
         lift.tick(&rail, Vec3::ZERO, false);
         assert_eq!(lift.speed, 2.0);
         assert!((lift.collision_rotation * Vec3::Y - base * Vec3::Y).length() < 1e-5);
@@ -325,7 +381,7 @@ mod tests {
         rail.nodes[1].yaw = 0;
         rail.nodes[1].roll = 0;
         let mut lift = Lift::default();
-        lift.init_block(&rail, Vec3::ZERO, Vec3::ZERO);
+        lift.init_block(&rail, Vec3::ZERO, Vec3::ZERO, false);
         lift.tick(&rail, Vec3::ZERO, false);
         assert_eq!(lift.position, Vec3::ZERO);
         lift.tick(&rail, Vec3::ZERO, true);
@@ -351,7 +407,7 @@ mod tests {
         rail.nodes[1].speed = 200;
         rail.nodes[1].roll = 90;
         let mut lift = Lift::default();
-        lift.init_block(&rail, Vec3::ZERO, Vec3::ZERO);
+        lift.init_block(&rail, Vec3::ZERO, Vec3::ZERO, false);
         while lift.recycle.is_none() {
             lift.tick(&rail, Vec3::ZERO, false);
         }
@@ -371,7 +427,7 @@ mod tests {
     fn arrival_reads_destination_yaw_and_departure_waits() {
         let rail = rail();
         let mut lift = Lift::default();
-        lift.init(&rail, Vec3::ZERO);
+        lift.init(&rail, Vec3::ZERO, false);
         lift.tick(&rail, Vec3::ZERO, false);
         assert_eq!(lift.speed, 4.0);
         assert_eq!(lift.wait, 2);
@@ -393,7 +449,7 @@ mod tests {
         rail.nodes[0].flags = 0x80;
         rail.nodes[1].flags = 0x100;
         let mut lift = Lift::default();
-        lift.init(&rail, Vec3::ZERO);
+        lift.init(&rail, Vec3::ZERO, false);
         for _ in 0..10 {
             lift.tick(&rail, Vec3::ZERO, false);
         }
@@ -422,7 +478,7 @@ mod tests {
         fourth.connections = vec![2, 0];
         rail.nodes.extend([third, fourth]);
         let mut lift = Lift::default();
-        lift.init(&rail, Vec3::ZERO);
+        lift.init(&rail, Vec3::ZERO, false);
         let mut arrivals = Vec::new();
         for _ in 0..50 {
             let previous = lift.previous;
@@ -441,7 +497,7 @@ mod tests {
         rail.nodes[1].pitch = 2;
         rail.nodes[1].roll = 3;
         let mut lift = Lift::default();
-        lift.init(&rail, Vec3::ZERO);
+        lift.init(&rail, Vec3::ZERO, false);
         while lift.recycle.is_none() {
             lift.tick(&rail, Vec3::ZERO, false);
         }

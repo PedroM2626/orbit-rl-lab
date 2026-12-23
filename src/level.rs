@@ -772,6 +772,9 @@ impl Motion {
         if let Some(cloud) = &mut self.ride_cloud {
             cloud.prepare();
         }
+        if let Some(rail) = self.normal_lift.as_mut().filter(|rail| rail.spline) {
+            rail.curve = rail.make_curve();
+        }
         self.cumulative.clear();
         if !self.path.is_empty() {
             self.cumulative.push(0.0);
@@ -1335,8 +1338,13 @@ fn is_rail_default_speed(value: &u16) -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NormalLiftRail {
     pub nodes: Vec<NormalLiftNode>,
-    /// Metres per original actor unit; speeds are units per 30 Hz frame.
+    /// Metres per original actor unit; speeds are units per actor update.
     pub unit_scale: f32,
+    /// A graph named `S_`: the actor follows the natural cubic spline through its nodes and turns with it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub spline: bool,
+    #[serde(skip)]
+    pub(crate) curve: Option<crate::spline::SplinePath>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1347,6 +1355,10 @@ pub struct RideCloudMotion {
     pub rail: Option<NormalLiftRail>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub spline: bool,
+    /// The model's `cloud_wait` animation, one scale every sixtieth of a second: he stands on the animated model. Only
+    /// levels with `sun_body` use it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub breath: Vec<Vec3>,
     #[serde(skip)]
     pub(crate) curve: Option<crate::spline::SplinePath>,
 }
@@ -1355,28 +1367,21 @@ impl RideCloudMotion {
         self.curve = self.make_curve();
     }
     fn make_curve(&self) -> Option<crate::spline::SplinePath> {
-        self.rail.as_ref().filter(|_| self.spline).and_then(|rail| {
-            let closed = rail
-                .nodes
-                .first()
-                .zip(rail.nodes.last())
-                .is_some_and(|(a, b)| {
-                    a.connections.len() <= 2
-                        && b.connections.len() <= 2
-                        && a.connections.contains(&(rail.nodes.len() - 1))
-                        && b.connections.contains(&0)
-                });
-            crate::spline::SplinePath::new(
-                &rail.nodes.iter().map(|n| n.position).collect::<Vec<_>>(),
-                closed,
-            )
-        })
+        self.rail
+            .as_ref()
+            .filter(|_| self.spline)
+            .and_then(NormalLiftRail::make_curve)
     }
     fn validate(&self) -> bool {
         self.unit_scale.is_finite()
             && self.unit_scale > 0.0
             && self.water_radius.is_finite()
             && self.water_radius > 0.0
+            && self.breath.len() <= 3600
+            && self
+                .breath
+                .iter()
+                .all(|scale| scale.is_finite() && scale.min_element() > 0.0)
             && self.rail.as_ref().is_none_or(|rail| {
                 (1..=4096).contains(&rail.nodes.len())
                     && rail.unit_scale == self.unit_scale
@@ -1390,8 +1395,22 @@ impl RideCloudMotion {
     }
 }
 impl NormalLiftRail {
+    fn make_curve(&self) -> Option<crate::spline::SplinePath> {
+        let nodes = &self.nodes;
+        let closed = nodes.first().zip(nodes.last()).is_some_and(|(a, b)| {
+            a.connections.len() <= 2
+                && b.connections.len() <= 2
+                && a.connections.contains(&(nodes.len() - 1))
+                && b.connections.contains(&0)
+        });
+        crate::spline::SplinePath::new(
+            &nodes.iter().map(|n| n.position).collect::<Vec<_>>(),
+            closed,
+        )
+    }
     fn validate(&self) -> bool {
         self.unit_scale.is_finite()
+            && (!self.spline || self.make_curve().is_some())
             && self.unit_scale > 0.0
             && (2..=4096).contains(&self.nodes.len())
             && self.nodes.iter().enumerate().all(|(index, node)| {
@@ -2532,6 +2551,10 @@ pub struct PlayerPhysics {
     /// the treadmills, and crushes nobody.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_like_libsm64: bool,
+    /// Super Mario Sunshine's own Mario, from the decompilation: his statuses, and his searches for floors, roofs and
+    /// walls in the game's units, four times a control, instead of every other rule here.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub sun_body: bool,
     /// Walk, turn, crouch, jump, fall and land with the integer states of Super Mario 64 DS.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub ds_motion: bool,
@@ -2656,6 +2679,7 @@ impl Default for PlayerPhysics {
             n64_walking: false,
             n64_body: false,
             n64_like_libsm64: false,
+            sun_body: false,
             ds_motion: false,
             ds_walk_only: false,
             ds_body: false,
@@ -4601,6 +4625,12 @@ impl Level {
             self.player_physics
                 .is_none_or(|p| !p.n64_like_libsm64 || p.n64_body),
             "n64_like_libsm64 requires n64_body",
+        )?;
+        check(
+            self.player_physics.is_none_or(|p| {
+                !p.sun_body || self.physics_profile == "sunshine" && self.platforms.is_empty()
+            }),
+            "sun_body requires the sunshine physics profile and a level of meshes alone",
         )?;
         check(
             self.physics_profile == "mario64_ds"

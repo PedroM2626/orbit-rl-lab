@@ -14,6 +14,13 @@ ported from the decompilation. On random buttons he stayed within 1 cm of libsm6
 of five other courses. The older rules did that in 173 of 377 clock runs. Committed levels
 keep the older rules until routes and networks exist for the new ones.
 
+Sunshine's secret courses can now run the [game's own Mario](IMPORT_SUNSHINE.md#the-games-own-mario-23-december-2026)
+(`--game-body`, `player_physics.sun_body`), with moving objects at the 120 updates a second counted in the running game.
+After about five seconds of random buttons from each moving object of eleven secret courses, he ended
+a median of 3 mm from a native PC build of the decompiled game, and within 5 cm in 232 of 256 runs. Against
+recordings from Dolphin in Delfino Plaza the median was 2.0 cm, within 5 cm in 120 of 170
+([results](../benchmarks/sunshine_body_20261223.json)). Enemies are not calibrated yet, and nothing has been trained with it.
+
 [Center of the Universe](REVERSE_ENGINEERING.md#gravities-ramps-enemies-and-hits-of-center-of-the-universe-23-december-2026)
 now has the game's ramps, changing gravities, Dry Bones, Bullet Bills, Thwomps, hits, fire and camera direction.
 The median error of 60 button sequences from its start fell from 0.079 to 0.028 m, and half a second of a whole recorded run ends

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import math
 import struct
 import sys
 import tempfile
@@ -147,6 +148,14 @@ class ColTests(unittest.TestCase):
         self.assertAlmostEqual(water[0][1][2], 1.0)  # three [x, y, z] vertices per water triangle
         self.assertEqual(len(water[0]), 3)
 
+    def test_group_values_are_kept_only_when_asked_for(self):
+        data = bytearray(build_col([(0x0007, [(0, 1, 2)]), (0x0800, [(0, 1, 2)])], [(0, 0, 0), (100, 0, 0), (0, 0, 100)]))
+        for group in (0, 1):
+            struct.pack_into(">I", data, 16 + 24 * group + 20, len(data))
+        data += struct.pack(">h", -5)
+        self.assertEqual(sms.parse_col(bytes(data))[2], ["SMS_BG_0x0007", "SURFACE_DEATH_PLANE"])
+        self.assertEqual(sms.parse_col(bytes(data), values=True)[2], ["SMS_BG_0x0007@65531", "SURFACE_DEATH_PLANE"])
+
     def test_corrupt_files_fail_explicitly(self):
         with self.assertRaises(sms.ImportFailure):
             sms.parse_col(b"\0" * 8)
@@ -167,6 +176,22 @@ class SceneTests(unittest.TestCase):
         water=level["water"][0]
         self.assertAlmostEqual(water["depth"],130)
         self.assertLessEqual(min(v[1] for v in water["vertices"])-water["depth"],level["bounds"]["min"][1])
+
+    def test_the_game_body_moves_objects_120_times_a_second(self):
+        from unittest.mock import patch
+        roll=node("RollBlock","roller",obj_payload((100,200,300),key="normalblock",tail=struct.pack(">i",50)))
+        files={"map/scene.bin":node("Mario","Mario",obj_payload((0,200,0),tail=struct.pack(">2I",100,0)))+roll,
+               "map/map.col":build_col([(0,[(0,1,2)])],[(-1000,0,-1000),(1000,0,-1000),(0,0,1000)]),
+               "mapobj/normalblock.col":build_col([(0,[(0,1,2)])],[(-100,0,-100),(100,0,-100),(0,0,100)])}
+        speeds=[]
+        for body in (False,True):
+            with patch.object(sms,"rarc_files",return_value=files),patch.object(sms,"decompress",side_effect=lambda x:x):
+                level=sms.build_level("test_ex0",b"x",{},game_body=body)
+            self.assertEqual(level.get("player_physics"),{"sun_body":True} if body else None)
+            self.assertEqual(level["id"],"sms_test_ex0_game" if body else "sms_test_ex0_original")
+            speeds.append(level["meshes"][1]["motion"]["speed"])
+        self.assertAlmostEqual(speeds[1],4*speeds[0])
+        self.assertAlmostEqual(math.degrees(speeds[1]),60)
 
     def test_group_nodes_keep_children_without_manufacturing_parent_collision(self):
         from unittest.mock import patch

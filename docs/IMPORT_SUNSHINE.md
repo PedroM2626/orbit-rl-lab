@@ -3,7 +3,7 @@
 The `TRollBlock` family now uses the signed angular speed serialized in each
 scene. This includes the factory aliases `Umaibou`, `GetaGreen` and `GetaOrange`:
 32 actors in seven secret courses. Rotation is local Z after the authored base
-orientation, using 30 actor updates per second. Native poses are checked for
+orientation, using 30 actor updates per second (120, as in the game, with `--game-body`). Native poses are checked for
 positive, negative and zero rates. Actor culling/animation and the shared base
 transform calibration are still unverified. Sources:
 [TRollBlock](https://github.com/doldecomp/sms/blob/main/src/MoveBG/MapObjRailBlock.cpp)
@@ -23,6 +23,43 @@ python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels
 ```
 
 `tools/import_roms.py` also detects the image and produces the 20 levels.
+
+## The game's own Mario (23 December 2026)
+
+```powershell
+python tools/import_sunshine.py --image IMAGE --all-secret --game-body --output-dir local_assets/sunshine_game
+```
+
+`--game-body` writes `sms_SCENE_game` levels with `player_physics.sun_body`: the actions of `TMario`, their
+animations' timing, FLUDD and the collision searches, ported from the decompilation (`src/sim/sun_body.rs`,
+`src/sim/sun_motion/`). Committed levels keep the older rules, which their verified routes need.
+
+After about five seconds of random buttons from each moving object of eleven secret courses, he ended
+a median of 3 mm from a native PC build of the decompiled game, and within 5 cm in 232 of 256 runs. Against
+recordings from Dolphin in Delfino Plaza the median was 2.0 cm, within 5 cm in 120 of 170
+([results](../benchmarks/sunshine_body_20261223.json)).
+
+What the running game settled:
+
+- **Time.** Mario and the objects update 120 times a second in both video modes. At 60 Hz a frame has four updates; at 50 Hz
+  five frames share 24. So a speed of 1 unit is 0.3 m/s, and an object's speed per update is four times what the older 30 Hz
+  adapters give. `--game-body` uses the measured rate for the blocks, lifts, clouds and sand it moves.
+- **Buttons and contacts.** A press counts in the first update of a frame. Contacts between Mario and objects are found in the last.
+- **Where things are.** He collides with an object where it was last drawn, once a frame, with angles from a table of
+  4,096 sines. He rides rail blocks, rolling blocks and boats at that pose too, and other objects where they are now.
+- **Clouds.** The model breathes (`cloud_wait.bck`, a frame every two updates) and its collision with it. They let him
+  through from below while he rises. Water makes them grow, the drops of a hover included.
+- **Sand blocks.** They stand 0.1 m times their scale high until they first fall, and notice him only inside a circle as
+  wide as the block.
+- **Ceilings.** A ceiling up to 0.78 m below the top of his search still stops his head.
+
+Not ported: wires, revolving fences, things he pulls, Yoshi, crushing blocks and puddles. Enemies keep the reference
+behaviour below. Aiming, poles and fences assume the camera behind him. A palm's crown still makes him land and
+fall in turns. No route or network uses these levels yet.
+
+On the graphics card, the poses of turning objects differ from the CPU's from the last bit on (6e-8) and the difference
+grows: over 240 controls the observations of `coro_ex0` and `mam_ex0` differed by at most 0.0053 and 0.0081. Rewards
+differed by at most 1.2e-4, and every episode ended at the same control. Replay a route found there on the CPU.
 
 ## Rails, lifts, enemies and 1-ups
 
@@ -280,14 +317,14 @@ The courses use the `sunshine` physics profile, with constants checked against t
 | Hover | the target is 2.3 m above where the hover started (`mHHoverHeight` 230); `vy = 0.02·(target − y)`; forward speed ×0.985 per update plus stick steering; entry kick 10. One hover per flight: releasing it or reaching the burst limit in the air refuses another one, and the wall slide, until Mario lands, bounces on an enemy, is thrown, grabs a pole or enters water | `watergun.prm`, `hhover.prm`, `diving.prm`; `rocketing()`, `rocketCheck()`, `checkPumpEnable()`, `setStatusToJumping()` |
 | Turbo | forward speed pinned to 80 while it sprays | `mario.prm` `mDashMax`; `running()` |
 
-**The unit conversion is an inference.** The tables are in game units per Mario update. The integrator moves a quarter of the velocity per call, and the decompilation does not say how often it is called. Assuming 120 calls per second (4 per 30 Hz frame) gives 0.3 m/s per unit; the results then fit the game's feel (running at 9.6 m/s, a standing jump of 2.2 m under 36 m/s², with the 36 coming from the same conversion), and the earlier hand-tuned constants were close to them. If the real rate is different, all speeds and accelerations scale; `provenance.movement_parameters.units_to_m_s` records the assumption.
+**The unit conversion.** The tables are in game units per Mario update. The integrator moves a quarter of the velocity per call, and the running game makes 120 calls per second (counted in Dolphin on 23 December 2026), which gives 0.3 m/s per unit; the results fit the game's feel (running at 9.6 m/s, a standing jump of 2.2 m under 36 m/s², with the 36 coming from the same conversion), and the earlier hand-tuned constants were close to them. `provenance.movement_parameters.units_to_m_s` records it.
 
 **Nominal FLUDD parameters.** The importer now reads the spray, hover, rocket
 and trigger-turbo tables. `mAmountMax`, `mNum` and `mDecRate` determine nominal
 full-pressure tank drain; trigger times and net pressure accumulation determine
 burst limits, charge time and nominal rocket cost. The tested disc yields a
 3 s hover burst, a nominal rocket charge of about 1.48 s and 1/12-tank rocket
-cost under the inferred 120 Hz conversion. Original tables are preserved in
+cost at 120 updates per second. Original tables are preserved in
 provenance. These are parameter-derived reference settings: successful particle
 emission, emitter count/clipping and the full water manager are not simulated.
 Rocket launch speed (22 m/s), refill rate, wall-slide timing, water-entry depth

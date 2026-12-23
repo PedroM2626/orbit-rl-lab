@@ -17,6 +17,7 @@ from calibrate_retail_routes import LateBelts, route_phase  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEED = 0.6  # units per 60 Hz frame to metres per second
+POLE = "0x21077fc"  # Mario's state on a pole of the DS game
 
 
 class Tree:
@@ -132,6 +133,7 @@ class SimulatorPolicy:
         loaded = json.loads(Path(level).read_text(encoding="utf-8"))
         self.max_steps = loaded.get("max_steps", 18000)
         self.late_belts = LateBelts(loaded)
+        self.digital = bool((loaded.get("player_physics") or {}).get("ds_pad"))
         self.mirror = BatchEnv(level, variant=variant, num_envs=1, seed=0)
         self.reset()
 
@@ -160,6 +162,30 @@ class SimulatorPolicy:
                 self.mirror.set_mesh_clock(mesh, seconds)
             self.mirror.follow(centre, velocity, state["grounded"], up)
         return up, centre, velocity, follows
+
+    def pressed(self, state, row, axes):
+        """The direction buttons for an action. A level with `ds_pad` walks unless Y is held, and on a pole the pad
+        itself counts: up climbs."""
+        x, z = (float(part) for part in row[:2])
+        push = math.hypot(x, z)
+        if getattr(self, "digital", False) and state.get("state") == POLE:
+            if push < 0.1:
+                return []
+            return [key for key, part in (("d", x), ("a", -x), ("w", z), ("s", -z)) if part > 0.38 * push]
+        keys = self.stick(state, np.asarray(row[:2]) @ axes)
+        if keys and getattr(self, "digital", False) and push > 0.75:
+            keys.append("run")
+        return keys
+
+    def moved(self, state, keys, axes):
+        """The simulator's stick for these buttons."""
+        if getattr(self, "digital", False):
+            if state.get("state") == POLE:
+                pad = np.array([("d" in keys) - ("a" in keys), ("w" in keys) - ("s" in keys)], float)
+                return pad / max(1., np.linalg.norm(pad))
+            if "run" not in keys:
+                return axes @ self.pushed(state, keys) * 0.5
+        return axes @ self.pushed(state, keys)
 
     def pushed(self, state, keys):
         """Where the simulator's copy goes with these buttons."""
@@ -246,9 +272,9 @@ class SimulatorPolicy:
         self.started = True
         self.count += 1
         axes = np.asarray(tangent(-np.asarray(state["gravity"])))
-        keys = self.stick(state, np.asarray(row[:2]) @ axes)
+        keys = self.pressed(state, row, axes)
         played = np.asarray(row, np.float32)[None, :5].copy()
-        played[0, :2] = axes @ self.pushed(state, keys)
+        played[0, :2] = self.moved(state, keys, axes)
         if not self.air_crouch and not state["grounded"]:
             played[0, 3] = 0.
         keys += ["jump"] * bool(row[2] > 0.5) + ["spin"] * bool(row[4] > 0.5)
@@ -269,7 +295,7 @@ class SimulatorPolicy:
         if set(requested) != set(actual):
             self.interrupted = True
             self.stick.feedback(requested, actual)
-            played[0, :2] = axes @ self.pushed(state, actual)
+            played[0, :2] = self.moved(state, actual, axes)
             played[0, 2:] = [key in actual for key in ("jump", "crouch", "spin")]
         self.mirror.step(played)
 

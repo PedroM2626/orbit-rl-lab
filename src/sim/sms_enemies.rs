@@ -1,7 +1,7 @@
 //! Super Mario Sunshine `THamuKuri` (Strollin' Stu / `HaneHamuKuri`) and
 //! `THamuKuriLauncher` / `TLauncher` actors from `doldecomp/sms`:
 //! `src/Enemy/hamukuri.cpp` and `src/Enemy/launcher.cpp`, advanced at 30 Hz.
-use super::{CompiledLevel, State};
+use super::{sun_motion, CompiledLevel, State};
 use glam::{EulerRot, Quat, Vec3};
 
 const TAU: f32 = std::f32::consts::TAU;
@@ -456,7 +456,7 @@ impl State {
         }
 
         // 2. Advance `THamuKuri` / `THaneHamuKuri`
-        let mut hurt_mario = false;
+        let mut hurt_mario: Option<(Vec3, sun_motion::Harm)> = None;
         let mut bounce_mario = false;
         for h in &mut hamus {
             if !h.alive() {
@@ -584,7 +584,7 @@ impl State {
                         bounce_mario = true;
                     }
                 } else {
-                    hurt_mario = true;
+                    hurt_mario = Some((h.position, sun_motion::STU_HARM));
                 }
             }
         }
@@ -753,7 +753,7 @@ impl State {
                     }
                     bounce_mario = true;
                 } else {
-                    hurt_mario = true;
+                    hurt_mario = Some((s.position, sun_motion::ENEMY_HARM));
                     if s.airborne {
                         let away = Vec3::new(
                             s.position.x - mario_feet.x,
@@ -836,7 +836,7 @@ impl State {
                 continue;
             }
             if (mario_feet - p.position).length() < (PUKU_RADIUS + 40.0) * p.unit {
-                hurt_mario = true;
+                hurt_mario = Some((p.position, sun_motion::ENEMY_HARM));
                 if p.fiery {
                     p.alive = false;
                 }
@@ -863,7 +863,7 @@ impl State {
             t.position += t.velocity;
             t.yaw = dir.x.atan2(dir.z);
             if (mario_feet - t.position).length() < (TABE_RADIUS + 35.0) * t.unit {
-                hurt_mario = true;
+                hurt_mario = Some((t.position, sun_motion::ENEMY_HARM));
             }
         }
         self.sms_tabe_pukus = tabes;
@@ -947,17 +947,19 @@ impl State {
                     }
                     bounce_mario = true;
                 } else if h.state != HanaState::Freeze {
-                    hurt_mario = true;
+                    hurt_mario = Some((h.position, sun_motion::ENEMY_HARM));
                 }
             }
         }
         self.sms_hana_sambos = hanas;
 
-        if bounce_mario {
+        if bounce_mario && !self.sun_tramples() {
             self.velocity.y = self.velocity.y.max(8.0);
             self.grounded = false;
         }
-        if hurt_mario && self.invulnerable <= 0.0 {
+        let struck =
+            hurt_mario.is_some_and(|(from, harm)| self.sun_struck(from - mario_feet, harm));
+        if hurt_mario.is_some() && !struck && self.invulnerable <= 0.0 {
             self.health = self.health.saturating_sub(1);
             self.invulnerable = 1.5;
             if self.health == 0 {

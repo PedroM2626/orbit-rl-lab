@@ -63,6 +63,8 @@ mod sensors;
 mod sm64_actors;
 mod sm64_enemies;
 mod sms_enemies;
+mod sun_body;
+mod sun_motion;
 mod sunshine;
 mod sunshine_air;
 mod sunshine_dive;
@@ -465,6 +467,11 @@ impl WaterTriangle {
     }
     /// The surface height above `p` when `p` is below this surface and within `depth` of it.
     fn surface_at(&self, p: Vec3, signals: &[bool]) -> Option<f32> {
+        self.height_at(p, signals)
+            .filter(|surface| p.y < *surface && p.y > surface - self.depth)
+    }
+    /// This surface's height over or under `p`.
+    fn height_at(&self, p: Vec3, signals: &[bool]) -> Option<f32> {
         if p.x < self.min_x || p.x > self.max_x || p.z < self.min_z || p.z > self.max_z {
             return None;
         }
@@ -485,7 +492,7 @@ impl WaterTriangle {
         }
         let shift = self.displacement(signals);
         let surface = l1 * self.a.y + l2 * self.b.y + l3 * self.c.y + shift;
-        (p.y < surface && p.y > surface - self.depth).then_some(surface)
+        Some(surface)
     }
 }
 /// The variant's resolved reward settings (level `reward` overridden by `variant.reward`).
@@ -544,6 +551,8 @@ pub struct CompiledLevel {
     sunshine_step_down: bool,
     /// Optional `TMario::barWait` / `barClimb` pole state machine (`level.sunshine_pole`).
     sunshine_pole: bool,
+    /// A Sunshine level with a surface that hurts to touch.
+    sunshine_harm: bool,
     /// Optional `TMario::checkSwimJump` / `swimPaddleStart` swim strokes (`level.sunshine_swim`).
     sunshine_swim: bool,
     /// Indices of the active FLUDD refills in `level.refills`.
@@ -553,6 +562,9 @@ pub struct CompiledLevel {
     pub spawn: Spawn,
     pub spawn_waypoint: Option<usize>,
     pub time_scale: f32,
+    /// Seconds per update of the Sunshine objects: every movement tick of the game with its own Mario
+    /// (`player_physics.sun_body`), once per control in the levels verified before that.
+    sun_actor_dt: f32,
     pub max_steps: u32,
     pub goal: Option<usize>,
     pub bvh: Bvh,
@@ -642,6 +654,7 @@ impl CompiledLevel {
             sunshine_dive,
             sunshine_step_down,
             sunshine_pole,
+            sunshine_harm,
             sunshine_swim,
             refills,
             water,
@@ -649,6 +662,7 @@ impl CompiledLevel {
             spawn,
             spawn_waypoint,
             time_scale,
+            sun_actor_dt,
             max_steps,
             goal,
             bvh,
@@ -707,6 +721,14 @@ impl CompiledLevel {
     /// The highest water surface above a point that is under water.
     pub fn water_surface(&self, p: Vec3) -> Option<f32> {
         self.water_surface_with(p, &[])
+    }
+    /// The highest water surface no more than Sunshine's 78 units over a point.
+    fn water_under(&self, p: Vec3, signals: &[bool]) -> Option<f32> {
+        self.water
+            .iter()
+            .filter_map(|w| w.height_at(p, signals))
+            .filter(|height| *height <= p.y + 0.78)
+            .reduce(f32::max)
     }
     /// The highest water surface above a point, accounting for dynamic level signals.
     pub fn water_surface_with(&self, p: Vec3, signals: &[bool]) -> Option<f32> {
@@ -769,6 +791,7 @@ impl CompiledLevel {
         let reward = CompiledReward::new(&level.reward.merged(v.and_then(|v| v.reward.as_ref())));
         let mut shapes = Vec::new();
         let n64_body = level.player_physics.is_some_and(|p| p.n64_body);
+        let sun_body = level.player_physics.is_some_and(|p| p.sun_body);
         let mut moving = Vec::new();
         let mut moving_bounds = Vec::new();
         for (i, p) in level
@@ -811,7 +834,11 @@ impl CompiledLevel {
                 if let Some(&class) = level.ds_floor_classes.get(surface) {
                     surface_props.ds_class = class;
                 }
-                if n64_body {
+                if sun_body && surface == "SURFACE_DEATH_PLANE" {
+                    // `isDeathPlane`.
+                    surface_props.n64_kind = 0x0800;
+                }
+                if n64_body || sun_body {
                     // The game keeps the triangles of one height in the order it loads them.
                     surface_props.ds_order = (shapes.len() + local_shapes.len()).min(65535) as u16;
                 }
@@ -1343,6 +1370,12 @@ impl CompiledLevel {
         let sunshine_dive = level_sunshine && level.sunshine_dive.unwrap_or(true);
         let sunshine_step_down = level.sunshine_step_down.unwrap_or(true);
         let sunshine_pole = level_sunshine && level.sunshine_pole.unwrap_or(false);
+        let sunshine_harm = level_sunshine
+            && level
+                .meshes
+                .iter()
+                .flat_map(|mesh| &mesh.surfaces)
+                .any(|name| name.starts_with("SMS_BG_0x000B") || name.starts_with("SMS_BG_0x800B"));
         let sunshine_swim = level_sunshine && level.sunshine_swim.unwrap_or(false);
         let level_refills: Vec<usize> = level
             .refills
@@ -1416,6 +1449,7 @@ impl CompiledLevel {
             sunshine_dive,
             sunshine_step_down,
             sunshine_pole,
+            sunshine_harm,
             sunshine_swim,
             refills: level_refills,
             warps,
@@ -1425,6 +1459,7 @@ impl CompiledLevel {
             spawn,
             spawn_waypoint,
             time_scale,
+            sun_actor_dt: if sun_body { DT } else { CONTROL_DT },
             max_steps,
             goal,
             player_physics,
@@ -1603,6 +1638,13 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
     if let Some(rail) = motion.sunshine_rail() {
         for node in &rail.nodes {
             bounds = bounds.union(Aabb::sphere(node.position, radius));
+        }
+        if let Some(curve) = &rail.curve {
+            let (low, high) = curve.bounds();
+            bounds = bounds.union(Aabb {
+                min: low - Vec3::splat(radius),
+                max: high + Vec3::splat(radius),
+            });
         }
     }
     if let Some(spec) = &motion.ds_clock {
@@ -1931,6 +1973,10 @@ pub struct State {
     /// Per moving mesh: motion clock, trigger state machine, seesaw tilt and carpet fall.
     #[serde(skip)]
     mesh_dyn: Vec<MeshDyn>,
+    /// Super Mario Sunshine's rail and roll actors collide where they were last drawn, at the end of the control
+    /// before, though they move at every update (`player_physics.sun_body`; empty without it).
+    #[serde(skip)]
+    mesh_shown: Vec<MeshDyn>,
     /// The pole being climbed (index into `level.poles`), the height of the character's centre above
     /// its base, the downward slide speed, and a short lockout after letting go.
     #[serde(skip)]
@@ -2124,6 +2170,9 @@ pub struct State {
     /// Super Mario 64's own Mario, while he has the character (`player_physics.n64_body`).
     #[serde(skip)]
     n64_driven: Option<n64_body::Driven>,
+    /// Super Mario Sunshine's own Mario, while he has the character (`player_physics.sun_body`).
+    #[serde(skip)]
+    sun_driven: Option<sun_body::Driven>,
     /// The wall the contacts of this control met, for the ported movement's next one.
     #[serde(skip)]
     ds_touch: Option<Vec3>,
@@ -2516,6 +2565,7 @@ impl State {
             sun_slide: None,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
+            mesh_shown: Vec::new(),
             mesh_dyn: c
                 .moving_meshes
                 .iter()
@@ -2595,10 +2645,15 @@ impl State {
                             .as_ref()
                             .is_some_and(|m| m.rail_block.is_some())
                         {
-                            d.normal_lift
-                                .init_block(rail, original.position, original.rotation);
+                            d.normal_lift.init_block(
+                                rail,
+                                original.position,
+                                original.rotation,
+                                c.player_physics.sun_body,
+                            );
                         } else {
-                            d.normal_lift.init(rail, original.position);
+                            d.normal_lift
+                                .init(rail, original.position, c.player_physics.sun_body);
                         }
                     }
                     if c.level.meshes[mesh.mesh].runs_from_entry() {
@@ -2773,6 +2828,7 @@ impl State {
             ds_side_flip: false,
             ds_driven: None,
             n64_driven: None,
+            sun_driven: None,
             ds_touch: None,
             passing_ledge: false,
             walk_floor: None,
@@ -2912,6 +2968,7 @@ impl State {
         };
         self.deaths += 1;
         self.n64_driven = None;
+        self.sun_driven = None;
         self.position = spawn.position;
         self.velocity = Vec3::ZERO;
         let gravity = c.gravity_with(spawn.position, &self.field_active, &self.field_offset);
@@ -3033,6 +3090,7 @@ impl State {
         self.n64_turnaround = Default::default();
         self.ds_driven = None;
         self.n64_driven = None;
+        self.sun_driven = None;
         self.ds_touch = None;
         self.ds_shock = 0;
         self.invulnerable = 1.0;
@@ -3229,6 +3287,9 @@ impl State {
             return;
         }
         if self.invulnerable > 0.0 || self.avatar.invincible() || self.ds_burning() {
+            return;
+        }
+        if self.sun_struck(-direction, sun_motion::ENEMY_HARM) {
             return;
         }
         if self.n64_struck(direction, 2) {
@@ -4561,6 +4622,7 @@ impl State {
             self.coins + self.red_coins + self.purple_coins + self.blue_coins + self.stars;
         let mut progressed = false;
         let finite = |v: f32| if v.is_finite() { v } else { 0.0 };
+        let whole_action = action;
         let action = [
             finite(action[0]).clamp(-1.0, 1.0),
             finite(action[1]).clamp(-1.0, 1.0),
@@ -4816,7 +4878,7 @@ impl State {
         pounds &= !pounds_late;
         // The ported movement starts its own.
         pounds &= !(physics.ds_body && self.ds_driven.is_some());
-        pounds &= self.n64_driven.is_none();
+        pounds &= self.n64_driven.is_none() && self.sun_driven.is_none();
         if pounds && !self.grounded && !running_on && !self.refuses_pound(c, galaxy_air) {
             self.ground_pound = true;
             self.long_jump = false;
@@ -5200,7 +5262,9 @@ impl State {
             }
             let ride_from = self.position;
             // The game's own collision carries him itself, once a control.
-            let ds_rides = physics.ds_body && self.ds_driven.is_some() || self.n64_driven.is_some();
+            let ds_rides = physics.ds_body && self.ds_driven.is_some()
+                || self.n64_driven.is_some()
+                || self.sun_driven.is_some();
             if self.grounded && !ds_rides {
                 self.position += self.ground_velocity * DT;
             }
@@ -5220,6 +5284,12 @@ impl State {
             }
             if sub == 0 && physics.n64_body {
                 n64_ride = self.n64_begin(c, physics);
+            }
+            if sub == 0 && physics.sun_body {
+                self.sun_begin(c, physics);
+            }
+            if sub == 0 && physics.sun_body {
+                self.mesh_shown.clone_from(&self.mesh_dyn);
             }
             self.update_mesh_dynamics(c);
             if let (Some(support), Some((oldp, oldq))) =
@@ -5425,6 +5495,9 @@ impl State {
                 );
                 if physics.n64_body {
                     ds_drive = self.n64_drive();
+                }
+                if physics.sun_body {
+                    ds_drive = self.sun_drive();
                 }
                 if ds_drive.is_some_and(|drive| drive.takes_off) {
                     self.grounded = false;
@@ -5791,7 +5864,8 @@ impl State {
             let mut fludd_gravity = None;
             let mut hovering = false;
             let mut dashing = false;
-            if let Some(fludd) = c.level.fludd.as_ref().filter(|_| c.sunshine) {
+            let own_gun = self.sun_driven.is_some();
+            if let Some(fludd) = c.level.fludd.as_ref().filter(|_| c.sunshine && !own_gun) {
                 let pressing =
                     action[4] > 0.5 && self.water > 0.0 && !self.diving && !self.sun_dive.locks();
                 let settings = fludd.nozzles.get(self.nozzle.as_str());
@@ -6223,7 +6297,7 @@ impl State {
                 self.facing = drive.facing;
                 self.long_jump = drive.long_jump;
                 self.air_reaction = None;
-                if physics.ds_body || physics.n64_body {
+                if physics.ds_body || physics.n64_body || physics.sun_body {
                     self.ground_pound = drive.pounds;
                 }
                 if let Some(stage) = drive.stage {
@@ -6973,9 +7047,11 @@ impl State {
             }
             // The game's own collision moves him whole at the end of the control. The framework's then finds only
             // what hurts him where he stands.
-            let own_body = physics.ds_body || physics.n64_body;
+            let own_body = physics.ds_body || physics.n64_body || physics.sun_body;
             let ds_parked = (own_body && ds_drive.is_some()).then(|| {
-                if sub + 1 == SUBSTEPS {
+                if physics.sun_body {
+                    self.sun_body_step(c, whole_action, sub);
+                } else if sub + 1 == SUBSTEPS {
                     if physics.n64_body {
                         self.n64_body_step(c, physics, &action, n64_ride);
                     } else {
@@ -7292,6 +7368,7 @@ impl State {
                             return;
                         };
                         if self.n64_driven.is_none()
+                            && self.sun_driven.is_none()
                             && matches!(shape, Shape::Triangle { lethal: true, .. })
                         {
                             self.terminated = true;
@@ -7426,10 +7503,10 @@ impl State {
             if !launched {
                 self.land_thrown(incoming);
             }
-            if c.sunshine_dive && !in_water {
+            if c.sunshine_dive && !in_water && !own_body {
                 self.sunshine_dive_contacts(planar);
             }
-            if c.sunshine && !in_water {
+            if c.sunshine && !in_water && !own_body {
                 // A jump, a dive or a launch has already left the floor before the contacts.
                 let walked = sunshine_ground && supported_before_collision;
                 // Off the floor with nothing but a wall met: anything else met is being climbed.
@@ -7744,7 +7821,9 @@ impl State {
                             self.long_jump = false;
                             rebound_next = None;
                         }
-                        self.velocity += self.up * (10.0 - self.velocity.dot(self.up));
+                        if !self.sun_tramples() {
+                            self.velocity += self.up * (10.0 - self.velocity.dot(self.up));
+                        }
                         self.n64_jump_ascent = false;
                         self.invulnerable = 0.25;
                         if self.enemy_health[i] == 0 {
@@ -8014,7 +8093,12 @@ impl State {
             || !self.sms_hana_sambos.is_empty())
             && !self.terminated
         {
-            self.advance_sms_enemies(c);
+            // Every movement tick of the game with its own Mario, once per control before that.
+            for _ in 0..(CONTROL_DT / c.sun_actor_dt).round() as u32 {
+                if !self.terminated {
+                    self.advance_sms_enemies(c);
+                }
+            }
             if self.terminated && self.try_respawn(c) {
                 reward -= 5.0;
             }
@@ -8088,6 +8172,7 @@ impl State {
                             return;
                         };
                         if self.n64_driven.is_none()
+                            && self.sun_driven.is_none()
                             && matches!(shape, Shape::Triangle { lethal: true, .. })
                         {
                             self.terminated = true;
@@ -8158,6 +8243,7 @@ impl State {
                             return;
                         };
                         if self.n64_driven.is_none()
+                            && self.sun_driven.is_none()
                             && matches!(shape, Shape::Triangle { lethal: true, .. })
                         {
                             self.terminated = true;
@@ -8546,10 +8632,12 @@ impl State {
                             };
                         }
                         if let Some(spec) = &m.ride_cloud {
-                            return self.mesh_dyn[j].ride_cloud.observation_rate(spec);
+                            return self.mesh_dyn[j].ride_cloud.observation_rate(spec)
+                                * (CONTROL_DT / c.sun_actor_dt);
                         }
                         if let Some(rail) = m.sunshine_rail() {
-                            return self.mesh_dyn[j].normal_lift.observation_rate(rail);
+                            return self.mesh_dyn[j].normal_lift.observation_rate(rail)
+                                * (CONTROL_DT / c.sun_actor_dt);
                         }
                         if let Some(spec) = &m.ds_clock {
                             return self.mesh_dyn[j].ds_clock.observation_rate(spec);
@@ -8609,6 +8697,26 @@ impl State {
             _ => Vec3::ZERO,
         }
     }
+    /// The state that moving mesh `j` collides with.
+    fn mesh_state(&self, c: &CompiledLevel, j: usize) -> &MeshDyn {
+        let live = c.level.meshes[c.moving_meshes[j].mesh]
+            .motion
+            .as_ref()
+            .is_some_and(|m| m.fruit_boat.is_some() || m.float_on_sea.is_some());
+        match self.mesh_shown.get(j) {
+            Some(shown) if !live => shown,
+            _ => &self.mesh_dyn[j],
+        }
+    }
+    /// How high the collision a sand block appears with stands over the block.
+    fn sand_rise(&self, c: &CompiledLevel, j: usize) -> f32 {
+        c.level.meshes[c.moving_meshes[j].mesh]
+            .motion
+            .as_ref()
+            .and_then(|m| m.sand_block.as_ref())
+            .filter(|_| c.player_physics.sun_body)
+            .map_or(0.0, |spec| self.mesh_dyn[j].sand.rise(spec))
+    }
     fn mesh_scale(&self, c: &CompiledLevel, j: usize) -> Vec3 {
         if let Some(spec) = c.level.meshes[c.moving_meshes[j].mesh]
             .motion
@@ -8617,13 +8725,18 @@ impl State {
         {
             return Vec3::new(1.0, self.mesh_dyn[j].sand.collision_scale(spec), 1.0);
         }
-        if c.level.meshes[c.moving_meshes[j].mesh]
+        if let Some(spec) = c.level.meshes[c.moving_meshes[j].mesh]
             .motion
             .as_ref()
-            .is_some_and(|m| m.ride_cloud.is_some())
+            .and_then(|m| m.ride_cloud.as_ref())
         {
-            let scale = self.mesh_dyn[j].ride_cloud.scale;
-            Vec3::new(scale, 1.0, scale)
+            let cloud = &self.mesh_state(c, j).ride_cloud;
+            let scale = Vec3::new(cloud.scale, 1.0, cloud.scale);
+            if c.player_physics.sun_body {
+                scale * cloud.breath(spec)
+            } else {
+                scale
+            }
         } else {
             Vec3::ONE
         }
@@ -8646,7 +8759,7 @@ impl State {
     /// Current pose of moving mesh `j`: its motion at the mesh clock, plus the seesaw tilt and the fall.
     fn mesh_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat) {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
-        let d = &self.mesh_dyn[j];
+        let d = self.mesh_state(c, j);
         if let Some(pose) = mesh.sampled_pose(d.sample_frame) {
             return pose;
         }
@@ -8688,7 +8801,12 @@ impl State {
                     ),
                 );
             }
-            if motion.rail_block.is_some() {
+            if motion.rail_block.is_some()
+                || motion
+                    .normal_lift
+                    .as_ref()
+                    .is_some_and(|r| r.curve.is_some())
+            {
                 return (
                     d.normal_lift.collision_position,
                     d.normal_lift.collision_rotation,
@@ -8720,8 +8838,8 @@ impl State {
                     crate::level::axis_rotation(axis, d.ds_clock.turned()) * base,
                 );
             }
-            if let Some(pose) = c.sand_block_poses[j] {
-                return pose;
+            if let Some((position, rotation)) = c.sand_block_poses[j] {
+                return (position + Vec3::Y * self.sand_rise(c, j), rotation);
             }
         }
         if let Some(a) = &mesh.assembly {
@@ -8754,6 +8872,18 @@ impl State {
             return (position, rotation);
         }
         let (mut position, mut rotation) = mesh.pose(d.clock * c.time_scale);
+        if let Some(motion) = mesh
+            .motion
+            .as_ref()
+            .filter(|m| c.player_physics.sun_body && m.kind == "rotate")
+        {
+            // TRollBlock keeps its angle between 0 and 360 degrees.
+            let turned = motion.speed * d.clock * c.time_scale;
+            let turned = normal_lift::table_angle(turned.to_degrees().rem_euclid(360.0));
+            let r = mesh.rotation;
+            let base = Quat::from_euler(EulerRot::XYZ, r.x, r.y, r.z);
+            rotation = crate::level::axis_rotation(motion.axis.normalize(), turned) * base;
+        }
         if let Some(motion) = mesh.motion.as_ref().filter(|m| m.sm64.is_some()) {
             (position, rotation) = d.sm64.pose(motion, position, rotation);
         }
@@ -8767,7 +8897,7 @@ impl State {
     /// observation asks for every moving mesh's on every control.
     fn mesh_position(&self, c: &CompiledLevel, j: usize) -> Vec3 {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
-        let d = &self.mesh_dyn[j];
+        let d = self.mesh_state(c, j);
         if let Some(motion) = &mesh.motion {
             if motion.sampled_rotation.is_some() || motion.fruit_boat.is_some() {
                 return mesh.position;
@@ -8813,7 +8943,7 @@ impl State {
                     };
             }
             if let Some((position, _)) = c.sand_block_poses[j] {
-                return position;
+                return position + Vec3::Y * self.sand_rise(c, j);
             }
         }
         if mesh.assembly.is_some() {
@@ -8994,12 +9124,17 @@ impl State {
                 }
             }
             if let Some(spec) = &motion.ride_cloud {
-                let standing =
-                    self.grounded && matches!(self.support,Some(Support::Mesh(k)) if k==j);
+                let standing = self
+                    .sun_rides(j, self.mesh_dyn[j].ride_cloud.riding)
+                    .unwrap_or(
+                        self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j),
+                    );
+                let rises = self.sun_rises();
                 let d = &mut self.mesh_dyn[j];
                 d.acc += DT * c.time_scale;
-                while d.acc >= CONTROL_DT - 1e-6 {
-                    d.acc -= CONTROL_DT;
+                while d.acc >= c.sun_actor_dt - 1e-6 {
+                    d.acc -= c.sun_actor_dt;
+                    d.ride_cloud.through = rises;
                     d.ride_cloud.tick(spec, mesh.position, standing);
                 }
                 continue;
@@ -9010,8 +9145,8 @@ impl State {
                 let feet = self.position - self.up * self.body_radius();
                 let d = &mut self.mesh_dyn[j];
                 d.acc += DT * c.time_scale;
-                while d.acc >= CONTROL_DT - 1e-6 {
-                    d.acc -= CONTROL_DT;
+                while d.acc >= c.sun_actor_dt - 1e-6 {
+                    d.acc -= c.sun_actor_dt;
                     d.fruit_boat
                         .tick(spec, mesh.position, mesh.rotation.y, feet, standing);
                 }
@@ -9029,8 +9164,8 @@ impl State {
                 );
                 let d = &mut self.mesh_dyn[j];
                 d.acc += DT * c.time_scale;
-                while d.acc >= CONTROL_DT - 1e-6 {
-                    d.acc -= CONTROL_DT;
+                while d.acc >= c.sun_actor_dt - 1e-6 {
+                    d.acc -= c.sun_actor_dt;
                     d.float_on_sea
                         .tick(spec, mesh.position, default_rot, feet, standing);
                 }
@@ -9048,23 +9183,28 @@ impl State {
                 continue;
             }
             if let Some(spec) = &motion.sand_block {
-                let standing =
-                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+                let near = self.mesh_dyn[j].sand.touched;
+                let standing = self.sun_is_on(j).map(|on| on && near).unwrap_or(
+                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j),
+                );
                 let d = &mut self.mesh_dyn[j];
                 d.acc += DT * c.time_scale;
-                while d.acc >= CONTROL_DT - 1e-6 {
-                    d.acc -= CONTROL_DT;
+                while d.acc >= c.sun_actor_dt - 1e-6 {
+                    d.acc -= c.sun_actor_dt;
                     d.sand.tick(spec, standing);
                 }
                 continue;
             }
             if let Some(rail) = motion.sunshine_rail() {
-                let standing =
-                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+                let standing = self
+                    .sun_rides(j, self.mesh_dyn[j].normal_lift.riding)
+                    .unwrap_or(
+                        self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j),
+                    );
                 let d = &mut self.mesh_dyn[j];
                 d.acc += DT * c.time_scale;
-                while d.acc >= CONTROL_DT - 1e-6 {
-                    d.acc -= CONTROL_DT;
+                while d.acc >= c.sun_actor_dt - 1e-6 {
+                    d.acc -= c.sun_actor_dt;
                     d.normal_lift.tick(rail, mesh.position, standing);
                 }
                 continue;
@@ -9221,6 +9361,7 @@ impl State {
             return (None, false);
         };
         if self.n64_driven.is_some()
+            || self.sun_driven.is_some()
             || self
                 .ds_driven
                 .is_some_and(|driven| self.ds_ready(&driven.body))
@@ -9339,6 +9480,7 @@ impl State {
             return;
         }
         if self.n64_driven.is_some()
+            || self.sun_driven.is_some()
             || self
                 .ds_driven
                 .is_some_and(|driven| self.ds_ready(&driven.body))
@@ -9801,6 +9943,9 @@ impl State {
         if let Some(mario) = self.n64_json() {
             json["n64_mario"] = mario;
         }
+        if let Some(mario) = self.sun_json() {
+            json["sun_mario"] = mario;
+        }
         if let Some((timer, work, step)) = self.ds_burn_status() {
             json["ds_burn"] = serde_json::json!({"timer": timer, "work": work, "step": step});
         }
@@ -10113,6 +10258,7 @@ impl Batch {
         state.follow_hits();
         state.galaxy_walk.turn.follow();
         state.n64_driven = None;
+        state.sun_driven = None;
         state.health = state.health.max(1);
         state.terminated = false;
         state.truncated = false;

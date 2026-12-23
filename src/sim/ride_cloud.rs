@@ -10,13 +10,17 @@ pub(super) struct Cloud {
     pub cushion: f32,
     pub scale: f32,
     pub wet: u16,
+    /// The drops falling from each side of a hover, the next update's in the lowest bit.
+    rain: [u32; 2],
     target: usize,
     previous: Option<usize>,
     speed: f32,
     steps: i32,
     wait: u16,
     stop: bool,
-    riding: bool,
+    pub riding: bool,
+    /// Mario passes through it while he rises.
+    pub through: bool,
     recycle: Option<u16>,
     pub draw: bool,
     frame: u64,
@@ -103,6 +107,10 @@ impl Cloud {
     pub fn touch_water(&mut self) {
         self.wet = self.wet.saturating_add(10).min(600);
     }
+    /// A drop that left a side of the hover nozzle reaches it `updates` later.
+    pub fn rains(&mut self, side: usize, updates: u32) {
+        self.rain[side] |= 1 << updates.min(31);
+    }
     pub fn observation_rate(&self, spec: &RideCloudMotion) -> f32 {
         if spec.rail.is_none() || self.stop || self.wait > 0 || self.recycle.is_some() {
             0.0
@@ -110,11 +118,25 @@ impl Cloud {
             self.speed * spec.unit_scale * 30.0
         }
     }
+    /// The scale its animation has now. The actor ticks 120 times a second.
+    pub fn breath(&self, spec: &RideCloudMotion) -> Vec3 {
+        let frames = spec.breath.len() as u64;
+        if frames == 0 {
+            return Vec3::ONE;
+        }
+        spec.breath[(self.frame / 2 % frames) as usize]
+    }
     pub fn displacement(&self, spec: &RideCloudMotion) -> f32 {
         -80.0 * spec.unit_scale * self.cushion * self.cushion * (3.0 - 2.0 * self.cushion)
     }
     pub fn tick(&mut self, spec: &RideCloudMotion, initial: Vec3, standing: bool) {
         self.frame += 1;
+        for side in 0..self.rain.len() {
+            if self.rain[side] & 1 != 0 {
+                self.touch_water();
+            }
+            self.rain[side] >>= 1;
+        }
         if standing && !self.riding {
             self.stop = false;
         }

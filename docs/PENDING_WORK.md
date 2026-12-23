@@ -407,11 +407,14 @@ Rico Ex0's `RollBlockY` ([comparison](../benchmarks/rico_ex0_rotation_candidate_
 
 ### Remaining Sunshine gaps
 
+- The [game's own Mario](IMPORT_SUNSHINE.md#the-games-own-mario-23-december-2026) runs in `--game-body` levels since
+  23 December. Left: wires, revolving fences, pulled objects, Yoshi, crushing blocks, puddles, palm crowns, the enemies at
+  the game's 120 updates a second, routes and networks for the new levels.
 - Port lamp traps, wave objects, remaining gameplay actors, arbitrary rail
   branches/splines, contact filtering, culling, animations, water-particle manager,
   save-dependent unlocks, and red-coin activation animations
   ([nominal duration](../benchmarks/sunshine_red_coin_timing_20261123.json) is confirmed).
-- Calibrate `RideCloud` against the original game ([24-control probe](../benchmarks/cloud_support_probe_20261122.json)).
+- `RideCloud` is measured with `--game-body`; the older adapter is not ([24-control probe](../benchmarks/cloud_support_probe_20261122.json)).
 - Swimming/air: the [air adapter](../benchmarks/sunshine_air_20261123.json) handles
   consumption/recovery/drowning at 30 Hz; on 6 December `--source-sunshine-swim` ported
   `checkSwimJump`, `swimPaddleStart`, and `swimUp` (`tests/sunshine_controls.rs`). Helmet
@@ -431,8 +434,8 @@ Rico Ex0's `RollBlockY` ([comparison](../benchmarks/rico_ex0_rotation_candidate_
 | `MapObjFloatOnSea` | Dolpic Ex0, Mare Main (`mare0`) | Ported 5 December under `--extra-actors` (`src/sim/float_on_sea.rs`: 11-model `param_table[]`, off-center weight tilt + elastic recovery, wave rocking, landing sink); random initial phase, wave particles, and Dolphin calibration remain open |
 
 - `--extra-actors` is off by default on secret courses (preserving all 42 verified routes)
-  and enabled on the 9 main courses (`levels/sunshine_*_main.json`). Dolphin trajectory
-  calibration for Sunshine remains open (no local Sunshine savestates).
+  and enabled on the 9 main courses (`levels/sunshine_*_main.json`). Extra actors have
+  not been measured in the game.
 - Fruit boats (Dolpic Ex0, ported 3 December, [rules](IMPORT_SUNSHINE.md#fruit-boats)):
   anchored, follow sea slope, and rock on landing; in-game measurement, random wave phase,
   rail-mounted boats, and buoys remain open.
@@ -449,6 +452,8 @@ Rico Ex0's `RollBlockY` ([comparison](../benchmarks/rico_ex0_rotation_candidate_
 
 ## 5. Nintendo DS Tick Tock Clock
 
+- Train a network on the [level with the game's own collision](IMPORT_DS.md#the-games-own-collision-22-december-2026)
+  and finish star 4 with it in DeSmuME. The level options and the buttons are ready since 23 December.
 - Complete and validate original Silver Star states (nominal hop and pickup delay are
   implemented; horizontal direction, collision, collection, and recovery use reference
   adapters; see [adapter limits](IMPORT_DS.md#silver-star-runtime-adapter)). Luigi

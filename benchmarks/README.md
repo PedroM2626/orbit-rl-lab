@@ -5,6 +5,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## December 2026
 
+- [Super Mario Sunshine's ported Mario against the running game: moving objects of eleven courses and Delfino Plaza](sunshine_body_20261223.json)
 - [Super Mario 64's ported Mario against libsm64 on Tick Tock Clock and five other courses](n64_body_20261223.json)
 - [Center of the Universe with the game's ramps, gravities, enemies, hits and camera against Dolphin](center_physics_20261223.json)
 - [Simulator-only networks on Twisty Trials and Sweet Sweet in Dolphin, every start](petari_retrain_20261222.json)

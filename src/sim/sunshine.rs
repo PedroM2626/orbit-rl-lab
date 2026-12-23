@@ -117,6 +117,10 @@ impl State {
         for wet in &mut self.enemy_wet {
             *wet = (*wet - CONTROL_DT).max(0.0);
         }
+        if c.level.player_physics.is_some_and(|p| p.sun_body) {
+            // The game's own Mario reads the buttons himself.
+            return;
+        }
         let switching = a.get(6).is_some_and(|x| *x > 0.5);
         if switching
             && !self.nozzle_switch_held

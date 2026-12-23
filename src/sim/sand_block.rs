@@ -17,6 +17,10 @@ pub(super) struct Sand {
     timer: u32,
     /// Absolute Y scale of the actor.
     scale: f32,
+    /// It has fallen before.
+    fell: bool,
+    /// Mario is within its reach. Only the game's own Mario sets it.
+    pub touched: bool,
 }
 
 impl Sand {
@@ -40,6 +44,7 @@ impl Sand {
             Mode::Touched => {
                 if self.timer == 0 {
                     self.mode = Mode::Falling;
+                    self.fell = true;
                 }
             }
             Mode::Falling => {
@@ -63,6 +68,15 @@ impl Sand {
                     self.mode = Mode::Normal;
                 }
             }
+        }
+    }
+    /// `makeObjAppeared` counts the actor's height offset, 10 units by its scale, twice when it sets up the collision it
+    /// starts with; the ones it sets up later stand right.
+    pub fn rise(&self, spec: &SandBlockMotion) -> f32 {
+        if self.fell {
+            0.0
+        } else {
+            0.1 * spec.initial_scale
         }
     }
     pub fn solid(&self) -> bool {
