@@ -41,6 +41,8 @@ pub(super) struct Wall {
     letting_go: u32,
     /// Frames in which the spin still hits walls.
     punch: u32,
+    /// Frames in which it still hits enemies, also after a wall.
+    strikes: u32,
     /// A spin has already hit a wall on this flight.
     punched: bool,
     /// Frames in which the last press of the jump button still counts at a new wall.
@@ -72,6 +74,8 @@ pub(super) enum Motion {
     Down(Vec3),
     /// Falling again, with this velocity, when a shock ends in the air.
     Thrown(Vec3),
+    /// Off an enemy he jumped on.
+    Stomp(Vec3),
 }
 
 impl State {
@@ -123,6 +127,11 @@ impl State {
     /// The spin of this control hits walls from now on.
     pub(super) fn galaxy_wall_spin(&mut self, rule: GalaxyWall) {
         self.galaxy_wall.punch = rule.punch_frames;
+        self.galaxy_wall.strikes = rule.punch_frames;
+    }
+    /// Whether a spin still hits enemies around him.
+    pub(super) fn galaxy_wall_spins(&self) -> bool {
+        self.galaxy_wall.strikes > 0
     }
     pub(super) fn galaxy_wall_reset(&mut self) {
         self.galaxy_wall = Wall::default();
@@ -256,9 +265,11 @@ impl State {
         } else {
             wall.pressed.saturating_sub(1)
         };
+        wall.strikes = wall.strikes.saturating_sub(1);
         if self.grounded {
             *wall = Wall {
                 punch: wall.punch,
+                strikes: wall.strikes,
                 pressed: wall.pressed,
                 ..Wall::default()
             };
@@ -377,6 +388,14 @@ impl State {
                 self.air_spin_done = false;
                 self.galaxy_spun = false;
                 (v, v - up * v.dot(up), rule.still_frames, rule.jump_gravity)
+            }
+            Motion::Stomp(v) => {
+                self.air_spin_done = false;
+                self.galaxy_spun = false;
+                self.grounded = false;
+                self.support = None;
+                self.coyote = 0.0;
+                (v, self.galaxy_front(), 0, rule.punch_gravity)
             }
             Motion::Thrown(v) => {
                 self.air_spin_done = false;

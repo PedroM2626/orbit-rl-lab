@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import import_sm64 as static  # noqa: E402
 import import_sm64_objects as objects  # noqa: E402
-from sm64_responses import add_source_player  # noqa: E402
+from sm64_responses import add_game_body, add_source_player  # noqa: E402
 
 COURSES = {
     "bob": "Bob-omb Battlefield", "wf": "Whomp's Fortress", "jrb": "Jolly Roger Bay", "ccm": "Cool, Cool Mountain",
@@ -56,6 +56,8 @@ def main(argv=None):
     parser.add_argument("--only", nargs="+", choices=sorted(COURSES))
     parser.add_argument("--version", default="us", choices=sorted(static.VERSIONS))
     parser.add_argument("--active-enemies", action="store_true", help="Attach cross-game actor_ai behaviors to imported enemies")
+    parser.add_argument("--game-body", action="store_true",
+                        help="Move the player as the game does (player_physics.n64_body) instead of with the approximations")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     if args.active_enemies:
@@ -64,6 +66,8 @@ def main(argv=None):
     for folder in args.only or sorted(COURSES):
         try:
             document = import_course(args.source, folder, version=args.version)
+            if args.game_body:
+                add_game_body(document)
             if args.active_enemies:
                 add_n64_actors(document)
             target = args.output_dir / f"sm64_{folder}_static.json"

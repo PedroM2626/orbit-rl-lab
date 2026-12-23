@@ -128,6 +128,7 @@ in `tools/sm64_responses.py`. [What each one does](LEVELS.md#dynamic-events) is
 described with the level format, and [the measurements](SM64_REFERENCE.md) with
 the reference comparisons. The comparison and benchmark tools take the course's
 physics without them and state which they turn on.
+`--game-body` replaces them with [the game's own Mario](SM64_REFERENCE.md#the-games-own-mario-23-december-2026).
 
 All 77 recorded routes failed once the responses were on, with or without their
 bounded feedback, so each was searched again from the spawn. Every new route

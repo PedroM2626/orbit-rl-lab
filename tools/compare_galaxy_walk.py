@@ -9,7 +9,8 @@ petari_air_fall and petari_all (with the fall cap, and with the walk too), shake
 petari_shake (galaxy_shake, the rule that turns the spin button into a spin, alone and with the
 air control), petari_jump (petari_shake with galaxy_jump, the jump sequence and the press just
 before landing), petari_full (all of these), petari_moves (petari_full with the walls, the
-stance, the landing, the braking, the turn and the slide on steep floors of the game), petari_luigi (petari_moves with
+stance, the landing, the braking, the turn and the slide on steep floors of the game), petari_center
+(petari_moves with the changing gravities, the hits and the fire of Galaxy 1), petari_luigi (petari_moves with
 Luigi's constants, for recordings of him; calibrated_luigi is the calibrated level played by him
 without them), petari_fall (terminal_speed at mMaxDropSpeed, 35 units per frame = 21 m/s)
 and the long-jump launch of mJumpHeight[5] (15 units per frame) taken as 9.0 m/s
@@ -30,7 +31,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np  # noqa: E402
 
-from fit_transfer_physics import COURSES, evaluate, prepare, replace, run, score  # noqa: E402
+from fit_transfer_physics import evaluate, prepare, replace, run, score  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # MarioConst.cpp (mWalkSpeed 13 units per frame = 7.8 m/s, inertias, mSlowStartTime) and the
@@ -43,6 +44,7 @@ PETARI_WALK = {
     "stick_delay_frames": 3}
 LEVELS = {"twisty": "twisty_retail.json", "sweet-sweet": "sweet_sweet_retail.json",
           "center": "center_retail.json"}
+VARIANTS = {"twisty": "spinning_spinning", "sweet-sweet": "scenario_1", "center": "course_before_bowser"}
 
 
 def find(trace, roots):
@@ -86,6 +88,14 @@ def with_moves(level):
     return level
 
 
+def with_center(level):
+    """Every law for a level of Galaxy 1 with several gravities, enemies, lava and fire."""
+    physics = with_moves(level)["player_physics"]
+    physics["galaxy_foot"]["stance"] = dict(ahead=True)
+    physics.update(galaxy_gravity={}, galaxy_shock={}, galaxy_blow={})
+    return level
+
+
 def with_luigi(level):
     """Every law with Luigi's constants, for recordings of him."""
     level = with_moves(level)
@@ -111,6 +121,7 @@ VARIANTS = {
     "petari_jump": lambda level: with_physics(galaxy_shake=True, galaxy_jump={})(with_air(level)),
     "petari_full": with_full,
     "petari_moves": with_moves,
+    "petari_center": with_center,
     "shake": with_physics(galaxy_shake=True),
     "petari_walk": with_walk,
     "petari_fall": with_physics(terminal_speed=21.0),
@@ -157,7 +168,7 @@ def compare(course, probe, roots, output, workers, variants=("petari_walk",), ch
     base = replace(json.loads(level.read_text()), report["changes"])
     traces = [prepare(find(t, roots), course)
               for t in check or [item["trace"] for item in report["check"]]]
-    variant = COURSES[course][1]
+    variant = VARIANTS[course]
     out = {}
     with ThreadPoolExecutor(workers) as pool:
         docs = [("calibrated", base)] + [(v, VARIANTS[v](json.loads(json.dumps(base)))) for v in variants]

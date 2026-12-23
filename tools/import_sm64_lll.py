@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import import_sm64 as static  # noqa: E402
 import import_sm64_objects as objects  # noqa: E402
 import import_sm64_rr as rr  # noqa: E402
-from sm64_responses import add_source_player  # noqa: E402
+from sm64_responses import add_game_body, add_source_player  # noqa: E402
 
 AREA = 2
 FPS = rr.FPS
@@ -243,10 +243,14 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, default=Path("levels/sm64_lll_volcano_original.json"))
     parser.add_argument("--version", choices=sorted(static.VERSIONS), default="us")
     parser.add_argument("--enemies", action="store_true", help="Include the two small bullies and two bouncing fireballs")
+    parser.add_argument("--game-body", action="store_true",
+                        help="Move the player as the game does (player_physics.n64_body) instead of with the approximations")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     try:
         document = import_lll_volcano(args.source, version=args.version, enemies=args.enemies)
+        if args.game_body:
+            add_game_body(document)
         static.write_atomic(args.output, document, force=args.force)
         report = document["metadata"]["import_report"]
         print(f"Wrote {args.output}: {len(document['meshes'])} meshes ({report['moving_meshes']} moving), "

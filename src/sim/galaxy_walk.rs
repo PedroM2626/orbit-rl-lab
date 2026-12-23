@@ -372,14 +372,15 @@ impl State {
 
 /// The length of the stick as the game works it out. Pushed all the way between two directions it
 /// comes out a hair longer than along one, and `Turn` takes the way back for a stick let go.
-fn pad_length(up: Vec3, stick: Vec3) -> f32 {
+fn pad_length(up: Vec3, view: Option<Vec3>, stick: Vec3) -> f32 {
     const FULL: f32 = 0.99;
     const HAIR: f32 = 1.0 + f32::EPSILON;
     let length = stick.length();
     if length < FULL {
         return length;
     }
-    let (right, forward) = tangent(up);
+    let ahead = view.and_then(|view| (view - up * view.dot(up)).try_normalize());
+    let (right, forward) = ahead.map_or_else(|| tangent(up), |ahead| (ahead.cross(up), ahead));
     let slanted = stick.dot(right).abs().min(stick.dot(forward).abs()) > 0.5;
     if slanted {
         HAIR
@@ -436,6 +437,8 @@ impl State {
         let push = (push.length() >= PUSH)
             .then(|| push.normalize())
             .filter(|normal| normal.dot(self.floor_normal) < 0.707);
+        let floor = self.floor_normal;
+        let leans = self.leans();
         let state = &mut self.galaxy_walk;
         let late = state.at.is_none_or(|at| self.time - at > 1.5 * CONTROL_DT);
         if first && (late || !touches) {
@@ -445,7 +448,7 @@ impl State {
                     let lands = state.held;
                     state.sync(walk, speed, amplitude);
                     state.last_index = if lands { 0 } else { state.index };
-                    state.last_stick = pad_length(up, desired);
+                    state.last_stick = pad_length(up, view, desired);
                 } else {
                     // Something changed the speed of a run: the step and the start ramp go on, and
                     // the walk speed, a frame ahead of the one that moved him, changes as much.
@@ -463,6 +466,9 @@ impl State {
             }
             state.held = false;
         }
+        let flight = state.at.filter(|_| late).map_or(0, |at| {
+            ((self.time - at - CONTROL_DT) * 60.0).round() as u32
+        });
         state.at = Some(self.time);
         let steps = [state.index, state.last_index];
         let stick = desired.clamp_length_max(1.0);
@@ -472,10 +478,19 @@ impl State {
         let way = if state.laid {
             stick
         } else {
+            // Laying the stick on the floor, Galaxy 1 takes no height of the picture out of it.
+            let view = if leans {
+                view.map(|view| (view - up * view.dot(up)).normalize_or_zero())
+            } else {
+                view
+            };
             seen_pad(up, view, stick, !stands).normalize_or_zero() * stick.length()
         };
         state.turn.steep = steep;
-        let pushed = pad_length(up, stick);
+        let pushed = pad_length(up, view, stick);
+        if leans {
+            state.turn.leans(up, floor, flight, pushed > 0.01, view);
+        }
         // The second frame of a control reads its shake.
         let shakes = !first && state.shaken;
         if shakes && state.w >= FROM_REST {

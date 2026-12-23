@@ -631,6 +631,9 @@ pub struct Motion {
     /// A step that floats on Galaxy's lava and sinks along `axis` under Mario.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub lava_step: bool,
+    /// Galaxy's Thwomp (`Dossun`): it hangs at the end of `axis`, falls and rises again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drop_cycle: Option<DropCycle>,
     /// DS Thwomp's untriggered 30 Hz rise/hover/slam/rest/recover cycle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_thwomp: Option<DsThwompMotion>,
@@ -650,6 +653,64 @@ pub struct Motion {
     prefix: Vec<Leg>,
     #[serde(skip)]
     cycle: Vec<Leg>,
+}
+/// Frames of 1/60 s that `Dossun` spends in each part of its cycle; the mesh's own place is the
+/// lowest one, and `travel` metres along `axis` the highest.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DropCycle {
+    pub travel: f32,
+    /// Above, the warning included.
+    pub above_frames: u32,
+    pub fall_frames: u32,
+    pub ground_frames: u32,
+    pub rise_frames: u32,
+    /// Frames of the cycle that are over at the start. The game stops it while nobody sees it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub start_frames: u32,
+}
+impl DropCycle {
+    fn validate(&self) -> bool {
+        self.travel.is_finite()
+            && self.travel > 0.0
+            && self.fall_frames > 0
+            && self.rise_frames > 0
+            && [
+                self.above_frames,
+                self.fall_frames,
+                self.ground_frames,
+                self.rise_frames,
+                self.start_frames,
+            ]
+            .into_iter()
+            .all(|n| n <= 6000)
+    }
+    /// Metres above the lowest place, `time` seconds after the cycle began above.
+    pub fn height(&self, time: f32) -> f32 {
+        use std::f32::consts::{FRAC_PI_2, PI};
+        let [above, fall, ground, rise] = [
+            self.above_frames,
+            self.fall_frames,
+            self.ground_frames,
+            self.rise_frames,
+        ]
+        .map(|n| n as f32);
+        let mut t =
+            (time * 60.0 + self.start_frames as f32).rem_euclid(above + fall + ground + rise);
+        if t < above {
+            return self.travel;
+        }
+        t -= above;
+        if t < fall {
+            return self.travel * (t / fall * FRAC_PI_2).cos();
+        }
+        t -= fall;
+        if t < ground {
+            return 0.0;
+        }
+        t -= ground;
+        self.travel * (1.0 - (t / rise * PI).cos()) * 0.5
+    }
 }
 /// Super Mario 64 actors that `kind: "rotate"` with speed 0 hosts.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -837,6 +898,9 @@ impl Motion {
         }
     }
     pub fn path_position(&self, default: Vec3, time: f32) -> Vec3 {
+        if let Some(cycle) = &self.drop_cycle {
+            return default + self.axis.normalize_or_zero() * cycle.height(time);
+        }
         if self.path.len() < 2 || self.path_speed <= 0.0 {
             return default;
         }
@@ -962,6 +1026,20 @@ impl Motion {
                     && self.normal_lift.is_none()
                     && self.rail_block.is_none()
                     && self.ride_cloud.is_none()
+            })
+            && self.drop_cycle.as_ref().is_none_or(|cycle| {
+                cycle.validate()
+                    && self.kind == "ping_pong"
+                    && self.amplitude == 0.0
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.sampled_rotation.is_none()
+                    && self.ds_clock.is_none()
+                    && self.ds_thwomp.is_none()
+                    && self.ttc.is_none()
+                    && self.sunshine_rail().is_none()
+                    && self.ride_cloud.is_none()
+                    && self.sand_block.is_none()
             })
             && self.ttc.as_ref().is_none_or(|t| {
                 t.validate()
@@ -1737,6 +1815,90 @@ pub struct Enemy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "actor_ai")]
     pub galaxy_ai: Option<GalaxyEnemySpec>,
+    /// Optional Super Mario Galaxy enemy with the rules of its own code.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub galaxy_actor: Option<GalaxyActor>,
+}
+
+/// An enemy of Super Mario Galaxy with the rules of its own code (Petari's `Karon.cpp` and
+/// `HomingKiller.cpp`). Its blows need `player_physics.galaxy_blow`.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum GalaxyActor {
+    /// A Dry Bones, with its feet at `position`.
+    Karon {
+        front: Vec3,
+        /// The way it walks when it sees nobody. Without one it stays within 5 m of its place.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        rail: Vec<Vec3>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        rail_loop: bool,
+        /// It stands still until this signal has been on.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        waits: Option<String>,
+    },
+    /// A Bullet Bill, with its cannon at `position`.
+    Killer {
+        front: Vec3,
+        up: Vec3,
+        /// It turns after him when he is nearer than this.
+        #[serde(default = "killer_start")]
+        start_distance: f32,
+        /// Cosine of the angle it turns after him in one 60 Hz frame.
+        #[serde(default = "killer_turn")]
+        turn: f32,
+        /// It keeps its line.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        straight: bool,
+        /// It keeps its line, but also sees him behind it.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        wide: bool,
+        /// The giant one, which keeps its line and goes through other enemies.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        magnum: bool,
+        #[serde(default = "one")]
+        scale: f32,
+        /// The cannon shoots while this signal is on.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        appears: Option<String>,
+    },
+}
+fn killer_start() -> f32 {
+    20.0
+}
+fn killer_turn() -> f32 {
+    0.9997
+}
+impl GalaxyActor {
+    /// The signal that wakes it.
+    pub fn signal(&self) -> Option<&str> {
+        match self {
+            Self::Karon { waits, .. } => waits.as_deref(),
+            Self::Killer { appears, .. } => appears.as_deref(),
+        }
+    }
+    fn validate(&self) -> bool {
+        let way = |v: &Vec3| v.is_normalized();
+        match self {
+            Self::Karon { front, rail, .. } => {
+                way(front) && rail.len() != 1 && rail.iter().all(|p| p.is_finite())
+            }
+            Self::Killer {
+                front,
+                up,
+                start_distance,
+                turn,
+                scale,
+                ..
+            } => {
+                way(front)
+                    && way(up)
+                    && (0.0..=1000.0).contains(start_distance)
+                    && (-1.0..=1.0).contains(turn)
+                    && (0.01..=100.0).contains(scale)
+            }
+        }
+    }
 }
 
 /// Active AI parameters for imported Super Mario Galaxy enemies (`--active-enemies`).
@@ -2361,6 +2523,15 @@ pub struct PlayerPhysics {
     /// Walk, brake and stop on flat ground as the source does.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_walking: bool,
+    /// Super Mario 64's own Mario, from the decompilation: his actions, and his searches for floors, ceilings and walls
+    /// at the course's whole units, instead of every other rule here. Button 4 is B.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_body: bool,
+    /// With `n64_body`: differ from the cartridge where libsm64 does, to compare with it. It takes the highest floor and
+    /// the lowest ceiling instead of the first of the game's sorted lists, carries Mario with everything that moves but
+    /// the treadmills, and crushes nobody.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_like_libsm64: bool,
     /// Walk, turn, crouch, jump, fall and land with the integer states of Super Mario 64 DS.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub ds_motion: bool,
@@ -2419,6 +2590,12 @@ pub struct PlayerPhysics {
     /// What electricity does to him, as the games do it (opt-in; needs `galaxy_wall`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub galaxy_shock: Option<GalaxyShock>,
+    /// What the blow of an enemy does to him, as the games do it (opt-in; needs `galaxy_wall`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub galaxy_blow: Option<GalaxyBlow>,
+    /// Where the games read his gravity, and what a sudden turn of it does (opt-in).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub galaxy_gravity: Option<GalaxyGravity>,
     /// Span of the random time the mechanisms have already run when a run starts, in seconds (opt-in).
     /// Platforms and free-running meshes start there; those that wait for the player do not move.
     #[serde(default)]
@@ -2477,6 +2654,8 @@ impl Default for PlayerPhysics {
             n64_touchdown_stop: false,
             n64_landing_recovery: false,
             n64_walking: false,
+            n64_body: false,
+            n64_like_libsm64: false,
             ds_motion: false,
             ds_walk_only: false,
             ds_body: false,
@@ -2496,6 +2675,8 @@ impl Default for PlayerPhysics {
             galaxy_luigi: None,
             galaxy_wall: None,
             galaxy_shock: None,
+            galaxy_blow: None,
+            galaxy_gravity: None,
             random_initial_phase_s: 0.0,
             galaxy_air_dr: 0.0,
             galaxy_stray: 0.0,
@@ -2573,6 +2754,10 @@ impl PlayerPhysics {
             && self
                 .galaxy_shock
                 .is_none_or(|shock| shock.validate() && self.galaxy_wall.is_some())
+            && self
+                .galaxy_blow
+                .is_none_or(|blow| blow.validate() && self.galaxy_wall.is_some())
+            && self.galaxy_gravity.is_none_or(|rule| rule.validate())
             && self.galaxy_luigi.is_none_or(|luigi| luigi.validate())
             && self.random_initial_phase_s.is_finite()
             && self.random_initial_phase_s >= 0.0
@@ -2843,6 +3028,43 @@ impl GalaxyWall {
             && self.away_frames <= self.stick_frames.saturating_add(self.slide_frames)
     }
 }
+/// The direction of the game's camera while the character is near `position`.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CameraPoint {
+    pub position: Vec3,
+    /// A unit vector.
+    pub look: Vec3,
+}
+/// How Super Mario Galaxy reads the gravity of Mario, with the constants of the Petari decompilation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyGravity {
+    /// The second point of the body that reads the fields: its height above his feet.
+    pub centre: f32,
+    /// A turn of the gravity by this much or more in one frame throws him: he loses his rise, his
+    /// fall and half of his level speed.
+    pub turn_degrees: f32,
+    /// 60 Hz frames after it in which the gravity stays, he barely falls and the stick does nothing.
+    pub turn_frames: u32,
+}
+impl Default for GalaxyGravity {
+    fn default() -> Self {
+        Self {
+            centre: 0.6,
+            turn_degrees: 72.0,
+            turn_frames: 15,
+        }
+    }
+}
+impl GalaxyGravity {
+    fn validate(self) -> bool {
+        (0.0..=3.0).contains(&self.centre)
+            && self.turn_degrees > 0.0
+            && self.turn_degrees <= 180.0
+            && self.turn_frames <= 600
+    }
+}
 /// The electric shock of Super Mario Galaxy, with the constants of the Petari decompilation.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -2895,6 +3117,90 @@ impl GalaxyShock {
                 .into_iter()
                 .chain([self.guard_frames])
                 .all(|n| n <= 6000)
+    }
+}
+/// The blow of an enemy in Super Mario Galaxy, with the constants of the Petari decompilation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GalaxyBlow {
+    /// Thrown back at `speed` and up at `rise`, he falls with `gravity`.
+    pub speed: f32,
+    pub rise: f32,
+    pub gravity: f32,
+    /// 60 Hz frames in which he then lies on the floor, and the share of his speed that one keeps.
+    pub lie_frames: u32,
+    pub lie_keep: f32,
+    /// On his feet he slides back at `slide` instead, which keeps `slide_keep` in each frame. A
+    /// jump ends the second half.
+    pub slide: f32,
+    pub slide_keep: f32,
+    pub slide_frames: u32,
+    /// Frames after it in which nothing hurts him.
+    pub guard_frames: u32,
+    /// Launch speed off an enemy he jumps on, and what the held jump button adds.
+    pub stomp: f32,
+    pub stomp_held: f32,
+    pub stomp_gravity: f32,
+    /// Frames in which he hangs still when his spin hits an enemy, the rise after them if he was
+    /// falling, and the least one if he was rising.
+    pub hit_frames: u32,
+    pub hop: f32,
+    pub hop_rise: f32,
+    /// Frames he lies flat after a Thwomp fell on him.
+    pub press_frames: u32,
+    /// Lava floors and fire bars throw him straight up and set him on fire.
+    pub fire: bool,
+}
+impl Default for GalaxyBlow {
+    fn default() -> Self {
+        Self {
+            speed: 5.4,
+            rise: 9.0,
+            gravity: 36.0,
+            lie_frames: 100,
+            lie_keep: 0.95,
+            slide: 9.0,
+            slide_keep: 0.9,
+            slide_frames: 15,
+            guard_frames: 120,
+            stomp: 11.4,
+            stomp_held: 2.4,
+            stomp_gravity: 32.4,
+            hit_frames: 5,
+            hop: 9.0,
+            hop_rise: 6.0,
+            press_frames: 240,
+            fire: true,
+        }
+    }
+}
+impl GalaxyBlow {
+    fn validate(&self) -> bool {
+        [
+            self.speed,
+            self.rise,
+            self.gravity,
+            self.slide,
+            self.stomp,
+            self.stomp_held,
+            self.stomp_gravity,
+            self.hop,
+            self.hop_rise,
+        ]
+        .into_iter()
+        .all(|x| (0.0..=100.0).contains(&x))
+            && [self.lie_keep, self.slide_keep]
+                .into_iter()
+                .all(|x| (0.0..=1.0).contains(&x))
+            && [
+                self.lie_frames,
+                self.slide_frames,
+                self.guard_frames,
+                self.hit_frames,
+                self.press_frames,
+            ]
+            .into_iter()
+            .all(|n| n <= 6000)
     }
 }
 /// The jumps of Super Mario Galaxy, with the constants of the Petari decompilation.
@@ -3790,6 +4096,10 @@ pub struct GalaxyStance {
     /// Each ray counts by the height of the floor over his feet and stands in the plane of any floor
     /// below him, so the high side of a slope lands him early. Used for Super Mario Galaxy 2.
     pub level: bool,
+    /// A run takes the tilt of the floor from the first ray that meets one, half a metre ahead of
+    /// him, his body leans with it, and he turns in the plane of his body. `galaxy_foot.view` then
+    /// only says how the camera lays the stick on that plane, as in Super Mario Galaxy 1.
+    pub ahead: bool,
 }
 impl Default for GalaxyStance {
     fn default() -> Self {
@@ -3802,6 +4112,7 @@ impl Default for GalaxyStance {
             body_radius: 0.6,
             low_radius: 0.4,
             level: false,
+            ahead: false,
         }
     }
 }
@@ -4083,6 +4394,10 @@ pub struct Level {
     pub gravity: Gravity,
     #[serde(default)]
     pub gravity_fields: Vec<GravityField>,
+    /// Where the game's camera looks along the course: the nearest point counts, instead of
+    /// `galaxy_foot.view`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub camera_path: Vec<CameraPoint>,
     #[serde(default)]
     pub platforms: Vec<Platform>,
     #[serde(default)]
@@ -4264,6 +4579,28 @@ impl Level {
             self.player_physics
                 .is_none_or(|p| !p.n64_walking || p.n64_landing_recovery),
             "n64_walking requires n64_landing_recovery",
+        )?;
+        check(
+            self.player_physics.is_none_or(|p| {
+                !p.n64_body
+                    || self.physics_profile == "mario64"
+                        && self.platforms.is_empty()
+                        && !(p.n64_turnaround_motion
+                            || p.n64_touchdown_stop
+                            || p.n64_landing_recovery
+                            || p.n64_walking
+                            || p.n64_jump_release
+                            || p.n64_lava_boost
+                            || p.n64_hurt_counter
+                            || p.n64_flame_burn
+                            || p.n64_slope_sliding)
+            }),
+            "n64_body requires the mario64 physics profile, a level of meshes alone and no other n64 rule",
+        )?;
+        check(
+            self.player_physics
+                .is_none_or(|p| !p.n64_like_libsm64 || p.n64_body),
+            "n64_like_libsm64 requires n64_body",
         )?;
         check(
             self.physics_profile == "mario64_ds"
@@ -5033,6 +5370,10 @@ impl Level {
                     "sms_hana_sambo requires finite yaw and sensible unit_scale",
                 )?;
             }
+            if let Some(actor) = &e.galaxy_actor {
+                check(e.galaxy_ai.is_none(), "galaxy_actor and galaxy_ai conflict")?;
+                check(actor.validate(), "invalid galaxy_actor")?;
+            }
             if let Some(ai) = &e.galaxy_ai {
                 check(
                     crate::sim::actor_ai::known(&ai.behavior),
@@ -5333,6 +5674,12 @@ impl Level {
                 )?;
             }
         }
+        check(
+            self.camera_path
+                .iter()
+                .all(|point| point.position.is_finite() && point.look.is_normalized()),
+            "camera_path needs places and unit vectors",
+        )?;
         for f in &self.gravity_fields {
             entity(&f.id, f.center, &f.variants)?;
             check(

@@ -174,13 +174,19 @@ class CourseRecoveryTests(unittest.TestCase):
         from calibrate_retail_routes import center_mechanisms
         level = dict(source_objects=[dict(id="lavafloatingstepa", rotation=LEVEL_CAMERA)],
                      meshes=[dict(id="lavafloatingstepa_collision_0")],
-                     gravity_fields=[dict(follow=dict(motion=dict(path_pauses=[dict(seconds=49/60)])))])
+                     gravity_fields=[dict(follow=dict(motion=dict(path_pauses=[dict(seconds=49/60)]))),
+                                     dict(follow=dict(start_seconds=380 / 60, motion=dict(
+                                         path=[[0, 0, 0], [0, -8, 0]], path_speed=3.6, path_pauses=[dict(seconds=122/60)])))])
         center_mechanisms(level)
         center_mechanisms(level)
         self.assertEqual(level["meshes"][0]["motion"]["axis"], [0, -1, 0])
         follow = level["gravity_fields"][0]["follow"]
         self.assertEqual(follow["start_seconds"], 380 / 60)
         self.assertEqual(follow["motion"]["path_pauses"][0]["seconds"], 100 / 60)
+        # A leg of 8 m at 6 cm a frame ends in the 134th frame.
+        follow = level["gravity_fields"][1]["follow"]
+        self.assertEqual(follow["start_seconds"], 380 / 60)
+        self.assertAlmostEqual(follow["motion"]["path_pauses"][0]["seconds"], (122 + 134 - 8 / .06) / 60)
 
     def test_dialogue_and_stair_recovery(self):
         from center_course import CenterCourse, StairClimb

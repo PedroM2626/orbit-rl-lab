@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 
+import galaxy_enemies
 from route_physics import load, run, samples, summary
 from dolphin_telemetry import mechanism_phase
 from calibrate_emulator_start import COURSES, ROOT
@@ -71,16 +72,22 @@ def center_mechanisms(level):
             rotation = rotations[mesh["id"].rsplit("_collision_", 1)[0]]
             mesh["motion"] = dict(kind="rotate", axis=[-row[1] for row in rotation],
                                   speed=0., phase=0., lava_step=True)
+    galaxy_enemies.upgrade(level)
     for field in level.get("gravity_fields", []):
         if not field.get("follow"):
             continue
+        # All six lights fit this one start when read frame by frame in the game. Their legs take whole frames.
         field["follow"].setdefault("start_seconds", 380 / 60)
         motion = field["follow"].get("motion", {})
+        path = motion.get("path", [])
+        leg = sum(math.dist(a, b) for a, b in zip(path, path[1:])) / motion["path_speed"] * 60 if path else 0
         for pause in motion.get("path_pauses", []):
             # The legacy carriers have 49, 50 or 60 frames at the ends.
             frames = round(60 * pause["seconds"])
             if frames in (49, 50, 60):
                 pause["seconds"] = (2 * frames + 2) / 60
+            if abs(60 * pause["seconds"] - round(60 * pause["seconds"])) < 1e-3:
+                pause["seconds"] += max(0, math.ceil(leg - 1e-3) - leg) / 60
 
 
 def standing_start(level, course):

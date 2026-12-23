@@ -75,6 +75,18 @@ def add_source_player(document, source, scale=0.01):
     return document
 
 
+# The approximations the game's own Mario takes the place of.
+APPROXIMATIONS = ("n64_turnaround_motion", "n64_touchdown_stop", "n64_landing_recovery", "n64_walking", "n64_jump_release",
+                  "n64_lava_boost", "n64_hurt_counter", "n64_flame_burn", "n64_slope_sliding")
+
+
+def add_game_body(document):
+    """Give an imported course the game's own Mario (``player_physics.n64_body``) in place of the approximations."""
+    physics = {key: value for key, value in document["player_physics"].items() if key not in APPROXIMATIONS}
+    document["player_physics"] = {**physics, "n64_body": True}
+    return document
+
+
 def without_responses(physics):
     """A course's measured player physics without any optional response."""
     return {key: value for key, value in physics.items() if key not in OPTIONAL_KEYS}

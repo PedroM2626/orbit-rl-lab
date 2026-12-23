@@ -1,11 +1,13 @@
 """How long does each imported Mario 64 course stay with libsm64?
 
 Seeded controls from the start go to libsm64 and to the simulator on each course's
-collision, once with the course as it ships and once with the simulator's default
-player ("default": no player figures, no optional responses, gravity 25 m/s^2). A run
-is followed until the two are a given distance apart, so a larger total is closer.
+collision: with the course as it ships, with the simulator's default player ("default":
+no player figures, no optional responses, gravity 25 m/s^2) and with the game's own Mario
+("body": `n64_body`, told to differ from the cartridge where libsm64 does). A run is
+followed until the two are a given distance apart, so a larger total is closer.
 
-The two sides are made comparable first: no water, seesaws held still, surfaces with
+The two sides are made comparable first: no water, courses with seesaws or platforms that
+wait for Mario held still, surfaces with
 their force parameter and slide courses with the slide terrain, none of which the
 reference adapter does by itself. Death-plane warps, objects and mission rules are
 not on the original side. This is not a measure of how faithful a whole course is.
@@ -27,12 +29,13 @@ from benchmark_metadata import digest
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 import mario_rl.reference as reference_module
+from sm64_responses import APPROXIMATIONS
 
 TERRAIN_SLIDE = 6
 CONTROLS = 450
 SETTLE = 120
 LIMITS = (0.1, 0.5, 2.0)
-CONFIGS = ("default", "shipped")
+CONFIGS = ("default", "shipped", "body")
 # The Dire, Dire Docks start is 77 m up in the water; without water both sides would
 # only compare the fall, so this course starts on the floor under it.
 FLOOR_STARTS = {"sm64_ddd_static": -46.07 + 0.55}
@@ -83,7 +86,8 @@ def comparable(document, course):
     """The course as both sides can run it, with its start."""
     document = {key: value for key, value in document.items() if key != "water"}
     for key in ("meshes", "platforms"):
-        if any((item.get("motion") or {}).get("kind") == "seesaw" for item in document.get(key, [])):
+        if any(motion.get("kind") == "seesaw" or "sm64" in motion or "trigger_delay" in motion
+               for motion in (item.get("motion") or {} for item in document.get(key, []))):
             document[key] = [{k: v for k, v in item.items() if k != "motion"} for item in document[key]]
     variant = document.get("default_variant", "")
     spawn = next((item.get("spawn") for item in document.get("variants", [])
@@ -100,6 +104,9 @@ def comparable(document, course):
 def configured(document, config):
     if config == "shipped":
         return document
+    if config == "body":
+        physics = {key: value for key, value in (document.get("player_physics") or {}).items() if key not in APPROXIMATIONS}
+        return {**document, "player_physics": {**physics, "n64_body": True, "n64_like_libsm64": True}}
     plain = {key: value for key, value in document.items() if key != "player_physics"}
     return {**plain, "gravity": {"mode": "uniform", "vector": [0, -25, 0]}}
 
@@ -173,6 +180,7 @@ def compare(course, library, rom, seeds):
                     env.close()
                     row[config] = {str(limit): next((i for i, gap in enumerate(gaps[config]) if gap > limit),
                                                     len(gaps[config])) for limit in LIMITS}
+                    row[config]["end"] = len(gaps[config])
                 rows.append(row)
     return rows
 
@@ -210,13 +218,14 @@ def main():
         entry = {"level_sha256": digest(path)}
         entry.update({config: {str(limit): sum(row[config][str(limit)] for row in rows) for limit in LIMITS}
                       for config in CONFIGS})
+        entry["body_never_0.1_m_apart"] = [sum(row["body"]["0.1"] == row["body"]["end"] for row in rows), len(rows)]
         pairs = [(row["default"]["0.5"], row["shipped"]["0.5"]) for row in rows]
         entry["seeds_followed_0.5"] = {"shipped_longer": sum(b > a for a, b in pairs),
                                        "shipped_shorter": sum(b < a for a, b in pairs),
                                        "equal": sum(a == b for a, b in pairs)}
         report["courses"][path.stem] = entry
         print(path.stem, json.dumps(entry["seeds_followed_0.5"]), entry["default"]["0.5"], "->",
-              entry["shipped"]["0.5"], flush=True)
+              entry["shipped"]["0.5"], "->", entry["body"]["0.5"], entry["body_never_0.1_m_apart"], flush=True)
         args.output.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
 
 

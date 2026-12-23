@@ -24,11 +24,14 @@ mod ds_thwomp;
 mod flip_panel;
 mod float_on_sea;
 mod fruit_boat;
+mod galaxy_actors;
 mod galaxy_air;
+mod galaxy_blow;
 mod galaxy_crawl;
 mod galaxy_enemies;
 mod galaxy_fire;
 mod galaxy_flight;
+mod galaxy_gravity;
 mod galaxy_jump;
 mod galaxy_roof;
 mod galaxy_shake;
@@ -46,6 +49,8 @@ mod launch;
 mod lava_boost;
 mod lava_prominence;
 mod lava_step;
+mod n64_body;
+mod n64_motion;
 mod n64_slope;
 mod n64_turnaround;
 mod normal_lift;
@@ -316,6 +321,8 @@ struct CompiledLogic {
     output: usize,
     input: usize,
     sleep: Option<usize>,
+    /// A `hold` area writes the same switch: it turns it off again while he is outside.
+    held: bool,
 }
 #[derive(Clone, Copy)]
 struct CompiledFieldGate {
@@ -563,6 +570,8 @@ pub struct CompiledLevel {
     pub breakables: Vec<usize>,
     breakable_shapes: Vec<Shape>,
     breakable_signals: Vec<Option<usize>>,
+    /// The signal that wakes each enemy.
+    actor_signals: Vec<Option<usize>>,
     pub enemies: Vec<usize>,
     pub hazards: Vec<Shape>,
     hazard_void: Vec<bool>,
@@ -594,6 +603,8 @@ pub struct CompiledLevel {
     sand_block_poses: Vec<Option<(Vec3, Quat)>>,
     /// Per moving mesh of the TTC: its authored rotation and unit axis, which never change.
     ttc_frames: Vec<(Quat, Vec3)>,
+    /// How Super Mario 64 turns every moving mesh, for `player_physics.n64_body`.
+    n64_movers: Vec<n64_body::Mover>,
     /// Per moving mesh: the signal index an assembly part needs to be awake.
     moving_sleep: Vec<Option<usize>>,
     collapse_meshes: Vec<CollapseMesh>,
@@ -655,6 +666,7 @@ impl CompiledLevel {
             breakables,
             breakable_shapes,
             breakable_signals,
+            actor_signals,
             enemies,
             hazards,
             hazard_void,
@@ -678,6 +690,7 @@ impl CompiledLevel {
             ds_random_order,
             sand_block_poses,
             ttc_frames,
+            n64_movers,
             moving_sleep,
             collapse_meshes,
             near_collapsing,
@@ -755,6 +768,7 @@ impl CompiledLevel {
             .and_then(|id| level.collectibles.iter().position(|c| &c.id == id));
         let reward = CompiledReward::new(&level.reward.merged(v.and_then(|v| v.reward.as_ref())));
         let mut shapes = Vec::new();
+        let n64_body = level.player_physics.is_some_and(|p| p.n64_body);
         let mut moving = Vec::new();
         let mut moving_bounds = Vec::new();
         for (i, p) in level
@@ -796,6 +810,10 @@ impl CompiledLevel {
                     SurfaceProps::from_label(surface);
                 if let Some(&class) = level.ds_floor_classes.get(surface) {
                     surface_props.ds_class = class;
+                }
+                if n64_body {
+                    // The game keeps the triangles of one height in the order it loads them.
+                    surface_props.ds_order = (shapes.len() + local_shapes.len()).min(65535) as u16;
                 }
                 if let Some(depth) = m.ds_depth {
                     surface_props.ds_depth = (depth * 1000.0).round().clamp(1.0, 65535.0) as u16;
@@ -1085,6 +1103,11 @@ impl CompiledLevel {
             .iter()
             .map(|b| b.break_signal.as_deref().map(&mut intern))
             .collect();
+        let actor_signals = level
+            .enemies
+            .iter()
+            .map(|e| e.galaxy_actor.as_ref()?.signal().map(&mut intern))
+            .collect();
         for (index, a) in level
             .switch_areas
             .iter()
@@ -1137,6 +1160,10 @@ impl CompiledLevel {
                 output: intern(&l.output),
                 input: intern(&l.input),
                 sleep: l.sleep_signal.as_deref().map(&mut intern),
+                held: l.kind == "timer"
+                    && level.switch_areas.iter().any(|a| {
+                        a.signal == l.output && a.mode == "hold" && active(&a.variants, &variant)
+                    }),
             });
         }
         let mut jets = Vec::new();
@@ -1254,6 +1281,10 @@ impl CompiledLevel {
                     .filter(|motion| motion.sand_block.is_some() && motion.ds_thwomp.is_none())
                     .map(|_| mesh.pose(0.0 * time_scale))
             })
+            .collect();
+        let n64_movers = moving_meshes
+            .iter()
+            .map(|moving| n64_body::Mover::new(&level.meshes[moving.mesh]))
             .collect();
         let ttc_frames = moving_meshes
             .iter()
@@ -1404,6 +1435,7 @@ impl CompiledLevel {
             ds_random_order,
             sand_block_poses,
             ttc_frames,
+            n64_movers,
             moving_sleep,
             collapse_meshes,
             near_collapsing,
@@ -1422,6 +1454,7 @@ impl CompiledLevel {
             breakables,
             breakable_shapes,
             breakable_signals,
+            actor_signals,
             enemies,
             hazards,
             hazard_void,
@@ -1562,6 +1595,10 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
     let mut bounds = Aabb::sphere(position, radius);
     for &point in &motion.path {
         bounds = bounds.union(Aabb::sphere(point + motion.path_offset, radius));
+    }
+    if let Some(cycle) = &motion.drop_cycle {
+        let top = position + motion.axis.normalize_or_zero() * cycle.travel;
+        bounds = bounds.union(Aabb::sphere(top, radius));
     }
     if let Some(rail) = motion.sunshine_rail() {
         for node in &rail.nodes {
@@ -2084,6 +2121,9 @@ pub struct State {
     /// The ported Super Mario 64 DS movement, while it has Mario (`player_physics.ds_motion`).
     #[serde(skip)]
     ds_driven: Option<ds_drive::Driven>,
+    /// Super Mario 64's own Mario, while he has the character (`player_physics.n64_body`).
+    #[serde(skip)]
+    n64_driven: Option<n64_body::Driven>,
     /// The wall the contacts of this control met, for the ported movement's next one.
     #[serde(skip)]
     ds_touch: Option<Vec3>,
@@ -2157,6 +2197,10 @@ pub struct State {
     /// He has landed above the floor and is still on his way down to it.
     #[serde(skip)]
     sinking: bool,
+    /// How the next frame draws him to a tilted floor (`stance.ahead`).
+    drawn: Vec3,
+    /// An ordinary jump came before the pound, and counts for the next one.
+    pound_counts: bool,
     /// The jump button went down just before a landing, under `player_physics.galaxy_jump`.
     #[serde(skip)]
     jump_stored: bool,
@@ -2181,6 +2225,14 @@ pub struct State {
     /// An electric shock that holds him (`galaxy_shock`).
     #[serde(skip)]
     galaxy_shock: Option<galaxy_shock::Shock>,
+    /// What an enemy's blow does to him (`galaxy_blow`).
+    #[serde(skip)]
+    galaxy_blow: Option<galaxy_blow::Blow>,
+    #[serde(skip)]
+    galaxy_actors: Vec<galaxy_actors::Actor>,
+    /// The last readings of his gravity (`galaxy_gravity`).
+    #[serde(skip)]
+    gravity_turn: galaxy_gravity::GravityTurn,
     #[serde(skip)]
     airborne_from_jump: bool,
     #[serde(skip)]
@@ -2657,6 +2709,7 @@ impl State {
             sm64_coins: Vec::new(),
             sms_hamukuris: sms_enemies::all_hamukuris(c),
             galaxy_enemies: galaxy_enemies::all(c),
+            galaxy_actors: galaxy_actors::all(c, phase),
             sms_launchers: sms_enemies::all_launchers(c),
             sms_sambo_heads: sms_enemies::all_sambo_heads(c),
             sms_tobi_puku_pads: sms_enemies::all_tobi_puku_pads(c),
@@ -2719,6 +2772,7 @@ impl State {
             ds_triple: false,
             ds_side_flip: false,
             ds_driven: None,
+            n64_driven: None,
             ds_touch: None,
             passing_ledge: false,
             walk_floor: None,
@@ -2751,6 +2805,8 @@ impl State {
             pad_was: [0.0; 2],
             crouch_was: false,
             sinking: false,
+            drawn: Vec3::ZERO,
+            pound_counts: false,
             wall_push: Vec3::ZERO,
             galaxy_walk_spins: false,
             slope: Default::default(),
@@ -2758,6 +2814,8 @@ impl State {
             low_body: Default::default(),
             roof: Default::default(),
             galaxy_shock: None,
+            galaxy_blow: None,
+            gravity_turn: Default::default(),
             airborne_from_jump: false,
             directional_spin: None,
             world_pause: 0,
@@ -2853,6 +2911,7 @@ impl State {
             return false;
         };
         self.deaths += 1;
+        self.n64_driven = None;
         self.position = spawn.position;
         self.velocity = Vec3::ZERO;
         let gravity = c.gravity_with(spawn.position, &self.field_active, &self.field_offset);
@@ -2925,6 +2984,8 @@ impl State {
         self.low_body = Default::default();
         self.roof = Default::default();
         self.galaxy_shock = None;
+        self.galaxy_blow = None;
+        self.gravity_turn = Default::default();
         self.airborne_from_jump = false;
         self.directional_spin = None;
         self.world_pause = 0;
@@ -2971,6 +3032,7 @@ impl State {
         self.n64_slide = Default::default();
         self.n64_turnaround = Default::default();
         self.ds_driven = None;
+        self.n64_driven = None;
         self.ds_touch = None;
         self.ds_shock = 0;
         self.invulnerable = 1.0;
@@ -2988,6 +3050,13 @@ impl State {
             && self
                 .actor(i)
                 .is_none_or(|a| a.brain.mode != actor_ai::Mode::Hidden)
+            && self.galaxy_actor(i).is_none_or(|a| a.visible())
+    }
+    fn galaxy_actor(&self, i: usize) -> Option<&galaxy_actors::Actor> {
+        self.galaxy_actors
+            .binary_search_by_key(&i, |a| a.enemy)
+            .ok()
+            .map(|k| &self.galaxy_actors[k])
     }
     /// All consumers should use the same live position.
     #[inline(always)]
@@ -3008,6 +3077,8 @@ impl State {
             hana.position
         } else if let Some(gal) = self.actor(i) {
             gal.position
+        } else if let Some(actor) = self.galaxy_actor(i) {
+            actor.position
         } else {
             c.level.enemies[i].at(phase)
         }
@@ -3158,6 +3229,10 @@ impl State {
             return;
         }
         if self.invulnerable > 0.0 || self.avatar.invincible() || self.ds_burning() {
+            return;
+        }
+        if self.n64_struck(direction, 2) {
+            self.invulnerable = 1.0;
             return;
         }
         self.avatar.clear_power();
@@ -3621,7 +3696,7 @@ impl State {
                     }
                 }
             }
-            if self.logic_on[k] {
+            if self.logic_on[k] && !node.held {
                 self.signals[node.output] = true;
             }
         }
@@ -4243,6 +4318,7 @@ impl State {
         self.air_spin_pending = false;
         self.air_spin_index = None;
         self.air_spin_from_long_jump = false;
+        self.pound_counts = self.airborne_from_jump && !self.air_spin_done;
         self.airborne_from_jump = false;
         self.directional_spin = None;
     }
@@ -4495,6 +4571,15 @@ impl State {
             lies = !(press && self.galaxy_gets_up(rule));
             action = [0.0, 0.0, action[2], 0.0, 0.0];
         }
+        // So does a blow; a slide on his feet ends with a jump after a while.
+        if let Some(rule) = physics
+            .galaxy_blow
+            .filter(|_| self.galaxy_blow.is_some_and(|blow| blow.holds()))
+        {
+            let press = action[2] > 0.5 && !self.jump_held;
+            lies = !(press && self.blow_lets_jump(rule));
+            action = [0.0, 0.0, action[2], 0.0, 0.0];
+        }
         if self.galaxy_shock.is_some() {
             lies = true;
             action = [0.0, 0.0, action[2], 0.0, 0.0];
@@ -4715,6 +4800,7 @@ impl State {
         pounds &= !pounds_late;
         // The ported movement starts its own.
         pounds &= !(physics.ds_body && self.ds_driven.is_some());
+        pounds &= self.n64_driven.is_none();
         if pounds && !self.grounded && !running_on && !self.refuses_pound(c, galaxy_air) {
             self.ground_pound = true;
             self.long_jump = false;
@@ -4731,6 +4817,7 @@ impl State {
         let mut ds_drive: Option<ds_drive::Drive> = None;
         // Where the platform under him stood when the control began, for the game's own collision.
         let mut ds_ride = None;
+        let mut n64_ride = None;
         let half_control = SUBSTEPS / 2;
         let measured_yoshi =
             self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.measured_flutter);
@@ -4962,6 +5049,17 @@ impl State {
                 } else {
                     sampled_gravity
                 };
+            let gravity = match physics.galaxy_gravity {
+                Some(rule) if gravity.length_squared() > 1e-6 => {
+                    let down = if sub % half_control == 0 {
+                        self.galaxy_gravity_frame(c, rule, body_radius)
+                    } else {
+                        -self.up
+                    };
+                    down * gravity.length()
+                }
+                _ => gravity,
+            };
             if gravity.length_squared() > 1e-6 {
                 self.up = -gravity.normalize();
             }
@@ -4975,6 +5073,15 @@ impl State {
                 && self.avatar.power != crate::avatar::PowerUp::Ice;
             self.in_water = in_water;
             self.foot_rules = physics.galaxy_foot.filter(|_| !in_water);
+            if let Some(foot) = self.foot_rules.as_mut() {
+                let near = |point: &crate::level::CameraPoint| {
+                    point.position.distance_squared(self.position)
+                };
+                let looks = c.level.camera_path.iter();
+                if let Some(point) = looks.min_by(|a, b| near(a).total_cmp(&near(b))) {
+                    foot.view = Some(point.look);
+                }
+            }
             if in_water {
                 self.yoshi_flight = None;
                 self.galaxy_burn = None;
@@ -4997,7 +5104,7 @@ impl State {
                 [action[0], action[1]]
             };
             let mut desired = (right * pad[0] + forward * pad[1]).clamp_length_max(1.0);
-            if let Some(view) = self.foot_rules.and_then(|foot| foot.view) {
+            if let Some(view) = self.pictured() {
                 let pad = desired;
                 if self.grounded {
                     desired = self.laid_by_view(view, desired);
@@ -5077,7 +5184,7 @@ impl State {
             }
             let ride_from = self.position;
             // The game's own collision carries him itself, once a control.
-            let ds_rides = physics.ds_body && self.ds_driven.is_some();
+            let ds_rides = physics.ds_body && self.ds_driven.is_some() || self.n64_driven.is_some();
             if self.grounded && !ds_rides {
                 self.position += self.ground_velocity * DT;
             }
@@ -5094,6 +5201,9 @@ impl State {
             };
             if let (0, Some(support), Some((at, turned))) = (sub, self.support, old_pose) {
                 ds_ride = Some((support, at, turned));
+            }
+            if sub == 0 && physics.n64_body {
+                n64_ride = self.n64_begin(c, physics);
             }
             self.update_mesh_dynamics(c);
             if let (Some(support), Some((oldp, oldq))) =
@@ -5297,6 +5407,9 @@ impl State {
                     planar,
                     vertical,
                 );
+                if physics.n64_body {
+                    ds_drive = self.n64_drive();
+                }
                 if ds_drive.is_some_and(|drive| drive.takes_off) {
                     self.grounded = false;
                     self.support = None;
@@ -5328,7 +5441,7 @@ impl State {
                         .and_then(|ground| ground.galaxy_walk?.turn);
                     let turn_jump = walk_turn
                         .and_then(|_| {
-                            let view = self.foot_rules.and_then(|foot| foot.view);
+                            let view = self.pictured();
                             let pad = galaxy_turn::picture_pad(self.up, view, desired);
                             self.galaxy_walk.turn.jumps_back(pad)
                         })
@@ -5361,7 +5474,7 @@ impl State {
                         let fall = gravity.length() * vertical.gravity_scale / 60.0;
                         jump_speed = TURN_JUMP + rise.max(0.0) + fall;
                         let level = ride - self.up * rise;
-                        let view = self.foot_rules.and_then(|foot| foot.view);
+                        let view = self.pictured();
                         let pad = galaxy_turn::picture_pad(self.up, view, desired);
                         let flight = galaxy_flight::Flight::turning(
                             &law, back, level, pad, self.up, jump_speed,
@@ -5528,7 +5641,25 @@ impl State {
                             }
                             if let Some(run) = own_run {
                                 let law = self.galaxy_air_of(physics).and_then(|air| air.frame_law);
-                                planar = run * law.map_or(1.0, |law| law.jump_share);
+                                let share = law.map_or(1.0, |law| law.jump_share);
+                                // A body that leans with a ramp jumps along it.
+                                let leaned =
+                                    self.galaxy_walk.turn.leaned(self.up, run / speed.max(1e-6));
+                                let rise = leaned.dot(self.up);
+                                let run = if rise == 0.0 {
+                                    run
+                                } else {
+                                    (leaned - self.up * rise) * speed
+                                };
+                                if rise != 0.0 {
+                                    jump_speed += rise * speed * share;
+                                    if let Some(AirReaction::SampledJump { vertical, .. }) =
+                                        &mut self.air_reaction
+                                    {
+                                        vertical.launch_speed = jump_speed;
+                                    }
+                                }
+                                planar = run * share;
                                 self.galaxy_run = Some((run, None));
                                 takeoff = Some(planar);
                             }
@@ -6076,7 +6207,7 @@ impl State {
                 self.facing = drive.facing;
                 self.long_jump = drive.long_jump;
                 self.air_reaction = None;
-                if physics.ds_body {
+                if physics.ds_body || physics.n64_body {
                     self.ground_pound = drive.pounds;
                 }
                 if let Some(stage) = drive.stage {
@@ -6619,9 +6750,19 @@ impl State {
                 planar = if sub == 0 || sub == half_control {
                     let lift = physics.air_spin_response.map_or(0, |r| r.lift_controls);
                     let (planar, rise) = (carried_planar, rising_speed);
+                    // The stick does nothing right after gravity turned.
+                    let desired = if self.gravity_turn.left > 0 {
+                        Vec3::ZERO
+                    } else {
+                        desired
+                    };
                     match air.frame_law {
                         Some(law) => {
-                            self.galaxy_frame_flight(c, air, law, planar, desired, rise, lift)
+                            let moved =
+                                self.galaxy_frame_flight(c, air, law, planar, desired, rise, lift);
+                            let lift = moved.dot(self.up);
+                            vertical += self.up * lift;
+                            moved - self.up * lift
                         }
                         None => self.galaxy_flight(c, air, planar, desired, rise, lift),
                     }
@@ -6656,7 +6797,7 @@ impl State {
             if let Some(rule) = wall_rule.filter(|_| {
                 !in_water && self.pole.is_none() && self.launcher.is_none() && !self.diving
             }) {
-                if sub == 0 && spin {
+                if sub == 0 && spin || sub == half_control && late_spin {
                     self.galaxy_wall_spin(rule);
                 }
                 if sub % half_control == 0 {
@@ -6666,7 +6807,12 @@ impl State {
                     let shock = physics
                         .galaxy_shock
                         .and_then(|shock| self.galaxy_shock_frame(shock));
-                    wall_motion = shock.or_else(|| {
+                    let blow = || {
+                        let rule = physics.galaxy_blow?;
+                        let law = self.galaxy_air_of(physics).and_then(|air| air.frame_law);
+                        self.galaxy_blow_step(rule, law, desired)
+                    };
+                    wall_motion = shock.or_else(blow).or_else(|| {
                         self.galaxy_wall_frame(c, rule, desired, (rise, planar), pressed)
                     });
                     if let Some(motion) = wall_motion {
@@ -6678,6 +6824,7 @@ impl State {
                     | galaxy_wall::Motion::Jump(velocity)
                     | galaxy_wall::Motion::Punch(velocity)
                     | galaxy_wall::Motion::Down(velocity)
+                    | galaxy_wall::Motion::Stomp(velocity)
                     | galaxy_wall::Motion::Thrown(velocity)) = motion;
                     planar = velocity - self.up * velocity.dot(self.up);
                     if !matches!(motion, galaxy_wall::Motion::Down(_)) {
@@ -6689,6 +6836,12 @@ impl State {
             }
             if framed_flight && (sub % half_control == 0 || takes_off) {
                 vertical *= self.roof_cuts(c, vertical);
+                if let Some((share, stops)) = self.turned_fall(c, body_radius) {
+                    gscale *= share;
+                    if stops {
+                        vertical = Vec3::ZERO;
+                    }
+                }
             }
             self.velocity = planar + vertical;
             if walked_off || pound_hangs || turn_hangs || ledge_grabbed {
@@ -6734,6 +6887,7 @@ impl State {
                 gravity_step = Vec3::ZERO;
             } else if let Some(foot) = self.foot_rules.filter(|_| foot_walks) {
                 let heading = planar.normalize_or_zero();
+                let heading = self.galaxy_walk.turn.leaned(self.up, heading);
                 let along = heading - self.floor_normal * heading.dot(self.floor_normal)
                     + self.cross_slope_drift(foot, heading).unwrap_or(Vec3::ZERO);
                 self.velocity = along.normalize_or_zero() * planar.length();
@@ -6803,9 +6957,14 @@ impl State {
             }
             // The game's own collision moves him whole at the end of the control. The framework's then finds only
             // what hurts him where he stands.
-            let ds_parked = (physics.ds_body && ds_drive.is_some()).then(|| {
+            let own_body = physics.ds_body || physics.n64_body;
+            let ds_parked = (own_body && ds_drive.is_some()).then(|| {
                 if sub + 1 == SUBSTEPS {
-                    self.ds_body_step(c, ds_ride);
+                    if physics.n64_body {
+                        self.n64_body_step(c, physics, &action, n64_ride);
+                    } else {
+                        self.ds_body_step(c, ds_ride);
+                    }
                 }
                 self.ds_park()
             });
@@ -7116,7 +7275,9 @@ impl State {
                         let Some((normal, depth)) = self.walk_contact(normal, depth, face) else {
                             return;
                         };
-                        if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                        if self.n64_driven.is_none()
+                            && matches!(shape, Shape::Triangle { lethal: true, .. })
+                        {
                             self.terminated = true;
                         }
                         self.touch_damage(c, shape, normal);
@@ -7351,7 +7512,9 @@ impl State {
             if self.grounded {
                 if !previously_grounded {
                     self.last_landing = self.time;
-                    if jump_rule.is_some() && (self.air_spin_done || !self.airborne_from_jump) {
+                    let counts = std::mem::take(&mut self.pound_counts)
+                        || self.airborne_from_jump && !self.air_spin_done;
+                    if jump_rule.is_some() && !counts {
                         // Only an ordinary jump counts for the next one.
                         self.jump_combo = 0;
                     }
@@ -7451,6 +7614,7 @@ impl State {
             }
             self.update_switch_areas(c, spin && sub == 0);
             self.update_signal_logic(c);
+            self.galaxy_floor_burns(c);
             self.update_fire_bars(c);
             self.update_flame_jets(c);
             self.update_lava_prominences(c);
@@ -7528,6 +7692,7 @@ impl State {
                     || enemy.sms_tabe_puku.is_some()
                     || enemy.sms_hana_sambo.is_some()
                     || enemy.galaxy_ai.is_some()
+                    || enemy.galaxy_actor.is_some()
                 {
                     continue;
                 }
@@ -7577,6 +7742,12 @@ impl State {
             }
             if !self.galaxy_enemies.is_empty() {
                 reward += galaxy_enemies::step_all(self, c, spin, crouch, sub);
+            }
+            let hurts = c.character_physics[self.avatar.character as usize]
+                .galaxy_blow
+                .is_some();
+            if (hurts || !self.galaxy_actors.is_empty()) && sub % half_control + 1 == half_control {
+                self.step_galaxy_actors(c, action[2] > 0.5);
             }
             if self.terminated {
                 if self.try_respawn(c) {
@@ -7900,7 +8071,9 @@ impl State {
                         let Some((normal, depth)) = self.walk_contact(normal, depth, face) else {
                             return;
                         };
-                        if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                        if self.n64_driven.is_none()
+                            && matches!(shape, Shape::Triangle { lethal: true, .. })
+                        {
                             self.terminated = true;
                         }
                         self.touch_damage(c, shape, normal);
@@ -7968,7 +8141,9 @@ impl State {
                         else {
                             return;
                         };
-                        if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                        if self.n64_driven.is_none()
+                            && matches!(shape, Shape::Triangle { lethal: true, .. })
+                        {
                             self.terminated = true;
                         }
                         self.touch_damage(c, shape, world);
@@ -8034,6 +8209,18 @@ impl State {
         self.long_jump || self.ray_distance(c, self.position, -self.up, reach) < reach
     }
 
+    /// Where the camera looks, if the height of its picture shortens the stick, as in Super Mario
+    /// Galaxy 2. A run that leans lays the stick on the floor itself (`Turn::leans`).
+    fn pictured(&self) -> Option<Vec3> {
+        let view = self.foot_rules.and_then(|foot| foot.view);
+        view.filter(|_| !self.leans())
+    }
+    /// Whether his body leans with a tilted floor (`stance.ahead`).
+    fn leans(&self) -> bool {
+        let stance = self.foot_rules.and_then(|foot| foot.stance);
+        stance.is_some_and(|stance| stance.ahead)
+    }
+
     /// The stick `desired` as the game turns it on a tilted floor: only one pushed straight ahead
     /// takes the turn that laying the camera's `view` on the floor makes.
     fn laid_by_view(&self, view: Vec3, desired: Vec3) -> Vec3 {
@@ -8079,6 +8266,11 @@ impl State {
         if walking && self.stands_on_a_slope(c, foot) {
             return;
         }
+        if walking && self.reads_ahead(c, foot, frame.is_some()) {
+            return;
+        }
+        // A jump leaves from where the last frame drew him.
+        self.position += std::mem::take(&mut self.drawn);
         if let Some(stance) = foot.stance {
             let lands = !walking && incoming <= 0.0;
             if (walking && self.sinking || lands)
@@ -8628,6 +8820,10 @@ impl State {
         if mesh.motion.as_ref().is_some_and(|m| m.sand_block.is_some()) {
             return self.mesh_dyn[j].sand.solid();
         }
+        if mesh.motion.as_ref().is_some_and(|m| m.drop_cycle.is_some()) {
+            // It rests on him while he is flat.
+            return !self.blow_flattens();
+        }
         if mesh.assembly.is_none() {
             return true;
         }
@@ -9008,9 +9204,10 @@ impl State {
         let Some(k) = self.pole else {
             return (None, false);
         };
-        if self
-            .ds_driven
-            .is_some_and(|driven| self.ds_ready(&driven.body))
+        if self.n64_driven.is_some()
+            || self
+                .ds_driven
+                .is_some_and(|driven| self.ds_ready(&driven.body))
         {
             // The game's own collision holds him on it.
             return (None, false);
@@ -9125,9 +9322,10 @@ impl State {
         if self.grounded || self.coyote > 0.0 || self.terminated || self.pole_block > 0.0 {
             return;
         }
-        if self
-            .ds_driven
-            .is_some_and(|driven| self.ds_ready(&driven.body))
+        if self.n64_driven.is_some()
+            || self
+                .ds_driven
+                .is_some_and(|driven| self.ds_ready(&driven.body))
         {
             return;
         }
@@ -9584,6 +9782,9 @@ impl State {
             json["n64_health_raw"] = serde_json::json!(self.n64_health_raw);
             json["n64_hurt_counter"] = serde_json::json!(self.n64_hurt_counter);
         }
+        if let Some(mario) = self.n64_json() {
+            json["n64_mario"] = mario;
+        }
         if let Some((timer, work, step)) = self.ds_burn_status() {
             json["ds_burn"] = serde_json::json!({"timer": timer, "work": work, "step": step});
         }
@@ -9773,6 +9974,20 @@ impl State {
                 }
                 json["enemy_ai"] = states.into();
             }
+            if !self.galaxy_actors.is_empty() {
+                let states: std::collections::BTreeMap<_, _> = self
+                    .galaxy_actors
+                    .iter()
+                    .map(|a| {
+                        let state = serde_json::json!({
+                            "mode": a.mode, "frames": a.frames, "position": a.position,
+                            "velocity": a.velocity, "front": a.front,
+                        });
+                        (&c.level.enemies[a.enemy].id, state)
+                    })
+                    .collect();
+                json["galaxy_actors"] = serde_json::json!(states);
+            }
         }
         json["chase_camera"] = self.chase_camera(c);
         if let Some(points) = self.sampled_pose(c) {
@@ -9878,7 +10093,9 @@ impl Batch {
         state.up = up;
         state.grounded = grounded;
         state.follow_pound(&self.compiled.player_physics);
+        state.follow_hits();
         state.galaxy_walk.turn.follow();
+        state.n64_driven = None;
         state.health = state.health.max(1);
         state.terminated = false;
         state.truncated = false;

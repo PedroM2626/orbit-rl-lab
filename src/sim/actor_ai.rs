@@ -751,6 +751,7 @@ mod tests {
             sms_tobi_puku_pad: None,
             sms_tabe_puku: None,
             sms_hana_sambo: None,
+            galaxy_actor: None,
             galaxy_ai: Some(GalaxyEnemySpec {
                 behavior: behavior.into(),
                 speed: 4.5,

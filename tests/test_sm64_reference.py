@@ -11,6 +11,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
+from mario_rl import BatchEnv
 from mario_rl.reference import (ACT_GROUND_POUND, ACT_GROUND_POUND_LAND, SM64Reference, SM64ReferenceEnv,
                                 _Surface, _Inputs, _State, _Geometry, _surfaces)
 
@@ -203,6 +204,56 @@ class ActualMovementTests(unittest.TestCase):
             for key, (position, rotation) in world.motion_poses().items():
                 np.testing.assert_array_equal(position, before[key][0])
                 np.testing.assert_array_equal(rotation, before[key][1])
+
+    def test_the_ported_mario_follows_the_original_through_a_minute_of_controls(self):
+        def box(name, position, half, climb=0.0):
+            corners = [[half[axis] if index >> axis & 1 else -half[axis] for axis in range(3)] for index in range(8)]
+            corners = [[x, y + climb * (x + half[0]), z] for x, y, z in corners]
+            sides = [[2, 6, 7], [2, 7, 3], [0, 1, 5], [0, 5, 4], [4, 5, 7], [4, 7, 6],
+                     [0, 2, 3], [0, 3, 1], [1, 3, 7], [1, 7, 5], [0, 4, 6], [0, 6, 2]]
+            return {"id": name, "position": position, "vertices": corners, "triangles": sides,
+                    "surfaces": ["SURFACE_DEFAULT"] * 12}
+
+        level = {
+            "schema_version": 1, "id": "n64", "name": "n64", "physics_profile": "mario64",
+            "spawn": {"position": [0, .45, 0], "yaw": 0}, "gravity": {"mode": "uniform", "vector": [0, -36, 0]},
+            "bounds": {"min": [-75, -20, -75], "max": [75, 80, 75]}, "max_steps": 10**6,
+            "meshes": [box("ground", [0, -1, 0], [70, 1, 70]), box("step", [6, .5, 3], [2, .5, 9]),
+                       box("ledge", [-6, 1.5, 0], [2, 1.5, 12]), box("wall", [0, 6, 9], [14, 6, 1]),
+                       box("roof", [0, 4, -9], [4, .5, 4]), box("slope", [18, -.45, -4], [9, .5, 7], .5)],
+            "player_physics": {"n64_body": True, "n64_like_libsm64": True},
+        }
+        random = np.random.default_rng(5)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "level.json"
+            path.write_text(json.dumps(level), encoding="utf-8")
+            with SM64Reference(path, ROM) as world:
+                neutral = np.zeros((1, 5), np.float32)
+                for _ in range(120):
+                    start = world.tick(neutral[0])
+                # libsm64 rounds the start; the simulator begins where it stood still.
+                level["spawn"]["position"] = (np.array(start["position"]) + [0, .45, 0]).tolist()
+                path.write_text(json.dumps(level), encoding="utf-8")
+                env = BatchEnv(path)
+                self.addCleanup(env.close)
+                for _ in range(120):
+                    env.step(neutral)
+                stick, held, worst = np.zeros(2), np.zeros(3, int), 0.0
+                for _ in range(1800):
+                    if random.random() < .08:
+                        angle = random.uniform(0, 2 * np.pi)
+                        stick = random.choice([1, 1, 1, .6, 0]) * np.array([np.cos(angle), np.sin(angle)])
+                    held = np.where(held > 0, held - 1, np.where(random.random(3) < [.08, .02, .03], random.integers(1, 12, 3), 0))
+                    control = np.array([*stick, *(held > 0)], np.float32)
+                    # libsm64's course is seen in a mirror.
+                    truth = world.tick(control * np.array([-1, -1, 1, 1, 1], np.float32))
+                    env.step(control[None])
+                    if env.terminated[0]:
+                        break
+                    here = np.array(env.state()["position"]) - [0, .45, 0]
+                    worst = max(worst, np.abs(here - truth["position"]).max())
+                self.assertLess(worst, .002)
+                self.assertGreater(np.linalg.norm(np.subtract(truth["position"], start["position"])), 1)
 
     def test_ping_pong_box_transports_idle_mario(self):
         level = {

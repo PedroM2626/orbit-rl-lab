@@ -171,10 +171,75 @@ impl State {
             let turn = Quat::from_axis_angle(normal, third * std::f32::consts::TAU / 3.0);
             let place = turn * ahead;
             // The floor counts by its height at his feet, even where the ring stands above them.
-            let rise = if rule.level { place.dot(up) } else { 0.0 };
+            let rise = if rule.ahead || rule.level {
+                place.dot(up)
+            } else {
+                0.0
+            };
             self.floor_hit(c, feet + place, 2.0 * rule.reach + rise)
                 .filter(|floor| floor.normal.dot(up) > STEEPEST && floor.distance >= rise)
         })
+    }
+
+    /// Keeps a run on the floor under the middle of his feet, with the tilt of the one that the rays
+    /// meet first (Mario::checkGround, `stance.ahead`): before a ramp he already runs along it, half a
+    /// metre early, and every frame takes him back down. `ends` says that a 60 Hz frame ends here.
+    /// Returns whether this decided.
+    pub(super) fn reads_ahead(
+        &mut self,
+        c: &CompiledLevel,
+        foot: crate::level::GalaxyFoot,
+        ends: bool,
+    ) -> bool {
+        let Some(rule) = foot.stance.filter(|rule| rule.ahead) else {
+            return false;
+        };
+        let up = self.up;
+        let radius = self.body_radius();
+        if ends {
+            self.position += std::mem::take(&mut self.drawn);
+        }
+        let feet = self.position - up * (radius - rule.reach);
+        let Some(floor) = self
+            .floor_hit(c, feet, rule.reach + LEVEL_DROP)
+            .filter(|floor| floor.normal.dot(up) > DRAWS_DOWN)
+        else {
+            return false;
+        };
+        if ends {
+            let tilt = std::mem::replace(&mut self.floor_normal, floor.normal);
+            let rays = self.stance_rays(c, rule);
+            let Some(hold) = rays.into_iter().flatten().next() else {
+                self.floor_normal = tilt;
+                return false;
+            };
+            self.floor_normal = hold.normal;
+            let height = floor.distance - rule.reach;
+            self.drawn = self.draws(rule, height, self.galaxy_walk.turn.lands(1));
+        }
+        self.grounded = true;
+        self.sinking = false;
+        self.support = floor.support;
+        self.ground_velocity = floor.velocity;
+        self.ground_props = floor.props;
+        self.foot_floor = Some((self.position - up * radius).dot(up));
+        true
+    }
+
+    /// How the next frame draws him to the floor `height` below his feet: along the game's own
+    /// gravity, which stands on the floor that holds him, but straight down for a while after a
+    /// landing (`lands`), and then bit by bit on a slope.
+    fn draws(&self, rule: GalaxyStance, height: f32, lands: bool) -> Vec3 {
+        const NEAR: f32 = 0.01;
+        let over = if lands { self.up } else { self.floor_normal };
+        let gap = height * over.dot(self.up);
+        if over.dot(self.floor_normal) > FLAT && gap.abs() < rule.reach {
+            over * if gap.abs() > NEAR { -gap } else { 0.0 }
+        } else if height >= rule.sink {
+            self.up * -rule.sink
+        } else {
+            Vec3::ZERO
+        }
     }
 
     /// Lands him, or keeps him on the floor that `center` does not see under the middle of his
@@ -212,7 +277,8 @@ impl State {
         // The floor right under him, as far as he goes down to it or climbs.
         let feet = self.position - up * (radius - rule.reach);
         // The high side of a slope lands him early, and he goes down to it from there.
-        let deep = rule.reach + if rule.level { LEVEL_DROP } else { rule.reach };
+        let high = rule.level || rule.ahead;
+        let deep = rule.reach + if high { LEVEL_DROP } else { rule.reach };
         let below = self
             .floor_hit(c, feet, deep)
             .filter(|floor| floor.normal.dot(up) > DRAWS_DOWN);
@@ -232,6 +298,11 @@ impl State {
             };
             self.position -= up * height.clamp(-step, step);
             self.sinking = height.abs() > step;
+            if rule.ahead && !walking {
+                let left = height - height.clamp(-step, step);
+                self.floor_normal = hold.normal;
+                self.drawn = self.draws(rule, left, true);
+            }
         } else {
             self.sinking = false;
             let deep = 1.0 - rule.reach;

@@ -33,6 +33,26 @@ pub(super) struct Turn {
     pub(super) steep: Option<f32>,
     /// The last frame turned on the spot, and the run starts one later.
     pub(super) waits: bool,
+    /// He turned on the spot during a spin that still holds him.
+    turned: bool,
+    lean: Lean,
+}
+/// How he leans with the floor; all zero without `stance.ahead`.
+#[derive(Clone, Copy, Debug, Default, serde::Serialize)]
+struct Lean {
+    /// Which way his head points (Mario + 0x1F0), and the normal of the plane in which the game
+    /// reads the stick (+ 0x398).
+    head: Vec3,
+    pad: Vec3,
+    /// The floor under him, and the direction that his head goes to.
+    floor: Vec3,
+    over: Vec3,
+    /// Where the camera looks; zero when the level does not say.
+    view: Vec3,
+    /// Frames in the air, of the last flight and since its landing.
+    air: u32,
+    flew: u32,
+    landed: u32,
 }
 /// What the turn does to the walk speed of the frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,7 +88,175 @@ fn blend(from: Vec3, to: Vec3, share: f32, up: Vec3) -> Vec3 {
     Quat::from_axis_angle(up, sign * gap * share) * from
 }
 
+/// How near the head comes to the floor's own direction in a frame: a tenth of the way, and a
+/// hundredth of it within 8 degrees (mRotateHeadVecSpeedByGravity).
+fn head_step(head: Vec3, floor: Vec3) -> f32 {
+    match head.dot(floor) {
+        along if along < 0.0 => 0.5,
+        along if along < 0.99 => 0.1,
+        _ => 0.01,
+    }
+}
+
 impl Turn {
+    /// Before a frame on `floor`, `flight` frames after the last one: his head goes to the floor's own
+    /// direction, or straight up in the air and for a while after a landing
+    /// (Mario::fixHeadFrontVecByGravity, getGravityVec). `view` is where the camera looks.
+    pub(super) fn leans(
+        &mut self,
+        up: Vec3,
+        floor: Vec3,
+        flight: u32,
+        pushed: bool,
+        view: Option<Vec3>,
+    ) {
+        const LONG: u32 = 120;
+        while self.lean.air < flight.min(LONG) {
+            self.flies(up, pushed, view);
+        }
+        let flight = std::mem::take(&mut self.lean.air);
+        self.lean.landed = if flight > 0 {
+            self.lean.flew = flight;
+            0
+        } else {
+            self.lean.landed.saturating_add(1)
+        };
+        if self.lean.head == Vec3::ZERO {
+            self.lean.head = up;
+            self.lean.pad = up;
+        }
+        let to = if self.lands(0) { up } else { floor };
+        self.heads(up, to, pushed);
+        self.lean.floor = floor;
+        self.lean.over = to;
+        self.lean.view = view.unwrap_or(Vec3::ZERO);
+    }
+    /// One frame in the air. The first ones, with that of the jump, still go by the floor he left.
+    pub(super) fn flies(&mut self, up: Vec3, pushed: bool, view: Option<Vec3>) {
+        const RISES: u32 = 7;
+        if self.lean.head == Vec3::ZERO {
+            self.lean = Lean {
+                head: up,
+                pad: up,
+                floor: up,
+                ..self.lean
+            };
+        }
+        self.lean.over = if self.lean.air < RISES {
+            self.lean.floor
+        } else {
+            up
+        };
+        self.lean.view = view.unwrap_or(Vec3::ZERO);
+        self.lean.air += 1;
+        self.heads(up, self.lean.over, pushed);
+    }
+    /// Where the level `stick` pushes him in the air (Mario::doAirWalk).
+    pub(super) fn steers(&self, up: Vec3, stick: Vec3) -> Vec3 {
+        let way = self.laid(up, stick);
+        way - self.lean.over * way.dot(self.lean.over)
+    }
+    /// Whether the game still stands him straight up `later` frames from now, after a landing.
+    pub(super) fn lands(&self, later: u32) -> bool {
+        // The first frames after a landing, and the shortest flight that counts.
+        const LANDS: u32 = 16;
+        const FLIES: u32 = 3;
+        self.lean.flew > FLIES && self.lean.landed + later < LANDS
+    }
+    /// One frame of his head, and of the plane in which the game reads the stick.
+    fn heads(&mut self, up: Vec3, to: Vec3, pushed: bool) {
+        let nearer = |from: Vec3, share: f32| {
+            let axis = from.cross(to);
+            if axis.length_squared() < 1e-12 {
+                return from;
+            }
+            blend(from, to, share, axis.normalize()).normalize()
+        };
+        // It works out the direction twice in a frame in which he runs.
+        for _ in 0..1 + pushed as u32 {
+            self.lean.pad = nearer(self.lean.pad, 0.1);
+        }
+        let old = self.lean.head;
+        let axis = old.cross(to);
+        let head = nearer(old, head_step(old, to));
+        if head == old {
+            return;
+        }
+        let front = self.leaned(up, self.front);
+        let side = old.cross(front);
+        self.lean.head = head;
+        let front = if axis.dot(front).abs() >= axis.dot(side).abs() {
+            head.cross(front).cross(head)
+        } else {
+            side.cross(head)
+        };
+        self.front = (front - up * front.dot(up)).normalize_or_zero();
+    }
+    fn head(&self, up: Vec3) -> Vec3 {
+        if self.lean.head == Vec3::ZERO {
+            up
+        } else {
+            self.lean.head
+        }
+    }
+    /// The level direction `way` in the plane that his body stands on.
+    pub(super) fn leaned(&self, up: Vec3, way: Vec3) -> Vec3 {
+        let head = self.head(up);
+        if head == up {
+            return way;
+        }
+        (way - up * (way.dot(head) / up.dot(head))).normalize_or_zero()
+    }
+    /// The direction in which he turns for the level `stick`, along the floor.
+    fn wanted(&self, up: Vec3, stick: Vec3) -> Vec3 {
+        let Lean { pad, floor, .. } = self.lean;
+        if pad == Vec3::ZERO || pad == up && floor == up {
+            return stick;
+        }
+        self.shadow(self.laid(up, stick))
+    }
+    /// The level `stick` as the game reads it (Mario::calcMoveDir).
+    fn laid(&self, up: Vec3, stick: Vec3) -> Vec3 {
+        let Lean { pad, view, .. } = self.lean;
+        if pad == Vec3::ZERO || pad == up {
+            return stick;
+        }
+        let ahead = (view - up * view.dot(up)).normalize_or_zero();
+        let way = if ahead == Vec3::ZERO {
+            stick - up * (stick.dot(pad) / up.dot(pad))
+        } else {
+            let right = ahead.cross(up);
+            let above = right.cross(view);
+            let [down, rises] = [view.dot(pad), above.dot(pad)];
+            let across = if down.abs() > rises.abs() {
+                (above * -down.signum()).cross(pad)
+            } else {
+                view.cross(pad) * rises.signum()
+            };
+            across.normalize_or(right) * stick.dot(right)
+                + pad.cross(right).normalize_or(ahead) * stick.dot(ahead)
+        };
+        way.normalize_or_zero() * stick.length()
+    }
+    /// `way` along the floor (Mario::calcShadowDir).
+    fn shadow(&self, way: Vec3) -> Vec3 {
+        let Lean { over, floor, .. } = self.lean;
+        let normal = if way.dot(over).abs() > way.dot(floor).abs() {
+            floor
+        } else {
+            over
+        };
+        (way - normal * way.dot(normal)).normalize_or_zero()
+    }
+    /// The level front that the direction `way` gives him (Mario::setFrontVecKeepUp).
+    fn faces(&self, up: Vec3, way: Vec3) -> Vec3 {
+        let head = self.head(up);
+        if head == up {
+            return (way - up * way.dot(up)).normalize_or_zero();
+        }
+        let front = head.cross(way).cross(head);
+        (front - up * front.dot(up)).normalize_or_zero()
+    }
     /// Starts again from the direction `front`, keeping what the stick did.
     pub(super) fn face(&mut self, front: Vec3) {
         self.front = front;
@@ -136,14 +324,10 @@ impl Turn {
         if pushed && (index[0] == 0 || index[1] == 0) && w < 0.05 && !self.slips && self.after == 0
         {
             // From a stand he faces the stick at once.
-            let turned = self.front.dot(wish) < 10f32.to_radians().cos();
-            if turned && (spins || shakes) && rule.waits {
-                // Galaxy 1 does not turn him on the spot before the spin ends.
-                self.waits = true;
-                self.stick = wish;
-                return Grip::Runs;
-            }
-            self.front = wish;
+            let turned = self.turned || self.front.dot(wish) < 10f32.to_radians().cos();
+            // In Galaxy 1 one who turned on the spot waits there for his spin to end.
+            self.turned = turned && (spins || shakes) && rule.waits;
+            self.front = self.faces(up, self.wanted(up, wish));
             if turned {
                 self.waits = rule.waits;
                 self.stick = wish;
@@ -151,7 +335,9 @@ impl Turn {
             }
         }
         let back = rule.slip_angle.cos();
-        let along = self.front.dot(wish);
+        let along = self
+            .shadow(self.leaned(up, self.front))
+            .dot(self.wanted(up, wish));
         let reversed = if self.ready > 0 {
             self.kept.dot(wish)
         } else {
@@ -199,7 +385,9 @@ impl Turn {
         if self.after > 0 {
             self.after -= 1;
             if self.stop == 0 {
-                self.front = blend(self.front, wish, rate.min(1.0), up);
+                let from = self.shadow(self.leaned(up, self.front));
+                let way = blend(from, self.wanted(up, wish), rate.min(1.0), self.head(up));
+                self.front = self.faces(up, way);
             }
             self.round = 0.0;
             self.turning = false;
@@ -226,8 +414,10 @@ impl Turn {
     fn steer(&mut self, rule: &GalaxyTurn, up: Vec3, stick: Vec3, index: u8) -> f32 {
         // The camera also moves a stick that is held still.
         const MOVED: f32 = 0.02;
-        let along = self.front.dot(self.wish);
-        let side = self.front.cross(self.wish).dot(up);
+        let front = self.shadow(self.leaned(up, self.front));
+        let wish = self.wanted(up, self.wish);
+        let along = front.dot(wish);
+        let side = front.cross(wish).dot(self.head(up));
         let round = self.stick.cross(stick).dot(up);
         if stick == Vec3::ZERO {
             self.round = 0.0;
@@ -275,24 +465,34 @@ impl Turn {
         }
     }
     fn step(&mut self, rule: &GalaxyTurn, up: Vec3, wish: Vec3, rate: f32) -> Vec3 {
+        let (front, wish) = (self.leaned(up, self.front), self.wanted(up, wish));
+        let head = self.head(up);
         if self.round != 0.0 {
-            return Quat::from_axis_angle(up, self.round * rule.round_step) * self.front;
+            let turn = Quat::from_axis_angle(head, self.round * rule.round_step);
+            return self.faces(up, turn * self.shadow(front));
         }
-        let gap = self.front.angle_between(wish);
+        let gap = front.angle_between(wish);
         if gap < 0.1 {
-            return wish;
+            return self.faces(up, wish);
         }
-        if straight_back(self.front, wish) {
+        if straight_back(front, wish) {
             self.count = 0;
         }
         if gap > rule.round_angle && self.count == rule.full_frames {
-            self.round = if self.front.cross(wish).dot(up) > 0.0 {
+            self.round = if front.cross(wish).dot(head) > 0.0 {
                 1.0
             } else {
                 -1.0
             };
         }
-        blend(self.front, wish, (rate / gap).min(1.0), up)
+        // Between two directions apart by nearly half a turn the way may lead over his head.
+        let over = straight_back(front, wish) || head == up && self.lean.over == Vec3::ZERO;
+        let axis = if over {
+            head
+        } else {
+            front.cross(wish).normalize_or(head)
+        };
+        self.faces(up, blend(front, wish, (rate / gap).min(1.0), axis))
     }
 }
 /// The level part of the game's world stick (Mario::calcWorldPadDir), which lies in the picture of

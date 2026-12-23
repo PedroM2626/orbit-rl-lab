@@ -166,16 +166,33 @@ def _motion_pose(item, time):
     return position, rotation
 
 
-def _native_transform(position, rotation):
+def _clock_angles(item, rotation):
+    """The three angles a Tick Tock Clock mechanism has in the game, which past a quarter turn no matrix tells."""
+    rest = _rotation(item.get("rotation", [0, 0, 0]))
+    turned = rest.T @ rotation
+    axis = rest.T @ np.asarray(item["motion"]["axis"], dtype=np.float64)
+    part = int(np.argmax(np.abs(axis)))
+    up, over = (part + 1) % 3, (part + 2) % 3
+    angles = [0.0, math.atan2(rest[0, 2], rest[2, 2]), 0.0]
+    angles[part] += math.atan2(turned[over, up], turned[up, up])
+    return angles
+
+
+def _native_transform(position, rotation, item=None):
     # libsm64's public API takes degrees, negates them into SM64 angles, then
     # constructs Ry * Rx * Rz. Decompose our matrix into that convention.
-    x = math.asin(float(np.clip(-rotation[1, 2], -1, 1)))
-    if abs(math.cos(x)) > 1e-7:
+    x = math.atan2(-rotation[1, 2], math.hypot(rotation[0, 2], rotation[2, 2]))
+    if item is not None and (item.get("motion") or {}).get("ttc"):
+        x, y, z = _clock_angles(item, rotation)
+    elif abs(math.cos(x)) > 1e-7:
         y, z = math.atan2(rotation[0, 2], rotation[2, 2]), math.atan2(rotation[1, 0], rotation[1, 1])
     else:
         y, z = math.atan2(-rotation[2, 0], rotation[0, 0]), 0.0
-    return _Transform((ct.c_float * 3)(*(float(v * 100) for v in position)),
-                      (ct.c_float * 3)(*[-math.degrees(a) for a in (x, y, z)]))
+    # The mechanisms stand on whole angles and on fractions of a unit that metres lose the last bits of. libsm64
+    # cuts angles and moved corners to whole numbers: a hair less than the true value would be one less.
+    turns = [(round(a / math.pi * 32768) + 0x8000) % 0x10000 - 0x8000 for a in (x, y, z)]
+    return _Transform((ct.c_float * 3)(*(round(float(v) * 100 * 512) / 512 for v in position)),
+                      (ct.c_float * 3)(*[-(t + math.copysign(.25, t) if t else 0) * 180 / 32768 for t in turns]))
 
 
 # libsm64 / decompilation action ids (include/sm64.h).
@@ -191,7 +208,7 @@ def _requirements_met(requires, coins, red_coins, stars, waypoints):
 
 
 class SM64Reference:
-    """One serialized native world. Actions: stick_x, stick_y, A, Z, unused.
+    """One serialized native world. Actions: stick_x, stick_y, A, Z, and B in a level with ``n64_body``.
 
     state() returns Mario's FEET in meters and velocity in meters/second. SM64
     reference geometry buffers are reused; no display, audio or renderer opens.
@@ -207,6 +224,7 @@ class SM64Reference:
         self._closed = True
         self.level_path = Path(level).resolve()
         self.level = json.loads(self.level_path.read_text(encoding="utf8"))
+        self._reads_b = bool((self.level.get("player_physics") or {}).get("n64_body"))
         if self.level.get("physics_profile", "mario64") not in ("mario64", "mario64_ds"):
             raise ValueError("libsm64 reference is an SM64 controller; Galaxy gravity/profiles are unsupported")
         if self.level.get("gravity_fields"):
@@ -318,7 +336,7 @@ class SM64Reference:
                 self._ttc_poses = self._ttc_clock.reset()
             for item, surfaces in self._dynamic_specs:
                 position, rotation = self._reference_pose(item, keep_steps / 30 * self.variant_data.get("time_scale", 1))
-                obj = _SurfaceObject(_native_transform(position, rotation), len(surfaces), surfaces)
+                obj = _SurfaceObject(_native_transform(position, rotation, item), len(surfaces), surfaces)
                 object_id = self.lib.sm64_surface_object_create(ct.byref(obj))
                 if object_id == 0xFFFFFFFF:
                     raise RuntimeError("libsm64 failed to create dynamic collision object")
@@ -354,12 +372,13 @@ class SM64Reference:
                 raise RuntimeError("Reference world is closed")
             self._input.stickX, self._input.stickY = float(action[0]), float(action[1])
             self._input.buttonA, self._input.buttonZ = int(action[2] > .5), int(action[3] > .5)
+            self._input.buttonB = int(self._reads_b and action[4] > .5)
             mechanism_time = (self.steps + 1) / 30 * self.variant_data.get("time_scale", 1)
             if self._ttc_clock is not None:
                 self._ttc_poses = self._ttc_clock.step()
             for object_id, (item, _) in zip(self._dynamic, self._dynamic_specs):
                 position, rotation = self._reference_pose(item, mechanism_time)
-                transform = _native_transform(position, rotation)
+                transform = _native_transform(position, rotation, item)
                 self.lib.sm64_surface_object_move(object_id, ct.byref(transform))
             self.lib.sm64_mario_tick(self._mario, ct.byref(self._input), ct.byref(self._state), ct.byref(self._geometry))
             self.steps += 1

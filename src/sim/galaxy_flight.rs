@@ -47,6 +47,8 @@ pub(super) struct Flight {
     ride: Option<Support>,
     /// A jump that turned him right round. He stops where it lands.
     pub(super) turns: bool,
+    /// The rise that steering along a slope gave him in the last frame. It moves him on the next.
+    lift: f32,
 }
 
 /// Share of a stick pulled back that counts after a jump that turned him right round.
@@ -74,6 +76,7 @@ impl Flight {
             still,
             ride: None,
             turns: false,
+            lift: 0.0,
         }
     }
     /// The jump that turns him right round (Mario::tryTurnJump) from a floor that moves him with
@@ -93,7 +96,7 @@ impl Flight {
             turns: true,
             ..Self::thrown(back * BACK + ride, back, 0)
         };
-        flight.control(law, stick, up, rise, Frame::default());
+        flight.control(law, stick, up, rise, Frame::default(), back);
         flight.out = flight.speed;
         flight
     }
@@ -109,7 +112,9 @@ impl Flight {
         up: Vec3,
         rise: f32,
         frame: Frame,
+        front: Vec3,
     ) -> Vec3 {
+        self.lift = 0.0;
         if self.still > 0 && !frame.spin {
             if self.frames > self.still {
                 self.still = 0;
@@ -119,8 +124,8 @@ impl Flight {
         }
         let mut stick = stick;
         if !frame.spin {
-            let along = stick.dot(self.front);
-            if !behind(up, self.front, stick) {
+            let along = stick.dot(front);
+            if !behind(up, front, stick) {
                 let kind = !frame.long as usize;
                 let begin = if self.ride.is_some() {
                     law.carried_drag_after
@@ -142,7 +147,7 @@ impl Flight {
                 } else {
                     law.pull * left / law.pull_frames as f32
                 };
-                stick += self.front * (along * (pull - 1.0));
+                stick += front * (along * (pull - 1.0));
             }
             let against = stick
                 .normalize_or_zero()
@@ -161,9 +166,11 @@ impl Flight {
         } else {
             law.top_speed
         };
-        self.speed = (self.speed + stick * gain).clamp_length_max(cap);
+        self.lift = stick.dot(up) * gain;
+        let level = stick - up * stick.dot(up);
+        self.speed = (self.speed + level * gain).clamp_length_max(cap);
         self.frames += 1;
-        stick
+        level
     }
 }
 
@@ -232,8 +239,18 @@ impl State {
         let drifts = planar.length_squared() > 1e-6;
         self.galaxy_walk.hold(stick.length().min(1.0), drifts);
         // In the air a camera that looks down shortens the stick along its view (calcMoveDir).
-        let view = self.foot_rules.and_then(|foot| foot.view);
+        let view = self.pictured();
         let stick = seen_pad(up, view, stick, false);
+        let leans = self.leans();
+        let looks = self.foot_rules.and_then(|foot| foot.view);
+        // One more frame of his body, with the stick and the front that the slope leaves him.
+        let slants = |turn: &mut super::galaxy_turn::Turn, front: Vec3| {
+            if !leans {
+                return (stick, front);
+            }
+            turn.flies(up, stick != Vec3::ZERO, looks);
+            (turn.steers(up, stick), turn.leaned(up, front))
+        };
         let mut flight = self.galaxy_flight.unwrap_or_else(|| {
             let ride = self.galaxy_ride.take();
             let jump = self.airborne_from_jump || self.long_jump;
@@ -279,13 +296,15 @@ impl State {
                 still: std::mem::take(&mut self.steep_still),
                 ride: ride.filter(|_| jump).map(|ride| ride.support),
                 turns: false,
+                lift: 0.0,
             };
             // The frame of the takeoff itself already steers.
             let frame = Frame {
                 long: self.long_jump,
                 ..Frame::default()
             };
-            flight.control(&law, stick, up, rise, frame);
+            let (slanted, leaned) = slants(&mut self.galaxy_walk.turn, front);
+            flight.control(&law, slanted, up, rise, frame, leaned);
             flight.out = planar;
             flight
         });
@@ -330,9 +349,11 @@ impl State {
             self.ray_distance(c, self.position, -up, reach) < reach
         };
         let moving = flight.speed;
+        let lift = flight.lift;
+        let (slanted, leaned) = slants(&mut self.galaxy_walk.turn, flight.front);
         let lean = flight.control(
             &law,
-            stick,
+            slanted,
             up,
             rise,
             Frame {
@@ -340,10 +361,11 @@ impl State {
                 spin: spin.is_some(),
                 near_floor,
             },
+            leaned,
         );
         flight.out = moving + if falling { lean * law.lean } else { Vec3::ZERO };
         self.galaxy_flight = Some(flight);
-        flight.out
+        flight.out + up * lift
     }
 }
 
@@ -365,6 +387,7 @@ mod tests {
             still: 0,
             ride: None,
             turns: false,
+            lift: 0.0,
         }
     }
     /// The jump vector after `n` frames of a held stick, falling, in units per frame.
@@ -375,7 +398,7 @@ mod tests {
             ..Frame::default()
         };
         for _ in 0..n {
-            state.control(&law, stick, Vec3::Y, -1.0, frame);
+            state.control(&law, stick, Vec3::Y, -1.0, frame, state.front);
         }
         state.speed.length() / UNIT
     }
@@ -401,10 +424,24 @@ mod tests {
         let law = GalaxyFlight::default();
         let mut state = flight(Vec3::NEG_Z * 6.0, 100);
         state.ride = Some(Support::Platform(0));
-        state.control(&law, Vec3::NEG_Z, Vec3::Y, -1.0, Frame::default());
+        state.control(
+            &law,
+            Vec3::NEG_Z,
+            Vec3::Y,
+            -1.0,
+            Frame::default(),
+            state.front,
+        );
         assert!(state.speed.length() > 6.0);
         state.ride = None;
-        state.control(&law, Vec3::NEG_Z, Vec3::Y, -1.0, Frame::default());
+        state.control(
+            &law,
+            Vec3::NEG_Z,
+            Vec3::Y,
+            -1.0,
+            Frame::default(),
+            state.front,
+        );
         assert!(state.speed.length() < 6.0);
     }
 

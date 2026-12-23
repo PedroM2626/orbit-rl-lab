@@ -31,7 +31,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import import_sm64 as static  # noqa: E402
-from sm64_responses import add_source_player  # noqa: E402
+from sm64_responses import add_game_body, add_source_player  # noqa: E402
 import import_sm64_dynamic as dynamic  # noqa: E402
 
 FPS = 30.0
@@ -477,11 +477,15 @@ def main(argv=None):
     parser.add_argument("--scale", type=float, default=.01)
     parser.add_argument("--origin-url", help="Optional plain repository blob URL prefix for source-file provenance")
     parser.add_argument("--active-enemies",action="store_true",help="Add reference AI for decoded enemy placements")
+    parser.add_argument("--game-body", action="store_true",
+                        help="Move the player as the game does (player_physics.n64_body) instead of with the approximations")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     try:
         document = import_rr(args.source, scale=args.scale, version=args.version, origin_url=args.origin_url)
         add_source_player(document, args.source, args.scale)
+        if args.game_body:
+            add_game_body(document)
         if args.active_enemies:
             from enemy_ai_catalog import add_n64_actors
             add_n64_actors(document)

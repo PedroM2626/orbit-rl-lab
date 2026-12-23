@@ -296,6 +296,8 @@ proofs remain open. DS profiles now use the local BMD and BCA data when present.
   open-loop `--measured-crawl` routes passed 8/8 on Double Time (2,626 controls) and
   Center (7,231 controls; [evidence](../benchmarks/galaxy_fidelity_wrap_and_routes_20261206.json)).
   Slopes, partial-stick starts, and vertical motion on crouch release remain open.
+- Center of the Universe with the game's rules (23 December, [record](../benchmarks/center_physics_20261223.json)): open are the phases of fire bars, lava,
+  Thwomps and Dry Bones on rails, which depend on what the camera showed, one early change of gravity near (185, -25, 1217), and a network trained on this version.
 - Complete launch-star steering, exact matrix/transform blending, and remaining
   camera/animation details.
 - Double Time Yoshi: `--measured-yoshi-flutter`, `--measured-yoshi-tongue`, and
@@ -509,6 +511,8 @@ Rico Ex0's `RollBlockY` ([comparison](../benchmarks/rico_ex0_rotation_candidate_
 
 ## 6. N64 TTC and other imported levels
 
+- The game's own Mario (`n64_body`, 23 December, [comparison](SM64_REFERENCE.md#the-games-own-mario-23-december-2026)) is not on in any committed
+  level. Open: routes and networks with it, a check against the cartridge in an emulator where libsm64 differs from it, water, caps, shells and cannons.
 - Generalize N64 random-clock strategy to single-attempt controllers across missions and
   held-out seeds. Roll into the Cage achieved 8/8 on held-out seeds 16–23 using bounded
   retries/waits ([per-seed results](../benchmarks/ttc_n64_random_cage_held_out_20261128.json));

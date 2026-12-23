@@ -1,0 +1,466 @@
+{
+ "date": "2026-12-23",
+ "subject": "Super Mario 64: the ported Mario (player_physics.n64_body, compared with n64_like_libsm64) against libsm64",
+ "clock": {
+  "tool": "tools/compare_sm64_clock.py --starts 240 --seed 7",
+  "controls": 60,
+  "meaning": "random buttons (stick, A, B, Z) for two seconds from random floors of Tick Tock Clock, no correction",
+  "results": {
+   "star_01_slow": {
+    "ported": {
+     "starts": 215,
+     "within_1_cm_after": {
+      "5": 1.0,
+      "15": 0.9955,
+      "30": 0.9955,
+      "60": 1.0
+     },
+     "never_1_cm_apart": [
+      214,
+      215
+     ],
+     "never_1_cm_apart_by_floor": {
+      "clock_hand": [
+       15,
+       15
+      ],
+      "cog": [
+       12,
+       12
+      ],
+      "course": [
+       129,
+       129
+      ],
+      "elevator": [
+       20,
+       20
+      ],
+      "moving_bar": [
+       11,
+       11
+      ],
+      "pendulum": [
+       3,
+       3
+      ],
+      "pit_block": [
+       9,
+       9
+      ],
+      "rotating_solid": [
+       11,
+       12
+      ],
+      "spinner": [
+       4,
+       4
+      ]
+     }
+    },
+    "older_rules": {
+     "starts": 193,
+     "within_1_cm_after": {
+      "5": 0.917,
+      "15": 0.7358,
+      "30": 0.6584,
+      "60": 0.4818
+     },
+     "never_1_cm_apart": [
+      88,
+      193
+     ],
+     "never_1_cm_apart_by_floor": {
+      "clock_hand": [
+       8,
+       14
+      ],
+      "cog": [
+       0,
+       11
+      ],
+      "course": [
+       65,
+       120
+      ],
+      "elevator": [
+       6,
+       18
+      ],
+      "moving_bar": [
+       3,
+       12
+      ],
+      "pendulum": [
+       1,
+       4
+      ],
+      "pit_block": [
+       4,
+       7
+      ],
+      "rotating_solid": [
+       1,
+       7
+      ]
+     }
+    }
+   },
+   "star_01_fast": {
+    "ported": {
+     "starts": 209,
+     "within_1_cm_after": {
+      "5": 1.0,
+      "15": 1.0,
+      "30": 1.0,
+      "60": 1.0
+     },
+     "never_1_cm_apart": [
+      209,
+      209
+     ],
+     "never_1_cm_apart_by_floor": {
+      "clock_hand": [
+       15,
+       15
+      ],
+      "cog": [
+       13,
+       13
+      ],
+      "course": [
+       129,
+       129
+      ],
+      "elevator": [
+       21,
+       21
+      ],
+      "moving_bar": [
+       12,
+       12
+      ],
+      "pendulum": [
+       3,
+       3
+      ],
+      "pit_block": [
+       9,
+       9
+      ],
+      "rotating_solid": [
+       5,
+       5
+      ],
+      "spinner": [
+       2,
+       2
+      ]
+     }
+    },
+    "older_rules": {
+     "starts": 184,
+     "within_1_cm_after": {
+      "5": 0.8476,
+      "15": 0.7337,
+      "30": 0.6573,
+      "60": 0.4799
+     },
+     "never_1_cm_apart": [
+      85,
+      184
+     ],
+     "never_1_cm_apart_by_floor": {
+      "clock_hand": [
+       1,
+       14
+      ],
+      "cog": [
+       0,
+       9
+      ],
+      "course": [
+       68,
+       120
+      ],
+      "elevator": [
+       7,
+       19
+      ],
+      "moving_bar": [
+       4,
+       9
+      ],
+      "pendulum": [
+       0,
+       1
+      ],
+      "pit_block": [
+       4,
+       7
+      ],
+      "rotating_solid": [
+       1,
+       5
+      ]
+     }
+    }
+   },
+   "star_01_random": {
+    "ported": {
+     "starts": 215,
+     "within_1_cm_after": {
+      "5": 1.0,
+      "15": 1.0,
+      "30": 1.0,
+      "60": 1.0
+     },
+     "never_1_cm_apart": [
+      215,
+      215
+     ],
+     "never_1_cm_apart_by_floor": {
+      "clock_hand": [
+       16,
+       16
+      ],
+      "cog": [
+       11,
+       11
+      ],
+      "course": [
+       130,
+       130
+      ],
+      "elevator": [
+       21,
+       21
+      ],
+      "moving_bar": [
+       12,
+       12
+      ],
+      "pendulum": [
+       4,
+       4
+      ],
+      "pit_block": [
+       9,
+       9
+      ],
+      "rotating_solid": [
+       8,
+       8
+      ],
+      "spinner": [
+       4,
+       4
+      ]
+     }
+    }
+   },
+   "star_01_stopped": {
+    "ported": {
+     "starts": 235,
+     "within_1_cm_after": {
+      "5": 1.0,
+      "15": 1.0,
+      "30": 1.0,
+      "60": 1.0
+     },
+     "never_1_cm_apart": [
+      235,
+      235
+     ],
+     "never_1_cm_apart_by_floor": {
+      "clock_hand": [
+       16,
+       16
+      ],
+      "cog": [
+       12,
+       12
+      ],
+      "course": [
+       130,
+       130
+      ],
+      "elevator": [
+       21,
+       21
+      ],
+      "moving_bar": [
+       11,
+       11
+      ],
+      "pendulum": [
+       14,
+       14
+      ],
+      "pit_block": [
+       9,
+       9
+      ],
+      "rotating_solid": [
+       12,
+       12
+      ],
+      "spinner": [
+       10,
+       10
+      ]
+     }
+    }
+   }
+  }
+ },
+ "courses": {
+  "tool": "tools/compare_sm64_courses.py",
+  "seeds": 40,
+  "controls_per_seed": 450,
+  "meaning": "Controls followed before the simulator and libsm64 are the limit apart, summed over the seeds.",
+  "never_apart_metres": 0.1,
+  "results": {
+   "sm64_ccm_slide_original": {
+    "level_sha256": "cb9686a8200cba25239c1e01585b2c0481df47d19d42d393f6dc3b82bb4ed5ea",
+    "default": {
+     "0.1": 345,
+     "0.5": 624,
+     "2.0": 1335
+    },
+    "shipped": {
+     "0.1": 922,
+     "0.5": 1389,
+     "2.0": 2908
+    },
+    "body": {
+     "0.1": 17761,
+     "0.5": 17761,
+     "2.0": 17761
+    },
+    "body_never_0.1_m_apart": [
+     40,
+     40
+    ],
+    "seeds_followed_0.5": {
+     "shipped_longer": 40,
+     "shipped_shorter": 0,
+     "equal": 0
+    }
+   },
+   "sm64_lll_volcano_original": {
+    "level_sha256": "72bf2bb613148e8cf81723abd385fda87060b4180e8fc9b2d9f415e79b7f4756",
+    "default": {
+     "0.1": 430,
+     "0.5": 568,
+     "2.0": 1122
+    },
+    "shipped": {
+     "0.1": 2699,
+     "0.5": 3347,
+     "2.0": 5064
+    },
+    "body": {
+     "0.1": 8255,
+     "0.5": 8255,
+     "2.0": 8255
+    },
+    "body_never_0.1_m_apart": [
+     40,
+     40
+    ],
+    "seeds_followed_0.5": {
+     "shipped_longer": 40,
+     "shipped_shorter": 0,
+     "equal": 0
+    }
+   },
+   "sm64_princess_secret_slide_original": {
+    "level_sha256": "854d2d72f250331207339d10473b51706927b4ba73747f5a7c001a55d236335b",
+    "default": {
+     "0.1": 346,
+     "0.5": 620,
+     "2.0": 1327
+    },
+    "shipped": {
+     "0.1": 922,
+     "0.5": 1377,
+     "2.0": 2817
+    },
+    "body": {
+     "0.1": 18000,
+     "0.5": 18000,
+     "2.0": 18000
+    },
+    "body_never_0.1_m_apart": [
+     40,
+     40
+    ],
+    "seeds_followed_0.5": {
+     "shipped_longer": 40,
+     "shipped_shorter": 0,
+     "equal": 0
+    }
+   },
+   "sm64_rainbow_ride_original": {
+    "level_sha256": "0fcd42369a37029853441d3d824af5d07b11f207b23a844b3a7981eede62485b",
+    "default": {
+     "0.1": 430,
+     "0.5": 568,
+     "2.0": 1161
+    },
+    "shipped": {
+     "0.1": 6584,
+     "0.5": 6992,
+     "2.0": 8175
+    },
+    "body": {
+     "0.1": 8344,
+     "0.5": 8344,
+     "2.0": 8344
+    },
+    "body_never_0.1_m_apart": [
+     40,
+     40
+    ],
+    "seeds_followed_0.5": {
+     "shipped_longer": 40,
+     "shipped_shorter": 0,
+     "equal": 0
+    }
+   },
+   "sm64_ttm_slide_original": {
+    "level_sha256": "636512d344e352b212eb5fb4188438f42721cbf6af8d1619c3b1b52a6c701256",
+    "default": {
+     "0.1": 346,
+     "0.5": 624,
+     "2.0": 1289
+    },
+    "shipped": {
+     "0.1": 922,
+     "0.5": 1377,
+     "2.0": 2837
+    },
+    "body": {
+     "0.1": 17850,
+     "0.5": 17850,
+     "2.0": 17850
+    },
+    "body_never_0.1_m_apart": [
+     40,
+     40
+    ],
+    "seeds_followed_0.5": {
+     "shipped_longer": 40,
+     "shipped_shorter": 0,
+     "equal": 0
+    }
+   }
+  }
+ },
+ "limits": [
+  "libsm64 is a port of the decompilation, not the cartridge; the rules that differ from it are not checked against a console",
+  "no water, caps, shells or cannons",
+  "enemies, items and missions are those of the simulator"
+ ]
+}

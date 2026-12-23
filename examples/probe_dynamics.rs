@@ -22,6 +22,9 @@ struct Sample {
     up: Vec3,
     grounded: Option<bool>,
     action: [f32; 5],
+    /// Health in the game. Without it, hits that only the simulator gives add up along the route.
+    #[serde(default)]
+    health: Option<u32>,
     /// Scripted motion in the game, such as a cutscene. Copies do not cross it.
     #[serde(default)]
     skip: bool,
@@ -40,6 +43,11 @@ fn follow(state: &mut State, sample: &Sample) {
     if let Some(grounded) = sample.grounded {
         state.grounded = grounded;
     }
+    if let Some(health) = sample.health {
+        state.health = health.max(1);
+        state.max_health = state.max_health.max(health);
+    }
+    state.follow_hits();
     state.terminated = false;
     state.truncated = false;
 }
@@ -128,6 +136,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         "position": copy.position - centre(target),
                         "velocity": copy.velocity - target.velocity,
                         "simulated": copy.velocity,
+                        "health": copy.health,
                         "grounded": copy.grounded,
                         "dead": copy.terminated && !copy.success,
                     }));

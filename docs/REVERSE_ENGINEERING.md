@@ -616,3 +616,47 @@ Known gaps: a run along the ridge of a prism, where he now sinks 0.1 m per contr
 the ledge hang and two false stops under a roof. Networks trained before
 22 December 2026, 18:30, learned without the rules of the sixth round, and before 22:00 without those of the seventh. The results of those trained after it are in
 [EMULATOR_COMPLETIONS](EMULATOR_COMPLETIONS.md#networks-trained-only-in-the-simulator-22-december-2026).
+
+### Gravities, ramps, enemies and hits of Center of the Universe, 23 December 2026
+
+Center of the Universe is a level of the first game with what the other two do not have: ten gravities that move, ramps and
+the inside of cylinders, Dry Bones, Bullet Bills, Thwomps, lava and fire. Sixty short button sequences
+and a whole recorded run up to Bowser's entrance (8,711 controls) were compared with the simulator, and each
+difference was looked up in Petari. The rules are options of the [level format](LEVELS.md): `galaxy_foot.stance.ahead`,
+`galaxy_gravity`, `galaxy_blow`, `galaxy_actor`, `drop_cycle` and `camera_path`.
+
+- **Ramps** (`Mario::checkGround`, `Mario::calcWorldPadDir`). On the ground the game's gravity is the normal of the first ray around his feet
+  that meets a floor, and the first ray is the one ahead of him. His head follows it by a tenth per frame, and the stick is
+  laid on the plane of his body. While he runs down a ramp he is drawn to it along that direction, 5 cm per frame in the first
+  16 frames after a landing. An ordinary jump leaves along his leaned front. A long jump and a backflip do not.
+- **Gravity** (`MarioActor::updateGravityVec`). It is read at his feet and 0.6 m above them. When the two differ, the one nearer to the last
+  gravity counts. A turn of 72 degrees or more in one frame holds the new gravity for 15 frames, takes his rise and fall away and halves his
+  speed. A rail that carries a gravity always takes whole frames for a leg.
+- **Dry Bones and Bullet Bills** (`Karon.cpp`, `HomingKiller.cpp`). Their states, speeds, turns and the switches of the cannons are those of
+  the code. In the recorded run each cannon shoots, turns and bursts within one to three controls of the game.
+- **Hits** (`MarioDamage.cpp`, `MarioFaint.cpp`, `MarioActor::reactionPunch`). A blow throws him back at 9 units per frame and up at 15; on his feet
+  he slides back at 15. A stomp gives 19 units, 23 with the button held. A spin that hits an enemy stops him for 5 frames and then lifts him.
+- **Fire** (`Mario::doFireDance`). Lava floors, lava bodies and fire bars throw him straight up at 40 units per frame. The simulator does
+  this one or two frames before the game, which leaves a constant 0.4 m.
+- **Thwomps** (`Dossun.cpp`). 102 frames above, 21 falling, 121 on the ground and 61 rising. They are solid, and Bullet Bills burst on them.
+- **Camera.** It turns with the course, and the game judges the stick in its picture: the margin of a slanted stick, a stick pulled back in the
+  air, the jump that turns him round. The simulator now takes the direction from the nearest point of a recorded run.
+- **Timers and areas.** An area that holds a switch turns it off in every frame while he is outside it. A `TimerSwitch` on the same switch then has no lasting
+  effect, which the simulator had missed: the cannons of the last bridge shot all the time.
+
+| Center of the Universe | Before | After |
+|---|---:|---:|
+| Whole run, half of the windows after 15 controls (0.5 s) end within | 0.139 m | 0.109 m |
+| Whole run, nine tenths after 15 controls | 1.503 m | 1.208 m |
+| Whole run, half of the windows after 30 controls (1 s) | 0.322 m | 0.272 m |
+| Sixty sequences from the start, median at the end | 0.079 m | 0.028 m |
+| Sixty sequences from the start, mean at the end | 0.305 m | 0.163 m |
+
+Six of the eight hits of the recorded run also happen in the simulator at the same place, within 11 controls ([record](../benchmarks/center_physics_20261223.json)).
+`tools/center_profile.py` writes the level with all of this.
+
+The rules were found on these recordings, so the table does not measure a new run. It leaves out the fire bars, whose phase in the game depends on how
+long each one was on the screen. The same holds for the lava bodies, the Dry Bones on rails and the Thwomps: their speeds, reach and switches follow the game,
+but where each one is when he arrives does not, so training must vary it. A Dry Bones on a rail starts anywhere on it when the level has a random phase.
+Other known gaps: one jump from gravity to gravity near (185, -25, 1217), where the simulator turns three controls early, two short stretches after hits, air control while gravity
+turns, and the start of a burn. No network has been trained on this version yet, and none that was trained only in the simulator has finished the course.

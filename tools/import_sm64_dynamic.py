@@ -19,10 +19,10 @@ from urllib.parse import quote, urlparse
 
 try:
     from . import import_sm64 as static
-    from .sm64_responses import add_source_player
+    from .sm64_responses import add_game_body, add_source_player
 except ImportError:
     import import_sm64 as static
-    from sm64_responses import add_source_player
+    from sm64_responses import add_game_body, add_source_player
 
 TAU = math.tau
 FPS = 30.0
@@ -172,7 +172,20 @@ def source_commit(source):
         return None
 
 
-def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=None, rom=None):
+def poles_of(script, scale, constants):
+    """The poles of the level script: the one the clock has stands 860 units tall next to the first star's cage."""
+    poles = []
+    for call in static.calls(script.read_text(encoding="utf-8-sig")):
+        if call.name == "OBJECT" and call.args[8:9] == ["bhvPoleGrabbing"]:
+            height = constants.value(call.args[7].partition("(")[2].rstrip(")")) * 10
+            poles.append({"id": f"ttc_pole_{call.line:03d}", "radius": round(80 * scale, 6), "height": height * scale,
+                          "position": [round(constants.value(value) * scale, 6) for value in call.args[1:4]],
+                          "source": {"script_file": "levels/ttc/script.c", "script_line": call.line, "behavior": "bhvPoleGrabbing",
+                                     "hitbox_height_units": height}})
+    return poles
+
+
+def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=None, rom=None, game_body=False):
     source = Path(source).resolve()
     if not source.is_dir():
         raise static.ImportFailure(f"Source checkout not found: {source}")
@@ -360,6 +373,9 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
         document["provenance"]["source_rom"] = {"filename": rom.name, "bytes": rom.stat().st_size,
             "sha256": digest.hexdigest(), "source_match_validated": False,
             "notice": "User-supplied provenance reference only. Geometry is read from the source checkout; this importer does not execute, extract or validate the ROM."}
+    if game_body:
+        add_game_body(document)
+        document["poles"] = poles_of(ttc / "script.c", scale, constants)
     metadata.update(original_dynamic_geometry=True, original_dynamic_actor_behavior=False,
                     reference_motion_classification="ported_mechanism", source_clock_settings=list(clocks))
     metadata["limitations"] = [
@@ -372,6 +388,9 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
         "Poles, camera, enemy state machines, box punches/dives and spawned-coin physics remain partial or unsupported.",
         "Mission completion and all traversability routes require validation; original collision data does not imply complete game fidelity.",
     ]
+    if game_body:
+        metadata["limitations"][0] = ("Original C collision arrays and macro placements are preserved in meters; TTC mechanism kinematics and "
+                                      "the player's movement and collision (n64_body) are ported at 30 Hz.")
     return document
 
 
@@ -384,11 +403,14 @@ def main(argv=None):
     parser.add_argument("--scale", type=float, default=.01)
     parser.add_argument("--clock", choices=("all", *CLOCKS), default="all")
     parser.add_argument("--origin-url", help="Optional plain repository blob URL prefix for source-file provenance")
+    parser.add_argument("--game-body", action="store_true",
+                        help="Move the player as the game does (player_physics.n64_body) instead of with the approximations, and add the clock's pole")
     parser.add_argument("--force", action="store_true", help="Atomically replace an existing output file")
     args = parser.parse_args(argv)
     try:
         clocks = CLOCKS if args.clock == "all" else (args.clock,)
-        document = import_ttc(args.source, scale=args.scale, clocks=clocks, base_level=args.base_level, origin_url=args.origin_url, rom=args.rom)
+        document = import_ttc(args.source, scale=args.scale, clocks=clocks, base_level=args.base_level, origin_url=args.origin_url, rom=args.rom,
+                              game_body=args.game_body)
         static.write_atomic(args.output, document, force=args.force)
         report = document["metadata"]["import_report"]
         print(f"Wrote {args.output}: {len(document['meshes'])} collision meshes, {report['dynamic_collision_instances']} source placements, {len(document['variants'])} variants.")

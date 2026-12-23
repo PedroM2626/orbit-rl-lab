@@ -55,6 +55,7 @@ def samples(rows):
             velocity=[v * SPEED for v in row["velocity"]], up=up, grounded=row["grounded"],
             action=[dot(heading, axes[0]), dot(heading, axes[1]), float("jump" in keys), float("crouch" in keys),
                     float("spin" in keys)],
+            health=row.get("health"),
             skip=row["grounded"] is None or moved > max(1.5, 3 * speed)))
     return result
 

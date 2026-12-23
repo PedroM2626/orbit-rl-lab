@@ -57,14 +57,35 @@ impl State {
         else {
             return;
         };
-        if props.burning && self.lava_boosts(c) {
+        if self.n64_driven.is_some() {
+            // The game's own Mario burns by the floor and the walls he finds.
+        } else if props.burning && self.lava_boosts(c) {
             // Floors burn at the next control; only a flight burns on a wall.
             if !self.grounded && normal.dot(self.up).abs() < 0.25 {
                 self.lava_wall = Some(normal);
             }
-        } else {
+        } else if !(props.burning && self.galaxy_ignites(c)) {
             self.damage(normal);
         }
+    }
+    /// The lava floor under his foot (Mario::damageFloorCheck). His body does not reach it.
+    pub(super) fn galaxy_floor_burns(&mut self, c: &CompiledLevel) {
+        if self.foot_rules.is_some() && self.grounded && self.ground_props.burning {
+            self.galaxy_ignites(c);
+        }
+    }
+    /// Lava and fire throw Galaxy's Mario straight up (Mario::doFireDance).
+    fn galaxy_ignites(&mut self, c: &CompiledLevel) -> bool {
+        let rule = c.level.player_physics.and_then(|p| p.galaxy_blow);
+        if !rule.is_some_and(|rule| rule.fire) {
+            return false;
+        }
+        if self.galaxy_burn.is_none() && self.invulnerable <= 0.0 {
+            self.galaxy_blow = None;
+            self.galaxy_wall_reset();
+            self.start_galaxy_burn(0.01);
+        }
+        true
     }
     fn burn(&mut self, c: &CompiledLevel) {
         if self.avatar.invincible() {
@@ -113,7 +134,9 @@ impl State {
     /// Handles flame contact (`fire_bar`, `flame_jet`, `bouncing_fireball`).
     pub(super) fn flame_damage(&mut self, c: &CompiledLevel, direction: Vec3) {
         if !c.level.player_physics.is_some_and(|p| p.n64_flame_burn) {
-            self.damage(direction);
+            if !self.galaxy_ignites(c) {
+                self.damage(direction);
+            }
             return;
         }
         if self.invulnerable > 0.0

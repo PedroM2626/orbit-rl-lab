@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import import_sm64 as base  # noqa: E402
-from sm64_responses import add_source_player  # noqa: E402
+from sm64_responses import add_game_body, add_source_player  # noqa: E402
 
 SCALE = 0.01
 COIN_PRESETS = {"macro_yellow_coin_1", "macro_yellow_coin_2"}
@@ -209,6 +209,8 @@ def main(argv=None):
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("levels"))
     parser.add_argument("--only", nargs="+", choices=[s["id"] for s in SLIDES])
+    parser.add_argument("--game-body", action="store_true",
+                        help="Move the player as the game does (player_physics.n64_body) instead of with the approximations")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -216,6 +218,8 @@ def main(argv=None):
             if args.only and spec["id"] not in args.only:
                 continue
             level = add_source_player(build_slide(spec, args.source), args.source, SCALE)
+            if args.game_body:
+                add_game_body(level)
             target = args.output_dir / f"sm64_{spec['id']}_original.json"
             base.write_atomic(target, level, args.force)
             print(f"{target}: {len(level['meshes'])} meshes, {level['metadata']['coins']} coins, finish at {[round(v, 1) for v in level['collectibles'][-1]['position']]}")

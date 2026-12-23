@@ -96,6 +96,8 @@ gravity of 36 m/s² (they had 25 m/s² and the simulator's default player) and t
 eight [source player responses](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026)
 that Tick Tock Clock already had. `sm64_rainbow_ride_static.json` comes from the
 generic importer, which adds them with `--source-player`.
+With `--game-body` the importers write [the game's own Mario](SM64_REFERENCE.md#the-games-own-mario-23-december-2026)
+instead of these responses. No committed course uses it yet.
 `ttc_sm64_static.json`, the base of the comparison tools, and the authored
 courses keep their physics.
 

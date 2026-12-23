@@ -1090,6 +1090,40 @@ python tools/compare_sm64_run.py --mesh-edge-held-out-matrix --physics-from leve
 `--mesh-edge-matrix` runs the first set.
 [Triangle edge evidence](../benchmarks/n64_triangle_edges_20261130.json).
 
+### The game's own Mario (23 December 2026)
+
+The sections above add one measured rule at a time to the simulator's own controller. `player_physics.n64_body` replaces that controller. It is
+Mario of the decompilation, function by function, in the game's units and angles: the ground, air, crouch, ledge, pole, slide, knock-back
+and burning actions, the animations that decide when an action ends, and the searches for floors, ceilings and walls over whole
+units (`src/sim/n64_motion.rs`, `src/sim/n64_body.rs`). Moving floors, pendulums and treadmills carry him as `platform_displacement.c` does.
+
+Two comparisons with libsm64 check it. Both sides get the same random buttons, with A, B, Z and a changing stick, and are followed without correction:
+
+| Random buttons, no correction | Older rules | Ported Mario |
+|---|---:|---:|
+| Tick Tock Clock, slow clock, 2 s: never 1 cm apart | 88 of 193 | 214 of 215 |
+| Tick Tock Clock, fast clock, 2 s: never 1 cm apart | 85 of 184 | 209 of 209 |
+| Tick Tock Clock, random clock, 2 s: never 1 cm apart | not run | 215 of 215 |
+| Tick Tock Clock, stopped clock, 2 s: never 1 cm apart | not run | 235 of 235 |
+| Five other courses, 40 runs each: controls until they are 10 cm apart, summed | 12,049 | 70,210 |
+| The same runs: never 10 cm apart in up to 15 s | not counted | 200 of 200 |
+
+The older rules have no button B, so their runs go without it. [Every course and floor](../benchmarks/n64_body_20261223.json).
+
+libsm64 differs from the cartridge in a few places: it takes the highest floor instead of the first one in the game's list, carries Mario with everything
+that moves except treadmills, and never crushes him. The comparison runs with `n64_like_libsm64`, which copies those differences. The rules the
+cartridge has instead are read from the decompilation and have not been checked against a running console or emulator.
+
+```powershell
+python tools/compare_sm64_clock.py --variant star_01_slow --starts 400 --seed 1
+python tools/compare_sm64_courses.py --output runs/sm64_courses.json
+python tools/import_sm64_dynamic.py --help
+```
+
+The importers write the option with `--game-body` (with `--source-player`). Enemies, items and mission rules are still those of the simulator. The committed
+levels keep the older rules, because their recorded routes were made with them; the new ones need new routes and training. Not ported: water, the caps, shells, cannons
+and the camera.
+
 ## Python and Gymnasium API
 
 ```python

@@ -562,6 +562,8 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-player", action="store_true",
                         help="Add the player figures and gravity read from --source, with the optional Mario 64 responses")
+    parser.add_argument("--game-body", action="store_true",
+                        help="Move the player as the game does (player_physics.n64_body) instead of with the approximations; needs --source-player")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -581,10 +583,14 @@ def main(argv=None):
             if not args.source:
                 raise ImportFailure("--source-player needs --source")
             try:
-                from .sm64_responses import add_source_player
+                from .sm64_responses import add_game_body, add_source_player
             except ImportError:
-                from sm64_responses import add_source_player
+                from sm64_responses import add_game_body, add_source_player
             add_source_player(payload, args.source, args.scale)
+            if args.game_body:
+                add_game_body(payload)
+        elif args.game_body:
+            raise ImportFailure("--game-body needs --source-player")
         write_atomic(args.output, payload, args.force)
         counts = [sum(len(m[k]) for m in payload["meshes"]) for k in ("vertices", "triangles")]
         print(f"Imported STATIC collision: {counts[0]} vertices, {counts[1]} triangles -> {args.output}")

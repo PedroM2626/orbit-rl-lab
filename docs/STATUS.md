@@ -1,5 +1,19 @@
 # Implemented content and fidelity limits
 
+## 23 December 2026
+
+The N64 levels can now run the [game's own Mario](SM64_REFERENCE.md#the-games-own-mario-23-december-2026)
+(`--game-body`, `player_physics.n64_body`): his actions, animations' timing and collision searches,
+ported from the decompilation. On random buttons he stayed within 1 cm of libsm64 for two seconds in
+873 of 874 runs over all four clocks of Tick Tock Clock, and within 10 cm for up to 15 seconds in all 200 runs
+of five other courses. The older rules did that in 173 of 377 clock runs. Committed levels
+keep the older rules until routes and networks exist for the new ones.
+
+[Center of the Universe](REVERSE_ENGINEERING.md#gravities-ramps-enemies-and-hits-of-center-of-the-universe-23-december-2026)
+now has the game's ramps, changing gravities, Dry Bones, Bullet Bills, Thwomps, hits, fire and camera direction.
+The median error of 60 button sequences from its start fell from 0.079 to 0.028 m, and half a second of a whole recorded run ends
+within 0.109 m half of the time, down from 0.139 m. `tools/center_profile.py` writes the level. No network has been trained on it.
+
 ## 22 December 2026
 
 [Two networks trained only in the simulator](EMULATOR_COMPLETIONS.md#networks-trained-only-in-the-simulator-22-december-2026)

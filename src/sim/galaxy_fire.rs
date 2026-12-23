@@ -183,6 +183,11 @@ impl Burn {
         }
     }
 
+    /// Metres per second along local up on the next frame.
+    pub(super) fn rises(self) -> f32 {
+        self.rise * 60.0 * self.unit_scale
+    }
+
     pub(super) fn can_jump(self) -> bool {
         matches!(self.phase, Phase::FireRun { .. } | Phase::Recovery { .. })
     }

@@ -648,6 +648,11 @@ class GalaxyImporter:
                         frames = 2 * frames + 2
                     position = mul(add(obj["zone_translation"], apply(obj["zone_rotation"], vector(ordered[k], "pnt0"))), self.scale)
                     pauses.append({"distance": project_rail(curve, position)[0], "seconds": frames / 60.0})
+                if all(k in (0, len(ordered) - 1) for k, _ in stops):
+                    # The last step of a leg ends at the stop, so a leg takes whole frames.
+                    leg = sum(math.dist(a, b) for a, b in zip(curve, curve[1:])) / motion["path_speed"] * 60
+                    for pause in pauses:
+                        pause["seconds"] += max(0.0, math.ceil(leg - 1e-3) - leg) / 60
                 motion["path_pauses"] = pauses
         return unported
 
@@ -1554,6 +1559,8 @@ def main(argv=None):
                         help="Keep disabled ElectricRail endpoint posts solid with sendMsgPush separation")
     parser.add_argument("--active-enemies", action="store_true",
                         help="Enable active mobile/projectile AI for HomingKiller, MagnumKiller, Telesa, Karon, PunchingKinoko, and Kameck")
+    parser.add_argument("--game-enemies", action="store_true",
+                        help="Give Karon, HomingKiller, MagnumKiller and Dossun of Galaxy 1 the rules of their own code")
     parser.add_argument("--instant-inferno", action="store_true",
                         help="Map SMG2 InstantInferno (Obj_arg1 cap) to staggered progressive Cosmic Clones")
     parser.add_argument("--galaxy-health", action="store_true",
@@ -1570,6 +1577,8 @@ def main(argv=None):
         parser.error("Measured ground pound requires BeltConveyerExGalaxy or SecretAthleticGalaxy at the default scale")
     if args.measured_sweet_running_jump and (args.galaxy != "BeltConveyerExGalaxy" or args.scale != 0.01):
         parser.error("Measured Sweet Sweet running jump requires BeltConveyerExGalaxy at the default scale")
+    if args.game_enemies and (args.scale != 0.01 or args.active_enemies):
+        parser.error("--game-enemies requires the default scale and replaces --active-enemies")
     if args.source_sweet_entrance_rail and args.galaxy != "BeltConveyerExGalaxy":
         parser.error("The Sweet Sweet entrance rail requires BeltConveyerExGalaxy")
     try:
@@ -1586,6 +1595,11 @@ def main(argv=None):
                                   source_flip_panels=args.source_flip_panels,
                                   active_enemies=args.active_enemies,
                                   instant_inferno=args.instant_inferno).build(args.level_id)
+        if args.game_enemies:
+            from galaxy_enemies import upgrade
+
+            block = next(args.root.rglob("Dossun.arc"), None)
+            upgrade(imported, block.parent if block else args.root)
         if args.galaxy_health:
             imported["player_physics"]["max_health"] = 3
         if args.measured_crawl or args.measured_partial_crawl:

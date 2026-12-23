@@ -269,6 +269,7 @@ combined by OR into the `output` signal.
 | `reverse` | `output` is on while `input` is off | `SwitchSynchronizerReverse` (A = not B) |
 | `follow` | `output` mirrors `input` | (no record in the three levels; used in tests) |
 | `timer` | `duration` seconds after `input` first turns on, `output` turns on and stays on; `sleep_signal` freezes the count | `TimerSwitch` (`Obj_arg0` frames at 60 Hz) |
+| | An area with `hold` that writes the same signal turns it off in every frame in which he is outside, so such a timer switches the signal on for one step only, as in the game | |
 | `toggle` | each rising edge of `input` flips `output`; with a `duration` > 0 it turns itself off that many seconds after turning on | SM64's purple floor switch (`bhvFloorSwitchAnimatesObject`) |
 
 ```json
@@ -621,6 +622,24 @@ at `back` for `ground_frames`. Nothing hurts him for `guard_frames` after it. Th
 must touch an upright cylinder around him: `radius`, `half_height`, and `centre` above
 his feet (`low_centre` in a long jump).
 
+`player_physics.galaxy_blow` is optional and needs `galaxy_wall`; `{}` takes the constants of
+Galaxy 1. It says what a hit does to him, in m/s and 60 Hz frames. A blow in the air, or from a
+Bullet Bill, throws him back at `speed` and up at `rise` under `gravity`. He then lies on the floor
+for `lie_frames`. On his feet he slides back at `slide`, which keeps `slide_keep` per frame. After
+`slide_frames` a jump ends the slide, and after twice as many it ends by itself. Nothing hurts him
+for `guard_frames` after it. An enemy he jumps on throws him up at `stomp`, plus `stomp_held` with
+the jump button held. When his spin hits an enemy he stops for `hit_frames`. In the air he then
+rises at `hop` if he was falling, and at `hop_rise` or more if he was rising. A Thwomp that comes down on him while he
+stands keeps him flat for `press_frames`. With `fire` (on), lava floors, lava bodies and fire bars throw
+him straight up burning, as in `lava_boost`'s Galaxy reaction. `fire` needs `galaxy_foot` for lava floors.
+
+`player_physics.galaxy_gravity` is optional; `{}` takes the game's constants. The gravity
+is read at his feet and at a point `centre` above them. If the two differ, the one nearer to the
+last gravity counts, so he enters a new field only when both points are in it. A turn of
+`turn_degrees` or more in one frame takes his rise and fall away and half of his level speed. For the next
+`turn_frames` that gravity stays, he barely falls and the stick does nothing in the air. Use
+it in levels where gravity changes direction suddenly.
+
 `galaxy_foot.stance` is optional; `{}` takes the game's constants. Three rays,
 `radius` around his feet, decide whether he stands: one that meets a floor
 within `reach` of the height of his feet is enough. He sinks to the floor under
@@ -634,13 +653,18 @@ middle of his feet does not draw him down, so on a ridge he keeps the height of 
 floor of each ray by its height over his feet, not over the plane of the rays: on a slope he
 then lands early, on its high side, and goes down to it at `sink` per frame. His body also
 meets floors in the air then, and slides down along the steep ones. Super Mario Galaxy 2 uses it.
+With `ahead` (off) a run takes the tilt of the floor from the ray half a metre in front of him, his
+body leans with it by a tenth per frame, and he turns in the plane of his body. The stick is laid on that plane
+as Super Mario Galaxy 1 does, so a ramp or the inside of a cylinder no longer turns him by
+itself. On ramps he also comes down to the floor in the direction of the lean.
 A moving floor never carries him under a surface less than 2 m above his feet. If his own
 step ends under it too, he stops. Crouched he goes under it.
 He takes items at a distance of their `radius` plus 1 m from a point 0.6 m above his feet; without
 the stance it is the 0.45 m of the framework's body.
 
 `galaxy_foot.view` is optional: the direction in which the game's camera looks, as a unit
-vector. The game lays it on the floor for a stick pushed straight ahead, so the run turns
+vector. Where the camera turns with the course, the level's `camera_path` replaces it: a list of
+`{"position": [x, y, z], "look": [x, y, z]}`, of which the nearest one counts. The game lays it on the floor for a stick pushed straight ahead, so the run turns
 on a tilted floor; other directions keep their level heading. It replaces
 `cross_slope_drift`.
 
@@ -871,6 +895,14 @@ and `ttc_sm64_static.json`, the comparison tools' baseline, do not.
 [Tick Tock Clock](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026),
 [other courses](IMPORT_COURSES.md#source-player-physics-1-december-2026).
 
+`player_physics.n64_body: true` replaces all of the above by the game's own Mario, ported from the
+decompilation action by action (`src/sim/n64_motion.rs`). It works in the game's units, at its 30 Hz,
+and searches floors, ceilings and walls as the cartridge does. The fifth action is the B button: punches, dives and
+slide kicks. It needs the `mario64` profile and a level of meshes without `platforms`, and refuses every
+other `n64_*` rule. `n64_like_libsm64` makes it differ from the cartridge where libsm64 does, only to compare the two.
+The importers write it with `--game-body`. No committed level uses it yet, because the stored routes and
+networks were made with the rules above. [How close it is](SM64_REFERENCE.md#the-games-own-mario-23-december-2026).
+
 `air_wall_rebound` is an additional option for a calibrated long jump. A wall
 contact can schedule outward velocity for the next control. `min_impact_speed`
 and `full_impact_speed` are normal approach speeds in m/s. `full_alignment`
@@ -940,6 +972,7 @@ Galaxy imports use `shrink_to: 0.3`, following the [pinned CollapsePlane source]
 - `path_once` (non-looping path without `path_pauses`): the mesh travels the path once at `path_speed` and stays at its last point instead of ping-ponging.
 - `activation` (free-running meshes): when the motion clock starts. `{"kind": "always"}` is the default. `{"kind": "distance", "meters": m}` runs it while the player is that close. `{"kind": "beyond", "direction": [x, y, z], "offset": m}` starts it once the player's position reaches `offset` metres along the unit vector `direction`, and it never stops again: a switch area across the way. The last line of belts of Sweet Sweet Galaxy uses it as an approximation: in the game they start when the camera first shows them, nine controls before to nine after this plane. A mesh with an activation other than `always` ignores `random_initial_phase_s`.
 - `trigger_delay` (seconds, any motion kind): the mesh's motion clock stays at zero until the character has stood on it, uninterrupted and grounded, for that long; from then on the clock runs from zero. A mesh nobody stands on never moves. This is SM64's `PlatformOnTrack` (waits 21 frames) and, with a delay of 0, the elevator.
+- `drop_cycle` (with `"kind": "ping_pong"`, no `path`): Galaxy's Thwomp. `{"travel": 6, "above_frames": 102, "fall_frames": 21, "ground_frames": 121, "rise_frames": 61}` hangs `travel` metres along `axis`, falls to the mesh's own place, waits and rises again, in 60 Hz frames. `start_frames` of the cycle are over at the start. With `player_physics.galaxy_blow` it presses him flat.
 - After the trip ends (`path_once` + `trigger_delay` required): `trigger_return: true` sends the mesh back to the start once nobody stands on it and re-arms it when the character has stepped off (the elevator); `fall_gravity` (m/s²) makes it fall from the end of its path (the carpets, 9 m/s²); `reset_seconds` puts it back at the start, ready again, after that long without anyone on it (the carpets blink out after 231 frames). `reset_seconds` works for a falling mesh and for a parked one that has no `trigger_return`.
 - The simulator's snapshot gives the current pose of every moving mesh in `mesh_poses` (`{"id": {"position": [x, y, z], "rotation": [x, y, z, w]}}`), so viewers draw triggered, tilting and falling meshes exactly where the simulation has them; the editor's **Play** and `tools/render_video.py` use it.
 - `require_signal` / `block_signal` on a **static** mesh: it is solid only while the stage signal is on / off (the signals of `switch_areas` and `signal_logic`). They are rejected on meshes with `motion` and when no node writes the signal. SM64's `bhvAnimatesOnFloorSwitchPress` swaps collision models; the Rainbow Ride importer models each model as a gated mesh. Gates use the signals of the previous substep, like the gravity fields.
@@ -1142,6 +1175,24 @@ The named enemy must be active in every variant containing this collectible. The
 item appears once when that enemy has zero health. Use `at: authored` for a fixed
 position or `at: source` for the last enemy position. Offsets are in world space.
 Lifetime must be zero. Other collectible requirements still apply.
+
+### Galaxy enemies with the rules of their own code
+
+`galaxy_actor` on an enemy replaces the generic behaviour with the game's own code, read in
+Petari. It cannot be combined with `galaxy_ai`. `kind` is one of:
+
+- `karon`, a Dry Bones with its feet at `position` and its `front`. It walks along `rail` (back and
+  forth, or round with `rail_loop`), or without one within 5 m of its place. It sees him within 7 m and 80 degrees
+  ahead, runs after him, and gives up past 12 m. A spin, a stomp or a pound breaks it for five seconds. `waits`
+  names the signal that wakes it. With `random_initial_phase_s`, every episode starts it somewhere on its rail.
+- `killer`, a Bullet Bill with its cannon at `position`, its `front` and its `up`. It leaves the
+  cannon in 72 frames, flies at 7.2 m/s and turns after him by the angle with cosine `turn` per frame
+  within `start_distance`. `straight` ones keep their line. `wide` ones keep it too until he is near, also behind them.
+  `magnum` is the giant one, and `scale` its size. The cannon shoots while the
+  signal `appears` is on, and again three seconds after the last one burst. Walls make it burst.
+
+Their hits need `player_physics.galaxy_blow`. The state shows each one's mode, position, velocity and front in
+`galaxy_actors`. `tools/import_galaxy.py --game-enemies` writes them, and the Thwomps, for a level of Galaxy 1.
 
 Use `galaxy_ai` or its input alias `actor_ai` for active reference behaviors on
 generic enemy kinds. Dedicated actor physics cannot be combined with these presets.
