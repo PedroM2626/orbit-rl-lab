@@ -380,6 +380,12 @@ The phase initialized from the savestate is for comparison. Startup and
 rider behavior at the rail wrap still need validation.
 [Actor traces and landing comparisons](../benchmarks/sweet_sweet_entrance_rail_20261206.json).
 
+`--source-sweet-belt-rails` does the same for every belt of the course.
+The last one runs at a slight angle, and its pieces are placed up to
+0.41 m beside its rail. All 32 pieces, read through a whole run in
+Dolphin on 23 December 2026, stay on their rails. The default import
+keeps the authored offsets for the fixed replays.
+
 With both Sweet Sweet options enabled and the normal initial rail phase,
 the existing full route with feedback still reaches the star in 1,789
 controls in all eight MSVC seeds. It incurs damage and finishes with

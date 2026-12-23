@@ -125,3 +125,72 @@ fn a_pound_needs_one_metre_of_height_and_never_leaves_a_long_jump() {
     let c = CompiledLevel::new(level, "").unwrap();
     assert!(pounds(&c, false, 1) && pounds(&c, true, 8));
 }
+
+/// A copy of the running game has the speed of its last frame, whichever way it left the floor.
+#[test]
+fn a_copy_falls_as_far_as_the_flight_it_follows() {
+    const LONG: f32 = 17.1;
+    const FREE: f32 = 32.4;
+    const RUN: [f32; 5] = [1.0, 0.0, 0.0, 0.0, 0.0];
+    const JUMP: [f32; 5] = [0.0, 0.0, 1.0, 0.0, 0.0];
+    type Keys = fn(usize) -> [f32; 5];
+    let level: Level = serde_json::from_value(json!({
+        "schema_version": 1, "id": "copy", "name": "Copy",
+        "physics_profile": "galaxy", "spawn": {"position": [0.0, 0.5, 0.0]},
+        "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+        "bounds": {"min": [-90.0, -90.0, -90.0], "max": [90.0, 90.0, 90.0]},
+        "platforms": [
+            {"id": "floor", "position": [-5.0, -0.5, 0.0], "size": [20.0, 1.0, 20.0]}],
+        "player_physics": {
+            "galaxy_air": {"frame_law": {}}, "galaxy_jump": {},
+            "air_gravity_scale": FREE / 28.0, "long_jump_gravity_scale": LONG / 28.0,
+            "stationary_jump_response": {"launch_speed": 13.2, "gravity_scale": FREE / 28.0,
+                                         "release_multiplier": 1.0}
+        }
+    }))
+    .unwrap();
+    // From where he starts, what he presses, the controls until he flies freely, and his gravity.
+    let long: Keys = |i| match i {
+        15 => [1.0, 0.0, 0.0, 1.0, 0.0],
+        16 => [1.0, 0.0, 1.0, 1.0, 0.0],
+        _ => RUN,
+    };
+    let edge: Keys = |_| RUN;
+    let still: Keys = |i| if i < 3 { [0.0; 5] } else { JUMP };
+    let cases = [
+        (-9.0, long, 24, LONG),
+        (-1.0, edge, 34, FREE),
+        (-5.0, still, 9, FREE),
+    ];
+    for (x, keys, controls, gravity) in cases {
+        let mut batch = mario_rl::sim::Batch::new(level.clone(), "", 1, 0).unwrap();
+        let mut obs = vec![0.0; mario_rl::sim::OBS_DIM];
+        let (mut reward, mut ended, mut cut) = ([0.0], [0], [0]);
+        batch.states[0].position = [x, 0.45, 0.0].into();
+        let mut heights = Vec::new();
+        for i in 0..controls + 2 {
+            if i == controls + 1 {
+                // The two frames of a control fall by speeds that differ by a frame of gravity.
+                let frame = gravity / 60.0;
+                let fallen: f32 = heights[i - 1] - heights[i - 2];
+                let speed = 30.0 * fallen - 0.5 * frame;
+                let (place, planar) = (batch.states[0].position, batch.states[0].velocity);
+                let pose = [
+                    place.x, place.y, place.z, planar.x, speed, planar.z, 0.0, 1.0, 0.0,
+                ];
+                batch.follow(0, &pose, false, &mut obs).unwrap();
+                batch.step(&keys(i), &mut obs, &mut reward, &mut ended, &mut cut);
+                let falls = batch.states[0].position.y - place.y;
+                let expected = fallen - 4.0 * frame / 60.0;
+                assert!(
+                    (falls - expected).abs() < 3e-4,
+                    "{x}: {falls} and {expected}"
+                );
+                break;
+            }
+            batch.step(&keys(i), &mut obs, &mut reward, &mut ended, &mut cut);
+            heights.push(batch.states[0].position.y);
+        }
+        assert!(!batch.states[0].grounded);
+    }
+}

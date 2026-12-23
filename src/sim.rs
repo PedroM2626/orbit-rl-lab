@@ -4334,6 +4334,22 @@ impl State {
             self.velocity = Vec3::ZERO;
         }
     }
+    /// What a speed copied from the game lacks in a flight that falls by substeps instead of the
+    /// game's frames, such as a long jump: a quarter of a frame of gravity.
+    fn unframed_fall(&self, c: &CompiledLevel) -> Vec3 {
+        let physics = &c.player_physics;
+        let framed = matches!(self.air_reaction, Some(AirReaction::SampledJump { .. }))
+            || self.air_spin_index.is_some();
+        if physics.galaxy_jump.is_none() || self.grounded || self.ground_pound || framed {
+            return Vec3::ZERO;
+        }
+        let scale = if self.long_jump {
+            physics.long_jump_gravity_scale
+        } else {
+            physics.air_gravity_scale
+        };
+        c.gravity_at(self.position) * (0.25 / 60.0 * scale)
+    }
     /// Ends the pound, or the rest after it, that a pose copied from the game contradicts.
     fn follow_pound(&mut self, physics: &crate::level::PlayerPhysics) {
         let rise = self.velocity.dot(self.up);
@@ -10092,6 +10108,7 @@ impl Batch {
         state.velocity = velocity;
         state.up = up;
         state.grounded = grounded;
+        state.velocity += state.unframed_fall(&self.compiled);
         state.follow_pound(&self.compiled.player_physics);
         state.follow_hits();
         state.galaxy_walk.turn.follow();

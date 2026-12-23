@@ -612,6 +612,28 @@ most windows hold no such landing: windows that end in one go from 0.41 m to 0.3
 network 12, all windows from 0.304 m to 0.289 m and from 0.361 m to 0.351 m. The rules were found on these same recordings. Sweet Sweet does not change. Its recordings
 fit slightly worse with the height at his feet, because the same option also draws him down past the edge of a platform, so that course keeps its rule.
 
+The rules were then checked on 16 new runs of Twisty Trials, recorded after they were written, with 211 landings:
+
+| New recordings | Before | After |
+|---|---:|---:|
+| Landed too early | 43 | 10 |
+| Missed a landing | 27 | 13 |
+| Errors over 0.1 m in one control | 123 | 66 |
+| Their sum | 25.6 m | 11.8 m |
+
+Two defects of our own came up while tracing the landings at the edge of a belt hole in Sweet Sweet:
+
+- **Belts beside their rail.** The game moves each belt piece onto its rail (`MapPartsRailMover::moveToInitPos`). The importer kept the
+  distance between the placement and the rail, so 11 of the 32 pieces, and the holes in them, were 0.08 to 0.41 m out of place on the first and last
+  belts. A probe that only reads memory followed all 32 pieces through a whole run: they stay on the rail. With `--source-sweet-belt-rails` the pieces
+  of the first five belts stay within 7 cm of the game along the rail through that run. Over 1,164 recorded landings, those
+  at an edge that came too early fell from 18 to 3, and the sum of the landing errors from 23.9 m to 16.9 m.
+  All Sweet Sweet networks trained before 23 December 2026, 01:00, learned with the misplaced holes.
+- **Speed of a copied flight.** The simulator adds the gravity of a long jump, or of a fall off an edge, in quarters of a control, and the
+  game in whole frames, so the same speed means two different falls. A copy of the running game now takes a quarter of a frame of gravity off the speed it reads.
+  Controls that miss by more than 0.1 m went from 861 to 820 of 24,157 in Twisty Trials and from 565 to 535 of 20,993 in Sweet Sweet. Jumps
+  already stepped by frames.
+
 Known gaps: a run along the ridge of a prism, where he now sinks 0.1 m per control that he does not in the game, the start of a turn out of a crouched walk, a jump right after a ground pound in the first game (26 units against 22),
 the ledge hang and two false stops under a roof. Networks trained before
 22 December 2026, 18:30, learned without the rules of the sixth round, and before 22:00 without those of the seventh. The results of those trained after it are in

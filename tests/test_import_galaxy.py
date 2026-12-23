@@ -713,6 +713,22 @@ class OptionalLocalDiscTests(unittest.TestCase):
             self.assertEqual(before, after)
         self.assertEqual(sorted(offsets), [0, 16, 32, 48, 64, 80])
 
+    @unittest.skipUnless((LOCAL / "smg1/StageData").is_dir(), "user-provided Galaxy 1 extraction is optional")
+    def test_source_sweet_belt_rails_puts_every_piece_on_its_rail(self):
+        default = GalaxyImporter(LOCAL / "smg1", "BeltConveyerExGalaxy").build()
+        source = GalaxyImporter(LOCAL / "smg1", "BeltConveyerExGalaxy", source_sweet_belt_rails=True).build()
+        moved = []
+        for before, after in zip(default["meshes"], source["meshes"], strict=True):
+            if "path" in (after.get("motion") or {}):
+                self.assertEqual(tuple(after["motion"]["path_offset"]), (0.0, 0.0, 0.0))
+            if before != after:
+                moved.append(math.hypot(*before["motion"]["path_offset"]))
+                after["motion"]["path_offset"] = before["motion"]["path_offset"]
+                self.assertEqual(before, after)
+        # Six pieces of the first belt and five of the last.
+        self.assertEqual(len(moved), 11)
+        self.assertLess(max(moved), 0.42)
+
     @unittest.skipUnless((LOCAL / "smg2/ObjectData").is_dir(), "user-provided Galaxy 2 extraction is optional")
     def test_source_cloud_footprint_uses_local_kcl_extent(self):
         root = LOCAL / "smg2"

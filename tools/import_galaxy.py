@@ -299,7 +299,7 @@ class GalaxyImporter:
                  source_lava_rail=False, source_lava_fire=False, electric_post_push=False,
                  source_cloud_footprint=False, source_screw_switches=False, measured_cloud_timing=False,
                  source_sweet_entrance_rail=False, source_flip_panels=False, active_enemies=False,
-                 instant_inferno=False):
+                 instant_inferno=False, source_sweet_belt_rails=False):
         self.root = Path(root).resolve()
         self.galaxy = galaxy
         self.source_lava_rail = source_lava_rail
@@ -309,6 +309,7 @@ class GalaxyImporter:
         self.source_screw_switches = source_screw_switches
         self.measured_cloud_timing = measured_cloud_timing
         self.source_sweet_entrance_rail = source_sweet_entrance_rail
+        self.source_sweet_belt_rails = source_sweet_belt_rails
         self.source_flip_panels = source_flip_panels
         self.active_enemies = active_enemies
         self.instant_inferno = instant_inferno
@@ -601,12 +602,12 @@ class GalaxyImporter:
                 if int(points[0].get("point_arg7", 0)) == 1:
                     path_speed = sum(math.dist(a, b) for a, b in zip(curve, curve[1:])) / (usable[0] / 60.0)
                 phase, offset, length = project_rail(curve, mul(obj["position"], self.scale))
-                # These six RailMoveObj actors move to the rail centreline.
-                # Their BCSV placement is 20 source units off it.
-                if (self.source_sweet_entrance_rail and obj["zone"] == "BeltConveyerExGalaxy"
-                        and int(row.get("CommonPath_ID", -1)) == 0
-                        and obj["name"] in {"HoleBeltConveyerPartsA", "HoleBeltConveyerPartsB",
-                                            "HoleBeltConveyerPartsC", "HoleBeltConveyerPartsD"}):
+                # The belt pieces move to the rail itself (MapPartsRailMover::moveToInitPos). Those of
+                # the first belt are placed 20 source units off it, those of the last up to 41.
+                on_rail = self.source_sweet_belt_rails or (
+                    self.source_sweet_entrance_rail and int(row.get("CommonPath_ID", -1)) == 0)
+                if (on_rail and obj["zone"] == "BeltConveyerExGalaxy"
+                        and obj["name"].startswith("HoleBeltConveyerParts")):
                     offset = (0.0, 0.0, 0.0)
                 loop = str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED") or int(info.get("path_arg1", -1)) == 2
                 motion.update(path=curve, path_speed=path_speed, path_phase=min(phase, max(0, length - 1e-6)) if loop else phase,
@@ -1534,6 +1535,8 @@ def main(argv=None):
                         help="Use Sweet Sweet's measured 60 Hz running jump")
     parser.add_argument("--source-sweet-entrance-rail", action="store_true",
                         help="Place Sweet Sweet's six entrance platforms on their measured rail centreline")
+    parser.add_argument("--source-sweet-belt-rails", action="store_true",
+                        help="Place every belt piece of Sweet Sweet on its rail, as the game does")
     parser.add_argument("--measured-long-jump-spin", action="store_true",
                         help="Use the horizontal spin response measured on Twisty Trials")
     parser.add_argument("--measured-directional-long-jump-spin", action="store_true",
@@ -1579,8 +1582,9 @@ def main(argv=None):
         parser.error("Measured Sweet Sweet running jump requires BeltConveyerExGalaxy at the default scale")
     if args.game_enemies and (args.scale != 0.01 or args.active_enemies):
         parser.error("--game-enemies requires the default scale and replaces --active-enemies")
-    if args.source_sweet_entrance_rail and args.galaxy != "BeltConveyerExGalaxy":
-        parser.error("The Sweet Sweet entrance rail requires BeltConveyerExGalaxy")
+    if ((args.source_sweet_entrance_rail or args.source_sweet_belt_rails)
+            and args.galaxy != "BeltConveyerExGalaxy"):
+        parser.error("The rails of the Sweet Sweet belts require BeltConveyerExGalaxy")
     try:
         if args.output.exists() and not args.force:
             raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
@@ -1592,6 +1596,7 @@ def main(argv=None):
                                   source_screw_switches=args.source_screw_switches,
                                   measured_cloud_timing=args.measured_cloud_timing,
                                   source_sweet_entrance_rail=args.source_sweet_entrance_rail,
+                                  source_sweet_belt_rails=args.source_sweet_belt_rails,
                                   source_flip_panels=args.source_flip_panels,
                                   active_enemies=args.active_enemies,
                                   instant_inferno=args.instant_inferno).build(args.level_id)
