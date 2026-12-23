@@ -2,6 +2,11 @@
 
 ## 23 December 2026
 
+[Two networks trained only in the simulator](EMULATOR_COMPLETIONS.md#networks-trained-with-the-corrected-simulator-23-december-2026)
+finish the real games in Dolphin from start delays never used before: 30 of 32 starts on Twisty Trials and 32 of 32 on
+Sweet Sweet. Before the retraining the simulator got the game's landings on steep floors, and the belts of Sweet Sweet moved
+onto their rails: 11 pieces had been up to 0.41 m out of place.
+
 The N64 levels can now run the [game's own Mario](SM64_REFERENCE.md#the-games-own-mario-23-december-2026)
 (`--game-body`, `player_physics.n64_body`): his actions, animations' timing and collision searches,
 ported from the decompilation. On random buttons he stayed within 1 cm of libsm64 for two seconds in

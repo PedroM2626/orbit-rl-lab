@@ -1,5 +1,31 @@
 # Retail emulator replays
 
+## Networks trained with the corrected simulator, 23 December 2026
+
+The same two courses, retrained after the [landing rules and the belt correction](REVERSE_ENGINEERING.md#rules-found-by-testing-trained-policies-22-december-2026).
+Again neither network saw a game during training, and nothing helped them while they played.
+
+| Course | Network | 32 fresh delays | 95% interval | In the simulator |
+|---|---|---:|---:|---:|
+| Twisty Trials, Spinning and Spinning and Spinning | `tw-27` | 30 | 80 to 98% | 310 of 320 |
+| Sweet Sweet Galaxy | `sw-23` | 32 | 89 to 100% | 293 of 320 |
+
+- **Choice.** Each network was the best of its training in the simulator when its first set began. After that set, `tw-27` was compared with the last network
+  of its training on new simulator starts and stayed (310 against 307 of 320). A later `sw-25` scored 297 of 320 and did not play in Dolphin.
+- **Delays.** Two sets of 16 never used before on the course, the second drawn at random. Before them `sw-23` also finished 8 of 8 on delays used while developing.
+- **Simulator column.** 160 starts as in the game and 160 with an extra random drift in every control, about as large as the error of the simulator. Sweet Sweet
+  passes 157 and 136 of them, Twisty Trials 157 and 153.
+- **Health.** All 40 Sweet Sweet runs ended with full health.
+- **The two falls of `tw-27`** (delays 34 and 654) both start with a jump against the run on the ridge of a prism. That is a known gap: the simulator still moves him
+  differently there. In the second before the jumps it missed single controls by up to 0.13 and 0.27 m, and the speed that the game reports, which the network
+  sees, was about 3 m/s away from the simulated one. The network may have acted on a view it never met in training. This was not tested.
+- **What changed.** `tw-27` learned with the new landings. `sw-23` continues `sw-22`, which had learned with 11 belt pieces up to 0.41 m out of place, for 200 updates on the
+  corrected course. The effect of each change was not measured apart from the additional training.
+
+How they were trained, what they read from the game and the limits are those of the next section: one training per course, starts along a route that the
+simulator's own explorer found, positions, clocks and belts read from memory and never written. On Twisty Trials touching the Cloud Flower ends a training run.
+[All starts](../benchmarks/petari_retrain_20261222.json).
+
 ## Networks trained only in the simulator, 22 December 2026
 
 Two networks that never saw a game during training now finish it in Dolphin most of the time, without help from a recording, a search or a second controller.

@@ -502,6 +502,232 @@
    ]
   },
   {
+   "course": "twisty",
+   "network": "tw-27",
+   "sha256": "d6e5abbd144a554eacd81121b52d90964095c715eb4d3f293fee64c31c8b8f16",
+   "settings": {
+    "num_envs": 2048,
+    "steps": 32,
+    "learning_rate": 6e-05,
+    "entropy": 0.002,
+    "action_slip": 0.1,
+    "galaxy_stray": 1.2,
+    "galaxy_air_dr": 0.4,
+    "phase_dr_s": 30.0,
+    "camera_yaw_deg": 0.0,
+    "stick_across": null,
+    "explore_reset_prob": 0.5
+   },
+   "tests": [
+    {
+     "set": "fourth",
+     "finished": 15,
+     "starts": 16,
+     "rows": [
+      {
+       "delay": 34,
+       "finished": false,
+       "controls": 465,
+       "progress_m": 96.8
+      },
+      {
+       "delay": 80,
+       "finished": true,
+       "controls": 1632,
+       "progress_m": 376.6
+      },
+      {
+       "delay": 123,
+       "finished": true,
+       "controls": 1538,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 151,
+       "finished": true,
+       "controls": 1490,
+       "progress_m": 377.0
+      },
+      {
+       "delay": 219,
+       "finished": true,
+       "controls": 1677,
+       "progress_m": 377.2
+      },
+      {
+       "delay": 247,
+       "finished": true,
+       "controls": 1667,
+       "progress_m": 377.4
+      },
+      {
+       "delay": 294,
+       "finished": true,
+       "controls": 1573,
+       "progress_m": 377.3
+      },
+      {
+       "delay": 343,
+       "finished": true,
+       "controls": 1578,
+       "progress_m": 376.5
+      },
+      {
+       "delay": 397,
+       "finished": true,
+       "controls": 1503,
+       "progress_m": 377.0
+      },
+      {
+       "delay": 473,
+       "finished": true,
+       "controls": 1584,
+       "progress_m": 377.0
+      },
+      {
+       "delay": 501,
+       "finished": true,
+       "controls": 1562,
+       "progress_m": 377.0
+      },
+      {
+       "delay": 569,
+       "finished": true,
+       "controls": 1535,
+       "progress_m": 377.3
+      },
+      {
+       "delay": 580,
+       "finished": true,
+       "controls": 1556,
+       "progress_m": 376.9
+      },
+      {
+       "delay": 648,
+       "finished": true,
+       "controls": 1642,
+       "progress_m": 377.0
+      },
+      {
+       "delay": 674,
+       "finished": true,
+       "controls": 1622,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 748,
+       "finished": true,
+       "controls": 1533,
+       "progress_m": 377.4
+      }
+     ]
+    },
+    {
+     "set": "fifth",
+     "finished": 15,
+     "starts": 16,
+     "rows": [
+      {
+       "delay": 50,
+       "finished": true,
+       "controls": 1564,
+       "progress_m": 376.5
+      },
+      {
+       "delay": 73,
+       "finished": true,
+       "controls": 1665,
+       "progress_m": 377.2
+      },
+      {
+       "delay": 102,
+       "finished": true,
+       "controls": 1575,
+       "progress_m": 377.2
+      },
+      {
+       "delay": 140,
+       "finished": true,
+       "controls": 1521,
+       "progress_m": 377.2
+      },
+      {
+       "delay": 142,
+       "finished": true,
+       "controls": 1535,
+       "progress_m": 377.0
+      },
+      {
+       "delay": 159,
+       "finished": true,
+       "controls": 1506,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 217,
+       "finished": true,
+       "controls": 1566,
+       "progress_m": 376.6
+      },
+      {
+       "delay": 338,
+       "finished": true,
+       "controls": 1572,
+       "progress_m": 376.5
+      },
+      {
+       "delay": 366,
+       "finished": true,
+       "controls": 1512,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 412,
+       "finished": true,
+       "controls": 1511,
+       "progress_m": 377.0
+      },
+      {
+       "delay": 600,
+       "finished": true,
+       "controls": 1558,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 606,
+       "finished": true,
+       "controls": 1537,
+       "progress_m": 377.4
+      },
+      {
+       "delay": 646,
+       "finished": true,
+       "controls": 1639,
+       "progress_m": 377.4
+      },
+      {
+       "delay": 651,
+       "finished": true,
+       "controls": 1674,
+       "progress_m": 376.6
+      },
+      {
+       "delay": 654,
+       "finished": false,
+       "controls": 1387,
+       "progress_m": 297.4
+      },
+      {
+       "delay": 755,
+       "finished": true,
+       "controls": 1576,
+       "progress_m": 377.1
+      }
+     ]
+    }
+   ]
+  },
+  {
    "course": "sweet-sweet",
    "network": "sw-8",
    "sha256": "3be96c56bc5bd1ca6d4c6557ed42ef28817f16b371c832669c6efd1b124d88ec",
@@ -994,6 +1220,287 @@
        "delay": 691,
        "finished": true,
        "controls": 1467,
+       "progress_m": 291.8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "course": "sweet-sweet",
+   "network": "sw-23",
+   "sha256": "5d716d565bd9b45b62708a174b27c66d94cf63fe3809260258ad7fbfa441863a",
+   "settings": {
+    "num_envs": 2048,
+    "steps": 32,
+    "learning_rate": 8e-05,
+    "entropy": 0.002,
+    "action_slip": 0.1,
+    "galaxy_stray": 1.0,
+    "galaxy_air_dr": 0.4,
+    "phase_dr_s": 30.0,
+    "camera_yaw_deg": null,
+    "stick_across": 0.862,
+    "explore_reset_prob": 0.5
+   },
+   "tests": [
+    {
+     "set": "development",
+     "finished": 8,
+     "starts": 8,
+     "rows": [
+      {
+       "delay": 17,
+       "finished": true,
+       "controls": 1400,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 53,
+       "finished": true,
+       "controls": 1397,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 101,
+       "finished": true,
+       "controls": 1337,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 211,
+       "finished": true,
+       "controls": 1393,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 307,
+       "finished": true,
+       "controls": 1369,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 457,
+       "finished": true,
+       "controls": 1346,
+       "progress_m": 291.7
+      },
+      {
+       "delay": 599,
+       "finished": true,
+       "controls": 1394,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 743,
+       "finished": true,
+       "controls": 1433,
+       "progress_m": 291.9
+      }
+     ]
+    },
+    {
+     "set": "fourth",
+     "finished": 16,
+     "starts": 16,
+     "rows": [
+      {
+       "delay": 34,
+       "finished": true,
+       "controls": 1387,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 80,
+       "finished": true,
+       "controls": 1432,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 123,
+       "finished": true,
+       "controls": 1332,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 151,
+       "finished": true,
+       "controls": 1331,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 219,
+       "finished": true,
+       "controls": 1345,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 247,
+       "finished": true,
+       "controls": 1439,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 294,
+       "finished": true,
+       "controls": 1398,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 343,
+       "finished": true,
+       "controls": 1391,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 397,
+       "finished": true,
+       "controls": 1366,
+       "progress_m": 291.7
+      },
+      {
+       "delay": 473,
+       "finished": true,
+       "controls": 1403,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 501,
+       "finished": true,
+       "controls": 1334,
+       "progress_m": 291.5
+      },
+      {
+       "delay": 569,
+       "finished": true,
+       "controls": 1415,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 580,
+       "finished": true,
+       "controls": 1388,
+       "progress_m": 291.6
+      },
+      {
+       "delay": 648,
+       "finished": true,
+       "controls": 1393,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 674,
+       "finished": true,
+       "controls": 1367,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 748,
+       "finished": true,
+       "controls": 1355,
+       "progress_m": 291.8
+      }
+     ]
+    },
+    {
+     "set": "fifth",
+     "finished": 16,
+     "starts": 16,
+     "rows": [
+      {
+       "delay": 50,
+       "finished": true,
+       "controls": 1375,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 73,
+       "finished": true,
+       "controls": 1396,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 102,
+       "finished": true,
+       "controls": 1438,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 140,
+       "finished": true,
+       "controls": 1409,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 142,
+       "finished": true,
+       "controls": 1387,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 159,
+       "finished": true,
+       "controls": 1403,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 217,
+       "finished": true,
+       "controls": 1349,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 338,
+       "finished": true,
+       "controls": 1355,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 366,
+       "finished": true,
+       "controls": 1411,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 412,
+       "finished": true,
+       "controls": 1413,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 600,
+       "finished": true,
+       "controls": 1356,
+       "progress_m": 291.5
+      },
+      {
+       "delay": 606,
+       "finished": true,
+       "controls": 1391,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 646,
+       "finished": true,
+       "controls": 1417,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 651,
+       "finished": true,
+       "controls": 1405,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 654,
+       "finished": true,
+       "controls": 1387,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 755,
+       "finished": true,
+       "controls": 1393,
        "progress_m": 291.8
       }
      ]

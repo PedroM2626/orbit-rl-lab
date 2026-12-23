@@ -310,9 +310,9 @@ proofs remain open. DS profiles now use the local BMD and BCA data when present.
   jump apex) are implemented ([measurements](../benchmarks/galaxy_offline_calibration_20261205.json)).
   The rules of the decompilation do not cover his movement yet, so the networks of 22 December 2026
   were trained to avoid the flower.
-- Networks trained only in the simulator, in the real games ([22 December](EMULATOR_COMPLETIONS.md#networks-trained-only-in-the-simulator-22-december-2026)):
-  Twisty Trials and Sweet Sweet finish most starts in Dolphin. Open: Center of the Universe up to Bowser's
-  entrance and Tick Tock Clock DS, which have no such finish; landings on the ridge of a prism; a second training seed.
+- Networks trained only in the simulator, in the real games ([23 December](EMULATOR_COMPLETIONS.md#networks-trained-with-the-corrected-simulator-23-december-2026)):
+  Twisty Trials finishes 30 of 32 fresh starts in Dolphin and Sweet Sweet 32 of 32. Open: Center of the Universe up to Bowser's
+  entrance and Tick Tock Clock DS, which have no such finish; the ridge of a prism; a second training seed.
 - Ground pound (`--measured-ground-pound`): <1 cm max vertical error in the aerial phase
   across eight paired 60 Hz replays; landing collision, long falls, and exact spin-hang
   limit remain open ([captures](../benchmarks/galaxy_ground_pound_20261206.json)).
