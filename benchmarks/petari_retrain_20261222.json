@@ -379,6 +379,129 @@
    ]
   },
   {
+   "course": "twisty",
+   "network": "tw-23",
+   "sha256": "948261e5d65b0fcc71acb75adaaac9ea2e4d49604078cb2b8d01e5c3f1b5bb07",
+   "settings": {
+    "num_envs": 2048,
+    "steps": 32,
+    "learning_rate": 0.00015,
+    "entropy": 0.004,
+    "action_slip": 0.1,
+    "galaxy_stray": 1.2,
+    "galaxy_air_dr": 0.4,
+    "phase_dr_s": 30.0,
+    "camera_yaw_deg": 0.0,
+    "stick_across": null,
+    "explore_reset_prob": 0.5
+   },
+   "tests": [
+    {
+     "set": "third",
+     "finished": 12,
+     "starts": 16,
+     "rows": [
+      {
+       "delay": 41,
+       "finished": true,
+       "controls": 1652,
+       "progress_m": 376.9
+      },
+      {
+       "delay": 61,
+       "finished": true,
+       "controls": 1596,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 97,
+       "finished": true,
+       "controls": 1588,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 113,
+       "finished": true,
+       "controls": 1550,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 139,
+       "finished": false,
+       "controls": 1225,
+       "progress_m": 233.8
+      },
+      {
+       "delay": 173,
+       "finished": true,
+       "controls": 1526,
+       "progress_m": 377.0
+      },
+      {
+       "delay": 199,
+       "finished": true,
+       "controls": 1639,
+       "progress_m": 377.2
+      },
+      {
+       "delay": 229,
+       "finished": true,
+       "controls": 1630,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 257,
+       "finished": false,
+       "controls": 1104,
+       "progress_m": 240.7
+      },
+      {
+       "delay": 313,
+       "finished": true,
+       "controls": 1604,
+       "progress_m": 376.8
+      },
+      {
+       "delay": 367,
+       "finished": true,
+       "controls": 1539,
+       "progress_m": 377.1
+      },
+      {
+       "delay": 419,
+       "finished": false,
+       "controls": 1162,
+       "progress_m": 237.9
+      },
+      {
+       "delay": 487,
+       "finished": true,
+       "controls": 1681,
+       "progress_m": 377.1
+      },
+      {
+       "delay": 541,
+       "finished": true,
+       "controls": 1615,
+       "progress_m": 377.2
+      },
+      {
+       "delay": 607,
+       "finished": true,
+       "controls": 1619,
+       "progress_m": 377.2
+      },
+      {
+       "delay": 691,
+       "finished": false,
+       "controls": 1122,
+       "progress_m": 240.6
+      }
+     ]
+    }
+   ]
+  },
+  {
    "course": "sweet-sweet",
    "network": "sw-8",
    "sha256": "3be96c56bc5bd1ca6d4c6557ed42ef28817f16b371c832669c6efd1b124d88ec",
@@ -749,6 +872,129 @@
        "finished": true,
        "controls": 1424,
        "progress_m": 291.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "course": "sweet-sweet",
+   "network": "sw-18",
+   "sha256": "93b890322fd57a29455dc199d4c260652cdb9aec821884e458de2883a2b5bf1b",
+   "settings": {
+    "num_envs": 2048,
+    "steps": 32,
+    "learning_rate": 0.00015,
+    "entropy": 0.004,
+    "action_slip": 0.1,
+    "galaxy_stray": 1.0,
+    "galaxy_air_dr": 0.4,
+    "phase_dr_s": 30.0,
+    "camera_yaw_deg": null,
+    "stick_across": 0.862,
+    "explore_reset_prob": 0.5
+   },
+   "tests": [
+    {
+     "set": "third",
+     "finished": 15,
+     "starts": 16,
+     "rows": [
+      {
+       "delay": 41,
+       "finished": true,
+       "controls": 1387,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 61,
+       "finished": true,
+       "controls": 1374,
+       "progress_m": 291.7
+      },
+      {
+       "delay": 97,
+       "finished": true,
+       "controls": 1331,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 113,
+       "finished": true,
+       "controls": 1334,
+       "progress_m": 291.7
+      },
+      {
+       "delay": 139,
+       "finished": true,
+       "controls": 1387,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 173,
+       "finished": true,
+       "controls": 1387,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 199,
+       "finished": true,
+       "controls": 1368,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 229,
+       "finished": true,
+       "controls": 1418,
+       "progress_m": 291.7
+      },
+      {
+       "delay": 257,
+       "finished": true,
+       "controls": 1418,
+       "progress_m": 291.8
+      },
+      {
+       "delay": 313,
+       "finished": true,
+       "controls": 1444,
+       "progress_m": 291.7
+      },
+      {
+       "delay": 367,
+       "finished": true,
+       "controls": 1351,
+       "progress_m": 291.9
+      },
+      {
+       "delay": 419,
+       "finished": true,
+       "controls": 1406,
+       "progress_m": 291.6
+      },
+      {
+       "delay": 487,
+       "finished": true,
+       "controls": 1420,
+       "progress_m": 291.6
+      },
+      {
+       "delay": 541,
+       "finished": false,
+       "controls": 135,
+       "progress_m": 13.6
+      },
+      {
+       "delay": 607,
+       "finished": true,
+       "controls": 1366,
+       "progress_m": 291.4
+      },
+      {
+       "delay": 691,
+       "finished": true,
+       "controls": 1467,
+       "progress_m": 291.8
       }
      ]
     }

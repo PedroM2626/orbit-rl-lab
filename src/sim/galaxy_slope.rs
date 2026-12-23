@@ -16,6 +16,8 @@ const FADES: f32 = 0.9;
 /// speed he starts with and what every frame adds, in m/s, and the frames without the stick
 /// (Mario::checkAllWall and Mario + 0x3c4). It adds in the first half of them.
 const SHOVE: (f32, f32, u32) = (1.2, 0.3, 30);
+/// Cosine of the steepest floor that the ray under the middle of his feet takes, 79 degrees.
+pub(super) const STEEPEST_BELOW: f32 = 0.1908;
 /// A run down a steep floor goes faster: by this at once, and by the second for every degree of the
 /// floor after the frames of the third, in m/s.
 const DASH: (f32, f32, u32) = (0.6, 0.15, 75);
@@ -23,6 +25,9 @@ const DASH: (f32, f32, u32) = (0.6, 0.15, 75);
 #[derive(Clone, Copy, Debug, Default, serde::Serialize)]
 pub(super) struct Slope {
     slides: bool,
+    /// He left the floor in a slide, or over the edge of a steep one, and until he lands only the
+    /// floor under the middle of his feet counts (Mario::checkGround and its _36).
+    pub(super) one_ray: bool,
     /// How far a run on a steep floor is from slipping, from 0 to 1.
     slipping: f32,
     /// The slide in m/s, and the share of the sideways speed that the stick has reached.
@@ -53,9 +58,12 @@ impl Slope {
     /// At the start of each frame, on a floor or not.
     pub(super) fn frame_starts(&mut self, position: Vec3, grounded: bool) {
         self.places = [position, self.places[0]];
-        if !grounded {
+        if grounded {
+            self.one_ray = false;
+        } else {
             *self = Self {
                 places: self.places,
+                one_ray: self.one_ray || self.slides,
                 ..Self::default()
             };
         }
@@ -196,7 +204,6 @@ impl State {
     ) -> bool {
         const FLAT: f32 = 40.0;
         const ABOVE: f32 = 0.3;
-        const LEAST: f32 = 0.1908; // 79 degrees
         if foot.slope.is_none() || foot.stance.is_none() {
             return false;
         }
@@ -217,8 +224,9 @@ impl State {
         let reach = 0.6 + 0.02 * (steep - 30.0).clamp(0.0, 40.0);
         let Some(floor) = self
             .floor_hit(c, origin, reach)
-            .filter(|floor| floor.normal.dot(up) >= LEAST)
+            .filter(|floor| floor.normal.dot(up) >= STEEPEST_BELOW)
         else {
+            self.slope.one_ray = true;
             return true;
         };
         self.position += up * (ABOVE - floor.distance).max(0.0);

@@ -339,7 +339,7 @@ fn the_back_of_a_face_is_no_floor() {
 }
 
 #[test]
-fn a_level_ring_lands_him_early_on_a_slope() {
+fn the_high_side_of_a_slope_lands_him_early() {
     // How high above a slope he can be when he lands, and once he has gone down to it.
     let heights = |degrees: f32, ring: bool| {
         let rise = degrees.to_radians().tan();
@@ -372,11 +372,14 @@ fn a_level_ring_lands_him_early_on_a_slope() {
         }
         (first, last)
     };
-    for degrees in [20.0, 30.0] {
+    // The rays stand in the plane of the slope: half a metre along it, not half a metre away.
+    for degrees in [20.0_f32, 30.0, 50.0, 56.0] {
         let (first, last) = heights(degrees, true);
-        assert!(first > 0.35, "{degrees} {first}");
-        assert!(heights(degrees, false).0 <= 0.3, "{degrees}");
-        assert!(last < 0.1, "{degrees} {last}");
+        let highest = 0.3 + 0.5 * degrees.to_radians().sin();
+        assert!(first <= highest + 0.01, "{degrees} {first} {highest}");
+        assert!(first > highest - 0.15, "{degrees} {first} {highest}");
+        assert!(heights(degrees, false).0 <= 0.31, "{degrees}");
+        assert!(degrees > 40.0 || last < 0.1, "{degrees} {last}");
     }
     // On a level floor both are the same.
     assert_eq!(heights(0.0, true), heights(0.0, false));
@@ -427,4 +430,100 @@ fn he_takes_items_a_metre_from_his_middle() {
     };
     assert!(taken(1.7, true) && !taken(1.8, true));
     assert!(taken(1.1, false) && !taken(1.3, false));
+}
+
+/// A slope through the origin that rises towards x, and nothing else.
+fn slope(degrees: f32) -> CompiledLevel {
+    let rise = degrees.to_radians().tan();
+    let c = arena(|physics| {
+        physics["galaxy_foot"]["stance"]["level"] = json!(true);
+        physics["galaxy_foot"]["slope"] = json!({});
+    });
+    let mut level = c.level.clone();
+    level.platforms.clear();
+    level.meshes[0].vertices = vec![
+        [-40.0, -rise * 40.0, -30.0].into(),
+        [40.0, rise * 40.0, -30.0].into(),
+        [40.0, rise * 40.0, 30.0].into(),
+        [-40.0, -rise * 40.0, 30.0].into(),
+    ];
+    CompiledLevel::new(level, "").unwrap()
+}
+
+#[test]
+fn after_a_jump_out_of_a_slide_only_the_floor_under_him_lands_him() {
+    let degrees = 45.0_f32;
+    let c = slope(degrees);
+    let height = |s: &State| s.position.y - 0.45 - degrees.to_radians().tan() * s.position.x;
+    // The highest he is over the slope in the last control of a flight, for jumps at several
+    // points of a slide and for falls from several heights.
+    let lands = |mut s: State, wait: usize, jumps: bool| {
+        for _ in 0..wait {
+            s.step(&c, &REST);
+        }
+        assert_eq!(s.grounded, jumps);
+        let (mut before, mut flew) = (0.0, false);
+        for i in 0..120 {
+            s.step(&c, &[0., 0., if jumps && i < 4 { 1. } else { 0. }, 0., 0.]);
+            if s.grounded && flew {
+                return before;
+            }
+            flew |= !s.grounded;
+            before = height(&s);
+        }
+        panic!("he never landed");
+    };
+    let placed = |above: f32, grounded: bool| {
+        let mut s = State::new(&c, 0);
+        s.position = [0.0, 0.45 + above, 0.0].into();
+        s.grounded = grounded;
+        s.facing = [1.0, 0.0, 0.0].into();
+        s
+    };
+    let jumped = (30..50)
+        .map(|wait| lands(placed(0.0, false), wait, true))
+        .fold(0.0, f32::max);
+    let fell = (0..20)
+        .map(|i| lands(placed(2.0 + 0.1 * i as f32, false), 0, false))
+        .fold(0.0, f32::max);
+    assert!(fell > jumped + 0.1, "{fell} {jumped}");
+}
+
+#[test]
+fn a_steep_floor_holds_his_body_off_in_the_air() {
+    // He falls past the lower edge of a slope, which no ray of his feet can meet.
+    let distance = |degrees: f32| {
+        let (sin, cos) = degrees.to_radians().sin_cos();
+        let mut level = slope(degrees).level.clone();
+        // The face starts 0.35 m beside him and rises away from him.
+        level.meshes[0].vertices = vec![
+            [0.35, 0.0, -30.0].into(),
+            [0.35 + 9.0 * cos, 9.0 * sin, -30.0].into(),
+            [0.35 + 9.0 * cos, 9.0 * sin, 30.0].into(),
+            [0.35, 0.0, 30.0].into(),
+        ];
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = State::new(&c, 0);
+        s.position = [0.0, 1.6, 0.0].into();
+        s.grounded = false;
+        s.facing = [0.0, 0.0, 1.0].into();
+        let mut nearest = f32::MAX;
+        for _ in 0..30 {
+            s.step(&c, &REST);
+            if s.grounded {
+                break;
+            }
+            // The middle of the sphere, 0.7 m above his feet, from the face while it is beside it.
+            let (x, y) = (s.position.x - 0.35, s.position.y - 0.45 + 0.7);
+            if x * cos + y * sin > 0.0 {
+                nearest = nearest.min(y * cos - x * sin);
+            }
+        }
+        nearest
+    };
+    for degrees in [55.0, 58.0, 65.0] {
+        let nearest = distance(degrees);
+        assert!(nearest > 0.55, "{degrees} {nearest}");
+        assert!(nearest < 1.0, "{degrees} {nearest}");
+    }
 }

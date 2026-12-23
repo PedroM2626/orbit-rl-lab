@@ -84,10 +84,13 @@ impl State {
             contact.and_then(|(normal, depth)| face_depth(face, normal, depth, radius, THICKNESS));
         let normal = rotation * face;
         let slope = normal.dot(up);
-        // Floors belong to the rays around his feet.
+        // On the ground, floors belong to the rays around his feet.
         // So does the steep floor that already holds him.
+        // In the air the sphere meets a floor too, and he goes down along a steep one until a ray
+        // finds it (Mario::updateBinderInfo).
         let holds = self.grounded && normal.dot(self.floor_normal) > 0.999;
-        let Some(push) = push.filter(|_| slope <= STEEPEST && !holds) else {
+        let meets = slope <= STEEPEST || rule.level && !self.grounded;
+        let Some(push) = push.filter(|_| meets && !holds) else {
             return true;
         };
         self.resolved = true;
@@ -150,25 +153,27 @@ impl State {
     /// behind him.
     fn stance_rays(&self, c: &CompiledLevel, rule: GalaxyStance) -> [Option<FloorHit>; 3] {
         let up = self.up;
-        // The plane of the rays is that of the floor below him, which a flight has yet to meet.
-        const BELOW: f32 = 10.0;
-        let low = self.position - up * self.body_radius();
+        // The plane of the rays is that of the floor below him, which a flight has yet to meet: the
+        // game looks for it from a metre above his feet (Mario::calcShadowPos).
+        const ABOVE: f32 = 1.0;
+        const BELOW: f32 = 11.0;
+        let high = self.position - up * (self.body_radius() - ABOVE);
         let below = (!self.grounded)
-            .then(|| self.floor_hit(c, low, BELOW))
+            .then(|| self.floor_hit(c, high, BELOW))
             .flatten()
             .map_or(self.floor_normal, |floor| floor.normal);
-        let normal = if below.dot(up) > STEEPEST && !rule.level {
-            below
-        } else {
-            up
-        };
+        let steepest = if rule.level { 0.0 } else { STEEPEST };
+        let normal = if below.dot(up) > steepest { below } else { up };
         let front = self.galaxy_front();
         let ahead = (front - normal * front.dot(normal)).normalize_or_zero() * rule.radius;
         let feet = self.position - up * (self.body_radius() - rule.reach);
         [0.0, 1.0, 2.0].map(|third| {
             let turn = Quat::from_axis_angle(normal, third * std::f32::consts::TAU / 3.0);
-            self.floor_hit(c, feet + turn * ahead, 2.0 * rule.reach)
-                .filter(|floor| floor.normal.dot(up) > STEEPEST)
+            let place = turn * ahead;
+            // The floor counts by its height at his feet, even where the ring stands above them.
+            let rise = if rule.level { place.dot(up) } else { 0.0 };
+            self.floor_hit(c, feet + place, 2.0 * rule.reach + rise)
+                .filter(|floor| floor.normal.dot(up) > STEEPEST && floor.distance >= rise)
         })
     }
 
@@ -193,6 +198,9 @@ impl State {
             };
             self.position = start;
         }
+        if !walking && self.slope.one_ray {
+            return self.lands_on_one_ray(c, end);
+        }
         let up = self.up;
         let radius = self.body_radius();
         let rays = self.stance_rays(c, rule);
@@ -203,7 +211,7 @@ impl State {
         };
         // The floor right under him, as far as he goes down to it or climbs.
         let feet = self.position - up * (radius - rule.reach);
-        // A level ring also lands him on the high side of a slope, and he goes down to it from there.
+        // The high side of a slope lands him early, and he goes down to it from there.
         let deep = rule.reach + if rule.level { LEVEL_DROP } else { rule.reach };
         let below = self
             .floor_hit(c, feet, deep)
@@ -240,6 +248,31 @@ impl State {
             self.velocity -= up * self.velocity.dot(up);
             self.slope.landed(self.position);
         }
+        true
+    }
+
+    /// Lands him by the floor under the middle of his feet alone, or takes him on to `end`.
+    fn lands_on_one_ray(&mut self, c: &CompiledLevel, end: Vec3) -> bool {
+        const REACH: f32 = 0.3;
+        let up = self.up;
+        let radius = self.body_radius();
+        let floor = self
+            .floor_hit(c, self.position - up * (radius - REACH), 2.0 * REACH)
+            .filter(|floor| floor.normal.dot(up) >= super::galaxy_slope::STEEPEST_BELOW);
+        let Some(floor) = floor else {
+            self.position = end;
+            return false;
+        };
+        self.position += up * (REACH - floor.distance).max(0.0);
+        self.grounded = true;
+        self.sinking = false;
+        self.floor_normal = floor.normal;
+        self.support = floor.support;
+        self.ground_velocity = floor.velocity;
+        self.ground_props = floor.props;
+        self.foot_floor = Some((self.position - up * radius).dot(up));
+        self.velocity -= up * self.velocity.dot(up);
+        self.slope.landed(self.position);
         true
     }
 

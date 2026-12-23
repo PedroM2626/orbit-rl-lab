@@ -13,6 +13,10 @@ Each start waits another number of controls before the first button, so the plat
 for anything. With the physics before the decompilation the count was 0 of 8 on Twisty Trials. The best networks before the
 last calibration round reached 4 of 8 and 7 of 8 ([all starts](../benchmarks/petari_retrain_20261222.json)).
 
+Two later networks of the same trainings played a third set of 16 delays, also never used before: `tw-23` finished 12 and `sw-18` 15. More
+training alone did not help on Twisty Trials. The four falls of `tw-23` share one cause, a landing on a steep prism that the simulator gave
+too early. The rules for it were found and added afterwards ([seventh round](REVERSE_ENGINEERING.md#rules-found-by-testing-trained-policies-22-december-2026)); no network in this table learned with them.
+
 How they were trained:
 
 - PPO on one graphics card, 2,048 copies, in the simulator with the [rules of the decompilation](REVERSE_ENGINEERING.md). Each continues an older network of the same course.

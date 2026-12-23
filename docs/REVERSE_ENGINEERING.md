@@ -468,6 +468,7 @@ A third round looked at landings, again from the recordings, with the Petari col
   to it afterwards. This is measured, not read: Petari decompiles the first game. Landings that the game had and
   the simulator missed fell from 138 to 23. The opposite case rose from 24 to 64, mostly by one control. The recordings of
   Sweet Sweet fit the tilted rays better, so the first game keeps them (`galaxy_foot.stance.level`).
+  The seventh round below corrects this: the rays do stand in the plane of the floor, and it is the height that counts from his feet.
 - **No pull toward steep floors.** A floor of 55 degrees or more under his feet does not draw him down, so he
   keeps his height on a ridge.
 
@@ -587,7 +588,31 @@ The body touches items with a sphere of 1 m around a point 0.6 m above the feet 
 flower gives it 0.75 m, 1.75 m together. The recorded runs agree to about 0.1 m: 13 flowers were taken from 1.28 to 1.86 m, and the nearest of 68
 passes stayed 1.84 m away. The simulator used 0.45 m for the body.
 
-Known gaps: the start of a turn out of a crouched walk, a jump right after a ground pound in the first game (26 units against 22),
-the ledge hang, two false stops under a roof, and the change of floor on the ridge of a prism. Networks trained before
-22 December 2026, 18:30, learned without these rules. The results of those trained after it are in
+The seventh round began with four falls of one network on Twisty Trials, all at the same prism (z = -231 to -237 m). Each came after
+a jump onto a face of 50 to 60 degrees, where the simulator landed up to two controls before the game. All 1,249 landings of
+the ten recorded networks were then compared, each control set to the state of the game. Three rules were missing:
+
+- **The ring of rays** (`Mario::checkGround`) lies in the plane of the floor below him, also in Galaxy 2, and a floor counts by its
+  height over his feet, not over the ring. Half a metre along a slope reaches less far up than half a metre away: 0.41 m instead of 0.74 m at 56 degrees.
+- **After a slide** only the floor under the middle of his feet lands him. The mode with one ray (`isUseSimpleGroundCheck`) stays on after a jump out of a slide,
+  and after he runs over the edge of a steep floor, until he lands.
+- **His body meets floors in the air** (`Mario::updateBinderInfo`). The sphere that walls push away is also held off by faces that could carry him, so he
+  goes down along a steep one until a ray finds it.
+
+| Controls of a descent on Twisty Trials | Before | After |
+|---|---:|---:|
+| Landed too early, floors of 0 to 30 degrees | 31 | 23 |
+| Landed too early, 30 to 62 degrees | 226 | 69 |
+| Landed too early after a jump out of a slide | 42 | 2 |
+| Missed a landing, all floors | 135 | 138 |
+| Sum of the errors over 0.1 m | 224 m | 170 m |
+
+In the four fatal flights every landing now falls on the control of the game. Over 15 controls without correction the gain is small, because
+most windows hold no such landing: windows that end in one go from 0.41 m to 0.36 m for network 23 and from 0.46 m to 0.39 m for
+network 12, all windows from 0.304 m to 0.289 m and from 0.361 m to 0.351 m. The rules were found on these same recordings. Sweet Sweet does not change. Its recordings
+fit slightly worse with the height at his feet, because the same option also draws him down past the edge of a platform, so that course keeps its rule.
+
+Known gaps: a run along the ridge of a prism, where he now sinks 0.1 m per control that he does not in the game, the start of a turn out of a crouched walk, a jump right after a ground pound in the first game (26 units against 22),
+the ledge hang and two false stops under a roof. Networks trained before
+22 December 2026, 18:30, learned without the rules of the sixth round, and before 22:00 without those of the seventh. The results of those trained after it are in
 [EMULATOR_COMPLETIONS](EMULATOR_COMPLETIONS.md#networks-trained-only-in-the-simulator-22-december-2026).

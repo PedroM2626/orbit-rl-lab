@@ -630,9 +630,10 @@ Walls meet the sphere `body_radius` wide at `body_height` above his feet, which 
 hold him. In the
 air he slides along walls and keeps his own speed for the moment they end.
 The back of a triangle is no floor. A floor of 55 degrees or more under the
-middle of his feet does not draw him down, so on a ridge he keeps the height of the flatter side. `level` (off) keeps the rays level instead of in the plane of
-the floor: on a slope he then lands early, on its high side, and goes down to it at `sink` per
-frame. Super Mario Galaxy 2 does this and the first game does not.
+middle of his feet does not draw him down, so on a ridge he keeps the height of the flatter side. `level` (off) counts the
+floor of each ray by its height over his feet, not over the plane of the rays: on a slope he
+then lands early, on its high side, and goes down to it at `sink` per frame. His body also
+meets floors in the air then, and slides down along the steep ones. Super Mario Galaxy 2 uses it.
 A moving floor never carries him under a surface less than 2 m above his feet. If his own
 step ends under it too, he stops. Crouched he goes under it.
 He takes items at a distance of their `radius` plus 1 m from a point 0.6 m above his feet; without
@@ -664,7 +665,8 @@ tenth per frame. On such a floor he turns ten times less than elsewhere, or thre
 less while he slides to the side or face first. With `galaxy_wall`, a face of 60 to 80
 degrees that touches him on a floor of 30 or more shoves him into a slide, and the stick
 does nothing for 30 frames. Past 40 degrees, with `stance`, only the floor under the
-middle of his feet counts: it holds him up to 79 degrees.
+middle of his feet counts: it holds him up to 79 degrees. After a jump out of a slide, or a
+run over the edge of such a floor, that is also the only floor that lands him.
 A jump from such a floor depends on where he faces and moves and on the stick. Straight
 down the slope it takes the slide along. Facing up with the stick downhill it is a
 first jump without the spin in the air. Any other one leaves at `weak_jump` with

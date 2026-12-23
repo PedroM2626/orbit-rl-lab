@@ -3787,7 +3787,8 @@ pub struct GalaxyStance {
     pub body_radius: f32,
     /// Its radius while he crouches and through a long jump.
     pub low_radius: f32,
-    /// The rays stand around him level, as in Super Mario Galaxy 2, not in the plane of the floor.
+    /// Each ray counts by the height of the floor over his feet and stands in the plane of any floor
+    /// below him, so the high side of a slope lands him early. Used for Super Mario Galaxy 2.
     pub level: bool,
 }
 impl Default for GalaxyStance {
