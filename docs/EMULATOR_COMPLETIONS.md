@@ -22,6 +22,9 @@ How it was trained: PPO on one graphics card, 4,096 copies, episodes that begin 
 random waits at the start, noise in what it sees and presses ([options](LEARNING.md#training-along-a-route-pythonmario_rlroute_trainingpy)).
 One training and one network from it. [All starts](../benchmarks/ttc_ds_live_20261224.json).
 
+A run can be filmed from its log: `tools/film_ds_run.py` for DeSmuME and `tools/film_dolphin_run.py` for the Galaxy courses play its buttons again.
+The films show commercial games and stay out of the repository.
+
 ## Networks trained with the corrected simulator, 23 December 2026
 
 The same two courses, retrained after the [landing rules and the belt correction](REVERSE_ENGINEERING.md#rules-found-by-testing-trained-policies-22-december-2026).

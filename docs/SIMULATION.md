@@ -56,7 +56,7 @@ Missing slots are zero. Collectible types: coin=0.25, purple=0.35, blue=0.4, red
 
 ## C ABI
 
-The library is `mario_rl.dll`, `libmario_rl.so` or `libmario_rl.dylib` in `target/release`. `mrl_create(path,variant,count,seed)` creates an exclusive handle. `mrl_reset` and `mrl_reset_done` fill observations. `mrl_step` takes actions `[N,5]` and fills observations `[N,64]`, rewards `[N]`, `terminated[N]` and `truncated[N]`. Buffers must be contiguous and must not overlap. Flags are uint8, other arrays float32. A return value of 0 means success, -1 means error; `mrl_last_error` uses thread-local storage. `mrl_state_json` is for inspection, outside the fast path. Destroy each handle exactly once. Do not access the same handle from several threads at once.
+The library is `mario_rl.dll`, `libmario_rl.so` or `libmario_rl.dylib` in `target/release`. `mrl_create(path,variant,count,seed)` creates an exclusive handle. `mrl_reset` fills observations and `mrl_reset_done` those of the masked environments; the other rows of its buffer stay as they are, so pass the one that the last step filled. `mrl_step` takes actions `[N,5]` and fills observations `[N,64]`, rewards `[N]`, `terminated[N]` and `truncated[N]`. Buffers must be contiguous and must not overlap. Flags are uint8, other arrays float32. A return value of 0 means success, -1 means error; `mrl_last_error` uses thread-local storage. `mrl_state_json` is for inspection, outside the fast path. Destroy each handle exactly once. Do not access the same handle from several threads at once.
 
 Seeds affect the imported N64 TTC random-clock mechanisms; fixed seed/actions
 remain deterministic on the same build/platform. General domain randomization

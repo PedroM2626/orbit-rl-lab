@@ -10633,6 +10633,8 @@ impl Batch {
             colors,
         )
     }
+    /// Begins new episodes, in every environment or in those of `mask`. The rows of `obs` of the others stay as they are:
+    /// they hold what the last step observed.
     pub fn reset(&mut self, mask: Option<&[u8]>, seed: u64, obs: &mut [f32]) {
         let (compiled, characters) = (&self.compiled, &self.slot_characters);
         self.states
@@ -10643,8 +10645,8 @@ impl Batch {
                 if mask.is_none_or(|m| m[i] != 0) {
                     *s = State::new(compiled, seed.wrapping_add(i as u64));
                     s.avatar = crate::avatar::AvatarState::new(characters[i]);
+                    s.observe(compiled, out);
                 }
-                s.observe(compiled, out);
             });
     }
     /// Assigns per-slot character IDs (0=Mario, 1=Luigi, 2=Wario, 3=Yoshi) for heterogeneous
