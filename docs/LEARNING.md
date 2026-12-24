@@ -165,6 +165,7 @@ policy never sees the route.
 | --- | --- |
 | `--route-wait LOW HIGH` | the character first waits at the start, so that every mechanism is met at any phase |
 | `--route-turn` | fire bars and turning platforms also begin at any angle |
+| `--route-hopeless N` | a state of its own from which `N` episodes all failed is dropped, since he may already be lost there |
 | `--route-fall-share`, `--route-fall-m` | the character sometimes goes on from where he fell |
 | `--route-clean` | a stretch counts as mastered only without losing health on it |
 | `--route-hurt-unpaid N` | new ground gives no reward for `N` decisions after a hit |

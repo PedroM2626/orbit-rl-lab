@@ -317,8 +317,9 @@ proofs remain open. DS profiles now use the local BMD and BCA data when present.
   The rules of the decompilation do not cover his movement yet, so the networks of 22 December 2026
   were trained to avoid the flower.
 - Networks trained only in the simulator, in the real games ([23 December](EMULATOR_COMPLETIONS.md#networks-trained-with-the-corrected-simulator-23-december-2026)):
-  Twisty Trials finishes 30 of 32 fresh starts in Dolphin and Sweet Sweet 32 of 32. Open: Center of the Universe up to Bowser's
-  entrance and Tick Tock Clock DS, which have no such finish; the ridge of a prism; a second training seed.
+  Twisty Trials finishes 30 of 32 fresh starts in Dolphin, Sweet Sweet 32 of 32 and Tick Tock Clock DS 30 of 32 in DeSmuME
+  ([24 December](EMULATOR_COMPLETIONS.md#tick-tock-clock-in-super-mario-64-ds-24-december-2026)). Open: Center of the Universe up to Bowser's
+  entrance, which has no such finish; the ridge of a prism; a second training seed.
 - Ground pound (`--measured-ground-pound`): <1 cm max vertical error in the aerial phase
   across eight paired 60 Hz replays; landing collision, long falls, and exact spin-hang
   limit remain open ([captures](../benchmarks/galaxy_ground_pound_20261206.json)).

@@ -168,6 +168,20 @@ class RouteTrainingTests(unittest.TestCase):
         self.assertTrue((starts.progress.at[fell] < len(places) - 1).all())
         self.assertTrue((starts.progress.at[~fell] == len(places) - 1).all())
 
+    def test_a_start_from_which_all_fail_is_dropped(self):
+        from mario_rl.route_training import OwnStart, RouteStarts
+
+        env = self.env(4)
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, hopeless=3)
+        self.addCleanup(starts.close)
+        lost, hard = OwnStart(env.snapshot(0), 0), OwnStart(env.snapshot(1), 0)
+        starts.own[2] = [lost, hard]
+        for ok in (False, True, False, False):
+            starts._judge(2, hard, ok)
+            starts._judge(2, lost, False)
+        self.assertEqual(starts.own[2], [hard])
+        self.assertEqual((hard.tries, hard.wins, starts.dropped), (4, 1, 1))
+
     def test_a_route_can_join_parts(self):
         from mario_rl.route_training import RouteStarts, route_parts
 

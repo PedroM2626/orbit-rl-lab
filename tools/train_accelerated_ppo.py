@@ -119,6 +119,8 @@ def arguments(argv=None):
     p.add_argument("--route-own-share", type=float, default=0.5,
                    help="share of the starts taken from states that the policy reached by itself, where it has some")
     p.add_argument("--route-bank", type=int, default=4, help="how many of those states to keep for each start")
+    p.add_argument("--route-hopeless", type=int, default=0,
+                   help="drop such a state after this many episodes from it that all failed (0: never)")
     p.add_argument("--route-reach-controls", type=int, default=300,
                    help="a start counts as mastered when the policy gets this many controls of the route further")
     p.add_argument("--route-pay", type=float, default=0.2, help="reward for each new metre of the route")
@@ -434,6 +436,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                                pay=args.route_pay, lost_cost=args.route_lost_cost,
                                own_share=args.route_own_share, bank=args.route_bank, wait=args.route_wait, turn=args.route_turn, fall_share=args.route_fall_share,
                                fall_m=args.route_fall_m, clean=args.route_clean, unpaid=args.route_hurt_unpaid,
+                               hopeless=args.route_hopeless,
                                reach_controls=args.route_reach_controls)
     reverse_curr = (
         starts_class(

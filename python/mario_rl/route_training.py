@@ -83,13 +83,20 @@ class RouteProgress:
         return self.pay * paid.float()
 
 
+class OwnStart:
+    """A state that the policy reached by itself, and what came of the episodes that began there."""
+
+    def __init__(self, snapshot, place):
+        self.snapshot, self.place, self.tries, self.wins = snapshot, place, 0, 0
+
+
 class RouteStarts:
     """Starts all over the route, with what the policy reached by itself kept per stretch."""
 
     def __init__(self, env, route, goal=None, num_anchors=128, seed=0, standing=0, spawn_share=0.2, own_share=0.5,
                  reach_controls=300, bank=4, stray_m=15.0, stall_decisions=400, pay=0.2, radius=2.0, spacing=1.0,
                  lost_cost=1.0, ahead=16, wait=(0, 0), waits=128, turn=False, fall_share=0.0, fall_m=0.0,
-                 clean=False, unpaid=0, **_):
+                 clean=False, unpaid=0, hopeless=0, **_):
         self.env, self.rng, self.stage = env, random.Random(seed), 0
         self.anchors, self.anchor_steps = [], []
         self.total_restores = self.spawn_episodes = self.spawn_successes = 0
@@ -107,7 +114,9 @@ class RouteStarts:
         self.stray_m, self.stall = float(stray_m), int(stall_decisions)
         self.rate = [0.0] * len(self.anchors)
         self.own = [[] for _ in self.anchors]
-        self.bank = int(bank)
+        # A state from which `hopeless` episodes failed and none did not may be one where he is already lost.
+        self.bank, self.hopeless, self.dropped = int(bank), int(hopeless), 0
+        self.source = [None] * env.num_envs
         self.begun = torch.full((n,), -1, dtype=torch.long, device=device)  # -1: from the start of the course
         self.fresh = torch.ones(n, dtype=torch.bool, device=device)  # descends from the start of the course
         self.best_at = torch.zeros(n, dtype=torch.long, device=device)
@@ -240,6 +249,8 @@ class RouteStarts:
                 ok = win_l[i] or reach_l[i] >= self.anchor_target[a] > self.anchor_place[a]
                 # Three hits kill: a stretch played with one of them is not learned yet.
                 ok = ok and not (self.clean and hits[i])
+                if self.source[i] is not None:
+                    self._judge(a, self.source[i], ok)
                 self.gain += 0.01 * (reach_l[i] - self.anchor_place[a] - self.gain)
                 self.rate[a] += 0.05 * (float(ok) - self.rate[a])
         self.recent_spawn = self.recent_spawn[-256:]
@@ -247,6 +258,15 @@ class RouteStarts:
         fell = self._fall(lost & off, here) if self.fall_share else torch.zeros_like(lost)
         self._begin(ended & ~fell, lost & ~fell, seed)
         return ended
+
+    def _judge(self, anchor, start, ok):
+        start.tries, start.wins = start.tries + 1, start.wins + int(ok)
+        if self.hopeless and start.tries >= self.hopeless and not start.wins and start in self.own[anchor]:
+            if self.env.device.type == "cuda":
+                torch.cuda.synchronize(self.env.device)
+            self.own[anchor].remove(start)
+            start.snapshot.close()
+            self.dropped += 1
 
     def _fall(self, off, here):
         """Some of those that fell off the route begin a new episode where they are. The nearest place of the route is
@@ -273,12 +293,14 @@ class RouteStarts:
         weights = [(1.05 - r) ** 2 for r in self.rate]
         mapping, slots, chosen, own, spawn = {}, [], [], [], []
         for i in ids:
+            self.source[i] = None
             if self.rng.random() < self.spawn_share:
                 spawn.append(i)
                 continue
             a = self.rng.choices(range(len(self.anchors)), weights)[0]
             mine = bool(self.own[a]) and self.rng.random() < self.own_share
-            mapping[i] = self.rng.choice(self.own[a])[0] if mine else self.anchors[a]
+            self.source[i] = self.rng.choice(self.own[a]) if mine else None
+            mapping[i] = self.source[i].snapshot if mine else self.anchors[a]
             slots.append(i), chosen.append(a), own.append(mine)
         if spawn:
             mask = torch.zeros_like(ended)
@@ -319,8 +341,8 @@ class RouteStarts:
                 continue
             bank = self.own[a]
             if len(bank) >= self.bank:
-                bank.pop(self.rng.randrange(len(bank)))[0].close()
-            bank.append((self.env.snapshot(i), at[i]))
+                bank.pop(self.rng.randrange(len(bank))).snapshot.close()
+            bank.append(OwnStart(self.env.snapshot(i), at[i]))
             self.kept += 1
 
     def advance(self):
@@ -331,7 +353,8 @@ class RouteStarts:
         return {"route_rate_mean": round(sum(self.rate) / len(self.rate), 3),
                 "route_gain": round(self.gain, 2),
                 "route_rates": [round(r, 2) for r in self.rate[::max(1, len(self.rate) // 24)]],
-                "route_own": sum(bool(b) for b in self.own), "route_kept": self.kept, "route_falls": self.falls, "route_starts": len(self.anchors),
+                "route_own": sum(bool(b) for b in self.own), "route_dropped": self.dropped,
+                "route_kept": self.kept, "route_falls": self.falls, "route_starts": len(self.anchors),
                 "spawn_reach": round(sum(x[0] for x in s) / max(1, len(s)), 3),
                 "spawn_reach_best": round(max((x[0] for x in s), default=0), 3),
                 "spawn_recent_win": round(sum(x[1] for x in s) / max(1, len(s)), 3),
@@ -339,8 +362,8 @@ class RouteStarts:
 
     def close(self):
         for bank in getattr(self, "own", []):
-            for snap, _ in bank:
-                snap.close()
+            for start in bank:
+                start.snapshot.close()
             bank.clear()
         for snap in self.anchors + getattr(self, "spawns", []):
             snap.close()

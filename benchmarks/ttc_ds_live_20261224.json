@@ -1,0 +1,429 @@
+{
+ "date": "2026-12-24",
+ "course": "Super Mario 64 DS, Tick Tock Clock, star 4 (Stomp on the Thwomp), fast clock, Mario",
+ "emulator": "DeSmuME 0.9.13, savestate at the entrance of the course",
+ "training": "PPO only in this simulator; starts along a route recorded from an earlier network of the same training; no game was seen",
+ "limit_controls": 14000,
+ "fresh": {
+  "network": "ttc-35",
+  "rule": "network frozen before the set; none of these delays was used before",
+  "runs": [
+   {
+    "delay": 2,
+    "complete": true,
+    "dead": false,
+    "controls": 3587
+   },
+   {
+    "delay": 11,
+    "complete": true,
+    "dead": false,
+    "controls": 3627
+   },
+   {
+    "delay": 19,
+    "complete": true,
+    "dead": false,
+    "controls": 2427
+   },
+   {
+    "delay": 24,
+    "complete": true,
+    "dead": false,
+    "controls": 3583
+   },
+   {
+    "delay": 31,
+    "complete": true,
+    "dead": false,
+    "controls": 2401
+   },
+   {
+    "delay": 35,
+    "complete": true,
+    "dead": false,
+    "controls": 2389
+   },
+   {
+    "delay": 39,
+    "complete": true,
+    "dead": false,
+    "controls": 2389
+   },
+   {
+    "delay": 44,
+    "complete": true,
+    "dead": false,
+    "controls": 2441
+   },
+   {
+    "delay": 48,
+    "complete": true,
+    "dead": false,
+    "controls": 2489
+   },
+   {
+    "delay": 52,
+    "complete": true,
+    "dead": false,
+    "controls": 2396
+   },
+   {
+    "delay": 56,
+    "complete": true,
+    "dead": false,
+    "controls": 2397
+   },
+   {
+    "delay": 60,
+    "complete": true,
+    "dead": false,
+    "controls": 3570
+   },
+   {
+    "delay": 64,
+    "complete": true,
+    "dead": false,
+    "controls": 2473
+   },
+   {
+    "delay": 69,
+    "complete": true,
+    "dead": false,
+    "controls": 2450
+   },
+   {
+    "delay": 73,
+    "complete": true,
+    "dead": false,
+    "controls": 2382
+   },
+   {
+    "delay": 78,
+    "complete": true,
+    "dead": false,
+    "controls": 3546
+   },
+   {
+    "delay": 83,
+    "complete": true,
+    "dead": false,
+    "controls": 3546
+   },
+   {
+    "delay": 88,
+    "complete": true,
+    "dead": false,
+    "controls": 2387
+   },
+   {
+    "delay": 92,
+    "complete": true,
+    "dead": false,
+    "controls": 2375
+   },
+   {
+    "delay": 97,
+    "complete": true,
+    "dead": false,
+    "controls": 2356
+   },
+   {
+    "delay": 101,
+    "complete": false,
+    "dead": false,
+    "controls": 14000
+   },
+   {
+    "delay": 105,
+    "complete": true,
+    "dead": false,
+    "controls": 2379
+   },
+   {
+    "delay": 109,
+    "complete": true,
+    "dead": false,
+    "controls": 2408
+   },
+   {
+    "delay": 114,
+    "complete": true,
+    "dead": false,
+    "controls": 2355
+   },
+   {
+    "delay": 119,
+    "complete": true,
+    "dead": false,
+    "controls": 2352
+   },
+   {
+    "delay": 123,
+    "complete": true,
+    "dead": false,
+    "controls": 2361
+   },
+   {
+    "delay": 128,
+    "complete": false,
+    "dead": true,
+    "controls": 2082
+   },
+   {
+    "delay": 133,
+    "complete": true,
+    "dead": false,
+    "controls": 2324
+   },
+   {
+    "delay": 137,
+    "complete": true,
+    "dead": false,
+    "controls": 2325
+   },
+   {
+    "delay": 142,
+    "complete": true,
+    "dead": false,
+    "controls": 3533
+   },
+   {
+    "delay": 147,
+    "complete": true,
+    "dead": false,
+    "controls": 3485
+   },
+   {
+    "delay": 153,
+    "complete": true,
+    "dead": false,
+    "controls": 2323
+   }
+  ]
+ },
+ "development": {
+  "network": "ttc-33",
+  "runs": [
+   {
+    "delay": 0,
+    "complete": true,
+    "dead": false,
+    "controls": 3626
+   },
+   {
+    "delay": 7,
+    "complete": true,
+    "dead": false,
+    "controls": 3581
+   },
+   {
+    "delay": 9,
+    "complete": true,
+    "dead": false,
+    "controls": 3575
+   },
+   {
+    "delay": 13,
+    "complete": false,
+    "dead": true,
+    "controls": 6212
+   },
+   {
+    "delay": 22,
+    "complete": true,
+    "dead": false,
+    "controls": 3611
+   },
+   {
+    "delay": 29,
+    "complete": true,
+    "dead": false,
+    "controls": 3559
+   },
+   {
+    "delay": 37,
+    "complete": true,
+    "dead": false,
+    "controls": 3591
+   },
+   {
+    "delay": 41,
+    "complete": true,
+    "dead": false,
+    "controls": 5425
+   },
+   {
+    "delay": 58,
+    "complete": true,
+    "dead": false,
+    "controls": 3573
+   },
+   {
+    "delay": 67,
+    "complete": true,
+    "dead": false,
+    "controls": 3562
+   },
+   {
+    "delay": 71,
+    "complete": true,
+    "dead": false,
+    "controls": 3559
+   },
+   {
+    "delay": 99,
+    "complete": true,
+    "dead": false,
+    "controls": 3533
+   }
+  ]
+ },
+ "stopped_measurement": {
+  "network": "ttc-31",
+  "rule": "32 delays were planned; stopped by hand to correct when the Heave-Ho wakes. 11 runs had finished, 5 had fallen from the same short throw (9, 22, 37, 67, 99) and 4 were under way (46, 112, 125, 173)",
+  "runs": [
+   {
+    "delay": 4,
+    "complete": true,
+    "dead": false,
+    "controls": 7261
+   },
+   {
+    "delay": 9,
+    "complete": false,
+    "dead": false,
+    "controls": 14000
+   },
+   {
+    "delay": 17,
+    "complete": true,
+    "dead": false,
+    "controls": 4212
+   },
+   {
+    "delay": 22,
+    "complete": false,
+    "dead": true,
+    "controls": 2207
+   },
+   {
+    "delay": 26,
+    "complete": true,
+    "dead": false,
+    "controls": 2431
+   },
+   {
+    "delay": 33,
+    "complete": true,
+    "dead": false,
+    "controls": 5439
+   },
+   {
+    "delay": 37,
+    "complete": false,
+    "dead": true,
+    "controls": 2485
+   },
+   {
+    "delay": 46,
+    "complete": false,
+    "dead": false,
+    "controls": 2750
+   },
+   {
+    "delay": 50,
+    "complete": true,
+    "dead": false,
+    "controls": 5417
+   },
+   {
+    "delay": 54,
+    "complete": true,
+    "dead": false,
+    "controls": 3581
+   },
+   {
+    "delay": 62,
+    "complete": true,
+    "dead": false,
+    "controls": 3603
+   },
+   {
+    "delay": 67,
+    "complete": false,
+    "dead": false,
+    "controls": 10833
+   },
+   {
+    "delay": 75,
+    "complete": true,
+    "dead": false,
+    "controls": 3556
+   },
+   {
+    "delay": 86,
+    "complete": true,
+    "dead": false,
+    "controls": 3548
+   },
+   {
+    "delay": 94,
+    "complete": true,
+    "dead": false,
+    "controls": 3537
+   },
+   {
+    "delay": 99,
+    "complete": false,
+    "dead": false,
+    "controls": 10058
+   },
+   {
+    "delay": 112,
+    "complete": false,
+    "dead": false,
+    "controls": 2791
+   },
+   {
+    "delay": 125,
+    "complete": false,
+    "dead": false,
+    "controls": 3060
+   },
+   {
+    "delay": 135,
+    "complete": true,
+    "dead": false,
+    "controls": 3503
+   },
+   {
+    "delay": 173,
+    "complete": false,
+    "dead": false,
+    "controls": 3179
+   }
+  ]
+ },
+ "simulator": {
+  "network": "ttc-35",
+  "starts": 192,
+  "controls": 7000,
+  "complete": 182
+ },
+ "heave_ho": {
+  "first_move_m": [
+   9.74,
+   11.23
+  ],
+  "games": 170,
+  "landed_with_fixed_10_8_m": [
+   88,
+   91
+  ],
+  "landed_with_drawn_distance": [
+   71,
+   91
+  ]
+ }
+}

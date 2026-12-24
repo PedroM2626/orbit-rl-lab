@@ -38,7 +38,8 @@ they all represent unimplemented gameplay requirements.
    camera/control adapter, then test transfer. A successful native recording
    does not establish original-game completion. Done for Twisty Trials and Sweet Sweet
    on 23 December 2026 ([30 and 32 of 32 starts](EMULATOR_COMPLETIONS.md#networks-trained-with-the-corrected-simulator-23-december-2026));
-   Center of the Universe and Tick Tock Clock DS are next.
+   Tick Tock Clock DS followed on 24 December ([30 of 32 starts](EMULATOR_COMPLETIONS.md#tick-tock-clock-in-super-mario-64-ds-24-december-2026)).
+   Center of the Universe is next.
 5. Repeat performance tests on an idle computer before selecting production
    thread counts or estimating training time. The [new measurements](BENCHMARKS.md)
    include concurrent workload; historical learning speeds were not rerun.

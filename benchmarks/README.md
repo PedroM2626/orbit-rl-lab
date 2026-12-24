@@ -9,6 +9,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 - [Super Mario 64's ported Mario against libsm64 on Tick Tock Clock and five other courses](n64_body_20261223.json)
 - [Center of the Universe with the game's ramps, gravities, enemies, hits and camera against Dolphin](center_physics_20261223.json)
 - [Simulator-only networks on Twisty Trials and Sweet Sweet in Dolphin, every start](petari_retrain_20261222.json)
+- [Tick Tock Clock finished in the real Super Mario 64 DS by a network trained in the simulator](ttc_ds_live_20261224.json)
 - [The DS character and the running game over Tick Tock Clock, all four characters](ds_course_comparison_20261222.json)
 - [Walk speed from the Petari decompilation: frame checks and window errors](petari_walk_20261221.json)
 - [Jump gravity from the decompilations: frame checks and window errors](petari_jump_20261221.json)

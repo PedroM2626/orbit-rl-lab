@@ -260,8 +260,6 @@ struct MeshDyn {
     phase: u8,
     phase_time: f32,
     float_frame: u32,
-    float_offset: f32,
-    float_rotation: Quat,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Support {
@@ -596,6 +594,11 @@ pub struct CompiledLevel {
     /// Initial per-field activity (all signals off) and zero offsets, for `gravity_at`.
     field_active0: Vec<bool>,
     field_offset0: Vec<Vec3>,
+    /// The variant's fields, from the highest priority down, each with a sphere that holds all of its region.
+    field_order: Vec<(usize, Vec3, f32)>,
+    /// For each part of a floor that assembles itself, where it waits and how far from there it may float (infinite for
+    /// the other moving meshes).
+    mesh_waits: Vec<(Vec3, f32)>,
     fire_bars: Vec<CompiledFireBar>,
     jets: Vec<CompiledJet>,
     electric_rails: Vec<CompiledElectricRail>,
@@ -690,6 +693,8 @@ impl CompiledLevel {
             field_gates,
             field_active0,
             field_offset0,
+            field_order,
+            mesh_waits,
             fire_bars,
             jets,
             electric_rails,
@@ -1364,6 +1369,34 @@ impl CompiledLevel {
             .map(|g| g.is_none_or(|g| g.require.is_none() && g.sleep.is_none()))
             .collect();
         let field_offset0 = vec![Vec3::ZERO; field_gates.len()];
+        let mut field_order: Vec<_> = level
+            .gravity_fields
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| active(&f.variants, &variant))
+            .map(|(i, f)| {
+                let (center, radius) = f.reach();
+                (i, center, radius)
+            })
+            .collect();
+        // Fields of one priority keep their order, in which their pulls are added.
+        field_order.sort_by_key(|&(i, ..)| std::cmp::Reverse(level.gravity_fields[i].priority));
+        let mesh_waits = moving_meshes
+            .iter()
+            .map(|moving| match &level.meshes[moving.mesh] {
+                mesh if mesh.motion.is_some() => (mesh.position, f32::INFINITY),
+                mesh => mesh
+                    .assembly
+                    .as_ref()
+                    .map_or((mesh.position, f32::INFINITY), |a| {
+                        // The float is a sum of sines: 115 times its unit at most.
+                        (
+                            mesh.position + a.home_offset,
+                            115.0 * a.float_unit.abs() + 0.01,
+                        )
+                    }),
+            })
+            .collect();
         let slide = level.terrain == "slide";
         let level_sunshine = level.physics_profile == "sunshine";
         let sunshine_slip = level.sunshine_slip.unwrap_or(true);
@@ -1499,6 +1532,8 @@ impl CompiledLevel {
             field_gates,
             field_active0,
             field_offset0,
+            field_order,
+            mesh_waits,
             fire_bars,
             jets,
             electric_rails,
@@ -1550,22 +1585,19 @@ impl CompiledLevel {
         let mut sum = Vec3::ZERO;
         let mut magnitude = 0.0f32;
         let mut found = false;
-        for (i, f) in self
-            .level
-            .gravity_fields
-            .iter()
-            .enumerate()
-            .filter(|(_, f)| active(&f.variants, &self.variant))
-        {
-            let q = p - field_offset[i];
-            if !field_active[i] || !f.contains(q) || f.priority < priority {
+        for &(i, center, radius) in &self.field_order {
+            let f = &self.level.gravity_fields[i];
+            if found && f.priority < priority {
+                break;
+            }
+            if !field_active[i] {
                 continue;
             }
-            if f.priority > priority {
-                priority = f.priority;
-                sum = Vec3::ZERO;
-                magnitude = 0.0;
+            let q = p - field_offset[i];
+            if q.distance_squared(center) > radius * radius || !f.contains(q) {
+                continue;
             }
+            priority = f.priority;
             sum += f.acceleration(q);
             magnitude = magnitude.max(if f.kind == "uniform" {
                 f.vector.length()
@@ -8705,6 +8737,14 @@ impl State {
             );
         }
         for j in 0..c.moving_meshes.len() {
+            // Most are parts of floors far away, too far to be one of the nearest wherever they float now.
+            let (home, floats) = c.mesh_waits[j];
+            if self.mesh_state(c, j).phase == 0 {
+                let least = (self.position.distance(home) - floats) * 0.9999;
+                if least > 0.0 && least * least > near[1].0 {
+                    continue;
+                }
+            }
             insert_near(
                 &mut near,
                 (
@@ -8967,10 +9007,13 @@ impl State {
                     mesh.position.lerp(home, rate),
                     rotation.slerp(home_rotation, rate),
                 ),
-                _ => (
-                    home + a.float_axis.normalize() * d.float_offset,
-                    home_rotation * d.float_rotation,
-                ),
+                _ => {
+                    let (offset, turn) = a.float_at(d.float_frame, d.vel);
+                    (
+                        home + a.float_axis.normalize() * offset,
+                        home_rotation * turn,
+                    )
+                }
             };
             return (position, rotation);
         }
@@ -9171,27 +9214,9 @@ impl State {
                     }
                     _ => {}
                 }
-                // Cache the 60 Hz idle pose once per frame. Collision queries,
-                // rendering and observation all reuse it without repeated trig.
+                // Only the few that are near need the pose of this frame: `mesh_pose` works it out.
                 if d.phase == 0 {
-                    let frame = (d.phase_time * 60.0 + 1e-4).floor() as u32;
-                    if frame != d.float_frame {
-                        d.float_frame = frame;
-                        let frames = frame as f32;
-                        let theta = 1.0_f32.to_radians();
-                        d.float_offset = a.float_unit
-                            * ((frames - 1.0) * theta * 0.5).sin()
-                            * (frames * theta * 0.5).sin()
-                            / (theta * 0.5).sin();
-                        let angle = a.float_speed * d.vel / 60.0;
-                        if angle == 0.0 {
-                            d.float_rotation = Quat::IDENTITY;
-                        } else {
-                            let step = Quat::from_euler(EulerRot::XYZ, angle, angle, angle);
-                            let (axis, turn) = step.to_axis_angle();
-                            d.float_rotation = Quat::from_axis_angle(axis, turn * frames);
-                        }
-                    }
+                    d.float_frame = (d.phase_time * 60.0 + 1e-4).floor() as u32;
                 }
                 continue;
             }

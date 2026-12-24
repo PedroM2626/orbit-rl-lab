@@ -425,6 +425,24 @@ impl GravityField {
         }
         self.center
     }
+    /// A sphere that holds all of the region, by its centre and radius, for a quick test before `contains`.
+    pub fn reach(&self) -> (Vec3, f32) {
+        let center = self.region_center.unwrap_or(self.center);
+        let (center, radius) = match (self.kind.as_str(), self.region_shape.as_str()) {
+            (_, "unlimited") => (center, f32::INFINITY),
+            ("wire", _) => {
+                let mut points = self.path.clone();
+                points.push(self.center);
+                let low = points.iter().copied().reduce(Vec3::min).unwrap();
+                let high = points.iter().copied().reduce(Vec3::max).unwrap();
+                ((low + high) * 0.5, low.distance(high) * 0.5 + self.radius)
+            }
+            (_, "box") => (center, self.half_extents.length()),
+            (_, "cylinder") => (center, self.radius.hypot(self.half_extents.y)),
+            _ => (center, self.radius),
+        };
+        (center, radius * 1.001 + 0.01)
+    }
     pub fn contains(&self, position: Vec3) -> bool {
         if self.region_shape == "unlimited" {
             return true;
@@ -4276,6 +4294,27 @@ pub struct Assembly {
 }
 fn float_axis() -> Vec3 {
     Vec3::NEG_Y
+}
+impl Assembly {
+    /// How far a waiting part bobs along `float_axis`, in metres, and how far it has turned, in one of its 60 Hz
+    /// frames. `sign` is the way that this part turns.
+    pub fn float_at(&self, frame: u32, sign: f32) -> (f32, Quat) {
+        if frame == 0 {
+            return (0.0, Quat::IDENTITY);
+        }
+        let frames = frame as f32;
+        let theta = 1.0_f32.to_radians();
+        let offset =
+            self.float_unit * ((frames - 1.0) * theta * 0.5).sin() * (frames * theta * 0.5).sin()
+                / (theta * 0.5).sin();
+        let angle = self.float_speed * sign / 60.0;
+        if angle == 0.0 {
+            return (offset, Quat::IDENTITY);
+        }
+        let step = Quat::from_euler(EulerRot::XYZ, angle, angle, angle);
+        let (axis, turn) = step.to_axis_angle();
+        (offset, Quat::from_axis_angle(axis, turn * frames))
+    }
 }
 impl Mesh {
     /// Whether the motion depends only on the time since the stage began, so that a run may start

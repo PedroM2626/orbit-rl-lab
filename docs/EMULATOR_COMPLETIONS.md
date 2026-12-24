@@ -1,5 +1,27 @@
 # Retail emulator replays
 
+## Tick Tock Clock in Super Mario 64 DS, 24 December 2026
+
+A network that learned only in the simulator (`ttc-35`) climbs the clock and takes star 4, Stomp on the Thwomp, in the real game
+running in DeSmuME, in **30 of 32** starts (95% interval 80 to 98%). Mario, fast clock.
+
+- **Starts.** Every run begins from the same savestate at the entrance and waits another number of controls before the first button, so the
+  mechanisms, the Thwomp and the Heave-Ho are at another place of their cycles. The network was frozen before the set, and none of the 32 delays had been used before.
+- **Time.** A finished run takes 2,323 to 3,627 controls (77 to 121 seconds). After a fall the network may climb again, up to 14,000 controls.
+- **The two losses** (delays 101 and 128) both begin on the platform to which the Heave-Ho throws him. One ended in a death, and in the other he did not come back up in time.
+- **In the simulator** the same network finishes 182 of 192 starts within 7,000 controls.
+- **What the network gets.** Position, speed and camera of the player, and the state of the clock, of the Thwomp and of the Heave-Ho, read from the memory of the
+  game and never written. A copy of the simulator follows them and gives the network its view. The network presses the buttons of the DS pad.
+
+**An earlier set was stopped.** The network before the last correction (`ttc-31`) was also being measured on 32 delays. It was stopped with 11 runs finished,
+5 lost and 4 under way, because the five had one cause: the Heave-Ho threw him short of the platform, which almost never happened in the
+simulator. There he woke when Mario was 10.8 m away. In 170 recorded games it was 9.7 to 11.2 m, and so the throw goes another way
+([rules](IMPORT_DS.md#heave-ho-throw-4-december-2026)). The delays of that set counted as used from then on.
+
+How it was trained: PPO on one graphics card, 4,096 copies, episodes that begin all over a route recorded from an earlier network of the same training,
+random waits at the start, noise in what it sees and presses ([options](LEARNING.md#training-along-a-route-pythonmario_rlroute_trainingpy)).
+One training and one network from it. [All starts](../benchmarks/ttc_ds_live_20261224.json).
+
 ## Networks trained with the corrected simulator, 23 December 2026
 
 The same two courses, retrained after the [landing rules and the belt correction](REVERSE_ENGINEERING.md#rules-found-by-testing-trained-policies-22-december-2026).

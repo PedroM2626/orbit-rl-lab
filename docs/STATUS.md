@@ -1,5 +1,14 @@
 # Implemented content and fidelity limits
 
+## 24 December 2026
+
+A network trained only in the simulator [finishes Tick Tock Clock in the real Super Mario 64 DS](EMULATOR_COMPLETIONS.md#tick-tock-clock-in-super-mario-64-ds-24-december-2026):
+30 of 32 starts in DeSmuME, from start delays never used before. Two rules made the difference: the falling Thwomp now crushes, and the Heave-Ho wakes as in the game.
+
+Center of the Universe is simulated twice as fast on the processor as the day before, with the same results bit for bit: over 729,280 controls along its whole
+route and away from it, no observation, reward or ending differed. Gravity is looked up from the strongest field down, idle Bullet Bill launchers skip it, and the parts of floors that
+assemble themselves float only where someone looks. No network finishes that course yet.
+
 ## 23 December 2026
 
 [Two networks trained only in the simulator](EMULATOR_COMPLETIONS.md#networks-trained-with-the-corrected-simulator-23-december-2026)

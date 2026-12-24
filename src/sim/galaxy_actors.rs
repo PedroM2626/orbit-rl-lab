@@ -254,6 +254,12 @@ impl State {
             actor.waits = None;
             actor.enters(Mode::Appears);
         }
+        if !matches!(
+            actor.mode,
+            Mode::Appears | Mode::Bursts | Mode::Flies | Mode::Chases
+        ) {
+            return;
+        }
         let up = (-self.gravity_here(c, actor.position)).normalize_or(actor.up);
         let free = straight || wide || magnum;
         let base = if free {
