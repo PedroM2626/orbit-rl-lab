@@ -49,6 +49,24 @@ class VisibleHazardTests(unittest.TestCase):
         self.assertGreater(abs(toward[3]), 5 * abs(toward[5]))
         self.assertAlmostEqual(np.linalg.norm(toward[3:]) * 10, 4.4, delta=0.3)
 
+    def test_floors_that_hurt_and_missing_floors_are_seen(self):
+        for observe, surface, expected in ((True, "SURFACE_DEFAULT", 0), (True, "SURFACE_BURNING", 1), (True, "SURFACE_NEEDLE", 1),
+                                           (True, None, -1), (False, "SURFACE_BURNING", 0)):
+            level = build_lab()
+            spawn = level["spawn"]["position"]
+            corners = [[-4, 0, -4], [-4, 0, 4], [4, 0, 4], [4, 0, -4]]
+            level.update(enemies=[], hazards=[], platforms=[], observe_hazards=True, observe_dangers=observe, meshes=[])
+            if surface:
+                level["meshes"] = [{"id": "floor", "position": [spawn[0], spawn[1] - 3, spawn[2]], "vertices": corners,
+                                    "triangles": [[0, 1, 2], [0, 2, 3]], "surfaces": [surface] * 2}]
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "level.json"
+                path.write_text(json.dumps(level), encoding="utf-8")
+                env = BatchEnv(path, num_envs=1, seed=0)
+                env.reset(seed=0)
+                self.assertEqual(env.observations[0, [14, 15, 16, 42, 43]].tolist(), [expected] * 5, surface)
+                env.close()
+
     def test_a_jet_tells_whether_it_burns_and_for_how_long(self):
         env = self.play({"kind": "flame_jet", "flame_jet": JET})
         env.set_flame_jet("danger", 0.5)

@@ -8615,11 +8615,36 @@ impl State {
                 insert(state.position, state.position, Vec3::ZERO);
             }
         }
+        if c.level.observe_dangers {
+            for actor in self.galaxy_actors.iter().filter(|a| a.visible()) {
+                let home = c.level.enemies[actor.enemy].position;
+                let speed = local(actor.velocity * galaxy_actors::PER_SECOND);
+                insert(home, actor.position, speed / 10.0);
+            }
+        }
         for (j, &(distance, _, offset, rate)) in near.iter().enumerate() {
             if distance < RANGE {
                 put3(out, 24 + j * 6, local(offset) / 10.0);
                 put3(out, 27 + j * 6, rate);
             }
+        }
+    }
+    /// `floor_danger` of the place he reaches in half a second and of four places around him. The rays of the policy
+    /// only measure distances.
+    fn observe_floors(&self, c: &CompiledLevel, x: Vec3, z: Vec3, out: &mut [f32]) {
+        const SIDE: f32 = 2.5;
+        const DEPTH: f32 = 15.0;
+        let ahead = (self.velocity - self.up * self.velocity.dot(self.up)) * 0.5;
+        let probes = [
+            (14, ahead),
+            (15, x * SIDE),
+            (16, x * -SIDE),
+            (42, z * SIDE),
+            (43, z * -SIDE),
+        ];
+        for (slot, offset) in probes {
+            let from = self.position + offset + self.up * 0.5;
+            out[slot] = self.floor_danger(c, from, DEPTH);
         }
     }
     pub fn observe(&self, c: &CompiledLevel, out: &mut [f32]) {
@@ -8654,6 +8679,9 @@ impl State {
         let mut near = [(f32::INFINITY, usize::MAX); 4];
         let items: &[usize] = if c.level.observe_hazards {
             self.observe_hazards(c, local, out);
+            if c.level.observe_dangers {
+                self.observe_floors(c, x, z, out);
+            }
             &[]
         } else {
             &c.coins

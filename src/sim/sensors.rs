@@ -267,6 +267,22 @@ impl State {
         });
         (nearest * range, near, burns, wind)
     }
+    /// What the first surface below a place does to him: 1 if it hurts, -1 if it kills or there is none, 0 if it is safe.
+    pub(super) fn floor_danger(&self, c: &CompiledLevel, origin: Vec3, range: f32) -> f32 {
+        let mut nearest = 1.0_f32;
+        let mut danger = -1.0;
+        self.cast_shapes(c, origin, -self.up * range, 0.0, |shape, o, d, _| {
+            if let Some(t) = hit(shape, o, d).filter(|&t| t <= nearest) {
+                nearest = t;
+                danger = match shape {
+                    Shape::Triangle { lethal: true, .. } => -1.0,
+                    Shape::Triangle { damage: true, .. } => 1.0,
+                    _ => 0.0,
+                };
+            }
+        });
+        danger
+    }
     /// The floor on the line from `origin` down to `origin - up * range`.
     pub(super) fn floor_hit(
         &self,

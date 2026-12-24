@@ -4550,6 +4550,10 @@ pub struct Level {
     /// The observation tells of the nearest fire bars, jets and lava arcs instead of the nearest items.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub observe_hazards: bool,
+    /// With `observe_hazards`: tell of moving enemies as of fire bars, and in place of the coin counters whether the
+    /// floor below hurts, or kills or is missing, where he is heading and on four sides.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub observe_dangers: bool,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }

@@ -12,6 +12,8 @@ use glam::{Quat, Vec3};
 const FRAME: f32 = 1.0 / 60.0;
 /// Metres per frame in the game's units per frame.
 const UNIT: f32 = 0.01;
+/// From units per frame to metres per second.
+pub(super) const PER_SECOND: f32 = UNIT / FRAME;
 /// The point of his body that blows and stomps are measured from, above his feet; lower in a long
 /// jump.
 const CENTRE: f32 = 0.6;
