@@ -14,15 +14,17 @@ import subprocess
 import sys
 import time
 
+import numpy as np
 import torch
 from torch import nn
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools"), str(ROOT / "examples")]
-from mario_rl.accelerated import Actor, FrameHistory, GraphCall, advantages, select_trial
+from mario_rl.accelerated import Actor, FrameHistory, GraphCall, Wander, advantages, select_trial
 from mario_rl.action_heads import ActionHeadPolicy, compute_gae_truncated, controls_to_held
 from mario_rl.env import NativeError
 from mario_rl.rollout import NativeRollout, Progress, crouch_masked_in_air
+from mario_rl.route_training import lesson_choices
 from mario_rl.training_state import SETTINGS, read_state, restore_training, save_training
 from mario_rl.gpu import GpuBatchEnv, default_library
 from mario_rl.gpu_explore import GpuExplorationArchive, GpuReverseCurriculum
@@ -121,6 +123,12 @@ def arguments(argv=None):
     p.add_argument("--route-bank", type=int, default=4, help="how many of those states to keep for each start")
     p.add_argument("--route-weak", type=float, default=0.0,
                    help="share of the starts along the route with one hit left; needs --simulate-on-cpu")
+    p.add_argument("--wander", type=float, default=0.0,
+                   help="size of the noise on the policy's last layer that half of the environments keep for a whole "
+                        "rollout; exploration without a bonus for a policy that has become too sure of itself")
+    p.add_argument("--route-lessons", type=float, default=0.0,
+                   help="weight of a loss that keeps the actions of the recorded route likely (self-imitation when the "
+                        "policy recorded it); a policy that never tries them cannot learn them by trial")
     p.add_argument("--route-hopeless", type=int, default=0,
                    help="drop such a state after this many episodes from it that all failed (0: never)")
     p.add_argument("--route-reach-controls", type=int, default=300,
@@ -181,6 +189,10 @@ def arguments(argv=None):
         p.error("--action-head factorized/hierarchical requires vector mode without --native-rollout, --graphs, or --eval-every")
     if args.verify_explore_finish and not args.explore_route:
         p.error("--verify-explore-finish requires --explore-route")
+    if args.wander and (args.pixels or args.action_head != "flat"):
+        p.error("--wander needs the flat action head")
+    if args.route_lessons and (not args.route_everywhere or args.pixels or args.action_head != "flat"):
+        p.error("--route-lessons needs --route-everywhere and the flat action head")
     if not 0 <= args.explore_rehearsal_prob < 1:
         p.error("--explore-rehearsal-prob must be in [0, 1)")
     if not (0.0 <= args.explore_reset_prob <= 1.0) or args.explore_cell_m <= 0.0 or args.explore_anchors < 2:
@@ -369,6 +381,19 @@ def collect_features(env, features, rays):
     return features.from_tensors(env.observations, rays)
 
 
+def route_lessons(seen, first, held, max_steps):
+    """Inputs of the network along the recorded route, with full health and with one hit left, and the actions that fit."""
+    observations, rays, controls = (torch.as_tensor(np.stack(x), device=first.device) for x in zip(*seen))
+    choices = lesson_choices(controls, first, held)
+    keep = choices.any(1)
+    observations, rays, choices = observations[keep], rays[keep], choices[keep]
+    weak = observations.clone()
+    weak[:, 13] = weak[:, 13].clamp(max=1 / 3)  # three hits kill
+    observations = torch.cat((observations, weak))
+    features = sun.Featurizer(len(observations), max_steps)
+    return features.from_tensors(observations, rays.repeat(2, 1)).clone(), choices.repeat(2, 1)
+
+
 def train(args, env, device, max_steps, goal, budget, estimate):
     pixels = args.pixels
     structured = args.action_head != "flat"
@@ -406,6 +431,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         repeat, gamma = 2, args.gamma
     actor = Actor(model, precision=args.precision, compiler=args.compile, graphs=args.graphs,
                   lr=args.learning_rate or (2.5e-4 if pixels else 3e-4), clip=0.2, entropy=args.entropy)
+    if args.wander:
+        actor.wander = Wander(n, args.hidden, len(first), args.wander, device=device)
     intrinsic = Intrinsic(device, args.overlap) if args.rnd else None
     gae = GraphCall(lambda r, v, tail, d: advantages(r, v, tail, d, gamma, 0.95), args.graphs)
     starts = torch.as_tensor(first, device=device)
@@ -439,6 +466,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                                own_share=args.route_own_share, bank=args.route_bank, wait=args.route_wait, turn=args.route_turn, fall_share=args.route_fall_share,
                                fall_m=args.route_fall_m, clean=args.route_clean, unpaid=args.route_hurt_unpaid,
                                hopeless=args.route_hopeless, weak=args.route_weak,
+                               rays=sun.RAYS if args.route_lessons else None,
                                reach_controls=args.route_reach_controls)
     reverse_curr = (
         starts_class(
@@ -471,6 +499,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         progress.hit_cost, progress.death_cost, progress.heal_pay = args.hit_cost, args.death_cost, args.heal_pay
         if args.route_everywhere:
             progress.route = reverse_curr.progress
+        if args.route_lessons:
+            actor.lessons = args.route_lessons, *route_lessons(reverse_curr.seen, starts, holds, max_steps)
     if args.init_policy:
         saved = torch.load(args.init_policy, map_location="cpu", weights_only=True)
         if pixels:
@@ -507,6 +537,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         for update in range(offset + 1, args.updates + 1):
             begin = time.perf_counter()
             trace(args, update, "rollout")
+            if actor.wander:
+                actor.wander.resample()
             if not pixels:
                 slot = (update - 1) % len(buffers)
                 obs = buffers[slot]
@@ -634,7 +666,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                         loss = loss.detach()
                     else:
                         loss, norm = actor.update(batch, flat_actions[ix], logps.flatten()[ix],
-                                                  adv.flatten()[ix], targets.flatten()[ix])
+                                                  adv.flatten()[ix], targets.flatten()[ix],
+                                                  *((ix % n,) if actor.wander else ()))
                     metrics[0] += loss
                     metrics[1] += norm
                     metrics[2] += ~torch.isfinite(norm)

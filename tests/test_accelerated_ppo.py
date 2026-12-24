@@ -14,7 +14,7 @@ except ImportError:
     torch = None
 
 if torch is not None:
-    from mario_rl.accelerated import Actor, FrameHistory, advantages, clipped_loss, select_trial
+    from mario_rl.accelerated import Actor, Wander, FrameHistory, advantages, clipped_loss, select_trial
     from mario_rl.gpu import GpuBatchEnv, default_library
     import train_sunshine_secret_pure_rl as sun
 
@@ -98,6 +98,31 @@ class AcceleratorTests(unittest.TestCase):
                     self.assertTrue((term & win & ~trunc).all())
                     self.assertFalse(torch.equal(obs, reached))
                     torch.testing.assert_close(obs, first)
+
+    def test_wandering_keeps_its_noise_and_the_update_sees_it(self):
+        torch.manual_seed(5)
+        for graphs in (False, True):
+            actor = Actor(sun.Policy(sun.FEATURE_DIM, 7, 32).cuda(), precision="fp32", compiler="off", graphs=graphs,
+                          lr=0.0003, clip=0.2, entropy=0.0)
+            actor.wander = Wander(64, 32, 7, 3.0, share=0.5)
+            x = torch.randn(1, sun.FEATURE_DIM, device="cuda").expand(64, -1).clone()
+            with torch.no_grad():
+                clean = actor.forward(x)[0]
+                noisy = actor.explore(x)[0]
+                still = (noisy - clean).abs().amax(1) < 1e-5
+                self.assertTrue(8 < int(still.sum()) < 56)  # about half of them explore, each in its own way
+                self.assertGreater(float((noisy - clean)[~still].std(0).min()), 0.1)
+                torch.testing.assert_close(actor.explore(x), (noisy, actor.forward(x)[1]))
+                env = torch.randperm(64, device="cuda")
+                torch.testing.assert_close(actor.explore(x[env], env)[0], noisy[env])
+                for _ in range(2):  # a captured graph must follow a new draw
+                    action, logp, _ = actor.act(x)
+                    now = actor.explore(x)[0].log_softmax(1).gather(1, action[:, None]).squeeze(1)
+                    torch.testing.assert_close(logp, now)
+                    actor.wander.resample()
+            zeros = torch.zeros(64, device="cuda")
+            loss, norm = actor.update(x, action, logp, zeros, zeros, env)
+            self.assertTrue(torch.isfinite(norm))
 
     def test_graph_matches_eager_across_optimizer_steps_and_stats(self):
         torch.manual_seed(23)

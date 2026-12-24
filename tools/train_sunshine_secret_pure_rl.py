@@ -290,8 +290,11 @@ class Policy(nn.Module):
         self.var.copy_((self.var * self.count + bv * n + delta.pow(2) * self.count * n / total) / total)
         self.count.copy_(total)
 
+    def hidden(self, x):
+        return self.body(((x - self.mean) / (self.var + 1e-6).sqrt()).clamp(-10, 10))
+
     def forward(self, x):
-        h = self.body(((x - self.mean) / (self.var + 1e-6).sqrt()).clamp(-10, 10))
+        h = self.hidden(x)
         return self.policy(h), self.value(h).squeeze(-1)
 
 

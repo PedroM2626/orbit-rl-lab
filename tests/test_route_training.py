@@ -235,6 +235,24 @@ class RouteTrainingTests(unittest.TestCase):
         steps = torch.linalg.vector_norm(starts.path[1:] - starts.path[:-1], dim=1)
         self.assertLess(float(steps.max()), 1.0)  # neither level takes him back to the start
 
+    def test_lessons_hold_what_he_saw_and_pressed_on_the_route(self):
+        import torch
+        from mario_rl.accelerated import lesson_loss
+        from mario_rl.route_training import RouteStarts, lesson_choices
+        rays = np.eye(3, dtype=np.float32)
+        starts = RouteStarts(self.env(4), self.route, num_anchors=8, standing=1, rays=rays)
+        seen, sensed, pressed = map(np.stack, zip(*starts.seen))
+        self.assertEqual((len(seen), sensed.shape[1], pressed.shape[1:]), (len(starts.path) // 2, 3, (2, 5)))
+        np.testing.assert_allclose(seen[:, :3] * 50, starts.path[:len(seen) * 2:2].cpu(), atol=1e-4)
+        first = torch.zeros((4, 8))
+        first[1, 0], first[2, 0], first[2, 2], first[3, 0] = 1, 1, 1, -1
+        near = lesson_choices(torch.tensor([[[0.9, 0.4, 0, 0, 0]] * 2]), first, first)
+        self.assertEqual(near.tolist(), [[False, True, False, False]])
+        logits = torch.zeros((1, 4), requires_grad=True)
+        lesson_loss(logits, near).backward()
+        self.assertLess(logits.grad[0, 1], 0)
+        self.assertGreater(logits.grad[0, 0], 0)
+
     def test_a_pressed_jump_is_kept_while_he_rises(self):
         from mario_rl.rollout import keep_jump
 

@@ -83,6 +83,16 @@ class RouteProgress:
         return self.pay * paid.float()
 
 
+def lesson_choices(controls, first, held, stick=0.6):
+    """Which actions of the tables come close to the two controls of each decision: the same buttons, and a stick at most
+    `stick` away, because a recorded pass has the eight directions of its camera."""
+    near = torch.ones((len(controls), len(first)), dtype=torch.bool, device=controls.device)
+    for k, table in enumerate((first, held)):
+        near &= torch.linalg.vector_norm(controls[:, None, k, :2] - table[None, :, :2], dim=2) <= stick
+        near &= ((controls[:, None, k, 2:] > 0.5) == (table[None, :, 2:5] > 0.5)).all(2)
+    return near
+
+
 class OwnStart:
     """A state that the policy reached by itself, and what came of the episodes that began there."""
 
@@ -96,10 +106,12 @@ class RouteStarts:
     def __init__(self, env, route, goal=None, num_anchors=128, seed=0, standing=0, spawn_share=0.2, own_share=0.5,
                  reach_controls=300, bank=4, stray_m=15.0, stall_decisions=400, pay=0.2, radius=2.0, spacing=1.0,
                  lost_cost=1.0, ahead=16, wait=(0, 0), waits=128, turn=False, fall_share=0.0, fall_m=0.0,
-                 clean=False, unpaid=0, hopeless=0, weak=0.0, **_):
+                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, **_):
         self.env, self.rng, self.stage = env, random.Random(seed), 0
         self.anchors, self.anchor_steps = [], []
         self.total_restores = self.spawn_episodes = self.spawn_successes = 0
+        # With `rays`, what the character sees along the route and what was pressed there: (observation, rays, controls).
+        self.rays, self.seen = rays, []
         path, places, behind = self._replay(route, num_anchors, standing, spacing)
         self.spawns = self._wait_at_spawn(*wait, waits, turn) if wait[1] else []
         device, n = env.device, env.num_envs
@@ -163,6 +175,9 @@ class RouteStarts:
                         waiting = False
                     path.append(here.tolist())
                     behind.append(len(places) - 1)
+                if self.rays is not None and step >= first and step % 2 == 0 and step + 1 < last:
+                    self.seen.append((cpu.observations[0].copy(), cpu.sense_body(self.rays, 12.0)[0].copy(),
+                                      controls[step:step + 2, :5].copy()))
                 cpu.step(controls[step][None])
                 if lead:
                     # The level was corrected after this part was found. Before it begins the character waits at the

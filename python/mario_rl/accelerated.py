@@ -90,6 +90,35 @@ def clipped_loss(logits, value, actions, old_logp, adv, targets, clip, entropy):
     return policy + 0.25 * F.mse_loss(value.float(), targets) - entropy * bonus
 
 
+def lesson_loss(logits, choices):
+    """How unlikely the policy finds every one of the actions that worked in a recorded pass."""
+    logp = F.log_softmax(logits.float(), dim=-1)
+    return -torch.logsumexp(logp.masked_fill(~choices, -1e4), dim=-1).mean()
+
+
+class Wander:
+    """Exploration inside the policy, without a reward for it: noise on its last layer, as in NoisyNet, but each
+    environment keeps its own for a whole rollout. It then prefers another action whenever it meets the same
+    situation, where sampling anew at every decision only trembles around the habit. `share` of the environments get it.
+    The update sees the same noise, so the ratios of PPO stay exact. Playing the policy uses none."""
+
+    def __init__(self, envs, hidden, actions, scale, share=0.5, device="cuda"):
+        self.scale, self.share = float(scale), float(share)
+        self.state = torch.zeros((envs, hidden), device=device)
+        self.action = torch.zeros((envs, actions), device=device)
+        self.resample()
+
+    @torch.no_grad()
+    def resample(self):
+        self.state.normal_().div_(self.state.shape[1] ** 0.5)
+        self.action.normal_()
+        self.action.mul_(self.scale * (torch.rand_like(self.action[:, :1]) < self.share))
+
+    def __call__(self, hidden, env=None):
+        state, action = (self.state, self.action) if env is None else (self.state[env], self.action[env])
+        return (hidden * state).sum(1, keepdim=True) * action
+
+
 class GraphCall:
     """Capture only tensor work. No native driver calls, optimizer steps or host transfers."""
 
@@ -134,6 +163,8 @@ class Actor:
         self.scaler = torch.amp.GradScaler("cuda", enabled=precision == "fp16")
         self.network = model if compiler == "off" else torch.compile(model, backend=compiler, dynamic=False)
         self.clip, self.entropy = clip, entropy
+        self.wander = None  # set before the first rollout
+        self.lessons = None  # (weight, inputs, choices); set before the first update
         self.act = GraphCall(self._act, graphs)
         self.backward = GraphCall(self._backward, graphs)
 
@@ -142,19 +173,31 @@ class Actor:
             logits, values = self.network(x)
         return logits.float(), values.float()
 
+    def explore(self, x, env=None):
+        """`forward` with the noise of the environments that the inputs come from."""
+        if self.wander is None:
+            return self.forward(x)
+        with torch.autocast("cuda", dtype=self.dtype, enabled=self.dtype != torch.float32):
+            hidden = self.model.hidden(x)
+            logits, values = self.model.policy(hidden), self.model.value(hidden).squeeze(-1)
+        return logits.float() + self.wander(hidden.float(), env), values.float()
+
     @torch.no_grad()
     def _act(self, x):
-        logits, values = self.forward(x)
+        logits, values = self.explore(x)
         # Equivalent to categorical sampling, without validation synchronizations.
         action = (logits - torch.empty_like(logits).exponential_().log()).argmax(1)
         logp = F.log_softmax(logits, 1).gather(1, action[:, None]).squeeze(1)
         return action, logp, values
 
-    def _backward(self, x, actions, old_logp, adv, targets):
+    def _backward(self, x, actions, old_logp, adv, targets, env=None):
         # set_to_none at capture makes the graph overwrite its fixed gradient
         # buffers every replay. Never replace those buffers outside the graph.
         self.optimizer.zero_grad(set_to_none=True)
-        loss = clipped_loss(*self.forward(x), actions, old_logp, adv, targets, self.clip, self.entropy)
+        loss = clipped_loss(*self.explore(x, env), actions, old_logp, adv, targets, self.clip, self.entropy)
+        if self.lessons:
+            weight, seen, choices = self.lessons
+            loss = loss + weight * lesson_loss(self.forward(seen)[0], choices)
         self.scaler.scale(loss).backward()
         return loss.detach()
 

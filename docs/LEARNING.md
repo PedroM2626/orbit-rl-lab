@@ -166,6 +166,8 @@ policy never sees the route.
 | `--route-wait LOW HIGH` | the character first waits at the start, so that every mechanism is met at any phase |
 | `--route-turn` | fire bars and turning platforms also begin at any angle |
 | `--route-weak SHARE` | this share of the starts along the route has one hit left, so that hits which full health forgives are learned to be avoided; needs `--simulate-on-cpu` |
+| `--route-lessons W` | a loss of weight `W` keeps the actions of the recorded route likely (self-imitation when the policy recorded it) |
+| `--wander S` | exploration without a bonus: half of the environments keep noise of size `S` on the last layer for a whole rollout, and the update sees it |
 | `--route-hopeless N` | a state of its own from which `N` episodes all failed is dropped, since he may already be lost there |
 | `--route-fall-share`, `--route-fall-m` | the character sometimes goes on from where he fell |
 | `--route-clean` | a stretch counts as mastered only without losing health on it |
@@ -177,6 +179,13 @@ Keep a death dearer than the hits that lead to it. In Center of the Universe, a 
 cost 15 against a death that cost 2 taught the policy to jump into the void before the fire.
 `--simulate-on-cpu` steps the simulator on the processor and only the network on the card,
 which needs less card memory and was faster on Center.
+
+Measure a stretch with one hit left before giving it more steps. On Center of the Universe full health hid four
+stretches: the policy passed 96% of the runs from controls 640 to 940 with full health and none with one hit left. It
+gave the actions that work there less than one chance in 20,000, so billions of steps never tried them, and dearer hits
+or more starts there did not help. `--route-lessons 0.1` did: 15 minutes took the stretch from 0 to 16% and two others
+from 12 to 34% and from 11 to 30% (8 runs from each start, simulator only). A policy trained with it is no longer
+learned by trial alone, so say so with its results.
 
 ## Evaluating a policy over many levels (`tools/evaluate_levels.py`)
 
