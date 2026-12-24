@@ -341,8 +341,8 @@ class RouteStarts:
             self.fresh[s] = torch.tensor(own, device=env.device)
             weak = [i for i in slots if self.rng.random() < self.weak] if self.weak else []
             if weak:
+                # What he reached by himself still counts as such with less health: its timing and speed are his own.
                 env.weaken(weak)
-                self.fresh[weak] = False
                 for i in weak:
                     self.source[i] = None  # what comes of it says nothing about the state itself
             at[s] = torch.tensor([self.anchor_place[a] for a in chosen], device=env.device)

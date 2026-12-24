@@ -187,6 +187,20 @@ or more starts there did not help. `--route-lessons 0.1` did: 15 minutes took th
 from 12 to 34% and from 11 to 30% (8 runs from each start, simulator only). A policy trained with it is no longer
 learned by trial alone, so say so with its results.
 
+Then judge the whole policy by runs from the start of the course. Starts on the route have the timing of the recorded
+pass, so a better score there can hide a worse policy. The networks above, 384 runs each from the start in the simulator:
+
+| Training so far (each row goes on from the one above) | reach control 2,600 | reach control 4,000 |
+|---|---|---|
+| before | 218 | 105 |
+| `--route-weak 1.0` | 238 | 99 |
+| `--route-lessons 0.1` | 144 | 8 |
+| `--wander 4` | 68 | 0 |
+
+Every row had more training than the one above, and each was measured once, so this shows where the loss came in, not the
+exact size of each effect. `--route-weak 1.0` also stopped the states that the policy reached by itself from leading to
+new ones, which has been corrected.
+
 Check what the policy can see where it fails. Its rays measure distances only: lava, needles and a safe floor look the
 same, and of an enemy it knows the place but not the motion. With `"observe_hazards": true` and `"observe_dangers": true`
 in the level, moving Galaxy enemies are listed with their motion among the three nearest dangers, and the slots of the

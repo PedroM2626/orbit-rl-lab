@@ -201,6 +201,20 @@ class RouteTrainingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             env.batch.set_health(0)
 
+    def test_what_he_reached_by_himself_is_kept_with_one_hit_left(self):
+        from mario_rl.route_training import OwnStart, RouteStarts
+
+        env = self.env(16)
+        if not hasattr(env.batch._lib, "mrl_set_health"):
+            self.skipTest("needs a library with mrl_set_health")
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=0.0, own_share=1.0, weak=1.0)
+        self.addCleanup(starts.close)
+        starts.own[2] = [OwnStart(env.snapshot(0), starts.anchor_place[2])]
+        starts.begin(0)
+        own = starts.begun == 2
+        self.assertTrue(own.any() and not own.all())
+        self.assertEqual(starts.fresh.tolist(), own.tolist())
+
     def test_a_route_can_join_parts(self):
         from mario_rl.route_training import RouteStarts, route_parts
 
