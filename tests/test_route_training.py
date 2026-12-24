@@ -182,6 +182,25 @@ class RouteTrainingTests(unittest.TestCase):
         self.assertEqual(starts.own[2], [hard])
         self.assertEqual((hard.tries, hard.wins, starts.dropped), (4, 1, 1))
 
+    def test_weak_starts_have_one_hit_left(self):
+        from mario_rl.route_training import RouteStarts
+
+        env = self.env(16)
+        if not hasattr(env.batch._lib, "mrl_set_health"):
+            self.skipTest("needs a library with mrl_set_health")
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=0.0, weak=0.5)
+        self.addCleanup(starts.close)
+        starts.begin(0)
+        health = [env.batch.state(i)["health"] for i in range(16)]
+        self.assertEqual(min(health), 1)
+        self.assertGreater(max(health), 1)
+        for i, h in enumerate(health):
+            self.assertLessEqual(float(env.observations[i, 13]) == float(env.observations[health.index(1), 13]), h == 1)
+        env.batch.set_health(5, health.index(1))
+        self.assertEqual(env.batch.state(health.index(1))["health"], 1)
+        with self.assertRaises(ValueError):
+            env.batch.set_health(0)
+
     def test_a_route_can_join_parts(self):
         from mario_rl.route_training import RouteStarts, route_parts
 

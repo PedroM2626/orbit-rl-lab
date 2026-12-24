@@ -98,6 +98,13 @@ class HostBatchEnv:
         self._show()
         return self.observations
 
+    def weaken(self, indices, health=1):
+        """Leave each of these environments at most `health` hits."""
+        for index in indices:
+            self.batch.set_health(health, index)
+        self._show()
+        return self.observations
+
     def close(self):
         self.batch.close()
 

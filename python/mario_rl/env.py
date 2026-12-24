@@ -139,6 +139,9 @@ def _bind(path: Path):
     if hasattr(lib, "mrl_follow"):
         lib.mrl_follow.argtypes = [ct.c_void_p, ct.c_size_t, f32, ct.c_int, f32]
         lib.mrl_follow.restype = ct.c_int
+    if hasattr(lib, "mrl_set_health"):
+        lib.mrl_set_health.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_uint32, f32]
+        lib.mrl_set_health.restype = ct.c_int
     if hasattr(lib, "mrl_follow_ds"):
         i32 = ct.POINTER(ct.c_int32)
         lib.mrl_follow_ds.argtypes = [ct.c_void_p, ct.c_size_t, i32, f32]
@@ -764,6 +767,18 @@ class BatchEnv:
             raise ValueError("position, velocity and up need three values each")
         self._check(self._lib.mrl_follow(self._handle, index, pose, int(bool(grounded)), self.observations[index]))
         self._terminated[index] = self._truncated[index] = 0
+        return self.observations
+
+    def set_health(self, health, index=0):
+        """Lower the health of the character to `health`; one who has less keeps it."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_set_health"):
+            raise NativeError("Rebuild the native library to set the health")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        if int(health) < 1:
+            raise ValueError("health must be positive")
+        self._check(self._lib.mrl_set_health(self._handle, index, int(health), self.observations[index]))
         return self.observations
 
     def follow_ds(self, player, index=0):

@@ -523,6 +523,24 @@ pub unsafe extern "C" fn mrl_follow(
         batch.follow(index, pose, grounded != 0, out)
     })
 }
+/// Lowers the health of environment `index` to `health` and observes it again.
+/// # Safety
+/// Valid batch; obs has 64 floats for this environment.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_set_health(
+    batch: *mut Batch,
+    index: usize,
+    health: u32,
+    obs: *mut f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if obs.is_null() {
+            return Err("null observations".into());
+        }
+        batch.set_health(index, health, std::slice::from_raw_parts_mut(obs, OBS_DIM))
+    })
+}
 /// Puts the player of environment `index` of a `ds_body` level exactly where a running Super Mario 64 DS has him:
 /// `player` holds 33 of the game's own integers (see `Batch::follow_ds`).
 /// # Safety

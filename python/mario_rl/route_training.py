@@ -96,7 +96,7 @@ class RouteStarts:
     def __init__(self, env, route, goal=None, num_anchors=128, seed=0, standing=0, spawn_share=0.2, own_share=0.5,
                  reach_controls=300, bank=4, stray_m=15.0, stall_decisions=400, pay=0.2, radius=2.0, spacing=1.0,
                  lost_cost=1.0, ahead=16, wait=(0, 0), waits=128, turn=False, fall_share=0.0, fall_m=0.0,
-                 clean=False, unpaid=0, hopeless=0, **_):
+                 clean=False, unpaid=0, hopeless=0, weak=0.0, **_):
         self.env, self.rng, self.stage = env, random.Random(seed), 0
         self.anchors, self.anchor_steps = [], []
         self.total_restores = self.spawn_episodes = self.spawn_successes = 0
@@ -117,6 +117,10 @@ class RouteStarts:
         # A state from which `hopeless` episodes failed and none did not may be one where he is already lost.
         self.bank, self.hopeless, self.dropped = int(bank), int(hopeless), 0
         self.source = [None] * env.num_envs
+        # Three hits kill, but a start with all of his health forgives two of them. This share begins with one hit left.
+        self.weak = float(weak)
+        if self.weak and not hasattr(env, "weaken"):
+            raise ValueError("weak starts need the simulator on the processor")
         self.begun = torch.full((n,), -1, dtype=torch.long, device=device)  # -1: from the start of the course
         self.fresh = torch.ones(n, dtype=torch.bool, device=device)  # descends from the start of the course
         self.best_at = torch.zeros(n, dtype=torch.long, device=device)
@@ -319,6 +323,12 @@ class RouteStarts:
             s = torch.tensor(slots, device=env.device)
             self.begun[s] = torch.tensor(chosen, device=env.device)
             self.fresh[s] = torch.tensor(own, device=env.device)
+            weak = [i for i in slots if self.rng.random() < self.weak] if self.weak else []
+            if weak:
+                env.weaken(weak)
+                self.fresh[weak] = False
+                for i in weak:
+                    self.source[i] = None  # what comes of it says nothing about the state itself
             at[s] = torch.tensor([self.anchor_place[a] for a in chosen], device=env.device)
             self.total_restores += len(mapping)
         self.waited[ended] = 0

@@ -10451,6 +10451,16 @@ impl Batch {
         clock.ok_or_else(|| format!("no moving mesh {id}"))?.clock = seconds;
         Ok(())
     }
+    /// Leaves the character `health` hits, at most those he has now, so that training may begin when he is nearly lost.
+    pub fn set_health(&mut self, index: usize, health: u32, obs: &mut [f32]) -> Result<(), String> {
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        if health == 0 {
+            return Err("health must be positive".into());
+        }
+        state.health = state.health.min(health);
+        state.observe(&self.compiled, obs);
+        Ok(())
+    }
     /// Puts the jet of hazard `id` `seconds` after it began to burn, for a copy that follows a running game.
     pub fn set_flame_jet(&mut self, index: usize, id: &str, seconds: f32) -> Result<(), String> {
         let compiled = &self.compiled;
