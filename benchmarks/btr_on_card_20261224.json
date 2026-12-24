@@ -1,0 +1,153 @@
+{
+ "date": "2026-12-24",
+ "level": "tutorial.json (authored)",
+ "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+ "load": "Every timing was taken while a Center of the Universe training used the processor and the card. The three seeds of an arm ran at the same time.",
+ "arms": {
+  "btr_card, 256 environments, 1,048,576 controls": [
+   {
+    "seed": 42,
+    "controls": 1048576,
+    "gradient_updates": 4084,
+    "elapsed_s": 97.86,
+    "controls_per_sec": 10715.1,
+    "train_native_wins": 4667,
+    "deterministic_success": 1.0,
+    "stochastic_success": 1.0
+   },
+   {
+    "seed": 43,
+    "controls": 1048576,
+    "gradient_updates": 4084,
+    "elapsed_s": 93.043,
+    "controls_per_sec": 11269.8,
+    "train_native_wins": 2381,
+    "deterministic_success": 1.0,
+    "stochastic_success": 1.0
+   },
+   {
+    "seed": 44,
+    "controls": 1048576,
+    "gradient_updates": 4084,
+    "elapsed_s": 92.379,
+    "controls_per_sec": 11350.8,
+    "train_native_wins": 2559,
+    "deterministic_success": 1.0,
+    "stochastic_success": 1.0
+   }
+  ],
+  "btr_card, 1,024 environments, 1,048,576 controls": [
+   {
+    "seed": 42,
+    "controls": 1048576,
+    "gradient_updates": 4096,
+    "elapsed_s": 41.371,
+    "controls_per_sec": 25345.8,
+    "train_native_wins": 9,
+    "deterministic_success": 1.0,
+    "stochastic_success": 0.8125
+   },
+   {
+    "seed": 43,
+    "controls": 1048576,
+    "gradient_updates": 4096,
+    "elapsed_s": 45.275,
+    "controls_per_sec": 23160.2,
+    "train_native_wins": 750,
+    "deterministic_success": 1.0,
+    "stochastic_success": 0.9375
+   },
+   {
+    "seed": 44,
+    "controls": 1048576,
+    "gradient_updates": 4096,
+    "elapsed_s": 43.012,
+    "controls_per_sec": 24378.6,
+    "train_native_wins": 84,
+    "deterministic_success": 0.0,
+    "stochastic_success": 0.0
+   }
+  ],
+  "btr_card, 1,024 environments, 3,145,728 controls": [
+   {
+    "seed": 42,
+    "controls": 3145728,
+    "gradient_updates": 12288,
+    "elapsed_s": 131.376,
+    "controls_per_sec": 23944.5,
+    "train_native_wins": 9892,
+    "deterministic_success": 1.0,
+    "stochastic_success": 1.0
+   },
+   {
+    "seed": 43,
+    "controls": 3145728,
+    "gradient_updates": 12288,
+    "elapsed_s": 139.11,
+    "controls_per_sec": 22613.2,
+    "train_native_wins": 23510,
+    "deterministic_success": 1.0,
+    "stochastic_success": 1.0
+   },
+   {
+    "seed": 44,
+    "controls": 3145728,
+    "gradient_updates": 12288,
+    "elapsed_s": 137.568,
+    "controls_per_sec": 22866.7,
+    "train_native_wins": 15357,
+    "deterministic_success": 1.0,
+    "stochastic_success": 1.0
+   }
+  ],
+  "btr_card, 256 environments, alone": [
+   {
+    "seed": 42,
+    "controls": 1048576,
+    "gradient_updates": 4084,
+    "elapsed_s": 62.915,
+    "controls_per_sec": 16666.5,
+    "train_native_wins": 4667,
+    "deterministic_success": 1.0,
+    "stochastic_success": 1.0
+   }
+  ]
+ },
+ "whole_loop": {
+  "reference_controls_per_sec": 3139.7,
+  "reference_controls": 98304,
+  "card_controls_per_sec": 13460.2,
+  "card_controls": 196608,
+  "note": "reference with 64 environments, card with 256"
+ },
+ "update_ms": [
+  {
+   "hidden": 256,
+   "batch": 256,
+   "reference": 37.5,
+   "card": 1.62
+  },
+  {
+   "hidden": 1024,
+   "batch": 1024,
+   "reference": 44.36,
+   "card": 30.47,
+   "card_bf16": 11.81
+  },
+  {
+   "hidden": 1024,
+   "batch": 8192,
+   "reference": 279.13,
+   "card": 235.76
+  }
+ ],
+ "store_ms_4096_environments": {
+  "reference": 79.85,
+  "card": 4.6
+ },
+ "simulator_builds": {
+  "method": "one pinned core, processor cycles, rotating order, Center route, 1,053 controls of 64 environments, observations equal bit for bit",
+  "x86_64_v3": 1.031,
+  "native": 1.031
+ }
+}

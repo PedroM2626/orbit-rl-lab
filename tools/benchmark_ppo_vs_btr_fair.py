@@ -32,6 +32,7 @@ from mario_rl.cross_project_protocol import (
 )
 from mario_rl.env import BatchEnv
 from mario_rl.value_learning import NStep, Replay, ValueAgent, ValueConfig
+from mario_rl.value_tensor import TensorNStep, TensorReplay, TensorValueAgent
 from mario_rl.wrappers import action_table
 import benchmark_action_spaces as bas
 import train_sunshine_secret_pure_rl as sun
@@ -127,6 +128,7 @@ def train_btr_single_seed(
     update_every_steps: int = 2,
     eval_episodes: int = 32,
     work_dir: Path,
+    on_card: bool = False,
 ) -> dict[str, object]:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(seed)
@@ -152,9 +154,18 @@ def train_btr_single_seed(
         spectral=True,
         noisy=True,
     )
-    agent = ValueAgent((obs_dim,), len(table), cfg, device=device)
-    replay = Replay(capacity=min(262144, max(32768, budget_controls // 2)), shape=(obs_dim,), alpha=0.2)
-    nstep = NStep(num_envs, n=n_step, gamma=gamma)
+    capacity = min(262144, max(32768, budget_controls // 2))
+    if on_card:
+        # As many updates per decision as the reference, launched together after each step.
+        together = max(1, round(num_envs / (64 * update_every_steps)))
+        update_every_steps = max(1, round(64 * update_every_steps / num_envs))
+        agent = TensorValueAgent((obs_dim,), len(table), cfg, device=device, updates_per_call=together)
+        replay = TensorReplay(capacity, (obs_dim,), alpha=0.2, device=device)
+        nstep = TensorNStep(num_envs, (obs_dim,), n=n_step, gamma=gamma, device=device)
+    else:
+        agent = ValueAgent((obs_dim,), len(table), cfg, device=device)
+        replay = Replay(capacity=capacity, shape=(obs_dim,), alpha=0.2)
+        nstep = NStep(num_envs, n=n_step, gamma=gamma)
 
     total_decisions = budget_controls // repeat
     n_steps = max(1, total_decisions // num_envs)
@@ -186,7 +197,7 @@ def train_btr_single_seed(
             std = np.sqrt(np.maximum(obs_sq / max(obs_n, 1) - mean**2, 1e-4)).astype(np.float32)
             norm_obs = np.clip((obs - mean) / std, -10.0, 10.0).astype(np.float32)
 
-            if step < 32:
+            if step * num_envs < 2048:
                 acts = rng.integers(0, len(table), size=num_envs)
             else:
                 acts = agent.act(norm_obs, deterministic=False)
@@ -219,9 +230,13 @@ def train_btr_single_seed(
 
             nxt_obs = feat(env)
             norm_nxt = np.clip((nxt_obs - mean) / std, -10.0, 10.0).astype(np.float32)
-            batch_tr = nstep.append_batch(norm_obs, acts, shaped, norm_nxt, term, trunc)
-            if batch_tr is not None:
-                replay.add_batch(*batch_tr)
+            if on_card:
+                replay.add(*nstep.append(*(torch.as_tensor(x, device=device) for x in (
+                    norm_obs, np.asarray(acts, np.int64), shaped.astype(np.float32), norm_nxt, term, trunc))))
+            else:
+                batch_tr = nstep.append_batch(norm_obs, acts, shaped, norm_nxt, term, trunc)
+                if batch_tr is not None:
+                    replay.add_batch(*batch_tr)
 
             if ended.any():
                 env.reset_done(ended, seed=seed + step * num_envs + 99)
@@ -236,7 +251,12 @@ def train_btr_single_seed(
 
             if replay.size >= max(batch_size * 4, 2048) and step % update_every_steps == 0:
                 beta = 0.4 + 0.6 * (step / max(n_steps - 1, 1))
-                agent.update(replay, rng, beta=float(beta))
+                if on_card:
+                    report = agent.learn(replay, beta=float(beta))
+                    if step % 64 == 0:
+                        agent.check(report)
+                else:
+                    agent.update(replay, rng, beta=float(beta))
 
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -259,7 +279,7 @@ def train_btr_single_seed(
     )
 
     return {
-        "arm": f"btr:{preset}",
+        "arm": f"{'btr_card' if on_card else 'btr'}:{preset}",
         "family": "off_policy_btr",
         "seed": seed,
         "unseen_eval_seed": unseen_seed,
@@ -283,6 +303,9 @@ def main(argv=None):
     p.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
     p.add_argument("--budget-controls", type=int, default=1048576)
     p.add_argument("--eval-episodes", type=int, default=32)
+    p.add_argument("--card-envs", type=int, default=1024, help="environments of btr_card")
+    p.add_argument("--arms", nargs="+", default=["ppo:compact21", "ppo:factorized", "btr:compact21"],
+                   help="btr_card:compact21 is the BTR whose replay and updates stay on the card")
     p.add_argument("--out", type=Path, default=ROOT / "benchmarks" / "ppo_vs_btr_fair_20261216.json")
     args = p.parse_args(argv)
 
@@ -305,7 +328,7 @@ def main(argv=None):
 
     with tempfile.TemporaryDirectory(prefix="orbit_ppo_btr_") as tmp:
         tmp_dir = Path(tmp)
-        for arm_name in ("ppo:compact21", "ppo:factorized", "btr:compact21"):
+        for arm_name in args.arms:
             runs = []
             for s in args.seeds:
                 print(f"[ppo-vs-btr] arm={arm_name} seed={s} budget={exact_budget:,} controls", flush=True)
@@ -324,10 +347,12 @@ def main(argv=None):
                 else:
                     row = train_btr_single_seed(
                         args.level, args.variant, s,
-                        budget_controls=exact_budget, num_envs=64, repeat=repeat,
+                        budget_controls=exact_budget,
+                        num_envs=args.card_envs if arm_name.startswith("btr_card") else 64, repeat=repeat,
                         preset="compact21", hidden=256, batch_size=256, lr=1.5e-4,
                         gamma=0.995, n_step=3, target_interval=250, update_every_steps=2,
                         eval_episodes=args.eval_episodes, work_dir=tmp_dir,
+                        on_card=arm_name.startswith("btr_card"),
                     )
                 print(
                     f"  -> {row['controls_per_sec']:.0f} ctrl/s | grad_upd={row['gradient_updates']} | "
