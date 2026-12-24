@@ -84,7 +84,7 @@ def trial(emulator, slot, stage, policy, delay, noise, seed, limit, stream=None,
             raise ValueError("Wrong mission")
         success = goal.update(state) if goal else state["complete"]
         if stream:
-            fields = ("index", "section", "falls", "redecisions", "recoveries")
+            fields = ("index", "section", "falls", "redecisions", "recoveries", "follows")
             place = {k: getattr(policy, k) for k in fields if hasattr(policy, k)}
             print(json.dumps(dict(keys=previous, course_complete=success, policy=place, **state)), file=stream)
         if success or state["complete"] or state["dead"] or step == limit:

@@ -1446,6 +1446,13 @@ impl Mario {
         }
     }
 
+    /// Whether he has lain on the floor after a pound for longer than the control that follows its landing.
+    pub(super) fn rests_from_pound(&self) -> bool {
+        self.action == Action::GroundPound
+            && self.step == 0
+            && (1..POUND_HOLD).contains(&self.timer)
+    }
+
     /// Whether a pound is falling on what is below.
     pub(super) fn is_pounding(&self) -> bool {
         self.action == Action::GroundPound && self.step == 0 && self.airborne

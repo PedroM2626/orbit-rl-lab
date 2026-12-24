@@ -88,6 +88,53 @@ class Stick:
         return [k for k, on in (("d", x > 0), ("a", x < 0), ("w", y > 0), ("s", y < 0)) if on]
 
 
+class Turning:
+    """The fire bars and turning platforms of Center of the Universe. In the game they only turn while the camera shows
+    them, so the clock does not tell their angle and the copy takes it from the running game."""
+
+    # For each entry of dolphin_telemetry.TURNING: the platform and the column of its matrix that is read.
+    PLATFORMS = (("e3b32d1b9e71", 1), ("aef1eec75845", 2), ("e3705a78679c", 0), ("683cd379c2f3", 0),
+                 ("fcf2f1f9e2a2", 2), ("cad0132c1720", 2), ("ae3a71850abb", 2), ("c5d635d58f18", 2),
+                 ("76d836c9e664", 2), ("6394c8500e91", 2), ("2e423d7a1437", 2))
+
+    def __init__(self, level):
+        self.bars = [(h["id"], h["position"]) for h in level.get("hazards", []) if h.get("kind") == "fire_bar"]
+        placed = {o["id"].rsplit("_", 1)[-1]: o["rotation"] for o in level.get("source_objects", []) if "rotation" in o}
+        meshes = {m["id"].split("_")[-3]: m for m in level.get("meshes", []) if "_collision_" in m["id"]}
+        self.jets = [(h["id"], h["flame_jet"], h["source"]["class"] == "LavaSteam", h["position"])
+                     for h in level.get("hazards", []) if h.get("kind") == "flame_jet"]
+        self.platforms, self.names = [], None
+        if all(name in placed and name in meshes for name, _ in self.PLATFORMS):
+            from dolphin_telemetry import TURNING, turned
+            for (name, column), (_, _, axis, speed) in zip(self.PLATFORMS, TURNING["KoopaBattleVs3Galaxy"]):
+                motion = meshes[name]["motion"]
+                start = turned([row[column] for row in placed[name]], axis, speed)
+                self.platforms.append((meshes[name]["id"], start, 360 / speed, motion["phase"] / motion["speed"]))
+
+    def show(self, state, mirror):
+        for (mesh, start, period, late), now in zip(self.platforms, state.get("turning") or ()):
+            if now is not None:
+                mirror.set_mesh_clock(mesh, (now - start - late * 30) % period / 30)
+        bars = state.get("fire_bars") if self.bars else None
+        if bars and self.names is None:
+            self.names = [min(self.bars, key=lambda b: math.dist(b[1], [x / 100 for x in bar[:3]]))[0] for bar in bars]
+            if len(set(self.names)) < len(self.names):
+                raise ValueError("The fire bars of the game are not those of the level")
+        for name, bar in zip(self.names or (), bars or ()):
+            mirror.set_fire_bar(name, bar[3:])
+        for *place, now, frames in (state.get("jets") or ()) if self.jets else ():
+            name, spec, steam = min(self.jets, key=lambda j: math.dist(j[3], [x / 100 for x in place]))[:3]
+            burns, rests = spec["full_seconds"] + spec["shrink_seconds"], spec["rest_seconds"]
+            # The time since it began to burn at which each state begins in the copy, and how much of it is left there.
+            begin, last = {"burn": (0, burns), "end": (burns, 1.5), "up": (0, spec["grow_seconds"]),
+                           "keep": (spec["grow_seconds"], spec["full_seconds"] - spec["grow_seconds"]),
+                           "down": (spec["full_seconds"], spec["shrink_seconds"]),
+                           "sign": (burns + rests - 1.5, 1.5)}.get(
+                               now, (burns + 1.5, 2.0) if steam else (burns, rests - 1.5))
+            wait = now == "switch"  # It has not begun its cycle.
+            mirror.set_flame_jet(name, begin + (0 if wait else min(frames / 60, last - 0.02)))
+
+
 class SimulatorPolicy:
     """A network trained in the simulator. Mechanisms come from a copy on the game's clock."""
 
@@ -117,6 +164,7 @@ class SimulatorPolicy:
         if saved.get("crouch_tap"):
             self.held[:, 3] = 0.0
         self.repeat = int(saved.get("repeat", 2))
+        self.jump_hold = bool(saved.get("jump_hold", False))
         self.model = T.Policy(T.FEATURE_DIM, len(self.actions), saved["model"]["body.0.weight"].shape[0])
         self.model.load_state_dict(saved["model"])
         self.model.eval()
@@ -133,7 +181,9 @@ class SimulatorPolicy:
         loaded = json.loads(Path(level).read_text(encoding="utf-8"))
         self.max_steps = loaded.get("max_steps", 18000)
         self.late_belts = LateBelts(loaded)
-        self.digital = bool((loaded.get("player_physics") or {}).get("ds_pad"))
+        self.turning = Turning(loaded)
+        rules = loaded.get("player_physics") or {}
+        self.digital, self.ds_body = bool(rules.get("ds_pad")), bool(rules.get("ds_body"))
         self.mirror = BatchEnv(level, variant=variant, num_envs=1, seed=0)
         self.reset()
 
@@ -150,16 +200,22 @@ class SimulatorPolicy:
         self.last_grounded = None
         self.interrupted = False
         self.redecisions = 0
+        self.known, self.follows, self.last_keys = True, 0, []
+        self.jump_down = self.keep = False
 
     def sync_pose(self, state):
         up = -np.array(state["gravity"])
         centre = np.array(state["position"]) / 100 + up * 0.45
         velocity = np.array(state["velocity"]) * SPEED
         follows = hasattr(self.mirror._lib, "mrl_follow")
-        if follows:
+        if getattr(self, "ds_body", False):
+            self.follow_ds(state)
+        elif follows:
             belts = getattr(self, "late_belts", None)
             for mesh, seconds in (belts.clocks(state) if belts else {}).items():
                 self.mirror.set_mesh_clock(mesh, seconds)
+            if turning := getattr(self, "turning", None):
+                turning.show(state, self.mirror)
             self.mirror.follow(centre, velocity, state["grounded"], up)
         return up, centre, velocity, follows
 
@@ -191,11 +247,26 @@ class SimulatorPolicy:
         """Where the simulator's copy goes with these buttons."""
         return world_direction(state, keys, getattr(self, "across", 1.) if state["grounded"] else 1.)
 
+    def follow_ds(self, state):
+        """The copy keeps the game's clock and Thwomp. Its Mario is put on the game's only where they part, since the
+        copy knows contacts that the game's memory does not show."""
+        from compare_sm64ds_course import CODES, OFF, player
+        self.mirror.set_ds_thwomp(*state["thwomp_state"])
+        if "thrower_state" in state:
+            self.mirror.set_ds_thrower(*state["thrower_state"])
+        here = np.asarray(state["position"]) / 100 + [0, 0.45, 0]
+        away = float(np.linalg.norm(self.mirror.observations[0, :3] * 50 - here))
+        known = state["state"] in CODES
+        if known and (away > OFF or not self.started or not getattr(self, "known", True)):
+            self.follows = getattr(self, "follows", 0) + self.started
+            self.mirror.follow_ds(player(dict(p=state["player"], keys=self.last_keys)))
+        self.known = known
+
     def features(self, state):
-        from mario_rl.sensors import body_rays
-        T = self.T
         up, centre, velocity, follows = self.sync_pose(state)
         raw = self.mirror.observations[:1].copy()
+        if getattr(self, "ds_body", False):
+            return self.assemble(raw, np.linalg.norm(self.goal - centre))
         flat = velocity - up * np.dot(velocity, up)
         if np.linalg.norm(flat) > 0.25:
             self.facing = flat / np.linalg.norm(flat)
@@ -214,6 +285,11 @@ class SimulatorPolicy:
         right, forward = tangent(up)
         raw[0, 18:21] = np.asarray([right, up, forward]) @ delta / 50
         raw[0, 21] = np.linalg.norm(delta) / 100
+        return self.assemble(raw, np.linalg.norm(delta))
+
+    def assemble(self, raw, distance):
+        from mario_rl.sensors import body_rays
+        T, distance = self.T, float(distance)
         rays = self.mirror.raycast(body_rays(raw, T.RAYS), 12.0)
         if self.mask_obs:
             raw[:, 14:17] = 0
@@ -224,7 +300,6 @@ class SimulatorPolicy:
         if self.mask_clock:
             out[:, 17] = 0
             out[:, 64 + len(T.RAYS):] = 0
-        distance = float(np.linalg.norm(delta))
         self.start = getattr(self, "start", distance) if self.started else distance
         self.progress = max(self.progress, round(self.start - distance, 2))
         return out.astype(np.float32)
@@ -247,7 +322,7 @@ class SimulatorPolicy:
             else:
                 phase = mechanism_phase(state)
             for _ in range(max(0, phase + self.phase_offset)):
-                if hasattr(self.mirror._lib, "mrl_follow"):
+                if not getattr(self, "ds_body", False) and hasattr(self.mirror._lib, "mrl_follow"):
                     self.mirror.follow(np.array(state["position"]) / 100 - np.array(state["gravity"]) * 0.45,
                                        np.zeros(3), state["grounded"], -np.array(state["gravity"]))
                 self.mirror.step(idle)
@@ -265,10 +340,17 @@ class SimulatorPolicy:
             self.action = int(self.torch.distributions.Categorical(logits=logits).sample()
                               if self.sample else logits.argmax(-1))
             row = self.actions[self.action]
+            if getattr(self, "jump_hold", False):
+                from mario_rl.rollout import keep_jump
+                self.keep = bool(self.jump_down and keep_jump(np.array([True]), self.mirror.observations[:1])[0])
+                self.jump_down = self.keep or bool(self.held[self.action][2] > 0.5)
         else:
             # Held inputs still advance contacts, facing and pickups in the mirror.
             self.sync_pose(state)
             row = self.held[self.action]
+        if getattr(self, "keep", False):
+            row = np.array(row)
+            row[2] = 1.
         self.started = True
         self.count += 1
         axes = np.asarray(tangent(-np.asarray(state["gravity"])))
@@ -280,6 +362,7 @@ class SimulatorPolicy:
         keys += ["jump"] * bool(row[2] > 0.5) + ["spin"] * bool(row[4] > 0.5)
         if played[0, 3] > 0.5:
             keys.append("crouch")
+        self.last_keys = list(keys)
         if getattr(self, "await_delivery", False):
             self.pending = (state, axes, played)
         else:
@@ -294,6 +377,7 @@ class SimulatorPolicy:
         self.pending = None
         if set(requested) != set(actual):
             self.interrupted = True
+            self.last_keys = list(actual)
             self.stick.feedback(requested, actual)
             played[0, :2] = self.moved(state, actual, axes)
             played[0, 2:] = [key in actual for key in ("jump", "crouch", "spin")]

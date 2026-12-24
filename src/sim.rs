@@ -4596,6 +4596,9 @@ impl State {
         if !self.ds_amps.is_empty() {
             self.ds_amp_contacts();
         }
+        if !self.ds_throwers.is_empty() {
+            self.leave_ds_throwers(c);
+        }
         let action = if self.ds_thrown() {
             &[0.0; ACTION_DIM]
         } else if self.ds_burning() {
@@ -8059,6 +8062,7 @@ impl State {
                 }
             }
         }
+        self.ds_thwomp_crushes(c);
         if !self.ds_amps.is_empty() {
             self.advance_ds_amps();
         }
@@ -8493,6 +8497,99 @@ impl State {
             }
         }
     }
+    /// The nearest moving dangers in place of the nearest items: the offset to the closest point of a fire bar, of a
+    /// jet or of a lava arc, and how that point moves. A jet, whose place is fixed, tells whether it burns and for how
+    /// long it stays so. Bars standing together turn together and count once.
+    fn observe_hazards(&self, c: &CompiledLevel, local: impl Fn(Vec3) -> Vec3, out: &mut [f32]) {
+        const RANGE: f32 = 20.0;
+        let mut near = [(RANGE, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO); 3];
+        let mut insert = |place: Vec3, point: Vec3, rate: Vec3| {
+            let offset = point - self.position;
+            let mut entry = (offset.length(), place, offset, rate);
+            // Only the closest of a group stays.
+            for slot in &mut near {
+                if slot.0 < RANGE && slot.1.distance_squared(place) < 9.0 {
+                    if entry.0 >= slot.0 {
+                        return;
+                    }
+                    slot.0 = RANGE;
+                }
+            }
+            for slot in &mut near {
+                if entry.0 < slot.0 {
+                    std::mem::swap(slot, &mut entry);
+                }
+            }
+        };
+        let closest = |start: Vec3, segment: Vec3| {
+            let along = (self.position - start).dot(segment) / segment.length_squared().max(1e-12);
+            start + segment * along.clamp(0.0, 1.0)
+        };
+        for (k, bar) in c.fire_bars.iter().enumerate() {
+            let hazard = &c.level.hazards[bar.hazard];
+            let Some(spec) = &hazard.fire_bar else {
+                continue;
+            };
+            let far = RANGE + bar.reach;
+            if bar.sleep.is_some_and(|s| !self.signals[s])
+                || (spec.near.is_some() && !self.fire_awake[k])
+                || self.position.distance_squared(hazard.position) > far * far
+            {
+                continue;
+            }
+            let length = spec.ball_spacing * (spec.balls - 1) as f32;
+            let centre = hazard.position + bar.up * spec.lift;
+            let mut best = (f32::INFINITY, Vec3::ZERO);
+            for stick in 0..spec.sticks {
+                let turn = std::f32::consts::TAU * stick as f32 / spec.sticks as f32;
+                let direction =
+                    Quat::from_axis_angle(bar.up, self.fire_angle[k] + turn) * bar.front;
+                let point = closest(centre + direction * spec.stick_distance, direction * length);
+                let distance = point.distance_squared(self.position);
+                if distance < best.0 {
+                    best = (distance, point);
+                }
+            }
+            let rate = bar.up.cross(best.1 - centre) * spec.angular_speed;
+            insert(hazard.position, best.1, local(rate) / 10.0);
+        }
+        for (k, jet) in c.jets.iter().enumerate() {
+            let hazard = &c.level.hazards[jet.hazard];
+            let Some(spec) = &hazard.flame_jet else {
+                continue;
+            };
+            if spec.angular_speed != 0.0 {
+                continue;
+            }
+            let (t, burns) = (
+                self.jet_time[k].max(0.0),
+                spec.full_seconds + spec.shrink_seconds,
+            );
+            let burning = self.jet_time[k] >= 0.0 && t < burns;
+            let left = if burning {
+                burns - t
+            } else {
+                burns + spec.rest_seconds - t
+            };
+            let state = Vec3::new(if burning { 1.0 } else { -1.0 }, left / 3.0, 0.0);
+            insert(
+                hazard.position,
+                closest(hazard.position, jet.front * spec.range),
+                state,
+            );
+        }
+        for state in &self.lava_prominences {
+            if state.visible {
+                insert(state.position, state.position, Vec3::ZERO);
+            }
+        }
+        for (j, &(distance, _, offset, rate)) in near.iter().enumerate() {
+            if distance < RANGE {
+                put3(out, 24 + j * 6, local(offset) / 10.0);
+                put3(out, 27 + j * 6, rate);
+            }
+        }
+    }
     pub fn observe(&self, c: &CompiledLevel, out: &mut [f32]) {
         out.fill(0.0);
         put3(out, 0, self.position / 50.0);
@@ -8523,7 +8620,13 @@ impl State {
         out[22] = phase.sin();
         out[23] = phase.cos();
         let mut near = [(f32::INFINITY, usize::MAX); 4];
-        for &i in &c.coins {
+        let items: &[usize] = if c.level.observe_hazards {
+            self.observe_hazards(c, local, out);
+            &[]
+        } else {
+            &c.coins
+        };
+        for &i in items {
             if !self.collected[i] && self.collectible_spawned[i] {
                 insert_near(
                     &mut near,
@@ -10300,6 +10403,14 @@ impl Batch {
         }
         Ok(())
     }
+    /// Puts the Heave-Ho of environment `index` where a running game's is (see `Thrower::follow`).
+    pub fn set_ds_thrower(&mut self, index: usize, game: &[i32; 8]) -> Result<(), String> {
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        for actor in &mut state.ds_throwers {
+            actor.follow(game);
+        }
+        Ok(())
+    }
     /// Sets the motion clock of the mesh `id`, for a copy that follows a running game whose
     /// mechanism started at another time than here.
     pub fn set_mesh_clock(&mut self, index: usize, id: &str, seconds: f32) -> Result<(), String> {
@@ -10313,6 +10424,40 @@ impl Batch {
         let state = self.states.get_mut(index).ok_or("no such environment")?;
         let clock = mesh.and_then(|mesh| state.mesh_dyn.get_mut(mesh));
         clock.ok_or_else(|| format!("no moving mesh {id}"))?.clock = seconds;
+        Ok(())
+    }
+    /// Puts the jet of hazard `id` `seconds` after it began to burn, for a copy that follows a running game.
+    pub fn set_flame_jet(&mut self, index: usize, id: &str, seconds: f32) -> Result<(), String> {
+        let compiled = &self.compiled;
+        let mut jets = compiled.jets.iter();
+        let jet = jets.position(|jet| compiled.level.hazards[jet.hazard].id == id);
+        let k = jet.ok_or_else(|| format!("no flame jet {id}"))?;
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        if !seconds.is_finite() {
+            return Err("invalid flame jet time".into());
+        }
+        state.jet_time[k] = seconds;
+        Ok(())
+    }
+    /// Turns the fire bar of hazard `id` so that its first stick points along `direction`, for a copy
+    /// that follows a running game: there a bar only turns while the camera shows it.
+    pub fn set_fire_bar(&mut self, index: usize, id: &str, direction: Vec3) -> Result<(), String> {
+        let compiled = &self.compiled;
+        let k = compiled
+            .fire_bars
+            .iter()
+            .position(|bar| compiled.level.hazards[bar.hazard].id == id)
+            .ok_or_else(|| format!("no fire bar {id}"))?;
+        let bar = &compiled.fire_bars[k];
+        let (along, across) = (
+            direction.dot(bar.front),
+            direction.dot(bar.up.cross(bar.front)),
+        );
+        if !(along.is_finite() && across.is_finite()) || along.hypot(across) < 0.1 {
+            return Err("a fire bar points across its axis".into());
+        }
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        state.fire_angle[k] = across.atan2(along).rem_euclid(std::f32::consts::TAU);
         Ok(())
     }
     pub fn goal_position(&self) -> Vec3 {
@@ -10354,6 +10499,48 @@ impl Batch {
             }
             state.observe(&self.compiled, &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM]);
         }
+        Ok(())
+    }
+    /// Puts `snapshots[k]` in environment `indices[k]`, each environment at most once, and writes the
+    /// observations of those environments only.
+    pub fn restore_many(
+        &mut self,
+        indices: &[usize],
+        snapshots: &[&Snapshot],
+        obs: &mut [f32],
+    ) -> Result<(), String> {
+        let n = self.states.len();
+        if snapshots
+            .iter()
+            .any(|s| s.key != self.compiled.snapshot_key)
+        {
+            return Err("snapshot belongs to a different level or variant".into());
+        }
+        if indices.len() != snapshots.len() || obs.len() != n * OBS_DIM {
+            return Err("invalid restore buffer length".into());
+        }
+        let mut chosen: Vec<Option<&Snapshot>> = vec![None; n];
+        for (&i, &snapshot) in indices.iter().zip(snapshots) {
+            if chosen
+                .get_mut(i)
+                .ok_or("restore index out of range")?
+                .replace(snapshot)
+                .is_some()
+            {
+                return Err("environment restored twice".into());
+            }
+        }
+        let compiled = &self.compiled;
+        self.states
+            .par_iter_mut()
+            .zip(obs.par_chunks_mut(OBS_DIM))
+            .zip(chosen)
+            .for_each(|((state, out), snapshot)| {
+                if let Some(snapshot) = snapshot {
+                    *state = snapshot.state.clone();
+                    state.observe(compiled, out);
+                }
+            });
         Ok(())
     }
     /// Live-reload support: moves environment `index` of `source` (a batch built from an
@@ -10412,13 +10599,18 @@ impl Batch {
         )
     }
     pub fn reset(&mut self, mask: Option<&[u8]>, seed: u64, obs: &mut [f32]) {
-        for (i, s) in self.states.iter_mut().enumerate() {
-            if mask.is_none_or(|m| m[i] != 0) {
-                *s = State::new(&self.compiled, seed.wrapping_add(i as u64));
-                s.avatar = crate::avatar::AvatarState::new(self.slot_characters[i]);
-            }
-            s.observe(&self.compiled, &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM]);
-        }
+        let (compiled, characters) = (&self.compiled, &self.slot_characters);
+        self.states
+            .par_iter_mut()
+            .zip(obs.par_chunks_mut(OBS_DIM))
+            .enumerate()
+            .for_each(|(i, (s, out))| {
+                if mask.is_none_or(|m| m[i] != 0) {
+                    *s = State::new(compiled, seed.wrapping_add(i as u64));
+                    s.avatar = crate::avatar::AvatarState::new(characters[i]);
+                }
+                s.observe(compiled, out);
+            });
     }
     /// Assigns per-slot character IDs (0=Mario, 1=Luigi, 2=Wario, 3=Yoshi) for heterogeneous
     /// multi-agent arenas, persists them across `reset`, and refreshes observations.

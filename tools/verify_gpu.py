@@ -136,6 +136,9 @@ def main():
     if args.child is not None:
         one(args.levels[0], args.child, args.envs, args.decisions, args.repeat)
         return 0
+    from mario_rl.gpu import default_library
+
+    print(f"library: {default_library()}", flush=True)  # MARIO_RL_GPU_LIBRARY chooses it, not MARIO_RL_LIBRARY
     paths = args.levels or sorted((ROOT / "levels").glob("*.json"))
     def verify(case):
         path, variant = case

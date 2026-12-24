@@ -113,6 +113,28 @@ class FloorProbe(unittest.TestCase):
 
 @unittest.skipUnless(READY, "needs a built native library")
 class NativeThwomp(unittest.TestCase):
+    def test_a_falling_thwomp_crushes_who_stands_under_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for x, crushed in ((0, True), (3, False)):
+                level = level_fixture()
+                level["spawn"]["position"][0] = x
+                path = Path(directory) / f"level_{x}.json"
+                path.write_text(json.dumps(level), encoding="utf-8")
+                with BatchEnv(path, num_envs=1, seed=0) as env:
+                    env.set_ds_thwomp(400 * 4096, 0, 1, 5, 0)
+                    end = None
+                    for frame in range(60):
+                        env.step(np.zeros((1, 5), np.float32))
+                        thwomp = env.state(0)["ds_thwomps"]["thwomp"]
+                        if env.terminated[0]:
+                            end = thwomp
+                            break
+                    if crushed:
+                        # Dead on the first control with less room than his height over the floor.
+                        self.assertEqual((end["state"], end["height_fixed"] // 4096), (2, 136))
+                    else:
+                        self.assertIsNone(end)
+
     def test_frames_rng_pose_rays_and_snapshot_follow_the_source_cycle(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "level.json"

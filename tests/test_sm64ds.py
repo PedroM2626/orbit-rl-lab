@@ -990,8 +990,8 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertEqual(tables["block_step"]["values"], [16384, 21845])
         self.assertEqual({v["overlay_id"] for v in data["mechanism_tables"]["bases"].values()}, {35, 65})
         meshes = self.level["meshes"][1:]
-        self.assertEqual(len(meshes), 151)
-        self.assertEqual(len({m["id"] for m in meshes}), 151)
+        self.assertEqual(len(meshes), 164)
+        self.assertEqual(len({m["id"] for m in meshes}), 164)
         fidelity = collections.Counter((m["source"]["internal_name"], m["motion_reference"]["fidelity"])
                                        for m in meshes if "motion_reference" in m)
         for name in ("CT_MECHA06", "CT_MECHA11", "CT_MECHA09", "CT_MECHA04L", "CT_MECHA04S"):
@@ -1004,6 +1004,17 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertEqual(decorative["CT_MECHA12L"]["role"], "visual only (model, no collision)")
         names = {r["internal_name"] for r in self.level["metadata"]["import_report"]["unsupported_records"] if r.get("internal_name")}
         self.assertTrue({"CT_MECHA12L", "CT_MECHA12S", "BIRIKYU", "KERONPA", "POPOI"} <= names)
+
+    def test_blocks_are_solid_until_they_break(self):
+        solid = {m["id"]: m for m in self.level["meshes"] if m["id"].endswith("_solid")}
+        for block in self.level["breakables"]:
+            mesh = solid.pop(block["id"] + "_solid")
+            self.assertEqual((mesh["position"], mesh["block_signal"]), (block["position"], block["break_signal"]))
+        self.assertFalse(solid)
+        # Mario lands on Wario's brick 3 m above its placement, and it stands turned by an eighth of a turn.
+        brick = next(m for m in self.level["meshes"] if "wario_brick" in m["id"])
+        self.assertAlmostEqual(brick["position"][1] + max(v[1] for v in brick["vertices"]), 23.64)
+        self.assertAlmostEqual(brick["rotation"][1], math.pi / 4, places=6)
 
     def test_playable_content_variants_and_goals(self):
         level = self.level

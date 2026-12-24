@@ -132,6 +132,10 @@ def _bind(path: Path):
         lib.mrl_snapshot_destroy.restype = None
         lib.mrl_restore.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_void_p, f32]
         lib.mrl_restore.restype = ct.c_int
+    if hasattr(lib, "mrl_restore_many"):
+        lib.mrl_restore_many.argtypes = [
+            ct.c_void_p, ct.POINTER(ct.c_size_t), ct.POINTER(ct.c_void_p), ct.c_size_t, f32]
+        lib.mrl_restore_many.restype = ct.c_int
     if hasattr(lib, "mrl_follow"):
         lib.mrl_follow.argtypes = [ct.c_void_p, ct.c_size_t, f32, ct.c_int, f32]
         lib.mrl_follow.restype = ct.c_int
@@ -141,6 +145,15 @@ def _bind(path: Path):
         lib.mrl_follow_ds.restype = ct.c_int
         lib.mrl_set_ds_thwomp.argtypes = [ct.c_void_p, ct.c_size_t, i32]
         lib.mrl_set_ds_thwomp.restype = ct.c_int
+    if hasattr(lib, "mrl_set_ds_thrower"):
+        lib.mrl_set_ds_thrower.argtypes = [ct.c_void_p, ct.c_size_t, ct.POINTER(ct.c_int32)]
+        lib.mrl_set_ds_thrower.restype = ct.c_int
+    if hasattr(lib, "mrl_set_fire_bar"):
+        lib.mrl_set_fire_bar.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_char_p, ct.POINTER(ct.c_float)]
+        lib.mrl_set_fire_bar.restype = ct.c_int
+    if hasattr(lib, "mrl_set_flame_jet"):
+        lib.mrl_set_flame_jet.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_char_p, ct.c_float]
+        lib.mrl_set_flame_jet.restype = ct.c_int
     if hasattr(lib, "mrl_set_mesh_clock"):
         lib.mrl_set_mesh_clock.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_char_p, ct.c_float]
         lib.mrl_set_mesh_clock.restype = ct.c_int
@@ -720,6 +733,25 @@ class BatchEnv:
             raise IndexError(index)
         return Snapshot(self, index)
 
+    def restore_many(self, snapshots):
+        """Put each `{environment: snapshot}` in place in one call."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_restore_many"):
+            raise NativeError("Rebuild the native library for restore_many")
+        for snapshot in snapshots.values():
+            if not isinstance(snapshot, Snapshot) or not snapshot._handle:
+                raise ValueError("Expected an open native Snapshot")
+            if self.library_path != snapshot.library_path:
+                raise ValueError("Snapshot and batch must use the same native library")
+        count = len(snapshots)
+        self._check(self._lib.mrl_restore_many(
+            self._handle, (ct.c_size_t * count)(*snapshots),
+            (ct.c_void_p * count)(*(s._handle for s in snapshots.values())), count, self.observations))
+        for index, snapshot in snapshots.items():
+            self._terminated[index], self._truncated[index] = snapshot.terminated, snapshot.truncated
+            self.rewards[index] = 0
+        return self.observations, {}
+
     def follow(self, position, velocity, grounded, up=(0.0, 1.0, 0.0), index=0):
         """Put the character where a running game has him; the mechanisms keep their clock."""
         self._ensure_open()
@@ -760,6 +792,35 @@ class BatchEnv:
             raise IndexError(index)
         values = (ct.c_int32 * 5)(int(height), int(speed), int(state), int(timer), int(hold))
         self._check(self._lib.mrl_set_ds_thwomp(self._handle, index, values))
+
+    def set_ds_thrower(self, x, y, z, yaw, target, turn_rate, phase, timer, index=0):
+        """Put the Super Mario 64 DS Heave-Ho where a running game's stands: position in fx32 game units, yaw,
+        target yaw, turn rate, phase (0 wander, 1 chase, 2 grab, 3 pause) and timer."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_set_ds_thrower"):
+            raise NativeError("Rebuild the native library to follow a running Heave-Ho")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        values = (ct.c_int32 * 8)(*(int(v) for v in (x, y, z, yaw, target, turn_rate, phase, timer)))
+        self._check(self._lib.mrl_set_ds_thrower(self._handle, index, values))
+
+    def set_fire_bar(self, hazard, direction, index=0):
+        """Turn the fire bar with id `hazard` to point along `direction`, before the `follow` or step that shows it."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_set_fire_bar"):
+            raise NativeError("Rebuild the native library to turn a fire bar")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        self._check(self._lib.mrl_set_fire_bar(self._handle, index, hazard.encode(), (ct.c_float * 3)(*direction)))
+
+    def set_flame_jet(self, hazard, seconds, index=0):
+        """Put the flame jet with id `hazard` `seconds` after it began to burn; the rest of its cycle follows."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_set_flame_jet"):
+            raise NativeError("Rebuild the native library to set a flame jet")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        self._check(self._lib.mrl_set_flame_jet(self._handle, index, hazard.encode(), seconds))
 
     def set_mesh_clock(self, mesh, seconds, index=0):
         """Set the motion clock of the mesh with id `mesh`, before the `follow` or step that shows it."""

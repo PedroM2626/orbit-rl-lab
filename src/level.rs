@@ -4508,6 +4508,9 @@ pub struct Level {
     /// plunger rounds its fixed-point products.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ds_measured_clock: bool,
+    /// The observation tells of the nearest fire bars, jets and lava arcs instead of the nearest items.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub observe_hazards: bool,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }

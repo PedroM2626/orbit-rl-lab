@@ -3,6 +3,7 @@
 Run tools/build.ps1 -Gpu first. See docs/GPU.md for comparisons and limits.
 """
 import argparse
+from functools import partial
 import hashlib
 import json
 import math
@@ -52,6 +53,9 @@ def arguments(argv=None):
     p.add_argument("--rnd", action="store_true", help="Sunshine vector novelty and intrinsic critic")
     p.add_argument("--overlap", action="store_true", help="fit the RND networks during the following rollout")
     p.add_argument("--hold-jump", action="store_true")
+    p.add_argument("--jump-hold", action="store_true",
+                   help="native rollout: a pressed jump stays down while the character rises, for the games that cut a "
+                        "jump when the button is let go")
     p.add_argument("--mask-obs", action="store_true", help="zero non-RAM simulator slots (14:17, 24:64) for live Dolphin transfer")
     p.add_argument("--mask-clock", action="store_true", help="zero episode-clock (slot 17) and sin/cos time-phase tail so policies rely on geometry/raycast rather than fixed spawn phase")
     p.add_argument("--obs-noise", type=float, default=0.0, help="RAM-calibrated position/velocity observation noise scale inside NativeRollout CUDA graphs")
@@ -103,6 +107,46 @@ def arguments(argv=None):
                    help="require the discovery to win on this GPU at the recorded control before training")
     p.add_argument("--explore-rehearsal-prob", type=float, default=0.0,
                    help="fraction of anchor resets practicing easier terrain after a winless window")
+    p.add_argument("--simulate-on-cpu", action="store_true",
+                   help="step the simulator on the processor and only the network on the card (mario_rl.host); "
+                        "faster on large courses")
+    p.add_argument("--route-everywhere", action="store_true",
+                   help="start episodes all over the route and pay for new places on it, instead of the reverse "
+                        "curriculum (mario_rl.route_training)")
+    p.add_argument("--route-spawn-share", type=float, default=0.2)
+    p.add_argument("--route-stray-m", type=float, default=15.0)
+    p.add_argument("--route-stall-decisions", type=int, default=400)
+    p.add_argument("--route-own-share", type=float, default=0.5,
+                   help="share of the starts taken from states that the policy reached by itself, where it has some")
+    p.add_argument("--route-bank", type=int, default=4, help="how many of those states to keep for each start")
+    p.add_argument("--route-reach-controls", type=int, default=300,
+                   help="a start counts as mastered when the policy gets this many controls of the route further")
+    p.add_argument("--route-pay", type=float, default=0.2, help="reward for each new metre of the route")
+    p.add_argument("--gamma", type=float, default=0.995,
+                   help="discount per decision of a vector policy; closer to 1 makes waiting for a hazard to pass cheaper")
+    p.add_argument("--death-cost", type=float, default=-3.0,
+                   help="what dying costs beyond the simulator's own penalty; keep it above the hits that lead to it")
+    p.add_argument("--route-clean", action="store_true",
+                   help="a stretch of the route counts as done only without losing health on it")
+    p.add_argument("--route-hurt-unpaid", type=int, default=0,
+                   help="decisions after a hit in which new metres of the route give no reward")
+    p.add_argument("--route-lost-cost", type=float, default=1.0,
+                   help="what an episode costs that strays from the route or makes no progress; a death costs about 8")
+    p.add_argument("--route-ahead", type=int, default=16,
+                   help="how many places of the route a shortcut may skip and still be paid for them")
+    p.add_argument("--route-radius-m", type=float, default=2.0)
+    p.add_argument("--hit-cost", type=float, default=1.0, help="what losing health costs; a death costs about 8")
+    p.add_argument("--heal-pay", type=float, default=0.0,
+                   help="what getting health back pays; no more than --hit-cost, or being hit would pay")
+    p.add_argument("--route-fall-m", type=float, default=0.0,
+                   help="How far from the route those may be who go on after a fall (default: 0.8 of --route-stray-m)")
+    p.add_argument("--route-fall-share", type=float, default=0.0,
+                   help="share of the falls off the route after which the character goes on from where he fell")
+    p.add_argument("--route-turn", action="store_true",
+                   help="with --route-wait, fire bars and turning platforms also begin at any angle")
+    p.add_argument("--route-wait", type=int, nargs=2, default=(0, 0), metavar=("LOW", "HIGH"),
+                   help="controls the character has stood at the start of the course when an episode begins there, so that "
+                        "every mechanism is met at any phase")
     p.add_argument("--explore-start-stage", type=int, default=-1, help="optional starting reverse-curriculum stage index (-1 = near-goal anchor)")
     p.add_argument("--idle-steps", type=int, default=300)
     p.add_argument("--eval-every", type=int, default=0, help="evaluate the vector policy on the original CPU level")
@@ -273,7 +317,7 @@ def checkpoint(args, actor, first, hold, update, total, intrinsic, progress):
         state.update(actions="compact21", channels=args.stack * (3 if args.rgb else 1), size=args.size, vector_dim=0)
     else:
         state.update(actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
-                     mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock),
+                     mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock), jump_hold=bool(args.jump_hold),
                      air_crouch_mask=False)
     if intrinsic:
         intrinsic.join()
@@ -341,6 +385,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         # The native rollout plays a crouch in the air as it is.
         sun.AIR_CROUCH_MASK = False
         first, hold = sun.action_tables(hold_jump=args.hold_jump)
+        if args.jump_hold:
+            hold[:, 2] = first[:, 2]
         if args.spin_actions:
             # The table is Sunshine's. Its dive does nothing in Galaxy, where the spin saves a jump.
             first[:, 4], first[:, 5] = first[:, 5].copy(), 0.0
@@ -353,7 +399,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         features = sun.Featurizer(n, max_steps)
         rays = torch.empty((n, len(sun.RAYS)), device=device)
         buffers = [torch.empty((t, n, sun.FEATURE_DIM), device=device) for _ in range(2 if args.overlap else 1)]
-        repeat, gamma = 2, 0.995
+        repeat, gamma = 2, args.gamma
     actor = Actor(model, precision=args.precision, compiler=args.compile, graphs=args.graphs,
                   lr=args.learning_rate or (2.5e-4 if pixels else 3e-4), clip=0.2, entropy=args.entropy)
     intrinsic = Intrinsic(device, args.overlap) if args.rnd else None
@@ -380,8 +426,17 @@ def train(args, env, device, max_steps, goal, budget, estimate):
         if args.gpu_explore
         else None
     )
+    starts_class = GpuReverseCurriculum
+    if args.route_everywhere:
+        from mario_rl.route_training import RouteStarts
+        starts_class = partial(RouteStarts, spawn_share=args.route_spawn_share, stray_m=args.route_stray_m,
+                               stall_decisions=args.route_stall_decisions, radius=args.route_radius_m, ahead=args.route_ahead,
+                               pay=args.route_pay, lost_cost=args.route_lost_cost,
+                               own_share=args.route_own_share, bank=args.route_bank, wait=args.route_wait, turn=args.route_turn, fall_share=args.route_fall_share,
+                               fall_m=args.route_fall_m, clean=args.route_clean, unpaid=args.route_hurt_unpaid,
+                               reach_controls=args.route_reach_controls)
     reverse_curr = (
-        GpuReverseCurriculum(
+        starts_class(
             env,
             args.explore_route,
             goal,
@@ -403,8 +458,14 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     if reverse_curr is not None and not pixels:
         if 0 <= args.explore_start_stage < len(reverse_curr.anchors):
             reverse_curr.stage = args.explore_start_stage
-        reverse_curr.restore_done(torch.ones(n, dtype=torch.bool, device=device))
+        if args.route_everywhere:
+            reverse_curr.begin(args.seed)
+        else:
+            reverse_curr.restore_done(torch.ones(n, dtype=torch.bool, device=device))
         progress = Progress(env.observations, goal, args.curriculum)
+        progress.hit_cost, progress.death_cost, progress.heal_pay = args.hit_cost, args.death_cost, args.heal_pay
+        if args.route_everywhere:
+            progress.route = reverse_curr.progress
     if args.init_policy:
         saved = torch.load(args.init_policy, map_location="cpu", weights_only=True)
         if pixels:
@@ -450,9 +511,14 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                                            actions, logps, values, rewards, done, wins,
                                            obs_noise=args.obs_noise, yaw_dr_deg=args.yaw_dr_deg,
                                            eight_way_stick=args.eight_way_stick, camera_yaw_deg=args.camera_yaw_deg,
-                                           action_slip=args.action_slip, stick_across=args.stick_across)
+                                           action_slip=args.action_slip, stick_across=args.stick_across,
+                                           jump_hold=args.jump_hold)
                 tail = native.collect(slot, args.seed + ((update - 1) * t + 1) * n)
-                if reverse_curr is not None:
+                if args.route_everywhere:
+                    again = reverse_curr.after_rollout(done, wins, rewards, args.seed + update * t + 77)
+                    progress.best.copy_(torch.where(again, progress.distance(env.observations), progress.best))
+                    progress.health.copy_((env.observations[:, 13] * 8).round())
+                elif reverse_curr is not None:
                     any_done = done.any(dim=0)
                     any_win = wins.any(dim=0)
                     ep_decs = torch.where(any_done, torch.zeros_like(ep_decs), ep_decs + t)
@@ -637,7 +703,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                     best_state = dict(
                         model=actor.model.state_dict(), update=update, transitions=total,
                         actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
-                        mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock),
+                        mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock), jump_hold=bool(args.jump_hold),
                         air_crouch_mask=False, eval=scores,
                     )
                     tmp = best_path.with_suffix(".pt.tmp")
@@ -695,8 +761,12 @@ def main(argv=None):
     max_steps = json.loads(level.read_text(encoding="utf-8-sig")).get("max_steps", 18000)
     (args.out / "training_args.json").write_text(json.dumps({**vars(args), **library}, default=str, indent=2))
     try:
-        budget, estimate = memory_check(args, level, device)
-        with GpuBatchEnv(level, args.num_envs, args.variant, args.seed) as env:
+        budget, estimate = (math.inf, 0) if args.simulate_on_cpu else memory_check(args, level, device)
+        batch = GpuBatchEnv
+        if args.simulate_on_cpu:
+            from mario_rl.host import HostBatchEnv
+            batch = partial(HostBatchEnv, library=default_library())
+        with batch(level, args.num_envs, args.variant, args.seed) as env:
             train(args, env, device, max_steps, goal, budget, estimate)
     except (torch.cuda.OutOfMemoryError, MemoryError, NativeError) as error:
         if not args.probe or (isinstance(error, NativeError) and "CUDA_ERROR_OUT_OF_MEMORY" not in str(error)):

@@ -43,6 +43,22 @@ TURNING = {"KoopaBattleVs3Galaxy": (
     (0x81337E70, 4, (0.6227, 0.7823, -0.0135), 1.6),
     (0x8133B430, 4, (0.3203, 0.9256, 0.2015), 1.6),
     (0x81283480, 4, (-0.4119, 0.1185, -0.9035), 2.0))}
+# Every fire bar (`FireBar`, class at `FIRE_BAR_CLASS`): its place is at 0xC and the direction of its first stick at 0x94.
+FIRE_BAR_CLASS = 0x8057FB2C
+FIRE_BARS = {"KoopaBattleVs3Galaxy": tuple(a - 0x94 for a in (
+    0x8127AE10, 0x8127F308, 0x81283480, 0x81287600, 0x8128B780, 0x8128F900, 0x81293A80, 0x81297C00, 0x8129BD80,
+    0x8129FF00, 0x812A4080, 0x812A8200, 0x812AC380, 0x812B0500, 0x812B4680, 0x812B8800, 0x812BC980, 0x812C0B00,
+    0x812C4C80, 0x812C8E00, 0x812CCF80, 0x812D1100, 0x812D5280, 0x812D9400, 0x812DD580, 0x812E0BD8, 0x812E4D10,
+    0x812E7F04, 0x812EB0E4, 0x812EE2C4, 0x812F5CD0, 0x812F9290, 0x812FCF44, 0x81300124, 0x81307B30, 0x81312E50,
+    0x81324738, 0x8132BFF0, 0x81337E70, 0x8133B430, 0x813400D0, 0x81347990))}
+# Jets of steam (`LavaSteam`) and of lava (`LavaGeyser`): the class, the objects and the name of each state's class. The
+# state is at 4 (now) or 8 (next) of the object that 0x50 points to, and the frames it has lasted at 0xC.
+JETS = {"KoopaBattleVs3Galaxy": (
+    (0x80583814, (0x81460794, 0x8146139C, 0x81461B90, 0x81462390),
+     {0x805838CC: "wait", 0x805838BC: "switch", 0x805838AC: "burn", 0x8058389C: "end"}),
+    (0x80583190, (0x814743FC, 0x814757C8, 0x81476A38, 0x81477CB8),
+     {0x80583258: "switch", 0x80583248: "wait", 0x80583238: "sign", 0x80583228: "up", 0x80583218: "keep",
+      0x80583208: "down"}))}
 # Positions of objects that move back and forth: the Thwomp beside the stairs of lava steps.
 MOVING = {"KoopaBattleVs3Galaxy": (0x814904C8,)}
 # The Dry Bones, which walk toward Mario, and the enemies that come down the stairs.
@@ -77,7 +93,29 @@ def observe(emulator):
                            for a in MOVING[state["stage"]]]
         state["enemies"] = [[x / 100 for x in components(memory.reader, a + 12, 4)]
                             for a in ENEMIES[state["stage"]]]
+    if state["stage"] in FIRE_BARS:
+        bars = [memory.reader.read_bytes(a, 0xA0) for a in FIRE_BARS[state["stage"]]]
+        if all(struct.unpack(">I", b[:4])[0] == FIRE_BAR_CLASS for b in bars):
+            state["fire_bars"] = [[round(x, 4) for x in struct.unpack(">3f", b[0xC:0x18]) + struct.unpack(">3f", b[0x94:])]
+                                  for b in bars]
+    if state["stage"] in JETS:
+        jets = [jet(memory.reader, *kind) for kind in JETS[state["stage"]]]
+        if all(jets):
+            state["jets"] = sum(jets, [])
     return state
+
+
+def jet(reader, kind, actors, names):
+    """Where each jet of a class stands, its state and the frames it has lasted."""
+    rows = []
+    for address in actors:
+        actor = reader.read_bytes(address, 0x54)
+        if struct.unpack(">I", actor[:4])[0] != kind:
+            return None
+        _, now, following, step = struct.unpack(">3Ii", reader.read_bytes(struct.unpack(">I", actor[0x50:])[0], 16))
+        name = names.get(struct.unpack(">I", reader.read_bytes(following or now, 4))[0])
+        rows.append([round(x, 4) for x in struct.unpack(">3f", actor[0xC:0x18])] + [name, max(step, 0)])
+    return rows
 
 
 def components(reader, address, stride):

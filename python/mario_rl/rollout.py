@@ -24,6 +24,12 @@ class Progress:
         self.target = self.start.new_tensor(0.2)
         self.reached = torch.zeros_like(self.start, dtype=torch.bool)
         self.closest = self.start.clone()
+        self.hit_cost = 1.0  # what losing health costs
+        self.heal_pay = 0.0  # what getting health back pays, by coins and mushrooms
+        # What dying costs beyond what the simulator takes for it (it takes more than these 3 give back). Were it
+        # cheaper than the hits that lead to it, a policy would rather jump into the void.
+        self.death_cost = -3.0
+        self.route = None  # a RouteProgress also pays for new places of a route
 
     def distance(self, obs):
         return torch.linalg.vector_norm(obs[:, :3] * 50 - self.goal, dim=1)
@@ -34,8 +40,11 @@ class Progress:
         distance = self.distance(terminal)
         gain = torch.where(grounded, (self.best - distance).clamp(0, 4), 0)
         damage = ~ended & ((terminal[:, 13] * 8).round() < self.health)
-        shaped = (reward + 3 * (term & ~success) - (trunc & ~term & ~success).float()
-                  + 0.1 * gain - damage.float())
+        shaped = (reward - self.death_cost * (term & ~success) - (trunc & ~term & ~success).float()
+                  + 0.1 * gain - self.hit_cost * damage.float())
+        if self.heal_pay:
+            healed = ~ended & ((terminal[:, 13] * 8).round() > self.health)
+            shaped = shaped + self.heal_pay * healed.float()
         landed = torch.where(grounded, torch.minimum(self.best, distance), self.best)
         self.closest.copy_(torch.minimum(self.closest, landed))
         reset = self.distance(nxt)
@@ -49,6 +58,8 @@ class Progress:
             self.start.copy_(torch.where(ended, reset, self.start))
         self.best.copy_(torch.where(ended, reset, landed))
         self.health.copy_((nxt[:, 13] * 8).round())
+        if self.route is not None:
+            shaped = shaped + self.route.step(terminal, ended, damage)
         return shaped, ended, success & term & ~trunc
 
     def advance(self):
@@ -80,6 +91,15 @@ def eight_way(control, error, cos, sin, across=None):
     control[:, 1].copy_((chosen[:, 0] * sin + chosen[:, 1] * cos) * on)
 
 
+def keep_jump(pressed, observations):
+    """Where the jump button stays down whatever the policy says: it was down and he still rises.
+
+    Super Mario 64 cuts a jump when the button is let go, and a policy that has to choose the button
+    again at every decision seldom finds a full jump.
+    """
+    return pressed & (observations[:, 12] < 0.5) & (observations[:, 4] * 20 > 0.5)
+
+
 class NativeRollout:
     """Capture two fixed-address graphs. Rust schedules physics and sensors
     between them, and checks the whole group before the optimizer can run.
@@ -89,7 +109,7 @@ class NativeRollout:
     def __init__(self, env, actor, features, directions, starts, holds, progress, buffers,
                  actions, logps, values, rewards, done, wins, *, obs_noise: float = 0.0, yaw_dr_deg: float = 0.0,
                  eight_way_stick: bool = False, action_slip: float = 0.0,
-                 camera_yaw_deg: float | None = None, stick_across: float | None = None):
+                 camera_yaw_deg: float | None = None, stick_across: float | None = None, jump_hold: bool = False):
         # Raw CUDA graph addresses must remain live even if the caller releases
         # its references to the policy or action tables.
         self.bindings = (actor, starts, holds, progress, buffers, actions, logps, values, rewards, done, wins)
@@ -105,6 +125,8 @@ class NativeRollout:
         self.stick_across = None if stick_across is None else float(stick_across)
         self.action_slip = float(action_slip)
         self.last_action = actions.new_zeros(n)
+        self.jump_hold = bool(jump_hold)
+        self.pressed = torch.zeros(n, dtype=torch.bool, device=env.device)
         self.stick_error = torch.zeros((n, 2), dtype=torch.float32, device=env.device)
         self.cos_camera = torch.ones(n, dtype=torch.float32, device=env.device)
         self.sin_camera = torch.zeros(n, dtype=torch.float32, device=env.device)
@@ -143,6 +165,11 @@ class NativeRollout:
                 self.last_action.copy_(action)
             torch.index_select(starts, 0, action, out=self.first)
             torch.index_select(holds, 0, action, out=self.held)
+            if self.jump_hold:
+                keep = keep_jump(self.pressed, env.observations).float()
+                self.first[:, 2].copy_(torch.maximum(self.first[:, 2], keep))
+                self.held[:, 2].copy_(torch.maximum(self.held[:, 2], keep))
+                self.pressed.copy_(self.held[:, 2] > 0.5)
             if self.yaw_dr_rad > 0.0:
                 _rot2d(self.first)
                 _rot2d(self.held)

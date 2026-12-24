@@ -1,6 +1,12 @@
 # Known Pending Work
 
-Updated on 13 December 2026.
+Updated on 24 December 2026.
+
+Open since the changes of 24 December: eleven recorded per-seed plans of DS Tick Tock Clock
+(`examples/sequences/ttc_ds_luigi_star_4_*`: fast seed 5, slow seeds 4 and 6, stopped seeds 0 to 7)
+walk through bricks that are now solid, as in the game. They no longer replay on a level imported
+with the current importer and have to be recorded again. No network finishes Center of the Universe
+in the simulator or in Dolphin yet.
 
 This is the consolidated ledger: **implementation and validation work remains open**.
 An item leaves this list only when backed by proper implementation and evidence.

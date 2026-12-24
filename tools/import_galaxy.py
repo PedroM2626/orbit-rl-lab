@@ -1069,6 +1069,17 @@ class GalaxyImporter:
                                            "notice": "Timings from Petari (waits, 90-frame sign, hold); the 10 m height and the 0.5 s rise/fall are assumptions."}})
                 mapped["lava_geysers"] += 1
                 continue
+            if name == "LavaSteam":
+                # Petari LavaSteam.cpp, 60 Hz: 120 frames of sign, 90 of steam and 90 of rest. The steam is a line of 3.3 m
+                # and 0.1 m of radius with a ball of 0.7 m at 4 m, taken here as one line.
+                hazards.append({**base, "kind": "flame_jet", "size": [1.0, 1.0, 1.0], "rotation": euler_xyz(obj["rotation"]),
+                                "flame_jet": {"range": 4.2, "radius": 0.3, "trigger_distance": 40.0, "grow_seconds": 0.03,
+                                              "full_seconds": 1.47, "shrink_seconds": 0.03, "rest_seconds": 3.5,
+                                              "angular_speed": 0.0, "direction": [0.0, 1.0, 0.0]},
+                                "source": {"class": name, "classification": "source_timing_reference_contact",
+                                           "notice": "Timings and size from Petari. The game's cycle stands still while the camera does not show it; here it begins when the character comes near."}})
+                mapped["lava_steams"] += 1
+                continue
             if getattr(self, "active_enemies", False) and name in GALAXY_ACTORS:
                 radius = 1.2 if name == "OnimasuPivot" else 0.65
                 enemies.append({**base, **reference_enemy(base["id"], add(position, mul(up,radius)),
@@ -1343,6 +1354,12 @@ class GalaxyImporter:
                     self.warnings.append(f"{field['id']}: carrier switch {run} has no ported writer; field kept at its authored position")
                 else:
                     start = CARRIER_START.get(self.galaxy, 0)
+                    # The carrier moves to its rail (MapPartsRailMover::moveToInitPos) and takes the gravity along.
+                    offset = motion.get("path_offset", ZERO)
+                    for key in ("center", "region_center"):
+                        if key in field:
+                            field[key] = tuple(a - b for a, b in zip(field[key], offset))
+                    motion["path_offset"] = ZERO
                     field["follow"] = {"motion": motion, **({"run_signal": run} if run else {}),
                                        **({"start_seconds": start} if start else {})}
                     mapped["gravity_followers"] += 1

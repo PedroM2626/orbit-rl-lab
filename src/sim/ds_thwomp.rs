@@ -1,7 +1,7 @@
 //! Nominal untriggered daDsn_c/daDsnBase_c cycle, at DS 30 Hz.
 //! Source pin and import bounds are in tools/sm64ds_thwomp.py. The original
-//! global RNG call order, Yoshi-egg trigger, clipping and crush response are
-//! not reproduced. This stream is shared only by the ported DS Thwomps.
+//! global RNG call order, Yoshi-egg trigger and clipping are not reproduced. This stream is shared only by the ported DS Thwomps.
+use super::{CompiledLevel, State};
 use crate::level::DsThwompMotion;
 
 #[derive(Clone, Copy, Default)]
@@ -100,6 +100,45 @@ impl Thwomp {
                 }
             }
             _ => unreachable!(),
+        }
+    }
+}
+
+/// The room between ceiling and floor below which `daPly_c::TryEnterSquishState` squishes him, in game units. In ten
+/// recorded deaths it was 136 on the first control of it, and 180 one control earlier.
+const CRUSH_ROOM: f32 = 160.0;
+/// Half the sides of the Thwomp's underside, in game units.
+const UNDERSIDE: [f32; 2] = [160.0, 113.0];
+
+impl State {
+    /// After Mario and the Thwomps have moved: a falling one kills whoever is between it and its floor.
+    #[inline(never)]
+    pub(super) fn ds_thwomp_crushes(&mut self, c: &CompiledLevel) {
+        for (j, moving) in c.moving_meshes.iter().enumerate() {
+            let mesh = &c.level.meshes[moving.mesh];
+            let Some(spec) = mesh.motion.as_ref().and_then(|m| m.ds_thwomp.as_ref()) else {
+                continue;
+            };
+            let thwomp = &self.mesh_dyn[j].ds_thwomp;
+            let base = thwomp.position(spec);
+            if thwomp.state != 2 || base - spec.ground_y >= CRUSH_ROOM * spec.unit_scale {
+                continue;
+            }
+            let feet = self.position - self.up * self.body_radius();
+            // Its collider may already have pushed him into the floor.
+            let between = feet.y > spec.ground_y - spec.unit_scale * 100.0
+                && feet.y < base + spec.unit_scale * 100.0;
+            let (sin, cos) = mesh.rotation.y.sin_cos();
+            let (x, z) = (feet.x - mesh.position.x, feet.z - mesh.position.z);
+            let across = (x * cos - z * sin).abs();
+            let along = (x * sin + z * cos).abs();
+            if between
+                && across < UNDERSIDE[0] * spec.unit_scale
+                && along < UNDERSIDE[1] * spec.unit_scale
+            {
+                self.health = 0;
+                self.terminated = true;
+            }
         }
     }
 }

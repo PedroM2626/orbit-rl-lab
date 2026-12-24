@@ -18,6 +18,14 @@ def policy(digital=True):
 
 
 class DigitalPadTests(unittest.TestCase):
+    def test_the_pad_is_read_with_the_camera_that_comes(self):
+        from ds_live import coming_yaw
+
+        self.assertEqual(coming_yaw(1000, None), 1000)
+        self.assertEqual(coming_yaw(1000, 800), 1300)
+        self.assertEqual(coming_yaw(100, 65436), 400)  # across the end of the circle
+        self.assertEqual(coming_yaw(20000, 100), 20000)  # another view
+
     state = dict(stage="ttc", position=[0, 0, 0], gravity=[0, -1, 0], grounded=True, state="0x2107244",
                  camera=[[1, 0, 0], [0, 1, 0], [0, 0, 1]])
 

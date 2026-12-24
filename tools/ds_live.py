@@ -24,8 +24,11 @@ COURSE = 0x02285238  # course being played
 SPIN = 600  # 16-bit turn per control of the rotating platforms on the fast clock
 CYCLE = 8192  # controls until their angle repeats exactly
 HAND = 126.4  # controls: clock plus angle of the clock hand, which turns back once in 600
+THROWER = 238  # Heave-Ho
+THROWER_PHASES = {0x211EDA8: 0, 0x211EDC8: 1, 0x211ED98: 2, 0x211EDB8: 3}  # wander, chase, grab, pause
 AMP = 266  # actor number of the electric ball. It circles only while Mario is near
 STAR, DEATH = "0x210734c", "0x2107244"  # Mario's states while he takes a star and while he dies
+GOAL, GOAL_REACH = (23.0, 70.0, 23.0), 5.0  # where he takes the star at the top, metres. Other places share the state
 
 
 def outcome(state, course, star):
@@ -45,13 +48,22 @@ def unwrapped(clock, hand):
     return min((clock + CYCLE * n for n in range(8)), key=lambda c: abs((place + c - HAND + 300) % 600 - 300))
 
 
+def coming_yaw(yaw, before):
+    """The camera by which the game reads the pad in the next step. It goes on turning until then: 1.5 steps ahead of
+    what is read here fits recorded jumps best. A cut to another view is not a turn."""
+    turn = 0 if before is None else (yaw - before + 32768) % 65536 - 32768
+    return yaw + (1.5 * turn if abs(turn) < 2000 else 0)
+
+
 class Live:
     """One emulator. A process can hold only one."""
 
     def __init__(self, rom, state, folder=None, render=False):
         import measure_sm64ds_clock as clocks
-        from measure_sm64ds_motion import Game
+        from measure_sm64ds_motion import FIELDS, Game
+        from compare_sm64ds_course import HIDDEN
         from desmume.controls import Keys
+        FIELDS.update(HIDDEN)
 
         self.folder = Path(folder or tempfile.mkdtemp(prefix="ds_live_"))
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -69,7 +81,8 @@ class Live:
         self.hand = next(a for kind, a in self.actors if kind == "hand")
         self.elevators = [a for kind, a in self.actors if kind == "elevator"]
         self.amps = [a for kind, a in self.actors if kind == "amp"]
-        self.actors = [(kind, a) for kind, a in self.actors if kind != "amp"]
+        self.thrower = next(a for kind, a in self.actors if kind == "thrower")
+        self.actors = [(kind, a) for kind, a in self.actors if kind not in ("amp", "thrower")]
 
     def read(self, address, size, signed=False):
         return int.from_bytes(bytes(self.emulator.memory.unsigned[address:address + size]), "little", signed=signed)
@@ -82,14 +95,14 @@ class Live:
         while node:
             actor = self.read(node + 8, 4)
             number = self.read(actor + 0xC, 2)
-            kind = "amp" if number == AMP else self.clocks.KINDS.get(number)
+            kind = {AMP: "amp", THROWER: "thrower"}.get(number) or self.clocks.KINDS.get(number)
             if kind:
                 actors.append((kind, actor))
             node = self.read(node + 4, 4)
         return actors
 
     def load(self, path):
-        self.star = False
+        self.star, self.turned = False, None
         self.loaded = str(path)
         self.emulator.savestate.load_file(self.loaded)
         self.game.hold(())
@@ -123,10 +136,12 @@ class Live:
         heading = player["heading"] * math.tau / 65536
         speed = player["speed"] / 4096 / 2  # a step is two frames, velocities are per frame
         rise = 0. if grounded else player["rise"] / 4096 / 2
-        camera = self.read(CAMERA, 2, True) * math.tau / 65536
-        self.star |= player["state"] == STAR
-        dead, complete = outcome(player["state"], self.read(COURSE, 4), self.star)
+        yaw = self.read(CAMERA, 2, True)
+        camera = coming_yaw(yaw, self.turned) * math.tau / 65536
+        self.turned = yaw
         position = [player[k] / 4096 for k in "xyz"]
+        self.star |= player["state"] == STAR and math.dist([v / 100 for v in position], GOAL) < GOAL_REACH
+        dead, complete = outcome(player["state"], self.read(COURSE, 4), self.star)
         return dict(stage="ttc", scenario=4, position=position,
                     velocity=[speed * math.sin(heading), rise, speed * math.cos(heading)],
                     gravity=[0., -1., 0.],
@@ -139,7 +154,21 @@ class Live:
                     thwomp=[self.read(self.thwomp + 0x398, 4), self.read(self.thwomp + 0x39E, 1)],
                     lifts=[self.lift(a) for a in self.elevators],
                     amps=[self.read(a + 0x94, 2) for a in self.amps],  # place on the circle, 65536 to a turn
+                    # What the simulator needs to stand exactly where the game does (`BatchEnv.follow_ds`).
+                    player=player, thwomp_state=self.thwomp_state(), thrower_state=self.thrower_state(),
                     dead=dead or position[1] < -5500, complete=complete, health=None)
+
+    def thwomp_state(self):
+        """Height over its home, speed, state, timer and hold, as `BatchEnv.set_ds_thwomp` takes them."""
+        row = {n: self.read(self.thwomp + o, s, sg) for n, o, s, sg in self.clocks.FIELDS["thwomp"]}
+        return [row["y"] - row["ground"], row["speed"], row["state"], row["timer"], row["hold"]]
+
+    def thrower_state(self):
+        """Position, yaw, target yaw, turn rate, phase and timer, as `BatchEnv.set_ds_thrower` takes them."""
+        a = self.thrower
+        return [*(self.read(a + o, 4, True) for o in (0x5C, 0x60, 0x64)), self.read(a + 0x8E, 2, True),
+                self.read(a + 0x420, 2, True), self.read(a + 0x422, 2, True), THROWER_PHASES[self.read(a + 0x3FC, 4)],
+                self.read(a + 0x100, 2)]
 
     def lift(self, actor):
         """Height of an elevator in metres, metres per control, lowest and highest place."""

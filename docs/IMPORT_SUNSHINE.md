@@ -57,9 +57,10 @@ Not ported: wires, revolving fences, things he pulls, Yoshi, crushing blocks and
 behaviour below. Aiming, poles and fences assume the camera behind him. A palm's crown still makes him land and
 fall in turns. No route or network uses these levels yet.
 
-On the graphics card, the poses of turning objects differ from the CPU's from the last bit on (6e-8) and the difference
-grows: over 240 controls the observations of `coro_ex0` and `mam_ex0` differed by at most 0.0053 and 0.0081. Rewards
-differed by at most 1.2e-4, and every episode ended at the same control. Replay a route found there on the CPU.
+On the graphics card (23 December 2026, 64 environments, 240 controls), the observations of `coro_ex0`, `coro_ex1` and
+`mam_ex0` differ from the CPU's by at most 6.4e-7; rewards, images and the control at which every episode ends are equal.
+An earlier version of this page gave 0.0053 and 0.0081: that check had loaded an older library, because the GPU side
+reads `MARIO_RL_GPU_LIBRARY` and not `MARIO_RL_LIBRARY`. `tools/verify_gpu.py` now prints the library that it checks.
 
 ## Rails, lifts, enemies and 1-ups
 

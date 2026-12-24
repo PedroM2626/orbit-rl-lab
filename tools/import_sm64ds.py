@@ -341,7 +341,11 @@ CLOCKS = mechanisms.CLOCKS
 BLUE_COIN_DEFAULT_FRAMES = 250  # d_a_obj_bc_switch.cpp: seed 0/0xFF -> 250; otherwise (param >> 8 & 0xFF) * 10
 STAND_ON_RADIUS = 1.52          # d_a_obj_switch.cpp: switch registers the player within 0x98000 (152 units)
 STAR_RADIUS = 1.0               # d_a_star.cpp: collision cylinder radius 0x64000 (100 units)
-ITEM_BLOCK_SIZE = 1.5           # objectdb.xml: block is roughly 0.15 editor units across
+# Dropping Mario on the blocks in the game: each is placed by the middle of its base, turned by its record's yaw.
+ITEM_BLOCK_SIZE = [1.4, 1.5, 1.4]
+BRICK_SIZE = [3.0, 3.0, 3.0]
+BRICK_KCL = "data/normal_obj/obj_block/broken_block_ll.kcl"
+BLOCK_NOTE = "Solid block until it breaks. The game loads its collision only while the player is near; here it always stands."
 UNSUPPORTED_REASONS = {
     "mechanism_visual": "Decorative TTC gear: the ROM ships only a model (no .kcl) for this actor, so there is nothing to collide with.",
     "star_logic": "Star camera/marker/switch helper whose behavior is expressed by the imported goal star; kept raw.",
@@ -475,6 +479,11 @@ def read_ttc_level_data(rom, files):
 def _scaled_position(position, scale):
     """Object s16 coordinates are thousandths of the KCL editor unit (verified against TTC floors)."""
     return [round(value / 1000 * scale, 6) for value in position]
+
+
+def _block_centre(record, size, scale):
+    x, y, z = _scaled_position(record["position"], scale)
+    return [x, round(y + size[1] / 2, 6), z]
 
 
 def _variant_names(stars, clocks=None):
@@ -711,9 +720,9 @@ def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_
             mapped(base, out["goals"][fields["star_id"]], "Caged star at its marker, revealed by the star switch.", "reference_approximation")
         elif name in ("ITEM_BLOCK", "HATENA_BLOCK") and fields["contents"] == 0 and fields["amount_or_star_id"] not in (0, 0xFF):
             box_id = _entity_id("block", record, table, sub)
-            position = pos(record)
-            out["breakables"].append({"id": box_id, "kind": "box", "position": position, "size": [ITEM_BLOCK_SIZE] * 3,
-                                      "variants": _variants_for(_allowed(sub)), "source": {**_source(record, sub), "fidelity": "reference_approximation"}})
+            position = _block_centre(record, ITEM_BLOCK_SIZE, scale)
+            out["breakables"].append({"id": box_id, "kind": "box", "position": position, "size": list(ITEM_BLOCK_SIZE),
+                                      "break_signal": f"{box_id}_broken", "variants": _variants_for(_allowed(sub)), "source": {**_source(record, sub), "fidelity": "reference_approximation"}})
             coin_id = _entity_id("block_coins", record, table, sub)
             out["collectibles"].append({"id": coin_id, "kind": "coin", "position": position, "radius": .34,
                                         "value": fields["amount_or_star_id"], "variants": _variants_for(_allowed(sub)),
@@ -728,8 +737,8 @@ def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_
             mapped(base,identifier,"Character cap with native DS transformation.","reference_approximation")
         elif name in ("ITEM_BLOCK", "HATENA_BLOCK") and fields["contents"] in (2, 4, 5, 6):
             box_id = _entity_id("power_block", record, table, sub)
-            out["breakables"].append({"id":box_id,"kind":"box","position":pos(record),"size":[ITEM_BLOCK_SIZE]*3,
-                "attack":"any","variants":_variants_for(_allowed(sub)),"source":_source(record,sub)})
+            out["breakables"].append({"id":box_id,"kind":"box","position":_block_centre(record, ITEM_BLOCK_SIZE, scale),
+                "size":list(ITEM_BLOCK_SIZE),"break_signal":f"{box_id}_broken","attack":"any","variants":_variants_for(_allowed(sub)),"source":_source(record,sub)})
             kind = {2:"one_up",4:"mega_mushroom",5:"feather_flower",6:"power_flower"}[fields["contents"]]
             identifier = _entity_id(kind, record, table, sub)
             out["collectibles"].append({"id":identifier,"kind":kind,"position":pos(record),"radius":.4,
@@ -738,8 +747,8 @@ def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_
             mapped(base,identifier,"Source block prize adapted to native power-up interaction.","reference_approximation")
         elif name == "BLOCK_LL":
             identifier = _entity_id("wario_brick", record, table, sub)
-            out["breakables"].append({"id":identifier,"kind":"box","position":pos(record),"size":[ITEM_BLOCK_SIZE]*3,
-                "attack":"wario","variants":_variants_for(_allowed(sub)),"source":_source(record,sub)})
+            out["breakables"].append({"id":identifier,"kind":"box","position":_block_centre(record, BRICK_SIZE, scale),
+                "size":list(BRICK_SIZE),"break_signal":f"{identifier}_broken","attack":"wario","variants":_variants_for(_allowed(sub)),"source":_source(record,sub)})
             mapped(base,identifier,"Wario-only ground-pound brick; reference geometry and contact.","reference_approximation")
         elif name == "BAR":
             identifier = _entity_id("pole", record, table, sub)
@@ -894,6 +903,28 @@ def build_sign_meshes(parsed, files, rom, ttc, scale, static_mesh):
         mapped.append({**base, "entity": identifier, "fidelity": "source_idle_collision_reference_contact",
                        "reason": SIGN_NOTE})
     return meshes, mapped
+
+
+def build_block_meshes(parsed, breakables):
+    """The solid sides of the item blocks and of Wario's bricks, which go when the block breaks."""
+    records = {_entity_id(prefix, record, table, sub): (record, name) for table, sub, record, name, _ in _records(parsed)
+               for prefix in ("block", "power_block", "wario_brick")}
+    meshes = []
+    for block in breakables:
+        record, name = records[block["id"]]
+        x, y, z = (side / 2 for side in block["size"])
+        source = {"internal_name": name, "notice": BLOCK_NOTE}
+        if name == "BLOCK_LL":
+            source["kcl"] = BRICK_KCL
+        meshes.append({
+            "id": f"{block['id']}_solid", "position": block["position"], "variants": block["variants"],
+            "rotation": [0, round(mechanisms.angle_radians(record["rotation_raw"][1]), 9), 0],
+            "vertices": [[a, b, c] for a in (-x, x) for b in (-y, y) for c in (-z, z)],
+            "triangles": [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1],
+                          [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]],
+            "surfaces": [], "block_signal": block["break_signal"], "source": source,
+        })
+    return meshes
 
 
 def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale, *, sampled_hand=False, source_actors=False):
@@ -1193,6 +1224,7 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
             decoded_floor_classes.update(apply_clps_runtime(part, actor_clps[actor], "SM64DS_" + actor, indices))
         elif floor_classes:
             raise FormatError(f"{actor} CLPS resource could not be resolved")
+    all_actor_meshes += build_block_meshes(parsed, built["breakables"])
     actor_options = (("Amp", amps), ("Flame Chomp", flame_chomp), ("Heave-Ho", heave_ho_throw or heave_ho_motion),
                      ("signs", signs))
     unported_actors = [name for name, enabled in actor_options if not enabled]

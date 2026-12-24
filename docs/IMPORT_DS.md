@@ -345,9 +345,18 @@ for eight seeds against the source-method oracle and replays the thirteen
 previous DS proofs. The source LCG is environment-seeded and consumed only by
 ported DS Thwomps. This does not reproduce the original global RNG order or
 implement the DS random clock. Ground probing excludes other moving actors.
-Yoshi-egg triggering, Mega kills, clipping/wake, original crushing/damage/contact,
+Yoshi-egg triggering, Mega kills, clipping/wake, original damage/contact,
 shadows, sounds and texture rendering remain unported. Comparison against
 original-game trajectories is still open.
+
+Since 24 December 2026 a falling Thwomp kills whoever stands under it once less
+than 160 game units are left between its base and the floor. That is the test of
+`daPly_c::TryEnterSquishState` in the
+[decompilation](https://github.com/tangosdev/sm64ds-decomp), and it agrees with ten
+deaths recorded in DeSmuME: the room left was 136 units on the first control of each
+death and 180 on the control before. Before this rule a network could walk under the
+Thwomp unharmed in the simulator: 113 of 128 simulated runs reached the star without
+the rule, and 73 of 128 with it.
 The [25 November fast-clock proof](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
 contains eight separately searched Luigi inputs for seeds 0–7, each independently
 replayed within the unchanged 7,200-control budget with full health and no deaths.
@@ -441,6 +450,13 @@ Movement on rough terrain uses simulator probes for walls, grades and edges.
 The original camera clipping, global RNG update order, contact with the actor's
 body, animation, and special-case turn-away behavior in other rooms remain open.
 Both options are off in the committed level until their routes are checked.
+
+Two rules were added on 24 December 2026. The actor is solid. It also sleeps until
+the player comes near, because the game moves an actor only while the camera shows it.
+In 170 DeSmuME games the player was 9.7 to 11.2 m away when it first moved, so each
+episode draws a distance from that range. With one fixed distance of 10.8 m, 88 of 91
+simulated throws landed on the platform; with the drawn distance, 71 of 91 did. In the
+game about a third of the throws of the same network fell short.
 
 ### Flame Chomp (4 December 2026)
 

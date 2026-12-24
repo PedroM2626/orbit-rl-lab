@@ -468,6 +468,38 @@ pub unsafe extern "C" fn mrl_restore(
         )
     })
 }
+/// Puts `snapshots[k]` in environment `indices[k]` and writes the observations of those only.
+/// # Safety
+/// Valid batch; `indices` and `snapshots` have `count` entries, all live snapshots, and obs has 64
+/// floats for each environment.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_restore_many(
+    batch: *mut Batch,
+    indices: *const usize,
+    snapshots: *const *const Snapshot,
+    count: usize,
+    obs: *mut f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if count == 0 {
+            return Ok(());
+        }
+        if indices.is_null() || snapshots.is_null() || obs.is_null() {
+            return Err("null restore buffers".into());
+        }
+        let chosen = std::slice::from_raw_parts(snapshots, count)
+            .iter()
+            .map(|s| s.as_ref().ok_or("null snapshot"))
+            .collect::<Result<Vec<_>, _>>()?;
+        let n = batch.states.len();
+        batch.restore_many(
+            std::slice::from_raw_parts(indices, count),
+            &chosen,
+            std::slice::from_raw_parts_mut(obs, n * OBS_DIM),
+        )
+    })
+}
 /// Puts Mario of environment `index` where another program has him, for a copy that follows a
 /// running game. `pose` is position, velocity and up, three floats each, in metres. Everything
 /// else, the mechanisms' clock included, stays as it is, and an ended episode goes on.
@@ -529,6 +561,24 @@ pub unsafe extern "C" fn mrl_set_ds_thwomp(
         batch.set_ds_thwomp(index, &*thwomp.cast::<[i32; 5]>())
     })
 }
+/// Puts the Super Mario 64 DS Heave-Ho of environment `index` where a running game's stands
+/// (see `Batch::set_ds_thrower`).
+/// # Safety
+/// Valid batch; `thrower` has 8 integers.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_set_ds_thrower(
+    batch: *mut Batch,
+    index: usize,
+    thrower: *const i32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if thrower.is_null() {
+            return Err("null Heave-Ho".into());
+        }
+        batch.set_ds_thrower(index, &*thrower.cast::<[i32; 8]>())
+    })
+}
 /// Sets the motion clock of one mesh of environment `index`, in seconds, for a copy that follows
 /// a running game. The observation shows it from the next step or `mrl_follow` on.
 /// # Safety
@@ -547,6 +597,49 @@ pub unsafe extern "C" fn mrl_set_mesh_clock(
         }
         let id = CStr::from_ptr(id).to_str().map_err(|e| e.to_string())?;
         batch.set_mesh_clock(index, id, seconds)
+    })
+}
+/// Turns the fire bar `id` of environment `index` to point along `direction`, for a copy that follows
+/// a running game. The observation shows it from the next step or `mrl_follow` on.
+/// # Safety
+/// Valid batch; `id` is a NUL-terminated string and `direction` has 3 floats.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_set_fire_bar(
+    batch: *mut Batch,
+    index: usize,
+    id: *const c_char,
+    direction: *const f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if id.is_null() || direction.is_null() {
+            return Err("null fire bar".into());
+        }
+        let id = CStr::from_ptr(id).to_str().map_err(|e| e.to_string())?;
+        batch.set_fire_bar(
+            index,
+            id,
+            glam::Vec3::from_array(*direction.cast::<[f32; 3]>()),
+        )
+    })
+}
+/// Puts the flame jet `id` of environment `index` `seconds` after it began to burn, as `mrl_set_fire_bar` does.
+/// # Safety
+/// Valid batch; `id` is a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_set_flame_jet(
+    batch: *mut Batch,
+    index: usize,
+    id: *const c_char,
+    seconds: f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if id.is_null() {
+            return Err("null flame jet".into());
+        }
+        let id = CStr::from_ptr(id).to_str().map_err(|e| e.to_string())?;
+        batch.set_flame_jet(index, id, seconds)
     })
 }
 /// Live reload for editors: copies environment `index` of `snapshot` (taken from a

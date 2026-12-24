@@ -1,0 +1,87 @@
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
+from build_actor_lab import build_lab
+from mario_rl import BatchEnv
+from mario_rl.env import _bind, _find_library
+
+PLACE = [0.0, 0.0, 6.0]
+JET = {"range": 4.0, "radius": 0.3, "trigger_distance": 40.0, "grow_seconds": 0.03, "full_seconds": 1.47,
+       "shrink_seconds": 0.03, "rest_seconds": 3.5, "angular_speed": 0.0, "direction": [0.0, 1.0, 0.0]}
+
+
+@unittest.skipUnless(hasattr(_bind(_find_library(None)), "mrl_set_flame_jet"), "needs a library with mrl_set_flame_jet")
+class VisibleHazardTests(unittest.TestCase):
+    def play(self, hazard, observe=True):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        level = build_lab()
+        spawn = level["spawn"]["position"]
+        level.update(enemies=[], observe_hazards=observe, hazards=[
+            {"id": "danger", "position": [a + b for a, b in zip(spawn, PLACE)], "size": [1, 1, 1], **hazard}])
+        path = Path(folder.name) / "level.json"
+        path.write_text(json.dumps(level), encoding="utf-8")
+        env = BatchEnv(path, num_envs=1, seed=0)
+        self.addCleanup(env.close)
+        env.reset(seed=0)
+        return env
+
+    def seen(self, env):
+        env.step(np.zeros((1, 5), np.float32))
+        return env.observations[0, 24:30].copy(), env.state(0)["position"]
+
+    def test_a_fire_bar_is_seen_where_it_burns_and_how_it_moves(self):
+        env = self.play({"kind": "fire_bar", "fire_bar": {"balls": 4, "sticks": 1, "angular_speed": 1.0}})
+        env.set_fire_bar("danger", (0, 0, -1))  # toward him
+        toward, _ = self.seen(env)
+        env.set_fire_bar("danger", (0, 0, 1))
+        away, _ = self.seen(env)
+        self.assertLess(np.linalg.norm(toward[:3]), np.linalg.norm(away[:3]))
+        # A turn of 1 rad/s moves the tip sideways, by its distance from the middle each second.
+        self.assertGreater(abs(toward[3]), 5 * abs(toward[5]))
+        self.assertAlmostEqual(np.linalg.norm(toward[3:]) * 10, 4.4, delta=0.3)
+
+    def test_a_jet_tells_whether_it_burns_and_for_how_long(self):
+        env = self.play({"kind": "flame_jet", "flame_jet": JET})
+        env.set_flame_jet("danger", 0.5)
+        burning, _ = self.seen(env)
+        env.set_flame_jet("danger", 2.0)
+        resting, _ = self.seen(env)
+        self.assertEqual((burning[3], resting[3]), (1, -1))
+        self.assertAlmostEqual(burning[4] * 3, 1.0, delta=0.05)
+        self.assertAlmostEqual(resting[4] * 3, 3.0, delta=0.05)
+        self.assertAlmostEqual(math.hypot(burning[0], burning[2]) * 10, 6, delta=0.1)
+
+    def test_other_levels_keep_their_observation(self):
+        seen = [self.seen(self.play({"kind": "flame_jet", "flame_jet": dict(JET, range=size)}, observe=False))[0]
+                for size in (1.0, 4.0)]
+        np.testing.assert_array_equal(*seen)
+
+    def test_the_live_jets_put_the_copy_at_the_same_moment(self):
+        import dolphin_policies
+
+        place = [1.0, 2.0, 3.0]
+        level = {"hazards": [{"id": "steam", "kind": "flame_jet", "position": place, "flame_jet": JET,
+                              "source": {"class": "LavaSteam"}}]}
+        put = []
+
+        class Mirror:
+            def set_flame_jet(self, name, seconds):
+                put.append((name, round(seconds, 2)))
+
+        turning = dolphin_policies.Turning(level)
+        for state, frames in (("burn", 30), ("end", 30), ("wait", 60), ("switch", 500)):
+            turning.show({"jets": [[100.0, 200.0, 300.0, state, frames]]}, Mirror())
+        self.assertEqual(put, [("steam", 0.5), ("steam", 2.0), ("steam", 4.0), ("steam", 3.0)])
+
+
+if __name__ == "__main__":
+    unittest.main()

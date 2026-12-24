@@ -41,6 +41,14 @@ def mobile_level(scene):
     return document
 
 
+def wake(env):
+    """The recorded camera already showed him. Here he sleeps until the player comes near or his timer is seen to run."""
+    actor = env.state()["ds_throwers"]["thrower"]
+    state = [round(v * 409_600) for v in actor["position"]] + [actor["yaw"], actor["target"], actor["turn_rate"], 0]
+    env.set_ds_thrower(*state, actor["timer"] + 1)
+    env.set_ds_thrower(*state, actor["timer"])
+
+
 @unittest.skipUnless(_find_library(None).is_file(), "needs a built native library")
 class DsThrowTest(unittest.TestCase):
     def test_flight_landing_and_recovery_follow_the_recording(self):
@@ -91,6 +99,7 @@ class DsThrowTest(unittest.TestCase):
                 scene = report["scenes"][name]
                 path.write_text(json.dumps(mobile_level(scene)), encoding="utf-8")
                 with BatchEnv(path, num_envs=1, seed=seed) as env:
+                    wake(env)
                     launch = None
                     # The first two game samples precede the actor's first visible update.
                     for control, expected in enumerate(scene["samples"][2:stop], 1):
@@ -126,6 +135,7 @@ class DsThrowTest(unittest.TestCase):
             path = Path(directory) / "edge.json"
             path.write_text(json.dumps(document), encoding="utf-8")
             with BatchEnv(path, num_envs=1, seed=2983) as env:
+                wake(env)
                 initial_rng = env.state()["ds_rng_state"]
                 with env.snapshot(0) as saved:
                     for _ in range(300):
@@ -139,6 +149,26 @@ class DsThrowTest(unittest.TestCase):
                     for _ in range(300):
                         env.step(idle)
                     self.assertEqual(env.state(), state)
+
+    def test_mobile_thrower_is_solid(self):
+        report = json.loads((ROOT / "benchmarks/ds_heave_ho_motion_20261204.json").read_text(encoding="utf-8"))
+        document = mobile_level(report["scenes"]["outside_range"])
+        x, y, z = document["spawn"]["position"]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "solid.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with BatchEnv(path, num_envs=1, seed=2983) as env:
+                # Facing away from him, so that he pushes before he can grab.
+                centre = [x + 0.6, y - 0.45, z - 0.8]
+                env.set_ds_thrower(*(part * 409_600 for part in centre), 0, 0, 0, 3, 70)
+                env.step(np.zeros((1, 5), np.float32))
+                away = np.asarray(env.state()["position"]) - [centre[0], y, centre[2]]
+                self.assertAlmostEqual(np.hypot(away[0], away[2]), 1.22, places=3)
+                self.assertAlmostEqual(away[0] / away[2], -0.75, places=3)
+                env.set_ds_thrower(*(part * 409_600 for part in centre), 0, 0, 0, 3, 70)
+                here = env.state()["position"]
+                env.step(np.zeros((1, 5), np.float32))
+                np.testing.assert_allclose(env.state()["position"], here, atol=0.001)
 
     def test_mobile_thrower_stops_at_a_wall_in_front(self):
         report = json.loads((ROOT / "benchmarks/ds_heave_ho_motion_20261204.json").read_text(encoding="utf-8"))

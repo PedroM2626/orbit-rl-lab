@@ -1,0 +1,194 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+try:
+    import torch
+except ImportError:
+    torch = None
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
+from build_actor_lab import build_lab
+from mario_rl import BatchEnv
+from mario_rl.rl_task import action_table
+
+FORWARD = next(i for i, a in enumerate(action_table("platformer54")) if a.tolist() == [0, 1, 0, 0, 0])
+
+
+def supported():
+    from mario_rl.env import _bind, _find_library
+
+    return hasattr(_bind(_find_library(None)), "mrl_restore_many")
+
+
+@unittest.skipIf(torch is None or not supported(), "needs torch and a library with mrl_restore_many")
+class RouteTrainingTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        level = build_lab()
+        level.update(enemies=[], variants=[dict(id="walk", name="Walk", goal_star="exit")], default_variant="walk")
+        self.level = self.folder / "walk.json"
+        self.level.write_text(json.dumps(level), encoding="utf-8")
+        with BatchEnv(self.level, num_envs=1, seed=0) as env:
+            table, count = action_table("platformer54").astype(np.float32), 0
+            while not env.terminated[0]:
+                env.step(table[FORWARD][None])
+                count += 1
+                self.assertLess(count, 600)
+        self.route = self.folder / "route.json"
+        self.count = count
+        self.route.write_text(json.dumps(dict(action_preset="platformer54", actions=[FORWARD] * count)), encoding="utf-8")
+
+    def env(self, n):
+        from mario_rl.host import HostBatchEnv
+
+        env = HostBatchEnv(self.level, n, device="cpu")
+        self.addCleanup(env.close)
+        return env
+
+    def test_hits_count_until_the_target_of_the_episode(self):
+        from mario_rl.route_training import RouteProgress
+
+        route = RouteProgress([[i, 0, 0] for i in range(10)], 1, "cpu", ahead=4, radius=0.5)
+        route.target.fill_(5)
+        hurt, no = torch.tensor([True]), torch.tensor([False])
+        for x, ended, hit in ((1, no, no), (3, no, hurt), (6, no, hurt), (7, no, hurt)):
+            place = torch.tensor([[x / 50.0, 0.0, 0.0]])
+            route.step(place, ended, hit)
+        # The third hit came beyond the target. The end of the episode keeps the count and clears it.
+        self.assertEqual(route.hits.tolist(), [2])
+        route.step(place, hurt, no)
+        self.assertEqual((route.final_hits.tolist(), route.hits.tolist()), ([2], [0]))
+
+    def test_a_hit_is_no_paid_shortcut(self):
+        from mario_rl.route_training import RouteProgress
+
+        route = RouteProgress([[i, 0, 0] for i in range(10)], 1, "cpu", pay=1.0, ahead=4, radius=0.5, unpaid=2)
+        no, paid = torch.tensor([False]), []
+        for x, hit in ((1, False), (4, True), (6, False), (7, False), (8, False)):
+            paid.append(route.step(torch.tensor([[x / 50.0, 0.0, 0.0]]), no, torch.tensor([hit])).item())
+        self.assertEqual(paid, [1, 0, 0, 1, 1])
+
+    def test_episodes_begin_after_different_waits(self):
+        from mario_rl.route_training import RouteStarts
+
+        env = self.env(32)
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=1.0, reach_controls=30, wait=(5, 60))
+        self.addCleanup(starts.close)
+        starts.begin(0)
+        waited = {env.batch.state(i)["steps"] for i in range(32)}
+        self.assertGreater(len(waited), 8)
+        self.assertGreaterEqual(min(waited), 5)
+        self.assertLessEqual(max(waited), 60)
+        self.assertEqual(int(starts.progress.at.max()), 0)
+
+    def test_host_batch_steps_like_the_batch_and_restarts_ended_episodes(self):
+        env, plain = self.env(3), BatchEnv(self.level, num_envs=3, seed=0)
+        self.addCleanup(plain.close)
+        action = torch.zeros((3, 5))
+        action[0, 1] = 1
+        won = False
+        for _ in range(self.count):
+            _, reward, term, _, success, reached = env.step_autoreset(action, action, 1, 7)
+            plain.step(action.numpy())
+            np.testing.assert_array_equal(reached.numpy(), plain.observations)
+            if term[0]:
+                won = bool(success[0])
+                break
+        self.assertTrue(won)
+        self.assertGreater(float(reward[0]), 20)
+        self.assertLess(float(env.observations[0, 2]) * 50, -4)
+
+    def test_restore_many_changes_only_the_chosen(self):
+        with BatchEnv(self.level, num_envs=4, seed=0) as env:
+            start = env.snapshot(2)
+            forward = np.tile(np.array([0, 1, 0, 0, 0], np.float32), (4, 1))
+            for _ in range(20):
+                env.step(forward)
+            before = env.observations.copy()
+            env.restore_many({1: start, 3: start})
+            np.testing.assert_array_equal(env.observations[[0, 2]], before[[0, 2]])
+            self.assertTrue((env.observations[[1, 3], 2] < before[[1, 3], 2]).all())
+            with self.assertRaises(Exception):
+                env.restore_many({9: start})
+            start.close()
+
+    def test_new_metres_of_the_route_pay_once_and_starts_cover_it(self):
+        from mario_rl.route_training import RouteStarts
+
+        env = self.env(16)
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=0.5, reach_controls=30)
+        self.addCleanup(starts.close)
+        starts.begin(0)
+        self.assertGreater(len(set(starts.begun.tolist())), 2)
+        self.assertIn(-1, starts.begun.tolist())
+        forward, back = torch.zeros((16, 5)), torch.zeros((16, 5))
+        forward[:, 1], back[:, 1] = 1, -1
+        paid = {}
+        for name, action in (("forward", forward), ("back", back), ("again", forward)):
+            total = torch.zeros(16)
+            for _ in range(12):
+                _, _, term, trunc, _, reached = env.step_autoreset(action, action, 1, 3)
+                total += starts.progress.step(reached, term | trunc)
+            paid[name] = total.sum().item()
+        self.assertGreater(paid["forward"], 1)
+        self.assertLess(paid["back"], 0.4 * paid["forward"])  # his speed carries him a little further
+        self.assertLess(paid["again"], 0.5 * paid["forward"])
+        done = torch.zeros((4, 16), dtype=torch.bool)
+        done[1, 5] = True
+        rewards = torch.zeros((4, 16))
+        ended = starts.after_rollout(done, done.clone(), rewards, 9)
+        self.assertTrue(ended[5])
+        self.assertFalse(ended[0])
+        self.assertIn("spawn_reach", starts.metrics())
+
+    def test_some_go_on_from_where_they_fell(self):
+        from mario_rl.route_training import RouteStarts
+
+        env = self.env(16)
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=0.0, reach_controls=30, fall_share=1.0)
+        self.addCleanup(starts.close)
+        starts.begin(0)
+        places, here = starts.progress.places, env.observations[:, :3] * 50.0
+        starts.progress.at[:] = len(places) - 1
+        off = torch.zeros(16, dtype=torch.bool)
+        off[:8] = True
+        behind = torch.cdist(here, places).min(1).indices < len(places) - 1
+        fell = starts._fall(off, here)
+        self.assertEqual(fell.tolist(), (off & behind).tolist())
+        self.assertTrue(fell.any())
+        self.assertTrue((starts.begun[fell] == -2).all())
+        self.assertTrue((starts.progress.at[fell] < len(places) - 1).all())
+        self.assertTrue((starts.progress.at[~fell] == len(places) - 1).all())
+
+    def test_a_route_can_join_parts(self):
+        from mario_rl.route_training import RouteStarts, route_parts
+
+        joined = self.folder / "joined.json"
+        joined.write_text(json.dumps(dict(parts=[dict(route="route.json", last=40), dict(route="route.json", first=42)])))
+        self.assertEqual([p[2:4] for p in route_parts(joined)], [(0, 40), (42, self.count)])
+        starts = RouteStarts(self.env(2), joined, num_anchors=4)
+        self.addCleanup(starts.close)
+        self.assertEqual(len(starts.path), self.count - 2)
+        joined.write_text(json.dumps(dict(parts=[dict(route="route.json", last=40)])))
+        with self.assertRaisesRegex(ValueError, "does not reach the goal"):
+            RouteStarts(self.env(2), joined, num_anchors=4)
+
+    def test_a_pressed_jump_is_kept_while_he_rises(self):
+        from mario_rl.rollout import keep_jump
+
+        seen = torch.zeros((4, 64))
+        seen[:, 4] = torch.tensor([0.4, 0.4, -0.2, 0.4])
+        seen[3, 12] = 1
+        self.assertEqual(keep_jump(torch.tensor([True, False, True, True]), seen).tolist(), [True, False, False, False])
+
+
+if __name__ == "__main__":
+    unittest.main()

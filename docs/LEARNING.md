@@ -154,6 +154,28 @@ items and reward history.
 For batched collection, `bank.restore(batch, key, mask)` can restore selected
 slots on the same native build. Keep the bank open while using its snapshots.
 
+## Training along a route (`python/mario_rl/route_training.py`)
+
+`tools/train_accelerated_ppo.py --route-everywhere` starts episodes all over a route
+found in the simulator, more often where the policy still fails, and pays for each new
+metre of it. States that the policy reached by itself replace those of the route. The
+policy never sees the route.
+
+| Option | Effect |
+| --- | --- |
+| `--route-wait LOW HIGH` | the character first waits at the start, so that every mechanism is met at any phase |
+| `--route-turn` | fire bars and turning platforms also begin at any angle |
+| `--route-fall-share`, `--route-fall-m` | the character sometimes goes on from where he fell |
+| `--route-clean` | a stretch counts as mastered only without losing health on it |
+| `--route-hurt-unpaid N` | new ground gives no reward for `N` decisions after a hit |
+| `--hit-cost`, `--death-cost`, `--heal-pay` | the price of a hit and of a death, and the pay for recovered health |
+| `--gamma` | closer to 1 makes waiting for a hazard to pass cheaper |
+
+Keep a death dearer than the hits that lead to it. In Center of the Universe, a hit that
+cost 15 against a death that cost 2 taught the policy to jump into the void before the fire.
+`--simulate-on-cpu` steps the simulator on the processor and only the network on the card,
+which needs less card memory and was faster on Center.
+
 ## Evaluating a policy over many levels (`tools/evaluate_levels.py`)
 
 ```powershell
