@@ -214,6 +214,27 @@ class RouteTrainingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not reach the goal"):
             RouteStarts(self.env(2), joined, num_anchors=4)
 
+    def test_a_part_may_begin_away_from_the_start_of_the_course(self):
+        from mario_rl.route_training import RouteStarts
+
+        with BatchEnv(self.level, num_envs=1, seed=0) as env:
+            walk = action_table("platformer54").astype(np.float32)[FORWARD][None]
+            for _ in range(40):
+                env.step(walk)
+            there, count = env.state(0)["position"], 0
+            env.reset(seed=0)
+            env.follow(there, np.zeros(3), False)
+            while not env.terminated[0]:
+                env.step(walk)
+                count += 1
+        joined = self.folder / "joined.json"
+        joined.write_text(json.dumps(dict(parts=[
+            dict(route="route.json", last=40), dict(route="route.json", last=count, start=there, played_on=self.level.name)])))
+        starts = RouteStarts(self.env(2), joined, num_anchors=4)
+        self.addCleanup(starts.close)
+        steps = torch.linalg.vector_norm(starts.path[1:] - starts.path[:-1], dim=1)
+        self.assertLess(float(steps.max()), 1.0)  # neither level takes him back to the start
+
     def test_a_pressed_jump_is_kept_while_he_rises(self):
         from mario_rl.rollout import keep_jump
 

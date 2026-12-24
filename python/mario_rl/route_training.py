@@ -146,7 +146,8 @@ class RouteStarts:
                 lead.reset(seed=seed)
                 spawn = cpu.state(0)
             if start is not None:
-                cpu.follow(np.asarray(start), np.zeros(3), False)
+                for env in (cpu, lead) if lead else (cpu,):
+                    env.follow(np.asarray(start), np.zeros(3), False)
             waiting, stood = False, 0
             for step in range(last):
                 if step >= first:
