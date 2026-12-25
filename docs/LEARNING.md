@@ -208,6 +208,12 @@ coin counters tell whether the floor ahead and on four sides hurts, kills or is 
 stays the same, but these slots change their meaning: a network trained without the option needs their input weights
 cleared and their scale set before it goes on.
 
+`"observe_turning": true` tells of the two nearest turning platforms with gaps: how far away they are along their axis,
+and in how many seconds the floor on the character's side comes or goes. On Center he must wait for such a ring at a
+place 16 m before it, while his rays reach 12 m, so the policy could not know when to leave: 75 more minutes of training
+moved the clean crossings only from 39 to 49 of 400. These four values replace the health of the two nearest enemies
+and the speed of the two nearest mechanisms, so an older network needs those weights cleared as well.
+
 ## Evaluating a policy over many levels (`tools/evaluate_levels.py`)
 
 ```powershell

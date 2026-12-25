@@ -4554,6 +4554,10 @@ pub struct Level {
     /// floor below hurts, or kills or is missing, where he is heading and on four sides.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub observe_dangers: bool,
+    /// Tell of the two nearest turning platforms with gaps, in place of enemy health and mechanism speed: how far along
+    /// their axis, and in how many seconds the floor on the character's side comes or goes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub observe_turning: bool,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }

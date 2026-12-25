@@ -67,6 +67,42 @@ class VisibleHazardTests(unittest.TestCase):
                 self.assertEqual(env.observations[0, [14, 15, 16, 42, 43]].tolist(), [expected] * 5, surface)
                 env.close()
 
+    def test_a_turning_platform_tells_when_its_floor_comes_and_goes(self):
+        """Three arcs of 60 degrees turn below him, 1 rad/s: a floor for 1.05 seconds, then none for as long."""
+        def rim(degrees, radius):
+            return [radius * math.sin(math.radians(degrees)), 0, radius * math.cos(math.radians(degrees))]
+
+        for speed in (1.0, -1.0):
+            level = build_lab()
+            x, y, z = level["spawn"]["position"]
+            corners = [rim(a, r) for turn in (0, 120, 240) for a in (turn, turn + 60) for r in (3, 9)]
+            arcs = [[k + i for i in t] for k in (0, 4, 8) for t in ((0, 1, 2), (2, 1, 3))]
+            level.update(enemies=[], hazards=[], observe_turning=True, meshes=[{
+                "id": "ring", "position": [x - 6, y - 8, z], "vertices": corners, "triangles": arcs,
+                "surfaces": ["SURFACE_DEFAULT"] * 6, "motion": {"kind": "rotate", "axis": [0, 1, 0], "speed": speed}}])
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "level.json"
+                path.write_text(json.dumps(level), encoding="utf-8")
+                env = BatchEnv(path, num_envs=1, seed=0)
+                env.reset(seed=0)
+                told, there = [], []
+                for _ in range(130):
+                    env.step(np.zeros((1, 5), np.float32))
+                    place = env.state(0)["position"]
+                    self.assertAlmostEqual(env.observations[0, 57] * 20, place[1] - (y - 8), delta=0.01)
+                    told.append(float(env.observations[0, 48]) * 5)
+                    # A ray from below the lab's floor down to the ring.
+                    ray = [place[0], y - 7, place[2], 0, -1, 0]
+                    there.append(float(env.raycast(np.array([[ray]], np.float32), 2.0)[0, 0]) < 2)
+                env.close()
+            told, there = np.array(told), np.array(there)
+            self.assertGreater(np.mean((told > 0) == there), 0.95)
+            self.assertAlmostEqual(np.abs(told).max(), math.pi / 3, delta=0.05)
+            changes = np.flatnonzero(there[1:] != there[:-1]) + 1
+            self.assertGreaterEqual(len(changes), 3)
+            for now, change in ((c - 15, c) for c in changes if c > 15):
+                self.assertAlmostEqual(abs(told[now]), (change - now) / 30, delta=0.07)
+
     def test_a_jet_tells_whether_it_burns_and_for_how_long(self):
         env = self.play({"kind": "flame_jet", "flame_jet": JET})
         env.set_flame_jet("danger", 0.5)

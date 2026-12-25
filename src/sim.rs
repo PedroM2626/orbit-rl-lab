@@ -70,6 +70,7 @@ mod sunshine_air;
 mod sunshine_dive;
 mod sunshine_slide;
 mod ttc;
+mod turning_floor;
 mod walls;
 #[cfg(target_arch = "nvptx64")]
 pub(crate) use render::{emit, luma, Sink};
@@ -599,6 +600,7 @@ pub struct CompiledLevel {
     /// For each part of a floor that assembles itself, where it waits and how far from there it may float (infinite for
     /// the other moving meshes).
     mesh_waits: Vec<(Vec3, f32)>,
+    turning_floors: Vec<turning_floor::TurningFloor>,
     fire_bars: Vec<CompiledFireBar>,
     jets: Vec<CompiledJet>,
     electric_rails: Vec<CompiledElectricRail>,
@@ -695,6 +697,7 @@ impl CompiledLevel {
             field_offset0,
             field_order,
             mesh_waits,
+            turning_floors,
             fire_bars,
             jets,
             electric_rails,
@@ -1397,6 +1400,11 @@ impl CompiledLevel {
                     }),
             })
             .collect();
+        let turning_floors = if level.observe_turning {
+            turning_floor::TurningFloor::compile(&level, &moving_meshes, time_scale)
+        } else {
+            Vec::new()
+        };
         let slide = level.terrain == "slide";
         let level_sunshine = level.physics_profile == "sunshine";
         let sunshine_slip = level.sunshine_slip.unwrap_or(true);
@@ -1534,6 +1542,7 @@ impl CompiledLevel {
             field_offset0,
             field_order,
             mesh_waits,
+            turning_floors,
             fire_bars,
             jets,
             electric_rails,
@@ -8821,6 +8830,9 @@ impl State {
             };
             put3(out, 54 + j * 4, local(position - self.position) / 50.0);
             out[57 + j * 4] = speed * c.time_scale / 10.0;
+        }
+        if c.level.observe_turning {
+            self.observe_turning(c, out);
         }
         out[62] = self.spin_cooldown / 0.6;
         out[63] = self.invulnerable;
