@@ -106,12 +106,15 @@ class RouteStarts:
     def __init__(self, env, route, goal=None, num_anchors=128, seed=0, standing=0, spawn_share=0.2, own_share=0.5,
                  reach_controls=300, bank=4, stray_m=15.0, stall_decisions=400, pay=0.2, radius=2.0, spacing=1.0,
                  lost_cost=1.0, ahead=16, wait=(0, 0), waits=128, turn=False, fall_share=0.0, fall_m=0.0,
-                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, **_):
+                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, turned=0, **_):
         self.env, self.rng, self.stage = env, random.Random(seed), 0
         self.anchors, self.anchor_steps = [], []
         self.total_restores = self.spawn_episodes = self.spawn_successes = 0
         # With `rays`, what the character sees along the route and what was pressed there: (observation, rays, controls).
         self.rays, self.seen = rays, []
+        # The recorded pass met every fire bar and turning platform at one angle. With `turned`, each start also has this
+        # many copies in which they point elsewhere, so that the policy must look when to go.
+        self.turned, self.copies = [], int(turned)
         path, places, behind = self._replay(route, num_anchors, standing, spacing)
         self.spawns = self._wait_at_spawn(*wait, waits, turn) if wait[1] else []
         device, n = env.device, env.num_envs
@@ -172,6 +175,7 @@ class RouteStarts:
                         self.env.upload(0, cpu, 0)
                         self.anchors.append(self.env.snapshot(0))
                         self.anchor_steps.append(len(path))
+                        self.turned.append(self._turn_around(cpu))
                         waiting = False
                     path.append(here.tolist())
                     behind.append(len(places) - 1)
@@ -204,6 +208,40 @@ class RouteStarts:
         return groups, [(m["id"], math.tau / abs(m["motion"]["speed"])) for m in level.get("meshes", [])
                         if (m.get("motion") or {}).get("kind") == "rotate" and m["motion"].get("speed")]
 
+    def _turn_around(self, cpu):
+        """Copies of this state with the fire bars and platforms turned, except those that move or hurt him at once."""
+        if not self.copies:
+            return []
+        (bars, platforms), copies, idle = self._turning(), [], np.zeros((1, 5), np.float32)
+        with cpu.snapshot(0) as here:
+            def follow():
+                for _ in range(12):
+                    cpu.step(idle)
+                    if cpu.terminated[0] or cpu.truncated[0]:
+                        return None
+                return cpu.observations[0, :3] * 50.0, cpu.state(0)["health"]
+
+            stays = follow()
+            for _ in range(self.copies if stays else 0):
+                cpu.restore(here)
+                self._turn(cpu, bars, platforms)
+                with cpu.snapshot(0) as turned:
+                    now = follow()
+                    if now and now[1] == stays[1] and np.linalg.norm(now[0] - stays[0]) < 0.5:
+                        self.env.restore_many({0: turned})
+                        copies.append(self.env.snapshot(0))
+            cpu.restore(here)
+        return copies
+
+    def _turn(self, cpu, bars, platforms):
+        for group in bars:
+            spin, tilt = self.rng.uniform(0, math.tau), hazard_axes(group[0]["rotation"])
+            ahead = [math.cos(spin) * x + math.sin(spin) * z for x, z in zip(*tilt)]
+            for hazard in group:
+                cpu.set_fire_bar(hazard["id"], ahead)
+        for mesh, period in platforms:
+            cpu.set_mesh_clock(mesh, self.rng.uniform(0, period))
+
     def _wait_at_spawn(self, low, high, count, turn=False):
         """Starts of the course after standing there for `low` to `high` controls. `random_initial_phase_s` does not
         reach every mechanism (the DS clock, the areas of gravity on rails), and a real game begins at any phase.
@@ -219,16 +257,10 @@ class RouteStarts:
                 cpu.step(idle)
                 if cpu.terminated[0] or cpu.truncated[0]:
                     raise ValueError("the character cannot wait at the start for that long")
-            for group in bars:
-                spin, tilt = self.rng.uniform(0, math.tau), hazard_axes(group[0]["rotation"])
-                ahead = [math.cos(spin) * x + math.sin(spin) * z for x, z in zip(*tilt)]
-                for hazard in group:
-                    cpu.set_fire_bar(hazard["id"], ahead)
+            self._turn(cpu, bars, platforms)
             for jet in jets:
                 cycle = sum(jet["flame_jet"].get(k, 0) for k in ("full_seconds", "shrink_seconds", "rest_seconds"))
                 cpu.set_flame_jet(jet["id"], self.rng.uniform(0, cycle))
-            for mesh, period in platforms:
-                cpu.set_mesh_clock(mesh, self.rng.uniform(0, period))
             self.env.upload(0, cpu, 0)
             starts.append(self.env.snapshot(0))
         return starts
@@ -320,7 +352,7 @@ class RouteStarts:
             a = self.rng.choices(range(len(self.anchors)), weights)[0]
             mine = bool(self.own[a]) and self.rng.random() < self.own_share
             self.source[i] = self.rng.choice(self.own[a]) if mine else None
-            mapping[i] = self.source[i].snapshot if mine else self.anchors[a]
+            mapping[i] = self.source[i].snapshot if mine else self.rng.choice([self.anchors[a], *self.turned[a]])
             slots.append(i), chosen.append(a), own.append(mine)
         if spawn:
             mask = torch.zeros_like(ended)
@@ -380,7 +412,7 @@ class RouteStarts:
                 "route_gain": round(self.gain, 2),
                 "route_rates": [round(r, 2) for r in self.rate[::max(1, len(self.rate) // 24)]],
                 "route_own": sum(bool(b) for b in self.own), "route_dropped": self.dropped,
-                "route_kept": self.kept, "route_falls": self.falls, "route_starts": len(self.anchors),
+                "route_kept": self.kept, "route_falls": self.falls, "route_starts": len(self.anchors), "route_turned": sum(map(len, self.turned)),
                 "spawn_reach": round(sum(x[0] for x in s) / max(1, len(s)), 3),
                 "spawn_reach_best": round(max((x[0] for x in s), default=0), 3),
                 "spawn_recent_win": round(sum(x[1] for x in s) / max(1, len(s)), 3),
@@ -391,6 +423,6 @@ class RouteStarts:
             for start in bank:
                 start.snapshot.close()
             bank.clear()
-        for snap in self.anchors + getattr(self, "spawns", []):
+        for snap in self.anchors + getattr(self, "spawns", []) + sum(getattr(self, "turned", []), []):
             snap.close()
         self.anchors.clear()

@@ -215,6 +215,32 @@ class RouteTrainingTests(unittest.TestCase):
         self.assertTrue(own.any() and not own.all())
         self.assertEqual(starts.fresh.tolist(), own.tolist())
 
+    def test_turned_copies_show_other_angles_and_leave_the_replay_alone(self):
+        from mario_rl.route_training import RouteStarts
+
+        level = json.loads(self.level.read_text(encoding="utf-8"))
+        x, y, z = level["spawn"]["position"]
+        level.update(observe_turning=True, meshes=[{
+            "id": "ring", "position": [x, y - 8, z], "vertices": [[0, 0, 0], [30, 0, 0], [0, 0, 30]],
+            "triangles": [[0, 2, 1]], "surfaces": ["SURFACE_DEFAULT"],
+            "motion": {"kind": "rotate", "axis": [0, 1, 0], "speed": 0.5}}])
+        self.level.write_text(json.dumps(level), encoding="utf-8")
+        env = self.env(16)
+        if not hasattr(env.batch._lib, "mrl_set_mesh_clock"):
+            self.skipTest("needs a library with mrl_set_mesh_clock")
+        plain = RouteStarts(env, self.route, num_anchors=6, standing=1)
+        self.addCleanup(plain.close)
+        starts = RouteStarts(env, self.route, num_anchors=6, standing=1, spawn_share=0.0, own_share=0.0, turned=5)
+        self.addCleanup(starts.close)
+        self.assertEqual(starts.path.tolist(), plain.path.tolist())
+        self.assertEqual(starts.metrics()["route_turned"], 5 * len(starts.anchors))
+        for a, copies in enumerate(starts.turned):
+            env.restore_many({0: starts.anchors[a], **{i + 1: s for i, s in enumerate(copies)}})
+            poses = [env.batch.state(i) for i in range(6)]
+            self.assertEqual({tuple(p["position"]) for p in poses}, {tuple(poses[0]["position"])})
+        env.step_autoreset(torch.zeros((16, 5)), torch.zeros((16, 5)), 1, 3)
+        self.assertGreater(len(set(env.observations[:6, 48].tolist())), 3)
+
     def test_a_route_can_join_parts(self):
         from mario_rl.route_training import RouteStarts, route_parts
 
