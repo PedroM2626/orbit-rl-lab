@@ -533,12 +533,25 @@ pub struct SampledRotation {
     /// Additional radians after each complete cycle.
     #[serde(default)]
     pub cycle_advance: f32,
+    /// The angles wait at the first one until the character stands on the mesh, and nothing stops
+    /// them after that (Galaxy's `AnmModelGroundOnMove`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub on_contact: bool,
 }
 impl SampledRotation {
     fn validate(&self) -> bool {
         self.cycle_start < self.angles.len()
             && self.angles.iter().all(|angle| angle.is_finite())
             && self.cycle_advance.is_finite()
+    }
+    /// Radians per second at `frame`, which only a mesh that waits for the character shows.
+    pub(crate) fn contact_rate(&self, frame: u64) -> f32 {
+        let at = |frame: u64| self.angles[(frame as usize).min(self.angles.len() - 1)];
+        if self.on_contact {
+            (at(frame + 1) - at(frame)) * 30.0
+        } else {
+            0.0
+        }
     }
     fn angle(&self, frame: u64) -> f32 {
         if frame < self.angles.len() as u64 {
@@ -4146,6 +4159,10 @@ pub struct GalaxyStance {
     /// (`Mario::checkHeadPoint`): the push along it throws him ahead.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub head: bool, // head_run
+    /// At an edge over lava, needles or sinking sand the game pushes him out over it and lets him
+    /// fall at once (`Mario::isCurrentShadowFloorDangerAction`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub peril: bool,
 }
 impl Default for GalaxyStance {
     fn default() -> Self {
@@ -4160,6 +4177,7 @@ impl Default for GalaxyStance {
             level: false,
             ahead: false,
             head: false, // head_run
+            peril: false,
         }
     }
 }

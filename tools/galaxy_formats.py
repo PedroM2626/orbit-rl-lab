@@ -233,6 +233,49 @@ def parse_bcsv(data, field_names=(), *, endian=">"):
     return rows
 
 
+def parse_bck_turn(data):
+    """The one rotation of a J3D joint animation (.bck): its axis (0 to 2) and its angle in degrees at every frame.
+
+    Animations that move or scale a joint, or turn about more than one axis, are refused.
+    """
+    if len(data) < 68 or data[:8] != b"J3D1bck1" or data[32:36] != b"ANK1":
+        raise FormatError("not a .bck joint animation")
+    _, shift, frames, joints, scales, turns, moves = _unpack(">2b5H", data, 40, "BCK header")
+    tracks, scale_at, turn_at, move_at = (32 + offset for offset in _unpack(">4I", data, 52, "BCK offsets"))
+    values = {"scale": _unpack(f">{scales}f", data, scale_at, "BCK scales"),
+              "turn": _unpack(f">{turns}h", data, turn_at, "BCK rotations"),
+              "move": _unpack(f">{moves}f", data, move_at, "BCK translations")}
+    found = None
+    for joint in range(joints):
+        for axis in range(3):
+            for kind, name in enumerate(("scale", "turn", "move")):
+                count, first, tangents = _unpack(">3H", data, tracks + 54 * joint + 18 * axis + 6 * kind, "BCK track")
+                if count == 1:
+                    if values[name][first] != (1.0 if name == "scale" else 0):
+                        raise FormatError(f"BCK joint {joint} rests away from its place")
+                    continue
+                if name != "turn" or found:
+                    raise FormatError("BCK is not a single rotation")
+                size = 4 if tangents else 3
+                keys = [values[name][first + size * k:first + size * (k + 1)] for k in range(count)]
+                found = axis, [(key[0], key[1], key[2], key[-1]) for key in keys]
+    if not found:
+        raise FormatError("BCK turns nothing")
+    axis, keys = found
+    unit = 180.0 / 32768.0 * 2 ** shift
+
+    def value(time):
+        for (t0, v0, _, m0), (t1, v1, m1, _) in zip(keys, keys[1:]):
+            if time <= t1:
+                span = t1 - t0
+                s = (time - t0) / span
+                return ((2 * s**3 - 3 * s**2 + 1) * v0 + (s**3 - 2 * s**2 + s) * span * m0
+                        + (3 * s**2 - 2 * s**3) * v1 + (s**3 - s**2) * span * m1)
+        return keys[-1][1]
+
+    return axis, [value(frame) * unit for frame in range(frames + 1)]
+
+
 def _cross(a, b):
     return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 

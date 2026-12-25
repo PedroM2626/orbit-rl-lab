@@ -1,0 +1,77 @@
+{
+ "date": "2026-12-25",
+ "course": "Center of the Universe, course_before_bowser",
+ "rolling_rock": {
+  "object": "LavaBreakRockD",
+  "class": "AnmModelGroundOnMove (Petari)",
+  "animation": "Move.bck, one joint about Z",
+  "frames": 285,
+  "degrees": -180,
+  "starts_frames_after_the_landing_control": 3,
+  "contact_points_from_the_turned_mesh_units": [
+   {
+    "run": "d13",
+    "rock": "0a41",
+    "controls": 20,
+    "median": 0.079,
+    "max": 0.47
+   },
+   {
+    "run": "d13",
+    "rock": "24a2",
+    "controls": 11,
+    "median": 0.113,
+    "max": 0.223
+   },
+   {
+    "run": "d71",
+    "rock": "0a41",
+    "controls": 17,
+    "median": 0.118,
+    "max": 0.243
+   },
+   {
+    "run": "d71",
+    "rock": "24a2",
+    "controls": 10,
+    "median": 0.099,
+    "max": 0.205
+   },
+   {
+    "run": "d103",
+    "rock": "24a2",
+    "controls": 13,
+    "median": 0.13,
+    "max": 0.203
+   }
+  ]
+ },
+ "edge_over_lava": {
+  "option": "player_physics.galaxy_foot.stance.peril",
+  "source": "Mario::update, Mario::isCurrentShadowFloorDangerAction (Petari)",
+  "push_units_per_frame": 5,
+  "departures_from_rock_edges": {
+   "compared": "controls by which the simulator leaves the edge after the game",
+   "before": [
+    3,
+    5,
+    4
+   ],
+   "peril_only": [
+    3,
+    4,
+    3
+   ],
+   "peril_and_rolling_rocks": [
+    0,
+    0,
+    3
+   ]
+  },
+  "all_departures": {
+   "count": 47,
+   "same_control_before": 20,
+   "same_control_after": 22
+  }
+ }
+}

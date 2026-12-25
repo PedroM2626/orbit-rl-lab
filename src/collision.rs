@@ -65,6 +65,8 @@ pub struct SurfaceProps {
     pub burning: bool,
     /// Galaxy 1 PA floor codes that restart an active FireDance.
     pub galaxy_fire_floor: bool,
+    /// Galaxy 1 floors that count as dangerous below an edge (Mario::isCurrentShadowFloorDangerAction).
+    pub perilous: bool,
     /// Super Mario 64 DS: `CLPS::GetFloorClass`, from the level's `ds_floor_classes`.
     pub ds_class: u8,
     /// Super Mario 64 DS: the prism depth of the triangle's `.kcl` file in millimetres, 0 where it is not known.
@@ -104,6 +106,7 @@ impl Default for SurfaceProps {
             slip: Slip::Ordinary,
             burning: false,
             galaxy_fire_floor: false,
+            perilous: false,
             ds_class: DS_FLOOR,
             ds_depth: 0,
             ds_order: 0,
@@ -148,6 +151,16 @@ impl SurfaceProps {
         props.galaxy_fire_floor = matches!(
             name,
             "SURFACE_BURNING" | "SURFACE_DAMAGE_FIRE_DANCE" | "SURFACE_NEEDLE"
+        );
+        props.perilous = matches!(
+            name,
+            "SURFACE_BURNING"
+                | "SURFACE_NEEDLE"
+                | "SURFACE_DAMAGE_NORMAL"
+                | "SURFACE_DAMAGE_ELECTRIC"
+                | "SURFACE_SINK_DEATH"
+                | "SURFACE_SINK_DEATH_MUD"
+                | "SURFACE_SINK_DEATH_POISON"
         );
         if has("VANISH") || has("PHASE") {
             props.ability_mask |= 1;

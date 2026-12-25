@@ -152,9 +152,9 @@ impl State {
         returns
     }
 
-    /// What each ray meets near the height of his feet: ahead, then to the left and to the right
-    /// behind him.
-    fn stance_rays(&self, c: &CompiledLevel, rule: GalaxyStance) -> [Option<FloorHit>; 3] {
+    /// What each ray meets near the height of his feet, and where from them: ahead, then to the left
+    /// and to the right behind him.
+    fn stance_rays(&self, c: &CompiledLevel, rule: GalaxyStance) -> [Option<(FloorHit, Vec3)>; 3] {
         let up = self.up;
         // The plane of the rays is that of the floor below him, which a flight has yet to meet: the
         // game looks for it from a metre above his feet (Mario::calcShadowPos).
@@ -181,6 +181,10 @@ impl State {
             };
             self.floor_hit(c, feet + place, 2.0 * rule.reach + rise)
                 .filter(|floor| floor.normal.dot(up) > STEEPEST && floor.distance >= rise)
+                .map(|floor| {
+                    let at = place + up * (rule.reach - floor.distance);
+                    (floor, at)
+                })
         })
     }
 
@@ -212,7 +216,7 @@ impl State {
         if ends {
             let tilt = std::mem::replace(&mut self.floor_normal, floor.normal);
             let rays = self.stance_rays(c, rule);
-            let Some(hold) = rays.into_iter().flatten().next() else {
+            let Some((hold, _)) = rays.into_iter().flatten().next() else {
                 self.floor_normal = tilt;
                 return false;
             };
@@ -273,7 +277,7 @@ impl State {
         let radius = self.body_radius();
         let rays = self.stance_rays(c, rule);
         let [ahead, left, right] = [0, 1, 2].map(|i| rays[i].is_some());
-        let Some(hold) = rays.into_iter().flatten().next() else {
+        let Some((hold, at)) = rays.into_iter().flatten().next() else {
             self.position = end;
             return false;
         };
@@ -316,6 +320,9 @@ impl State {
             {
                 self.stance_slips(rule, ahead, left, right);
             }
+            if walking && frame.is_some() && rule.peril && !hold.props.perilous {
+                self.lured_out(c, at);
+            }
         }
         self.foot_floor = Some((self.position - up * radius).dot(up));
         if !walking {
@@ -323,6 +330,30 @@ impl State {
             self.slope.landed(self.position);
         }
         true
+    }
+
+    /// Over a dangerous floor the run off an edge goes faster and ends without the frames in which he
+    /// could still jump (Mario::update): `at` is where the ray that holds him meets the floor, seen
+    /// from his feet.
+    fn lured_out(&mut self, c: &CompiledLevel, at: Vec3) {
+        const PUSH: f32 = 0.05;
+        const ABOVE: f32 = 1.0;
+        // Six looks of four metres each, from a metre above his feet (Mario::calcShadowPos).
+        const BELOW: f32 = 24.0;
+        const LEVEL: f32 = 1e-4;
+        let up = self.up;
+        let away = -(at - up * at.dot(up));
+        if at.dot(up) < -LEVEL || away.dot(self.galaxy_front()) <= 0.0 {
+            return;
+        }
+        let high = self.position - up * (self.body_radius() - ABOVE);
+        let danger = self
+            .floor_hit(c, high, BELOW)
+            .is_some_and(|floor| floor.props.perilous && floor.distance > ABOVE + PUSH);
+        if danger {
+            self.position += away.normalize_or_zero() * PUSH;
+            self.lured = true;
+        }
     }
 
     /// Lands him by the floor under the middle of his feet alone, or takes him on to `end`.

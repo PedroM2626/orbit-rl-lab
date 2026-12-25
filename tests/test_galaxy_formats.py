@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from galaxy_formats import FormatError, bcsv_hash, decompress, parse_bcsv, parse_kcl, rarc_files
+from galaxy_formats import FormatError, bcsv_hash, decompress, parse_bck_turn, parse_bcsv, parse_kcl, rarc_files
 
 
 def yaz0_literals(raw):
@@ -152,6 +152,35 @@ class KclTests(unittest.TestCase):
         for raw in [kcl_fixture()[:30], bytes(invalid_index), bytes(invalid_plane), bytes(invalid_offset)]:
             with self.subTest(size=len(raw)), self.assertRaises(FormatError):
                 parse_kcl(raw)
+
+
+def bck_fixture(axis=2, kind=1):
+    """One joint: a straight quarter turn over ten frames in one track, and the other tracks at rest."""
+    tracks = bytearray()
+    for each in range(3):
+        for what in range(3):
+            tracks += struct.pack(">3H", *((2, 1, 0) if (each, what) == (axis, kind) else (1, 0, 0)))
+    turns = struct.pack(">7h", 0, 0, 0, -1638, 10, -16384, -1638)
+    at = 36
+    offsets = (at, at + 56, at + 60, at + 76)
+    body = b"ANK1" + struct.pack(">I2b5H4I", 0, 0, 0, 10, 1, 1, 7, 1, *offsets)
+    body += tracks + bytes(2) + struct.pack(">f", 1) + turns + bytes(2) + struct.pack(">f", 0)
+    return b"J3D1bck1" + bytes(24) + body
+
+
+class BckTests(unittest.TestCase):
+    def test_one_turn_is_read_at_every_frame(self):
+        axis, angles = parse_bck_turn(bck_fixture())
+        self.assertEqual((axis, len(angles)), (2, 11))
+        self.assertAlmostEqual(angles[0], 0)
+        self.assertAlmostEqual(angles[5], -45, places=1)
+        self.assertAlmostEqual(angles[10], -90)
+        self.assertEqual(parse_bck_turn(bck_fixture(axis=0))[0], 0)
+
+    def test_other_animations_are_refused(self):
+        for raw in [bck_fixture(kind=2), bck_fixture()[:70], b"J3D1bck1", bytes(200)]:
+            with self.subTest(size=len(raw)), self.assertRaises(FormatError):
+                parse_bck_turn(raw)
 
 
 LOCAL_OBJECT = ROOT / "local_assets/smg1/ObjectData/DATA/files/ObjectData/HoleBeltConveyerPartsA.arc"

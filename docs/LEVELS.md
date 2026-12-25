@@ -111,7 +111,9 @@ orientation. The first angle is the spawn pose. One sample is applied per
 next tick. The period starts at `cycle_start`, with `cycle_advance` added once
 per repeat. The rotation and its sample counter are restored with native
 snapshots. Use this motion on a triangle mesh without a path or another
-actor-specific motion.
+actor-specific motion. With `on_contact` (off) the first angle holds until the
+character stands on the mesh, and nothing stops the rotation after that: a rock
+of Galaxy that rolls under him.
 
 A star tied to a mission:
 
@@ -659,6 +661,8 @@ as Super Mario Galaxy 1 does, so a ramp or the inside of a cylinder no longer tu
 itself. On ramps he also comes down to the floor in the direction of the lean.
 With `head` (off) walls push a sphere around his head, and a run goes on for five frames along a floor that a turn
 of gravity makes a wall: the push along it throws him ahead at up to 25 m/s.
+With `peril` (off) an edge over lava, needles or sinking sand pushes him out over it by 5 cm a frame, and he can no
+longer jump once it lets him go.
 A moving floor never carries him under a surface less than 2 m above his feet. If his own
 step ends under it too, he stops. Crouched he goes under it.
 He takes items at a distance of their `radius` plus 1 m from a point 0.6 m above his feet; without

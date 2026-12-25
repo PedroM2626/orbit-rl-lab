@@ -2327,6 +2327,8 @@ pub struct State {
     /// A run along a floor that has become a wall (`galaxy_foot.stance.head`).
     #[serde(skip)]
     head_run: Option<galaxy_head::HeadRun>,
+    /// A dangerous floor below the edge pushed him out in this frame.
+    lured: bool,
     /// Which way his body points while it stands up after a turn of gravity (`galaxy_head`).
     #[serde(skip)]
     head_leans: Option<Vec3>,
@@ -2921,6 +2923,7 @@ impl State {
             galaxy_blow: None,
             gravity_turn: Default::default(),
             head_run: None,
+            lured: false,
             head_leans: None,
             airborne_from_jump: false,
             directional_spin: None,
@@ -3095,6 +3098,7 @@ impl State {
         self.gravity_turn = Default::default();
         self.head_run = None;
         self.head_leans = None;
+        self.lured = false;
         self.airborne_from_jump = false;
         self.directional_spin = None;
         self.world_pause = 0;
@@ -7745,11 +7749,15 @@ impl State {
                     0.0
                 } else if let Some(air) = self.galaxy_air_of(physics) {
                     self.galaxy_coast = Some(galaxy_air::Coast {
-                        frames: 0,
+                        frames: if self.lured { air.coast + 1 } else { 0 },
                         rise: self.velocity.dot(self.up),
                         at_rest: self.ground_velocity.length_squared() < 1e-6,
                     });
-                    Self::edge_jump(physics, air)
+                    if self.lured {
+                        0.0
+                    } else {
+                        Self::edge_jump(physics, air)
+                    }
                 } else {
                     0.10
                 };
@@ -8432,6 +8440,9 @@ impl State {
         idle: bool,
     ) {
         let radius = self.body_radius();
+        if frame.is_some() || !walking {
+            self.lured = false;
+        }
         let steepest = foot.stance.map_or(0.55, |_| galaxy_stance::STEEPEST);
         if walking && self.stands_on_a_slope(c, foot) {
             return;
@@ -8844,6 +8855,9 @@ impl State {
                         }
                         if let Some(spec) = &m.ds_clock {
                             return self.mesh_dyn[j].ds_clock.observation_rate(spec);
+                        }
+                        if let Some(rotation) = &m.sampled_rotation {
+                            return rotation.contact_rate(self.mesh_dyn[j].sample_frame);
                         }
                         m.ttc
                             .as_ref()
@@ -9284,8 +9298,13 @@ impl State {
                 continue;
             }
             let Some(motion) = &mesh.motion else { continue };
-            if motion.sampled_rotation.is_some() {
+            if let Some(rotation) = &motion.sampled_rotation {
+                let standing =
+                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
                 let d = &mut self.mesh_dyn[j];
+                if rotation.on_contact && d.sample_frame == 0 && d.acc == 0.0 && !standing {
+                    continue;
+                }
                 d.acc += DT * c.time_scale;
                 while d.acc >= CONTROL_DT - 1e-6 {
                     d.acc -= CONTROL_DT;

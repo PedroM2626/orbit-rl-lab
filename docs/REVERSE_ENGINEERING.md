@@ -683,6 +683,22 @@ but where each one is when he arrives does not, so training must vary it. A Dry 
 Other known gaps: one jump from gravity to gravity near (185, -25, 1217), where the simulator turns three controls early, two short stretches after hits, air control while gravity
 turns, and the start of a burn. No network has been trained on this version yet, and none that was trained only in the simulator has finished the course.
 
+### Rocks that roll, and edges over lava, 25 December 2026
+
+The rocks of the lava planet in Center of the Universe (`LavaBreakRockD`) are no part of the ground: they are
+`AnmModelGroundOnMove`, which plays the `Move.bck` of its archive once Mario stands on it, and turns the rock by 180
+degrees in 285 frames. The simulator had them fixed. In five landings of three recorded runs the places where the
+rays of his feet met the rock lie 0.13 units or less (median) from the turned mesh, and the rock always starts three
+frames after the control in which he lands. The importer now reads that animation (`sampled_rotation.on_contact`).
+
+The runs that led here left the edge of a rock 3 to 5 controls before the simulator did, at 9.3 to 9.6 m/s instead of
+7.8, and a jump pressed there failed. That is a second rule, in `Mario::update`: while the rays around his feet still
+hold him and the floor right below his middle is lava, needles or sinking sand
+(`isCurrentShadowFloorDangerAction`), every frame pushes him 5 units away from the point that holds him, and the
+five frames in which he may still jump off an edge are gone. `galaxy_foot.stance.peril` switches it on. With both
+rules two of those three departures fall on the control of the game and one still comes 3 controls late.
+[Figures](../benchmarks/center_rolling_rocks_20261225.json).
+
 ### The head that walls push, and platforms that wait, 25 December 2026
 
 `Mario::checkHeadPoint` keeps a sphere of 40 units, 110 above his feet, out of every wall by its whole depth, once

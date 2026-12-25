@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from galaxy_formats import FormatError, parse_bcsv, parse_kcl, rarc_files
+from galaxy_formats import FormatError, parse_bck_turn, parse_bcsv, parse_kcl, rarc_files
 from galaxy_rail import clipping_center, prominence_rail_frames
 from galaxy_responses import (
     GALAXY_CRAWL_SPEED, GALAXY_POUND_TIMING, TWISTY_LONG_JUMP_SPIN, TWISTY_PARTIAL_WALK,
@@ -45,6 +45,7 @@ CARRIER_START = {"KoopaBattleVs3Galaxy": 380 / 60}
 # MarioCollision / Collision::checkStrikeBallToMap queries keeper 0 only.
 AUXILIARY_COLLISION_CATEGORIES = {"sunshade": 1, "watersurface": 2, "movelimit": 3}
 COLLAPSE_FRAMES = 140  # CollapsePlane::sDefaultCollapseTime (Petari), counted in 60 Hz frames
+GROUND_ON_MOVE = {"LavaBreakRockB", "LavaBreakRockC", "LavaBreakRockD"}  # NameObjFactory: AnmModelGroundOnMove
 CLONE_DELAY_SECONDS = 5.0  # assumption: the original delay of the chasing clones is not known
 PETARI_SOURCE = "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/"
 FIELD_NAMES = [
@@ -525,7 +526,7 @@ class GalaxyImporter:
             mesh = {"id": f"{obj['id']}_collision_{part_index}", "vertices": vertices,
                     "triangles": triangles, "surfaces": surfaces, "variants": obj["variants"],
                     "position": mul(obj["position"], self.scale), "rotation": [0, 0, 0]}
-            motion = self._motion(obj)
+            motion = self._motion(obj) or self._rolls(obj)
             if motion:
                 mesh["motion"] = motion
             elif name.startswith("AssemblyBlock"):
@@ -569,6 +570,24 @@ class GalaxyImporter:
                                       "groups": parsed["groups"], "attributes": attributes,
                                       "metadata": parsed["metadata"]})
         return result
+
+    def _rolls(self, obj):
+        """Rocks that play their Move.bck once Mario stands on them (Petari AnmModelGroundOnMove)."""
+        name = obj["name"]
+        if name not in GROUND_ON_MOVE:
+            return None
+        archive = self._archive(self._find(f"{name}.arc", "objectdata", required=True))
+        try:
+            axis, angles = parse_bck_turn(self._suffix(archive, "Move.bck"))
+        except FormatError as exc:
+            self.warnings.append(f"{obj['id']}: stays at its place, its Move.bck is not ported ({exc})")
+            return None
+        # Measured in Dolphin: the first angle still holds three 60 Hz frames after the control in which he lands.
+        last = len(angles) - 1
+        turned = [math.radians(angles[min(max(frame, 0), last)]) for frame in range(-3, last + 2, 2)]
+        return {"kind": "rotate", "speed": 0.0, "phase": 0.0,
+                "axis": apply(obj["rotation"], tuple(1.0 if i == axis else 0.0 for i in range(3))),
+                "sampled_rotation": {"angles": turned, "cycle_start": len(turned) - 1, "on_contact": True}}
 
     def _motion(self, obj, handled=()):
         row = obj["record"]
