@@ -241,6 +241,23 @@ class RouteTrainingTests(unittest.TestCase):
         env.step_autoreset(torch.zeros((16, 5)), torch.zeros((16, 5)), 1, 3)
         self.assertGreater(len(set(env.observations[:6, 48].tolist())), 3)
 
+    def test_one_stretch_can_be_practised_by_itself(self):
+        from mario_rl.route_training import RouteStarts
+
+        env = self.env(16)
+        with self.assertRaisesRegex(ValueError, "no start"):
+            RouteStarts(env, self.route, num_anchors=6, standing=1, only=(10**6, 10**6 + 1))
+        every = RouteStarts(env, self.route, num_anchors=8, standing=1)
+        self.addCleanup(every.close)
+        low, high = every.anchor_steps[1], every.anchor_steps[-1]
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=0.5, only=(low, high))
+        self.addCleanup(starts.close)
+        self.assertEqual(starts.only, list(range(1, len(starts.anchors))))
+        starts.begin(3)
+        self.assertTrue(set(starts.begun.tolist()) <= set(starts.only))
+        self.assertEqual(starts.fresh.tolist(), [a in starts.doors for a in starts.begun.tolist()])
+        self.assertEqual(len(starts.metrics()["route_rates"]), len(starts.only))
+
     def test_a_route_can_join_parts(self):
         from mario_rl.route_training import RouteStarts, route_parts
 

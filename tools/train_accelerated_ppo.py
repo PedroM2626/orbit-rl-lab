@@ -135,6 +135,8 @@ def arguments(argv=None):
     p.add_argument("--route-turned", type=int, default=0,
                    help="copies of each start in which fire bars and turning platforms point elsewhere, so that the "
                         "policy learns to look when to go instead of the one moment of the recorded pass")
+    p.add_argument("--route-only", type=int, nargs=2, metavar=("LOW", "HIGH"),
+                   help="begin only at the starts between these controls of the route, to practise one hard stretch by itself")
     p.add_argument("--route-hopeless", type=int, default=0,
                    help="drop such a state after this many episodes from it that all failed (0: never)")
     p.add_argument("--route-reach-controls", type=int, default=300,
@@ -446,8 +448,9 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     starts = torch.as_tensor(first, device=device)
     holds = torch.as_tensor(hold, device=device)
     if args.pauses:
-        # No direction, jump or crouch in either control of the decision.
-        rest = (starts[:, :4] == 0).all(1) & (holds[:, :4] == 0).all(1)
+        # Nothing pressed in either control of the decision. A spin on the spot is something else, and often a habit
+        # already: it would take the whole lean.
+        rest = (starts == 0).all(1) & (holds == 0).all(1)
         actor.wander = Pauses(n, rest, args.pauses, device=device)
     act_shape = (t, n) if not structured else ((t, n, 4) if args.action_head == "factorized" else (t, n, 2))
     actions = torch.empty(act_shape, dtype=torch.long, device=device)
@@ -477,7 +480,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                                pay=args.route_pay, lost_cost=args.route_lost_cost,
                                own_share=args.route_own_share, bank=args.route_bank, wait=args.route_wait, turn=args.route_turn, fall_share=args.route_fall_share,
                                fall_m=args.route_fall_m, clean=args.route_clean, unpaid=args.route_hurt_unpaid,
-                               hopeless=args.route_hopeless, weak=args.route_weak, turned=args.route_turned,
+                               hopeless=args.route_hopeless, weak=args.route_weak, turned=args.route_turned, only=args.route_only,
                                rays=sun.RAYS if args.route_lessons else None,
                                reach_controls=args.route_reach_controls)
     reverse_curr = (

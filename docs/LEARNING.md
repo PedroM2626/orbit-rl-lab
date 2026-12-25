@@ -168,8 +168,9 @@ policy never sees the route.
 | `--route-weak SHARE` | this share of the starts along the route has one hit left, so that hits which full health forgives are learned to be avoided; needs `--simulate-on-cpu` |
 | `--route-lessons W` | a loss of weight `W` keeps the actions of the recorded route likely (self-imitation when the policy recorded it) |
 | `--wander S` | exploration without a bonus: half of the environments keep noise of size `S` on the last layer for a whole rollout, and the update sees it |
-| `--pauses SHARE` | exploration without a bonus: this share of the environments leans towards standing still for a whole rollout, and the update sees it; for a policy that is sure to run on where it should wait or be carried |
+| `--pauses SHARE` | exploration without a bonus: this share of the environments leans towards standing still for a whole rollout, and the update sees it; for a policy that is sure to run on where it should wait or be carried. A small loss keeps waiting within its reach: without it the logit of that action fell to 25 below the others, where no lean brings it back |
 | `--route-turned N` | each start also has up to `N` copies in which fire bars and turning platforms point elsewhere, so that the policy learns when to go and not the one moment of the recorded pass |
+| `--route-only LOW HIGH` | begin only between these controls of the route, to practise one hard stretch by itself |
 | `--route-hopeless N` | a state of its own from which `N` episodes all failed is dropped, since he may already be lost there |
 | `--route-fall-share`, `--route-fall-m` | the character sometimes goes on from where he fell |
 | `--route-clean` | a stretch counts as mastered only without losing health on it |

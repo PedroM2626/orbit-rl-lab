@@ -153,6 +153,25 @@ class AcceleratorTests(unittest.TestCase):
             actor.update(x, action, logp, rests.float() - 0.2, torch.zeros(400, device="cuda"), env)
             self.assertGreater(float(resting(actor, x).mean()), float(clean.mean()))
 
+    def test_waiting_stays_within_reach_of_a_policy_that_never_finds_it_right(self):
+        torch.manual_seed(11)
+        depth = {}
+        for weight in (0.0, 0.01):
+            actor = Actor(sun.Policy(sun.FEATURE_DIM, 5, 32).cuda(), precision="fp32", compiler="off", graphs=True,
+                          lr=0.01, clip=0.2, entropy=0.0)
+            with torch.no_grad():
+                actor.model.policy.bias[0] = -20.0
+            actor.wander = Pauses(400, [True, False, False, False, False], 0.25, weight=weight)
+            x, env = torch.randn(400, sun.FEATURE_DIM, device="cuda"), torch.arange(400, device="cuda")
+            for _ in range(150):
+                action, logp, _ = actor.act(x)
+                actor.update(x, action, logp, torch.zeros(400, device="cuda"), torch.zeros(400, device="cuda"), env)
+            with torch.no_grad():
+                logits = actor.forward(x)[0]
+            depth[weight] = float((logits[:, 1:].logsumexp(1) - logits[:, 0]).mean())
+        self.assertGreater(depth[0.0], 18)
+        self.assertLess(depth[0.01], 10)
+
     def test_graph_matches_eager_across_optimizer_steps_and_stats(self):
         torch.manual_seed(23)
         model = sun.Policy(sun.FEATURE_DIM, 7, 32).cuda()

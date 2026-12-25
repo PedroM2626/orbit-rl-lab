@@ -106,7 +106,7 @@ class RouteStarts:
     def __init__(self, env, route, goal=None, num_anchors=128, seed=0, standing=0, spawn_share=0.2, own_share=0.5,
                  reach_controls=300, bank=4, stray_m=15.0, stall_decisions=400, pay=0.2, radius=2.0, spacing=1.0,
                  lost_cost=1.0, ahead=16, wait=(0, 0), waits=128, turn=False, fall_share=0.0, fall_m=0.0,
-                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, turned=0, **_):
+                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, turned=0, only=None, **_):
         self.env, self.rng, self.stage = env, random.Random(seed), 0
         self.anchors, self.anchor_steps = [], []
         self.total_restores = self.spawn_episodes = self.spawn_successes = 0
@@ -128,6 +128,14 @@ class RouteStarts:
         self.fall_m, self.clean = float(fall_m), bool(clean)
         self.stray_m, self.stall = float(stray_m), int(stall_decisions)
         self.rate = [0.0] * len(self.anchors)
+        # Practice of one stretch: episodes begin only between these two controls of the route, and never at its start.
+        self.only = [a for a, s in enumerate(self.anchor_steps) if only is None or only[0] <= s <= only[1]]
+        if not self.only:
+            raise ValueError("no start of the route lies in the stretch to practise")
+        # There the first starts take the place of the start of the course: what the policy reaches from them is its own.
+        self.doors = self.only[:4] if only else []
+        if only:
+            self.spawn_share = 0.0
         self.own = [[] for _ in self.anchors]
         # A state from which `hopeless` episodes failed and none did not may be one where he is already lost.
         self.bank, self.hopeless, self.dropped = int(bank), int(hopeless), 0
@@ -342,18 +350,18 @@ class RouteStarts:
         """Start the ended environments; the simulator has already reset the ones that are not `lost`."""
         env, at = self.env, self.progress.at
         ids = torch.nonzero(ended).squeeze(1).tolist()
-        weights = [(1.05 - r) ** 2 for r in self.rate]
+        weights = [(1.05 - self.rate[a]) ** 2 for a in self.only]
         mapping, slots, chosen, own, spawn = {}, [], [], [], []
         for i in ids:
             self.source[i] = None
             if self.rng.random() < self.spawn_share:
                 spawn.append(i)
                 continue
-            a = self.rng.choices(range(len(self.anchors)), weights)[0]
+            a = self.rng.choices(self.only, weights)[0]
             mine = bool(self.own[a]) and self.rng.random() < self.own_share
             self.source[i] = self.rng.choice(self.own[a]) if mine else None
             mapping[i] = self.source[i].snapshot if mine else self.rng.choice([self.anchors[a], *self.turned[a]])
-            slots.append(i), chosen.append(a), own.append(mine)
+            slots.append(i), chosen.append(a), own.append(mine or a in self.doors)
         if spawn:
             mask = torch.zeros_like(ended)
             mask[spawn] = True
@@ -407,10 +415,10 @@ class RouteStarts:
         return False
 
     def metrics(self):
-        s = self.recent_spawn
-        return {"route_rate_mean": round(sum(self.rate) / len(self.rate), 3),
+        s, rates = self.recent_spawn, [self.rate[a] for a in self.only]
+        return {"route_rate_mean": round(sum(rates) / len(rates), 3),
                 "route_gain": round(self.gain, 2),
-                "route_rates": [round(r, 2) for r in self.rate[::max(1, len(self.rate) // 24)]],
+                "route_rates": [round(r, 2) for r in rates[::max(1, len(rates) // 24)]],
                 "route_own": sum(bool(b) for b in self.own), "route_dropped": self.dropped,
                 "route_kept": self.kept, "route_falls": self.falls, "route_starts": len(self.anchors), "route_turned": sum(map(len, self.turned)),
                 "spawn_reach": round(sum(x[0] for x in s) / max(1, len(s)), 3),

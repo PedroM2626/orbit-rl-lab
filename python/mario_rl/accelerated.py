@@ -123,10 +123,15 @@ class Pauses:
     """Exploration by waiting, inside the policy: for a whole rollout `share` of the environments lean towards the actions
     marked in `rest`. A policy that is sure to run on never finds out that a platform would have carried it: to stop for
     one decision changes nothing, and twenty in a row are never drawn. The lean differs between environments, since it must
-    match how sure the policy is. As with `Wander` the update sees it, and playing the policy uses none."""
+    match how sure the policy is. As with `Wander` the update sees it, and playing the policy uses none.
 
-    def __init__(self, envs, rest, share, low=3.0, high=9.0, device="cuda"):
+    Where waiting is mostly wrong its logit falls without end, and soon no lean brings it back in the few places where it is
+    right: after a day it stood 25 below the others. `guard` is a loss that stops the fall `deep` below them, where the
+    policy itself waits once in 3,000 decisions."""
+
+    def __init__(self, envs, rest, share, low=3.0, high=9.0, deep=8.0, weight=0.01, device="cuda"):
         self.rest = torch.as_tensor(rest, dtype=torch.float32, device=device)
+        self.deep, self.weight = float(deep), float(weight)
         self.share, self.low, self.high = float(share), float(low), float(high)
         self.lean = torch.zeros((envs, 1), device=device)
         self.resample()
@@ -137,6 +142,12 @@ class Pauses:
 
     def __call__(self, hidden, env=None):
         return (self.lean if env is None else self.lean[env]) * self.rest
+
+    def guard(self, logits, env):
+        logits = logits - self(None, env)
+        others = torch.logsumexp(logits.masked_fill(self.rest > 0, -1e4), 1)
+        waiting = torch.logsumexp(logits.masked_fill(self.rest == 0, -1e4), 1)
+        return self.weight * F.relu(others - waiting - self.deep).square().mean()
 
 
 class GraphCall:
@@ -214,7 +225,10 @@ class Actor:
         # set_to_none at capture makes the graph overwrite its fixed gradient
         # buffers every replay. Never replace those buffers outside the graph.
         self.optimizer.zero_grad(set_to_none=True)
-        loss = clipped_loss(*self.explore(x, env), actions, old_logp, adv, targets, self.clip, self.entropy)
+        logits, values = self.explore(x, env)
+        loss = clipped_loss(logits, values, actions, old_logp, adv, targets, self.clip, self.entropy)
+        if isinstance(self.wander, Pauses):
+            loss = loss + self.wander.guard(logits, env)
         if self.lessons:
             weight, seen, choices = self.lessons
             loss = loss + weight * lesson_loss(self.forward(seen)[0], choices)
