@@ -241,6 +241,30 @@ class RouteTrainingTests(unittest.TestCase):
         env.step_autoreset(torch.zeros((16, 5)), torch.zeros((16, 5)), 1, 3)
         self.assertGreater(len(set(env.observations[:6, 48].tolist())), 3)
 
+    def test_platforms_that_wait_for_the_player_keep_their_angle_in_half_of_the_starts(self):
+        import random
+
+        from mario_rl.route_training import RouteStarts
+
+        level = json.loads(self.level.read_text(encoding="utf-8"))
+        ring = {"id": "ring", "position": [0, -8, 0], "vertices": [[0, 0, 0], [30, 0, 0], [0, 0, 30]],
+                "triangles": [[0, 2, 1]], "surfaces": ["SURFACE_DEFAULT"],
+                "motion": {"kind": "rotate", "axis": [0, 1, 0], "speed": 0.5}}
+        waits = dict(ring, id="waits", motion=dict(ring["motion"], activation={"kind": "distance", "meters": 60}))
+        level.update(meshes=[ring, waits])
+        self.level.write_text(json.dumps(level), encoding="utf-8")
+        starts, turned = RouteStarts.__new__(RouteStarts), []
+        starts.env, starts.rng = self.env(1), random.Random(1)
+
+        class Clocks:
+            def set_mesh_clock(self, mesh, seconds):
+                turned.append(mesh)
+
+        for _ in range(200):
+            starts._turn(Clocks(), *starts._turning())
+        self.assertEqual(turned.count("ring"), 200)
+        self.assertTrue(70 < turned.count("waits") < 130)
+
     def test_one_stretch_can_be_practised_by_itself(self):
         from mario_rl.route_training import RouteStarts
 

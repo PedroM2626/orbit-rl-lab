@@ -657,6 +657,8 @@ With `ahead` (off) a run takes the tilt of the floor from the ray half a metre i
 body leans with it by a tenth per frame, and he turns in the plane of his body. The stick is laid on that plane
 as Super Mario Galaxy 1 does, so a ramp or the inside of a cylinder no longer turns him by
 itself. On ramps he also comes down to the floor in the direction of the lean.
+With `head` (off) walls push a sphere around his head, and a run goes on for five frames along a floor that a turn
+of gravity makes a wall: the push along it throws him ahead at up to 25 m/s.
 A moving floor never carries him under a surface less than 2 m above his feet. If his own
 step ends under it too, he stops. Crouched he goes under it.
 He takes items at a distance of their `radius` plus 1 m from a point 0.6 m above his feet; without

@@ -213,7 +213,8 @@ class RouteStarts:
             if hazard.get("kind") == "fire_bar":
                 near = [g for g in groups if math.dist(g[0]["position"], hazard["position"]) < 6]
                 near[0].append(hazard) if near else groups.append([hazard])
-        return groups, [(m["id"], math.tau / abs(m["motion"]["speed"])) for m in level.get("meshes", [])
+        return groups, [(m["id"], math.tau / abs(m["motion"]["speed"]), "activation" in m["motion"])
+                        for m in level.get("meshes", [])
                         if (m.get("motion") or {}).get("kind") == "rotate" and m["motion"].get("speed")]
 
     def _turn_around(self, cpu):
@@ -247,8 +248,10 @@ class RouteStarts:
             ahead = [math.cos(spin) * x + math.sin(spin) * z for x, z in zip(*tilt)]
             for hazard in group:
                 cpu.set_fire_bar(hazard["id"], ahead)
-        for mesh, period in platforms:
-            cpu.set_mesh_clock(mesh, self.rng.uniform(0, period))
+        for mesh, period, waits in platforms:
+            # One that waits for the player meets him near the angle it was placed at: half of the starts keep it.
+            if not waits or self.rng.random() < 0.5:
+                cpu.set_mesh_clock(mesh, self.rng.uniform(0, period))
 
     def _wait_at_spawn(self, low, high, count, turn=False):
         """Starts of the course after standing there for `low` to `high` controls. `random_initial_phase_s` does not

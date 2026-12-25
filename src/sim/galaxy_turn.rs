@@ -192,7 +192,7 @@ impl Turn {
         };
         self.front = (front - up * front.dot(up)).normalize_or_zero();
     }
-    fn head(&self, up: Vec3) -> Vec3 {
+    pub(super) fn head(&self, up: Vec3) -> Vec3 {
         if self.lean.head == Vec3::ZERO {
             up
         } else {
@@ -206,6 +206,12 @@ impl Turn {
             return way;
         }
         (way - up * (way.dot(head) / up.dot(head))).normalize_or_zero()
+    }
+    /// His body points along `axis` and faces `front`, square to it (`galaxy_head`).
+    pub(super) fn tips(&mut self, axis: Vec3, front: Vec3, up: Vec3) {
+        self.lean.head = axis;
+        self.lean.over = up;
+        self.front = (front - up * front.dot(up)).normalize_or(self.front);
     }
     /// The direction in which he turns for the level `stick`, along the floor.
     fn wanted(&self, up: Vec3, stick: Vec3) -> Vec3 {

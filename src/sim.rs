@@ -32,6 +32,7 @@ mod galaxy_enemies;
 mod galaxy_fire;
 mod galaxy_flight;
 mod galaxy_gravity;
+mod galaxy_head;
 mod galaxy_jump;
 mod galaxy_roof;
 mod galaxy_shake;
@@ -2323,6 +2324,12 @@ pub struct State {
     /// The last readings of his gravity (`galaxy_gravity`).
     #[serde(skip)]
     gravity_turn: galaxy_gravity::GravityTurn,
+    /// A run along a floor that has become a wall (`galaxy_foot.stance.head`).
+    #[serde(skip)]
+    head_run: Option<galaxy_head::HeadRun>,
+    /// Which way his body points while it stands up after a turn of gravity (`galaxy_head`).
+    #[serde(skip)]
+    head_leans: Option<Vec3>,
     #[serde(skip)]
     airborne_from_jump: bool,
     #[serde(skip)]
@@ -2913,6 +2920,8 @@ impl State {
             galaxy_shock: None,
             galaxy_blow: None,
             gravity_turn: Default::default(),
+            head_run: None,
+            head_leans: None,
             airborne_from_jump: false,
             directional_spin: None,
             world_pause: 0,
@@ -3084,6 +3093,8 @@ impl State {
         self.galaxy_shock = None;
         self.galaxy_blow = None;
         self.gravity_turn = Default::default();
+        self.head_run = None;
+        self.head_leans = None;
         self.airborne_from_jump = false;
         self.directional_spin = None;
         self.world_pause = 0;
@@ -3831,7 +3842,8 @@ impl State {
             }
             self.fire_angle[k] = (self.fire_angle[k] + spec.angular_speed * DT * c.time_scale)
                 .rem_euclid(std::f32::consts::TAU);
-            let reach = bar.reach + BODY_RADIUS;
+            // A little more than the sphere for the taller body of `head_body_meets`.
+            let reach = bar.reach + BODY_RADIUS + 1.0;
             if self.position.distance_squared(hazard.position) > reach * reach {
                 continue;
             }
@@ -3846,12 +3858,13 @@ impl State {
                 let start = hazard.position + direction * spec.stick_distance + lift;
                 let end = hazard.position + direction * tip + lift;
                 let segment = end - start;
-                let t = ((self.position - start).dot(segment)
-                    / segment.length_squared().max(1e-12))
-                .clamp(0.0, 1.0);
+                let from = self.head_middle().unwrap_or(self.position);
+                let t = ((from - start).dot(segment) / segment.length_squared().max(1e-12))
+                    .clamp(0.0, 1.0);
                 let nearest = start + segment * t;
                 let offset = self.position - nearest;
-                if offset.length_squared() < (BODY_RADIUS + spec.sensor_radius).powi(2) {
+                let near = offset.length_squared() < (BODY_RADIUS + spec.sensor_radius).powi(2);
+                if (self.head_body_meets(nearest, spec.sensor_radius)).unwrap_or(near) {
                     self.flame_damage(c, offset);
                     break;
                 }
@@ -5122,6 +5135,8 @@ impl State {
         let mut frame_start = (self.position, None);
         // What a wall gives back of the speed of a flight at the end of the frame.
         let mut slid_speed = Vec3::ZERO;
+        // What the walls push his head at in this frame alone.
+        let mut head_pushes = Vec3::ZERO;
         for sub in 0..SUBSTEPS {
             if sub % half_control == 0 {
                 let rise = (!self.grounded).then(|| self.velocity.dot(self.up));
@@ -5183,7 +5198,8 @@ impl State {
                 _ => gravity,
             };
             if gravity.length_squared() > 1e-6 {
-                self.up = -gravity.normalize();
+                let old_up = std::mem::replace(&mut self.up, -gravity.normalize());
+                self.head_turns(old_up, action[0] != 0.0 || action[1] != 0.0);
             }
             let water_surface = if c.water.is_empty() {
                 None
@@ -5264,6 +5280,10 @@ impl State {
             if self.squished > 0 && physics.n64_walking {
                 // The responses square the stick, so half of it asks for a quarter.
                 desired *= 0.5;
+            }
+            if sub % half_control == 0 {
+                let law = physics.galaxy_air.and_then(|air| air.frame_law);
+                self.head_run_ends(law.map_or(1.0, |law| law.drop_share));
             }
             let mut vertical = self.up * self.velocity.dot(self.up);
             let mut planar = self.velocity - vertical;
@@ -6814,7 +6834,7 @@ impl State {
             }
             if self.grounded {
                 self.airborne_from_jump = false;
-            } else if vertical.dot(self.up) > 2.0 {
+            } else if vertical.dot(self.up) > 2.0 && self.head_run.is_none() {
                 self.airborne_from_jump = true;
             }
             if let Some(cap) = physics.air_fall_max_speed {
@@ -6857,7 +6877,7 @@ impl State {
                     planar += planar.normalize_or_zero() * gain;
                 }
             }
-            if self.grounded || coasting {
+            if self.grounded || coasting || self.head_run.is_some() {
                 self.galaxy_lean = None;
                 self.galaxy_spun = false;
                 self.galaxy_flight = None;
@@ -7082,6 +7102,7 @@ impl State {
                     self.velocity -= self.up * (down + SUN_FALL_MAX);
                 }
             }
+            let head_push = self.head_frame(c, sub % half_control == 0, launched_jump);
             if sub % half_control == 0
                 && !self.grounded
                 && self.galaxy_flight.is_some()
@@ -7089,6 +7110,7 @@ impl State {
             {
                 slid_speed = self.slide_past(c);
             }
+            head_pushes += head_push;
             // The game's own collision moves him whole at the end of the control. The framework's then finds only
             // what hurts him where he stands.
             let own_body = physics.ds_body || physics.n64_body || physics.sun_body;
@@ -7467,6 +7489,7 @@ impl State {
             }
             if sub % half_control + 1 == half_control {
                 let returns = std::mem::take(&mut slid_speed);
+                self.head_rests(std::mem::take(&mut head_pushes));
                 if !self.grounded {
                     self.velocity += returns;
                 }

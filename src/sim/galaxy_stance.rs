@@ -76,7 +76,10 @@ impl State {
             return false;
         };
         let up = self.up;
-        let middle = self.position + up * (rule.body_height - self.body_radius());
+        let mut middle = self.position + up * (rule.body_height - self.body_radius());
+        if let Some(axis) = self.head_leans {
+            middle += (axis - up) * rule.body_height;
+        }
         let local = rotation.conjugate() * (middle - position);
         let radius = rule.body_radius + (rule.low_radius - rule.body_radius) * self.low_body.share;
         let contact = shape.scaled_triangle_contact(local, radius, scale);

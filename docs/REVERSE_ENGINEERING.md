@@ -682,3 +682,18 @@ long each one was on the screen. The same holds for the lava bodies, the Dry Bon
 but where each one is when he arrives does not, so training must vary it. A Dry Bones on a rail starts anywhere on it when the level has a random phase.
 Other known gaps: one jump from gravity to gravity near (185, -25, 1217), where the simulator turns three controls early, two short stretches after hits, air control while gravity
 turns, and the start of a burn. No network has been trained on this version yet, and none that was trained only in the simulator has finished the course.
+
+### The head that walls push, and platforms that wait, 25 December 2026
+
+`Mario::checkHeadPoint` keeps a sphere of 40 units, 110 above his feet, out of every wall by its whole depth, once
+per frame. Where gravity turns by a right angle, the floor under a run becomes such a wall. The game lets him run on
+for five frames without a floor (`mDropWaitTime`), and `MarioMove` lays the push and the run along that old floor:
+he shoots ahead at up to 25 m/s. `galaxy_foot.stance.head` brings this to the simulator. One second after 2,545
+states of recorded runs of Center of the Universe the median distance from the game fell from 1.02 to 0.89 m.
+
+The turning platforms of that course stand still at the angle they were placed at until the camera first shows them.
+The one around the small lava planet begins when he is 63 to 70 m away, in all 15 runs that got there. The
+simulator had turned it from the start of the course, so a network met it at any angle but hardly ever at the
+game's, its worst: on the same states of the game it was hurt in 79% of the attempts there and in 14 to 48% at eight
+other angles. With `activation` set to a distance of 64 m, the hits in that place rose from 40 to 276 in 384 runs of
+the simulator, as in Dolphin. [Figures](../benchmarks/center_head_wake_20261225.json).

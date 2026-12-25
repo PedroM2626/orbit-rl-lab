@@ -196,6 +196,10 @@ impl Walk {
     pub(super) fn runs_at(&self, time: f32) -> bool {
         self.at.is_some_and(|at| time - at < 0.9 * CONTROL_DT)
     }
+    /// The run goes on without a frame of its own.
+    pub(super) fn runs_on(&mut self, time: f32) {
+        self.at = Some(time);
+    }
     fn brake(&mut self, brake: GalaxyBrake, stick: bool) {
         if self.braking > 0 {
             self.braking -= 1;

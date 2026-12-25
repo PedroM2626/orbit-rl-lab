@@ -4142,6 +4142,10 @@ pub struct GalaxyStance {
     /// him, his body leans with it, and he turns in the plane of his body. `galaxy_foot.view` then
     /// only says how the camera lays the stick on that plane, as in Super Mario Galaxy 1.
     pub ahead: bool,
+    /// Walls push his head, and a run goes on along a floor that a turn of gravity makes a wall
+    /// (`Mario::checkHeadPoint`): the push along it throws him ahead.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub head: bool, // head_run
 }
 impl Default for GalaxyStance {
     fn default() -> Self {
@@ -4155,6 +4159,7 @@ impl Default for GalaxyStance {
             low_radius: 0.4,
             level: false,
             ahead: false,
+            head: false, // head_run
         }
     }
 }

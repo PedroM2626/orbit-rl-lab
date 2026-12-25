@@ -1,0 +1,81 @@
+{
+ "date": "2026-12-25",
+ "course": "Center of the Universe, course_before_bowser",
+ "library": "commit of this report, x86-64-v3",
+ "head": {
+  "option": "player_physics.galaxy_foot.stance.head",
+  "source": "Mario::checkHeadPoint, Mario::checkForceGrounding, MarioMove (Petari)",
+  "recorded_starts": 2545,
+  "median_distance_from_game_m": {
+   "one_second": {
+    "off": 1.02,
+    "on": 0.89
+   },
+   "third_of_a_second": {
+    "off": 0.24,
+    "on": 0.22
+   }
+  },
+  "hits_within_a_second": {
+   "game": 97,
+   "simulator_off": 114,
+   "simulator_on": 122,
+   "both_on": 74
+  }
+ },
+ "waiting_platform": {
+  "mesh": "koopavs3rotatestepd_e3b32d1b9e71",
+  "rest_clock_s": 29.3,
+  "period_s": 30,
+  "distance_when_it_first_moves_m": [
+   63,
+   70
+  ],
+  "runs": 15,
+  "activation_meters": 64,
+  "same_states_of_the_game_other_angles": {
+   "states": 10,
+   "attempts_each": 64,
+   "network": "full-b0",
+   "shift_s": [
+    0,
+    3,
+    6,
+    10,
+    13,
+    16,
+    20,
+    23,
+    26
+   ],
+   "hurt_share": [
+    0.79,
+    0.2,
+    0.29,
+    0.3,
+    0.14,
+    0.48,
+    0.37,
+    0.28,
+    0.19
+   ]
+  },
+  "runs_from_the_start": {
+   "runs": 384,
+   "hits_between_route_points_1800_and_2000": {
+    "turns_from_the_start": 40,
+    "waits": 276
+   },
+   "finished": {
+    "turns_from_the_start": 79,
+    "waits": 81
+   }
+  },
+  "dolphin": {
+   "network": "full-b0",
+   "runs": 12,
+   "finished": 0,
+   "farthest_control": 2338
+  }
+ }
+}

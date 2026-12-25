@@ -183,7 +183,9 @@ camera-dependent rather than given a route-specific phase injection; the
 optional `Motion.activation` field (`Always` by default, or `Distance { meters }`)
 is available as the general extension point, and `State::update_mesh_dynamics`
 gates a free-running mesh's clock on it. The replay probe overrides the disk
-phase at impact via `GALAXY_FIRE_USE_DISK_ANGLE`.
+phase at impact via `GALAXY_FIRE_USE_DISK_ANGLE`. For training, a distance of 64 m
+brings the disk to the angles that he meets in new runs
+([measured on 15 of them](REVERSE_ENGINEERING.md#the-head-that-walls-push-and-platforms-that-wait-25-december-2026)).
 [Measured phase and five comparisons](../benchmarks/galaxy_center_disk_phase_20261206.json).
 
 ## Preserved information and limits
