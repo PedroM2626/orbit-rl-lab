@@ -660,6 +660,28 @@ pub unsafe extern "C" fn mrl_set_flame_jet(
         batch.set_flame_jet(index, id, seconds)
     })
 }
+/// Puts the Galaxy enemy `id` of environment `index` where a running game has it, as `mrl_set_fire_bar` does. `pose` is
+/// its position in metres and its velocity in the game's units per frame; `there` is 0 while it is not shown.
+/// # Safety
+/// Valid batch; `id` is a NUL-terminated string and `pose` has 6 floats.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_set_galaxy_actor(
+    batch: *mut Batch,
+    index: usize,
+    id: *const c_char,
+    pose: *const f32,
+    there: u8,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        if id.is_null() || pose.is_null() {
+            return Err("null enemy id or pose".into());
+        }
+        let id = CStr::from_ptr(id).to_str().map_err(|e| e.to_string())?;
+        let [position, velocity] = *pose.cast::<[[f32; 3]; 2]>();
+        batch.set_galaxy_actor(index, id, position.into(), velocity.into(), there != 0)
+    })
+}
 /// Live reload for editors: copies environment `index` of `snapshot` (taken from a
 /// batch built from an earlier version of the level) into `batch`, which is built from
 /// the edited level. Kinematics, clock, score and every per-object table whose object

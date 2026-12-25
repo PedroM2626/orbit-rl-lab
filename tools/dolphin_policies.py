@@ -104,6 +104,9 @@ class Turning:
         self.jets = [(h["id"], h["flame_jet"], h["source"]["class"] == "LavaSteam", h["position"])
                      for h in level.get("hazards", []) if h.get("kind") == "flame_jet"]
         self.platforms, self.names = [], None
+        self.enemies = [(e["id"], e["galaxy_actor"]["kind"], e["position"])
+                        for e in level.get("enemies", []) if e.get("galaxy_actor")]
+        self.placed = None
         if all(name in placed and name in meshes for name, _ in self.PLATFORMS):
             from dolphin_telemetry import TURNING, turned
             for (name, column), (_, _, axis, speed) in zip(self.PLATFORMS, TURNING["KoopaBattleVs3Galaxy"]):
@@ -122,6 +125,7 @@ class Turning:
                 raise ValueError("The fire bars of the game are not those of the level")
         for name, bar in zip(self.names or (), bars or ()):
             mirror.set_fire_bar(name, bar[3:])
+        self.show_enemies(state, mirror)
         for *place, now, frames in (state.get("jets") or ()) if self.jets else ():
             name, spec, steam = min(self.jets, key=lambda j: math.dist(j[3], [x / 100 for x in place]))[:3]
             burns, rests = spec["full_seconds"] + spec["shrink_seconds"], spec["rest_seconds"]
@@ -133,6 +137,20 @@ class Turning:
                                now, (burns + 1.5, 2.0) if steam else (burns, rests - 1.5))
             wait = now == "switch"  # It has not begun its cycle.
             mirror.set_flame_jet(name, begin + (0 if wait else min(frames / 60, last - 0.02)))
+
+    def show_enemies(self, state, mirror):
+        """The Dry Bones and the Bullet Bills. Each object of the game belongs to the enemy whose place it had first; a
+        Bullet Bill that is not flying rests at its launcher or where it burst."""
+        speeds = state.get("enemy_speeds")
+        if not speeds or not self.enemies or not hasattr(mirror._lib, "mrl_set_galaxy_actor"):
+            return
+        if self.placed is None:
+            self.placed = [min(self.enemies, key=lambda e: math.dist(e[2], place)) for place in state["enemies"]]
+            if len({e[0] for e in self.placed}) < len(self.placed):
+                raise ValueError("The enemies of the game are not those of the level")
+        for (name, kind, home), place, speed in zip(self.placed, state["enemies"], speeds):
+            flies = math.hypot(*speed) > 1 or 0.05 < math.dist(home, place) < 2.2
+            mirror.set_galaxy_actor(name, place, speed, kind == "karon" or flies)
 
 
 class SimulatorPolicy:

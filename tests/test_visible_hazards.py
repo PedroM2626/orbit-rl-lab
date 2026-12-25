@@ -114,6 +114,33 @@ class VisibleHazardTests(unittest.TestCase):
         self.assertAlmostEqual(resting[4] * 3, 3.0, delta=0.05)
         self.assertAlmostEqual(math.hypot(burning[0], burning[2]) * 10, 6, delta=0.1)
 
+    def test_a_bullet_bill_stands_where_the_running_game_has_it(self):
+        env = self.play({"kind": "flame_jet", "flame_jet": JET})
+        if not hasattr(env._lib, "mrl_set_galaxy_actor"):
+            self.skipTest("needs a library with mrl_set_galaxy_actor")
+        level = json.loads(Path(env.level).read_text(encoding="utf-8"))
+        place = np.add(level["spawn"]["position"], [0, 1, 9]).tolist()
+        level.update(hazards=[], observe_dangers=True, enemies=[{
+            "id": "bill", "kind": "bobomb", "position": np.add(place, [0, 0, 60]).tolist(),
+            "galaxy_actor": {"kind": "killer", "front": [0, 0, -1], "up": [0, 1, 0], "start_distance": 20.0,
+                             "turn": 0.9997, "appears": "Zone:1"}}])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "level.json"
+            path.write_text(json.dumps(level), encoding="utf-8")
+            env = BatchEnv(path, num_envs=1, seed=0)
+            env.reset(seed=0)
+            here = np.array(env.state(0)["position"])
+            for there in (False, True, False):
+                env.set_galaxy_actor("bill", place, (0, 0, -12), there)
+                env.follow(here, np.zeros(3), True, np.array([0, 1, 0]))
+                seen = env.observations[0, 24:30]
+                away = np.linalg.norm(np.array(place) - here) if there else 0
+                self.assertAlmostEqual(np.linalg.norm(seen[:3]) * 10, away, delta=0.01)
+                self.assertAlmostEqual(np.linalg.norm(seen[3:]) * 10, 7.2 if there else 0, delta=0.01)
+            with self.assertRaises(Exception):
+                env.set_galaxy_actor("nobody", place, (0, 0, 0))
+            env.close()
+
     def test_other_levels_keep_their_observation(self):
         seen = [self.seen(self.play({"kind": "flame_jet", "flame_jet": dict(JET, range=size)}, observe=False))[0]
                 for size in (1.0, 4.0)]

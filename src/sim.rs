@@ -10514,6 +10514,27 @@ impl Batch {
         state.jet_time[k] = seconds;
         Ok(())
     }
+    /// Puts the Galaxy enemy `id` where a running game has it, for a copy that follows it: `velocity` in the game's units
+    /// per frame, and whether it is there at all.
+    pub fn set_galaxy_actor(
+        &mut self,
+        index: usize,
+        id: &str,
+        position: Vec3,
+        velocity: Vec3,
+        there: bool,
+    ) -> Result<(), String> {
+        let enemies = &self.compiled.level.enemies;
+        let state = self.states.get_mut(index).ok_or("no such environment")?;
+        let mut actors = state.galaxy_actors.iter_mut();
+        let actor = actors.find(|actor| enemies[actor.enemy].id == id);
+        let actor = actor.ok_or_else(|| format!("no Galaxy enemy {id}"))?;
+        if !(position.is_finite() && velocity.is_finite()) {
+            return Err("invalid enemy pose".into());
+        }
+        actor.follow(position, velocity, there);
+        Ok(())
+    }
     /// Turns the fire bar of hazard `id` so that its first stick points along `direction`, for a copy
     /// that follows a running game: there a bar only turns while the camera shows it.
     pub fn set_fire_bar(&mut self, index: usize, id: &str, direction: Vec3) -> Result<(), String> {

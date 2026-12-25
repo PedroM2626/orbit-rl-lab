@@ -77,6 +77,19 @@ impl Actor {
         self.mode = mode;
         self.frames = 0;
     }
+    /// Takes over what a running game shows of it (`Batch::set_galaxy_actor`).
+    pub(super) fn follow(&mut self, position: Vec3, velocity: Vec3, there: bool) {
+        (self.position, self.velocity) = (position, velocity);
+        if there && !self.visible() {
+            self.enters(Mode::Chases);
+        } else if !there {
+            self.enters(Mode::Gone);
+            self.waits = None;
+        }
+        if velocity.length() > 1.0 {
+            self.front = velocity.normalize();
+        }
+    }
     pub(super) fn visible(&self) -> bool {
         !matches!(self.mode, Mode::Gone | Mode::Bursts)
     }

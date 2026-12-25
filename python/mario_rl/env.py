@@ -157,6 +157,9 @@ def _bind(path: Path):
     if hasattr(lib, "mrl_set_flame_jet"):
         lib.mrl_set_flame_jet.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_char_p, ct.c_float]
         lib.mrl_set_flame_jet.restype = ct.c_int
+    if hasattr(lib, "mrl_set_galaxy_actor"):
+        lib.mrl_set_galaxy_actor.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_char_p, ct.POINTER(ct.c_float), ct.c_uint8]
+        lib.mrl_set_galaxy_actor.restype = ct.c_int
     if hasattr(lib, "mrl_set_mesh_clock"):
         lib.mrl_set_mesh_clock.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_char_p, ct.c_float]
         lib.mrl_set_mesh_clock.restype = ct.c_int
@@ -836,6 +839,17 @@ class BatchEnv:
         if not 0 <= index < self.num_envs:
             raise IndexError(index)
         self._check(self._lib.mrl_set_flame_jet(self._handle, index, hazard.encode(), seconds))
+
+    def set_galaxy_actor(self, enemy, position, velocity, there=True, index=0):
+        """Put the Galaxy enemy with id `enemy` where a running game has it, before the `follow` or step that shows it.
+        `velocity` is in the game's units per frame."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_set_galaxy_actor"):
+            raise NativeError("Rebuild the native library to place a Galaxy enemy")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        pose = (ct.c_float * 6)(*position, *velocity)
+        self._check(self._lib.mrl_set_galaxy_actor(self._handle, index, enemy.encode(), pose, bool(there)))
 
     def set_mesh_clock(self, mesh, seconds, index=0):
         """Set the motion clock of the mesh with id `mesh`, before the `follow` or step that shows it."""

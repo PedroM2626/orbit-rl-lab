@@ -91,8 +91,9 @@ def observe(emulator):
                             for a, stride, axis, speed in TURNING[state["stage"]]]
         state["moving"] = [[round(x / 100, 3) for x in components(memory.reader, a, 4)]
                            for a in MOVING[state["stage"]]]
-        state["enemies"] = [[x / 100 for x in components(memory.reader, a + 12, 4)]
-                            for a in ENEMIES[state["stage"]]]
+        actors = [struct.unpack(">3f24x3f", memory.reader.read_bytes(a + 12, 48)) for a in ENEMIES[state["stage"]]]
+        state["enemies"] = [[x / 100 for x in values[:3]] for values in actors]
+        state["enemy_speeds"] = [values[3:] for values in actors]  # units per frame
     if state["stage"] in FIRE_BARS:
         bars = [memory.reader.read_bytes(a, 0xA0) for a in FIRE_BARS[state["stage"]]]
         if all(struct.unpack(">I", b[:4])[0] == FIRE_BAR_CLASS for b in bars):
