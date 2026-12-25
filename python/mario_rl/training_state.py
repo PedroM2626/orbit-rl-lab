@@ -25,6 +25,8 @@ def check_settings(args, saved):
     for name in SETTINGS:
         if previous[name] != getattr(args, name):
             raise ValueError(f"resume setting differs: {name}")
+    if previous.get("reward_scale", 1.0) != getattr(args, "reward_scale", 1.0):
+        raise ValueError("resume setting differs: reward_scale")
     if saved["level_sha256"] != hashlib.sha256(args.level.read_bytes()).hexdigest():
         raise ValueError("resume level contents changed")
     if args.updates <= saved["update"]:

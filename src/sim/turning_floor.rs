@@ -103,13 +103,15 @@ fn angle(axes: &[Vec3; 3], p: Vec3) -> f32 {
 }
 
 impl State {
-    /// The two nearest turning platforms: how far along the axis, and when the floor on his side of it changes.
+    /// The two or three nearest turning platforms: how far along the axis, and when the floor on his side of it changes.
     pub(super) fn observe_turning(&self, c: &CompiledLevel, out: &mut [f32]) {
-        const SLOTS: [(usize, usize); 2] = [(57, 48), (61, 53)];
-        for (away, change) in SLOTS {
+        const SLOTS: [(usize, usize); 3] = [(57, 48), (61, 53), (22, 23)];
+        let slots = &SLOTS[..2 + c.level.observe_third_turning as usize];
+        for &(away, change) in slots {
             (out[away], out[change]) = (0.0, 0.0);
         }
-        let mut near = [(RANGE, 0.0); 2];
+        let mut near = [RANGE; 3];
+        let last = slots.len() - 1;
         for floor in c
             .turning_floors
             .iter()
@@ -119,18 +121,21 @@ impl State {
             let place = rotation.conjugate() * (self.position - position);
             let along = place.dot(floor.axes[0]);
             let away = along - floor.middle;
-            if away.abs() - floor.half >= near[1].0
-                || (place - floor.axes[0] * along).length() > floor.rim + RIM
+            let distance = away.abs() - floor.half;
+            if distance >= near[last] || (place - floor.axes[0] * along).length() > floor.rim + RIM
             {
                 continue;
             }
-            near[1] = (away.abs() - floor.half, away);
+            near[last] = distance;
             let seconds = floor.seconds(place);
-            (out[SLOTS[1].0], out[SLOTS[1].1]) = (away / AWAY, (seconds / SOON).clamp(-2.0, 2.0));
-            if near[1].0 < near[0].0 {
-                near.swap(0, 1);
-                out.swap(SLOTS[0].0, SLOTS[1].0);
-                out.swap(SLOTS[0].1, SLOTS[1].1);
+            (out[slots[last].0], out[slots[last].1]) =
+                (away / AWAY, (seconds / SOON).clamp(-2.0, 2.0));
+            for j in (0..last).rev() {
+                if near[j + 1] < near[j] {
+                    near.swap(j, j + 1);
+                    out.swap(slots[j].0, slots[j + 1].0);
+                    out.swap(slots[j].1, slots[j + 1].1);
+                }
             }
         }
     }

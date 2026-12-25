@@ -14,7 +14,7 @@ except ImportError:
     torch = None
 
 if torch is not None:
-    from mario_rl.accelerated import Actor, Pauses, Wander, FrameHistory, advantages, clipped_loss, select_trial
+    from mario_rl.accelerated import Actor, Pauses, Wander, FrameHistory, advantages, change_value_units, clipped_loss, select_trial
     from mario_rl.gpu import GpuBatchEnv, default_library
     import train_sunshine_secret_pure_rl as sun
 
@@ -152,6 +152,22 @@ class AcceleratorTests(unittest.TestCase):
             # Waiting pays: the policy itself comes to prefer it.
             actor.update(x, action, logp, rests.float() - 0.2, torch.zeros(400, device="cuda"), env)
             self.assertGreater(float(resting(actor, x).mean()), float(clean.mean()))
+
+    def test_smaller_rewards_only_change_the_units_of_the_values(self):
+        torch.manual_seed(3)
+        model = sun.Policy(sun.FEATURE_DIM, 5, 32).cuda()
+        x = torch.randn(3 * 40, sun.FEATURE_DIM, device="cuda")
+        rewards, done = 10 * torch.randn(2, 40, device="cuda"), torch.zeros(2, 40, dtype=torch.bool, device="cuda")
+        results = []
+        with torch.no_grad():
+            for scale in (1.0, 0.125):
+                change_value_units(model, scale)
+                logits, values = model(x)
+                values = values.view(3, 40)
+                gained, targets = advantages(rewards * scale, values[:2], values[2], done, 0.99, 0.95)
+                results.append((logits, gained / scale, targets / scale))
+        for whole, small in zip(*results):
+            torch.testing.assert_close(whole, small)
 
     def test_waiting_stays_within_reach_of_a_policy_that_never_finds_it_right(self):
         torch.manual_seed(11)

@@ -20,7 +20,7 @@ from torch import nn
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools"), str(ROOT / "examples")]
-from mario_rl.accelerated import Actor, FrameHistory, GraphCall, Pauses, Wander, advantages, select_trial
+from mario_rl.accelerated import Actor, FrameHistory, GraphCall, Pauses, Wander, advantages, change_value_units, select_trial
 from mario_rl.action_heads import ActionHeadPolicy, compute_gae_truncated, controls_to_held
 from mario_rl.env import NativeError
 from mario_rl.rollout import NativeRollout, Progress, crouch_masked_in_air
@@ -142,6 +142,9 @@ def arguments(argv=None):
     p.add_argument("--route-reach-controls", type=int, default=300,
                    help="a start counts as mastered when the policy gets this many controls of the route further")
     p.add_argument("--route-pay", type=float, default=0.2, help="reward for each new metre of the route")
+    p.add_argument("--reward-scale", type=float, default=1.0,
+                   help="what the rewards are multiplied by before learning; aim at returns that vary by about 1, or the "
+                        "error of the value estimate drowns the policy in the layers that they share")
     p.add_argument("--gamma", type=float, default=0.995,
                    help="discount per decision of a vector policy; closer to 1 makes waiting for a hazard to pass cheaper")
     p.add_argument("--death-cost", type=float, default=-3.0,
@@ -199,6 +202,8 @@ def arguments(argv=None):
         p.error("--verify-explore-finish requires --explore-route")
     if args.wander and (args.pixels or args.action_head != "flat"):
         p.error("--wander needs the flat action head")
+    if args.reward_scale <= 0 or args.reward_scale != 1 and (args.pixels or args.action_head != "flat"):
+        p.error("--reward-scale must be positive and needs vector input and the flat action head")
     if args.pauses and (args.wander or args.pixels or args.action_head != "flat"):
         p.error("--pauses needs the flat action head and no --wander")
     if args.route_lessons and (not args.route_everywhere or args.pixels or args.action_head != "flat"):
@@ -444,7 +449,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     if args.wander:
         actor.wander = Wander(n, args.hidden, len(first), args.wander, device=device)
     intrinsic = Intrinsic(device, args.overlap) if args.rnd else None
-    gae = GraphCall(lambda r, v, tail, d: advantages(r, v, tail, d, gamma, 0.95), args.graphs)
+    gae = GraphCall(lambda r, v, tail, d: advantages(r * args.reward_scale, v, tail, d, gamma, 0.95), args.graphs)
     starts = torch.as_tensor(first, device=device)
     holds = torch.as_tensor(hold, device=device)
     if args.pauses:
@@ -531,6 +536,9 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 if key not in saved or not torch.equal(torch.as_tensor(saved[key]), torch.as_tensor(table)):
                     raise ValueError(f"incompatible {key}")
         model.load_state_dict(saved["model"])
+        if not pixels:
+            # Its values are in the units of the rewards that it was trained with.
+            change_value_units(model, args.reward_scale / saved.get("args", {}).get("reward_scale", 1.0))
     offset = restore_training(args, actor, intrinsic, progress, first, hold)
     if offset:
         env.reset(args.seed + offset * n * t)

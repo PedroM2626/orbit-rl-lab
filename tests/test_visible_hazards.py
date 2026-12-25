@@ -103,6 +103,35 @@ class VisibleHazardTests(unittest.TestCase):
             for now, change in ((c - 15, c) for c in changes if c > 15):
                 self.assertAlmostEqual(abs(told[now]), (change - now) / 30, delta=0.07)
 
+    def test_the_third_turning_platform_takes_the_place_of_the_clock(self):
+        """Quarter discs at 6, 9, 15 and 30 m below him, listed out of order."""
+        level = build_lab()
+        x, y, z = level["spawn"]["position"]
+        corners = [[-9, 0, -9], [9, 0, -9], [9, 0, 0], [-9, 0, 0]]
+        rings = [{"id": f"ring{away}", "position": [x, y - away, z + 3], "vertices": corners,
+                  "triangles": [[0, 2, 1], [0, 3, 2]], "surfaces": ["SURFACE_DEFAULT"] * 2,
+                  "motion": {"kind": "rotate", "axis": [0, 1, 0], "speed": speed}}
+                 for away, speed in ((15, 0.5), (6, 1.0), (30, 0.25), (9, -1.0))]
+        level.update(enemies=[], hazards=[], observe_turning=True, meshes=rings)
+        seen = []
+        for third in (False, True):
+            level["observe_third_turning"] = third
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "level.json"
+                path.write_text(json.dumps(level), encoding="utf-8")
+                env = BatchEnv(path, num_envs=1, seed=0)
+                env.reset(seed=0)
+                here = env.state(0)["position"][1]
+                seen.append(env.observations[0].copy())
+                env.close()
+        two, three = seen
+        np.testing.assert_allclose(three[[57, 61, 22]] * 20, np.array([6, 9, 15]) + here - y, atol=0.02)
+        self.assertLessEqual(abs(three[23] * 5), 2 * math.pi)
+        self.assertNotEqual(three[23], 0)
+        rest = np.delete(np.arange(64), [22, 23])
+        np.testing.assert_array_equal(two[rest], three[rest])
+        self.assertAlmostEqual(two[22] ** 2 + two[23] ** 2, 1, delta=1e-5)  # sine and cosine of the clock
+
     def test_a_jet_tells_whether_it_burns_and_for_how_long(self):
         env = self.play({"kind": "flame_jet", "flame_jet": JET})
         env.set_flame_jet("danger", 0.5)

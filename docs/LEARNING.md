@@ -176,6 +176,7 @@ policy never sees the route.
 | `--route-clean` | a stretch counts as mastered only without losing health on it |
 | `--route-hurt-unpaid N` | new ground gives no reward for `N` decisions after a hit |
 | `--hit-cost`, `--death-cost`, `--heal-pay` | the price of a hit and of a death, and the pay for recovered health |
+| `--reward-scale S` | multiplies the rewards before learning. The error of the value estimate and the policy share all but the last layer, and with returns that vary by tens the first drowns the second. On the hardest stretch of Center, 20 minutes with 0.125 instead of 1 raised the starts from which the policy gets 250 controls further from 70 to 88% with full health and from 33 to 53% with one hit left |
 | `--gamma` | closer to 1 makes waiting for a hazard to pass cheaper |
 
 Keep a death dearer than the hits that lead to it. In Center of the Universe, a hit that
@@ -216,6 +217,11 @@ and in how many seconds the floor on the character's side comes or goes. On Cent
 place 16 m before it, while his rays reach 12 m, so the policy could not know when to leave: 75 more minutes of training
 moved the clean crossings only from 39 to 49 of 400. These four values replace the health of the two nearest enemies
 and the speed of the two nearest mechanisms, so an older network needs those weights cleared as well.
+
+`"observe_third_turning": true` adds the third nearest, in place of the phase of the level's clock (slots 22 and 23). Before
+training longer for a decision that the policy does not find, check that its input holds what decides it: at the
+entrance of the lava cylinder of Center the first two rings hardly matter, and the third, 28 m away, moves the success
+of a crossing between 0 and 86%. A network fitted to nothing but that input could not tell a good moment from a bad one.
 
 ## Evaluating a policy over many levels (`tools/evaluate_levels.py`)
 

@@ -4558,6 +4558,9 @@ pub struct Level {
     /// their axis, and in how many seconds the floor on the character's side comes or goes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub observe_turning: bool,
+    /// With `observe_turning`: the same of the third nearest, in place of the phase of the level's clock.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub observe_third_turning: bool,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }

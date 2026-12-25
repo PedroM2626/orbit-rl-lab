@@ -90,6 +90,13 @@ def clipped_loss(logits, value, actions, old_logp, adv, targets, clip, entropy):
     return policy + 0.25 * F.mse_loss(value.float(), targets) - entropy * bonus
 
 
+@torch.no_grad()
+def change_value_units(model, factor):
+    """Multiply the value estimate of a policy, for training with rewards of another scale."""
+    model.value.weight.mul_(factor)
+    model.value.bias.mul_(factor)
+
+
 def lesson_loss(logits, choices):
     """How unlikely the policy finds every one of the actions that worked in a recorded pass."""
     logp = F.log_softmax(logits.float(), dim=-1)
