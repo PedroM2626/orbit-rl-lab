@@ -14,7 +14,7 @@ except ImportError:
     torch = None
 
 if torch is not None:
-    from mario_rl.accelerated import Actor, Wander, FrameHistory, advantages, clipped_loss, select_trial
+    from mario_rl.accelerated import Actor, Pauses, Wander, FrameHistory, advantages, clipped_loss, select_trial
     from mario_rl.gpu import GpuBatchEnv, default_library
     import train_sunshine_secret_pure_rl as sun
 
@@ -123,6 +123,35 @@ class AcceleratorTests(unittest.TestCase):
             zeros = torch.zeros(64, device="cuda")
             loss, norm = actor.update(x, action, logp, zeros, zeros, env)
             self.assertTrue(torch.isfinite(norm))
+
+    def test_some_pause_for_a_whole_rollout_and_the_policy_can_learn_it(self):
+        @torch.no_grad()
+        def resting(actor, x):
+            return actor.forward(x)[0].softmax(1)[:, [0, 4]].sum(1)
+
+        torch.manual_seed(7)
+        for graphs in (False, True):
+            actor = Actor(sun.Policy(sun.FEATURE_DIM, 5, 32).cuda(), precision="fp32", compiler="off", graphs=graphs,
+                          lr=0.003, clip=0.2, entropy=0.0)
+            with torch.no_grad():
+                actor.model.policy.bias[2] = 6.0  # sure to run on
+            actor.wander = Pauses(400, [True, False, False, False, True], 0.25)
+            x = torch.randn(400, sun.FEATURE_DIM, device="cuda")
+            env = torch.arange(400, device="cuda")
+            clean = resting(actor, x)
+            self.assertLess(float(clean.mean()), 0.01)
+            action, logp, _ = actor.act(x)
+            leaning = actor.wander.lean[:, 0] > 0
+            self.assertTrue(60 < int(leaning.sum()) < 140)
+            rests = (action == 0) | (action == 4)
+            self.assertGreater(float(rests[leaning].float().mean()), 0.3)
+            self.assertLess(float(rests[~leaning].float().mean()), 0.05)
+            with torch.no_grad():
+                now = actor.explore(x)[0].log_softmax(1).gather(1, action[:, None]).squeeze(1)
+            torch.testing.assert_close(logp, now)
+            # Waiting pays: the policy itself comes to prefer it.
+            actor.update(x, action, logp, rests.float() - 0.2, torch.zeros(400, device="cuda"), env)
+            self.assertGreater(float(resting(actor, x).mean()), float(clean.mean()))
 
     def test_graph_matches_eager_across_optimizer_steps_and_stats(self):
         torch.manual_seed(23)

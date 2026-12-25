@@ -119,6 +119,26 @@ class Wander:
         return (hidden * state).sum(1, keepdim=True) * action
 
 
+class Pauses:
+    """Exploration by waiting, inside the policy: for a whole rollout `share` of the environments lean towards the actions
+    marked in `rest`. A policy that is sure to run on never finds out that a platform would have carried it: to stop for
+    one decision changes nothing, and twenty in a row are never drawn. The lean differs between environments, since it must
+    match how sure the policy is. As with `Wander` the update sees it, and playing the policy uses none."""
+
+    def __init__(self, envs, rest, share, low=3.0, high=9.0, device="cuda"):
+        self.rest = torch.as_tensor(rest, dtype=torch.float32, device=device)
+        self.share, self.low, self.high = float(share), float(low), float(high)
+        self.lean = torch.zeros((envs, 1), device=device)
+        self.resample()
+
+    @torch.no_grad()
+    def resample(self):
+        self.lean.uniform_(self.low, self.high).mul_(torch.rand_like(self.lean) < self.share)
+
+    def __call__(self, hidden, env=None):
+        return (self.lean if env is None else self.lean[env]) * self.rest
+
+
 class GraphCall:
     """Capture only tensor work. No native driver calls, optimizer steps or host transfers."""
 
@@ -163,7 +183,7 @@ class Actor:
         self.scaler = torch.amp.GradScaler("cuda", enabled=precision == "fp16")
         self.network = model if compiler == "off" else torch.compile(model, backend=compiler, dynamic=False)
         self.clip, self.entropy = clip, entropy
-        self.wander = None  # set before the first rollout
+        self.wander = None  # `Wander` or `Pauses`; set before the first rollout
         self.lessons = None  # (weight, inputs, choices); set before the first update
         self.act = GraphCall(self._act, graphs)
         self.backward = GraphCall(self._backward, graphs)

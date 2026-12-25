@@ -20,7 +20,7 @@ from torch import nn
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools"), str(ROOT / "examples")]
-from mario_rl.accelerated import Actor, FrameHistory, GraphCall, Wander, advantages, select_trial
+from mario_rl.accelerated import Actor, FrameHistory, GraphCall, Pauses, Wander, advantages, select_trial
 from mario_rl.action_heads import ActionHeadPolicy, compute_gae_truncated, controls_to_held
 from mario_rl.env import NativeError
 from mario_rl.rollout import NativeRollout, Progress, crouch_masked_in_air
@@ -126,6 +126,9 @@ def arguments(argv=None):
     p.add_argument("--wander", type=float, default=0.0,
                    help="size of the noise on the policy's last layer that half of the environments keep for a whole "
                         "rollout; exploration without a bonus for a policy that has become too sure of itself")
+    p.add_argument("--pauses", type=float, default=0.0,
+                   help="share of the environments that lean towards standing still for a whole rollout, so that a policy "
+                        "sure to run on finds out where waiting is better")
     p.add_argument("--route-lessons", type=float, default=0.0,
                    help="weight of a loss that keeps the actions of the recorded route likely (self-imitation when the "
                         "policy recorded it); a policy that never tries them cannot learn them by trial")
@@ -194,6 +197,8 @@ def arguments(argv=None):
         p.error("--verify-explore-finish requires --explore-route")
     if args.wander and (args.pixels or args.action_head != "flat"):
         p.error("--wander needs the flat action head")
+    if args.pauses and (args.wander or args.pixels or args.action_head != "flat"):
+        p.error("--pauses needs the flat action head and no --wander")
     if args.route_lessons and (not args.route_everywhere or args.pixels or args.action_head != "flat"):
         p.error("--route-lessons needs --route-everywhere and the flat action head")
     if not 0 <= args.explore_rehearsal_prob < 1:
@@ -440,6 +445,10 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     gae = GraphCall(lambda r, v, tail, d: advantages(r, v, tail, d, gamma, 0.95), args.graphs)
     starts = torch.as_tensor(first, device=device)
     holds = torch.as_tensor(hold, device=device)
+    if args.pauses:
+        # No direction, jump or crouch in either control of the decision.
+        rest = (starts[:, :4] == 0).all(1) & (holds[:, :4] == 0).all(1)
+        actor.wander = Pauses(n, rest, args.pauses, device=device)
     act_shape = (t, n) if not structured else ((t, n, 4) if args.action_head == "factorized" else (t, n, 2))
     actions = torch.empty(act_shape, dtype=torch.long, device=device)
     done = torch.empty((t, n), dtype=torch.bool, device=device)
