@@ -1,0 +1,105 @@
+{
+ "date": "2026-12-26",
+ "status": "A rehearsal in the simulator. Nothing here was played in a real game.",
+ "teacher": "sw-23, Sweet Sweet Galaxy",
+ "student": "sees the last four grey pictures of 84x84 of our own renderer",
+ "training": "on the processor, 900 updates of 128 pictures per round",
+ "usual_length_in_controls": 1400,
+ "rounds": [
+  {
+   "round": 0,
+   "lessons": 24,
+   "lessons_finished": 23,
+   "student_finished": 0,
+   "student_starts": 12,
+   "student_controls": [
+    100,
+    102,
+    104,
+    109,
+    109,
+    111,
+    118,
+    125,
+    139,
+    182,
+    184,
+    297
+   ]
+  },
+  {
+   "round": 1,
+   "lessons": 24,
+   "lessons_finished": 0,
+   "student_finished": 0,
+   "student_starts": 12,
+   "student_controls": [
+    119,
+    124,
+    135,
+    148,
+    176,
+    183,
+    383,
+    389,
+    497,
+    524,
+    822,
+    1740
+   ]
+  },
+  {
+   "round": 2,
+   "lessons": 24,
+   "lessons_finished": 0,
+   "student_finished": 0,
+   "student_starts": 12,
+   "student_controls": [
+    254,
+    314,
+    351,
+    363,
+    494,
+    527,
+    551,
+    690,
+    826,
+    856,
+    891,
+    919
+   ]
+  }
+ ],
+ "recorded_answers": {
+  "note": "A student that gives exactly the stored answers, with a camera that does not turn, against the teacher itself.",
+  "perfect_student": [
+   10,
+   12
+  ],
+  "teacher": [
+   11,
+   12
+  ]
+ },
+ "recorded_dolphin_runs": {
+  "runs": 3,
+  "teacher_repeats_the_buttons": 1.0,
+  "stored_answers_repeat_jump_crouch_spin": 1.0,
+  "stored_answers_repeat_the_stick": [
+   0.854,
+   0.835,
+   0.889
+  ]
+ },
+ "recorded_answers_turning_camera": {
+  "note": "The same with the camera of the simulator, which turns with the character.",
+  "perfect_student": [
+   5,
+   8
+  ],
+  "teacher": [
+   7,
+   8
+  ]
+ }
+}

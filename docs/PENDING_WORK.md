@@ -660,6 +660,8 @@ automatically a gameplay TODO list.
   teaches a network with fresh weights to play like the old one, so that the same training can go on from both.
   The renewed network plays almost as well ([measurements](../benchmarks/center_network_renewal_20261226.json));
   the two trainings have not been run.
+- Teach a network that sees only pictures to finish Sweet Sweet in Dolphin, with `sw-23` as its teacher. Everything is ready and rehearsed in the
+  simulator; it needs the graphics card ([method and limits](VISUAL_STUDENT.md)).
 
 ## 8. Metrics, engineering, and documentation
 

@@ -5,6 +5,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## December 2026
 
+- [A student that sees only pictures: rehearsal in the simulator](visual_student_rehearsal_20261226.json)
 - [Center: a network with fresh weights that plays like the trained one](center_network_renewal_20261226.json)
 - [Supreme Challenge: a route without hits, and what the old network does on the CPU](supreme_clean_route_20261225.json)
 - [Center of the Universe: rocks that roll under him, and edges over lava](center_rolling_rocks_20261225.json)
