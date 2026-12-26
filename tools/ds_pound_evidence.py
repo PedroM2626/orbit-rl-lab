@@ -28,12 +28,38 @@ def archived_levels(root, report=None):
                 json.loads(archive.read("inputs/level-after.json")))
 
 
+def level_before_solid_bricks(current, rom_path=None):
+    """The level before 23 December 2026, when a brick was a smaller target half its height too low and nobody hit it.
+
+    That step gave each brick a solid mesh and a signal, its size, and the place of its middle. Undoing it needs no archive.
+    """
+    solid = {block["id"] + "_solid" for block in current.get("breakables", [])}
+    if not solid or not solid <= {mesh["id"] for mesh in current["meshes"]}:
+        return current
+    level = {**current, "meshes": [mesh for mesh in current["meshes"] if mesh["id"] not in solid]}
+    for key in ("breakables", "collectibles", "provenance"):
+        level[key] = json.loads(json.dumps(current[key]))
+    lowered = {}
+    for block in level["breakables"]:
+        x, y, z = block["position"]
+        lowered[x, y, z] = [x, round(y - block["size"][1] / 2, 6), z]
+        block["position"], block["size"] = lowered[x, y, z], [1.5] * 3
+        block.pop("break_signal")
+    for coin in level["collectibles"]:
+        if "_block_coins_" in coin["id"]:
+            coin["position"] = lowered.get(tuple(coin["position"]), coin["position"])
+    if rom_path is not None:  # the folder of the game on the disk that imported it
+        level["provenance"]["source_rom"]["path"] = rom_path
+    return level
+
+
 def level_before_ground_pound(root, current):
     """The level an older piece of evidence saw, when `current` is the level with the ground pound."""
     path = Path(root) / REPORT
     if not path.is_file():
         return current
     before, after = archived_levels(root)
+    current = level_before_solid_bricks(current, after["provenance"]["source_rom"]["path"])
     return before if current == after else current
 
 
@@ -44,7 +70,8 @@ def evidence_errors(root, report):
             or report["original_game_equivalence"] is not False or report["training_data"] is not False):
         errors.append("DS ground-pound scope changed")
     before, after = archived_levels(root, report)
-    if after != json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8")):
+    current = json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8"))
+    if after != level_before_solid_bricks(current, after["provenance"]["source_rom"]["path"]):
         errors.append("DS ground-pound current level differs from the archived one")
     plain = {k: v for k, v in after["player_physics"].items() if k != "ground_pound_response"}
     if (plain != before["player_physics"] or {**after, "player_physics": 0} != {**before, "player_physics": 0}

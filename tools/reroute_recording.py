@@ -1,0 +1,210 @@
+"""Record a plan again after its level changed, with the old run as a guide.
+
+A recorded plan can stop working because the level now has something in its way. The old run still tells where to go.
+This search starts from the changed level a little before the two runs part, tries short pieces of control (among them those of the
+old plan) and keeps the states that get further along the old path. States come only from the simulator as it is
+now, and the result counts only after a replay from the spawn, without snapshots or corrections.
+
+    python tools/reroute_recording.py PLAN.json --old-level OLD.json --output NEW.json
+
+This is a search with exact snapshots of the simulator, not a learned policy.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+import time
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
+from mario_rl import BatchEnv  # noqa: E402
+
+POSITION, SPEED = 50., 20.  # scales of the observation
+
+
+def play(level, record, controls, stop=None):
+    """Positions after each control (the spawn first), the last state, and how many controls were played."""
+    with BatchEnv(str(level), variant=record["variant"], character=record.get("character"), num_envs=1,
+                  seed=record["simulation_seed"]) as env:
+        places = [env.observations[0, :3] * POSITION]
+        for i, control in enumerate(controls[:stop]):
+            env.step(control[None])
+            places.append(env.observations[0, :3] * POSITION)
+            if env.terminated[0] or env.truncated[0]:
+                break
+        return np.array(places), env.state(0), len(places) - 1
+
+
+class Path3:
+    """The old run by its length, so that waiting adds nothing."""
+
+    def __init__(self, places, controls):
+        self.places, self.controls = places, controls
+        self.length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(places, axis=0), axis=1))])
+
+    def index(self, length):
+        return int(np.searchsorted(self.length, length, side="right") - 1)
+
+    def follow(self, length, place, back=2., ahead=9., reach=2.5):
+        """How far along the old run `place` is, near `length`, or None when it left the path."""
+        low, high = np.searchsorted(self.length, [length - back, length + ahead])
+        apart = np.linalg.norm(self.places[low:high + 1] - place, axis=1)
+        if not len(apart) or apart.min() > reach:
+            return None
+        best = int(np.argmin(apart + 0.02 * (self.length[low:high + 1].max() - self.length[low:high + 1])))
+        return float(self.length[low + best])
+
+
+class Search:
+    def __init__(self, level, record, guide, envs=256, seed=0, cell=0.7):
+        self.env = BatchEnv(str(level), variant=record["variant"], character=record.get("character"), num_envs=envs,
+                            seed=record["simulation_seed"])
+        self.env.reset(seed=record["simulation_seed"])
+        self.guide, self.rng, self.cell = guide, np.random.default_rng(seed), cell
+        self.nodes, self.cells = [], {}  # node: snapshot, parent, piece of controls, length, visits, steps, place
+
+    def add(self, snapshot, parent, piece, length, place, steps, grounded):
+        key = (*np.floor(place / self.cell).astype(int).tolist(), int(length // 3), bool(grounded), steps // 60)
+        old = self.cells.get(key)
+        if old is not None and self.nodes[old]["steps"] <= steps:
+            snapshot.close()
+            return
+        if old is not None:
+            self.nodes[old]["live"] = False
+        self.cells[key] = len(self.nodes)
+        self.nodes.append(dict(snapshot=snapshot, parent=parent, piece=piece, length=length, visits=0, steps=steps, live=True,
+                               place=place.copy()))
+
+    def pieces(self, node, count):
+        """Controls of one try: a part of the old plan, or a held stick with or without a button."""
+        rng, guide = self.rng, self.guide
+        kind = rng.random()
+        if kind < 0.45:
+            at = guide.index(node["length"]) + int(rng.integers(-4, 9)) * (rng.random() < 0.7)
+            rows = guide.controls[np.clip(np.arange(at, at + count), 0, len(guide.controls) - 1)].copy()
+            if rng.random() < 0.4:
+                rows[:, :2] = np.clip(rows[:, :2] + rng.normal(0, 0.3, 2), -1, 1)
+            return rows
+        rows = np.zeros((count, guide.controls.shape[1]), np.float32)
+        if kind < 0.93:
+            ahead = guide.places[min(guide.index(node["length"] + rng.uniform(1, 6)), len(guide.places) - 1)]
+            way = ahead - node["place"]
+            angle = np.arctan2(way[2], way[0]) + rng.normal(0, 0.7) if rng.random() < 0.8 else rng.uniform(-np.pi, np.pi)
+            rows[:, :2] = np.array([np.cos(angle), np.sin(angle)]) * (1. if rng.random() < 0.7 else rng.uniform(0.2, 1))
+            if rng.random() < 0.6:
+                start = int(rng.integers(0, max(1, count // 2)))
+                rows[start:start + int(rng.integers(1, count + 1)), 2] = 1
+            if rng.random() < 0.15:
+                rows[:int(rng.integers(1, 6)), 3] = 1
+        return rows
+
+    def run(self, seconds, health):
+        """Search until a try finishes. Returns the node before it and the controls after that node."""
+        env, start, turn = self.env, time.time(), 0
+        while time.time() - start < seconds:
+            turn += 1
+            live = [i for i, n in enumerate(self.nodes) if n["live"]]
+            top = max(self.nodes[i]["length"] for i in live)
+            near = [i for i in live if self.nodes[i]["length"] > top - 25] if turn % 4 else live
+            weight = np.array([np.exp((self.nodes[i]["length"] - top) / 8) / (1 + self.nodes[i]["visits"]) for i in near])
+            chosen = [near[i] for i in self.rng.choice(len(near), env.num_envs, p=weight / weight.sum())]
+            env.restore_many({k: self.nodes[i]["snapshot"] for k, i in enumerate(chosen)})
+            count = int(self.rng.choice([6, 12, 20, 30]))
+            tries = np.stack([self.pieces(self.nodes[i], count) for i in chosen]).astype(np.float32)
+            for i in chosen:
+                self.nodes[i]["visits"] += 1
+            length, lost = np.array([self.nodes[i]["length"] for i in chosen]), np.zeros(env.num_envs, bool)
+            for t in range(count):
+                env.step(np.ascontiguousarray(tries[:, t]))
+                for k in np.flatnonzero((env.terminated | env.truncated) & ~lost):
+                    if env.state(int(k))["success"] and env.state(int(k))["health"] >= health:
+                        return chosen[k], tries[k, :t + 1]
+                    lost[k] = True
+            places = env.observations[:, :3] * POSITION
+            for k in np.flatnonzero(~lost):
+                now = self.guide.follow(length[k], places[k])
+                if now is None or now < length[k] - 2 or env.observations[k, 13] * 8 < health - 0.01:
+                    continue
+                node = self.nodes[chosen[k]]
+                self.add(env.snapshot(int(k)), chosen[k], tries[k], now, places[k], node["steps"] + count,
+                         env.observations[k, 12] > 0.5)
+            for old in self.nodes:
+                if not old["live"] and old["snapshot"] is not None:
+                    old["snapshot"].close()
+                    old["snapshot"] = None
+            if turn % 40 == 0:
+                print(f"{time.time() - start:.0f}s: {max(n['length'] for n in self.nodes):.1f} of "
+                      f"{self.guide.length[-1]:.1f} m, {len(live)} states", flush=True)
+        return None
+
+    def controls(self, node, last):
+        parts = [last]
+        while node is not None:
+            parts.append(self.nodes[node]["piece"])
+            node = self.nodes[node]["parent"]
+        return np.concatenate(parts[::-1])
+
+
+def reroute(record, level, old_level, seconds, envs, seed, before):
+    controls = np.asarray(record["controls"], np.float32)
+    old, state, _ = play(old_level, record, controls)
+    if not state["success"]:
+        raise SystemExit("The plan does not finish on the old level either")
+    now, state, _ = play(level, record, controls)
+    if state["success"]:
+        return controls, None
+    shared = min(len(old), len(now))
+    parted = int(np.argmax(np.linalg.norm(old[:shared] - now[:shared], axis=1) > 0.01))
+    print(f"parts at control {parted} of {len(controls)}, {old[parted].round(1).tolist()}", flush=True)
+    guide = Path3(old, controls)
+    search = Search(level, record, guide, envs, seed)
+    env = search.env
+    marks = {max(1, parted - b) for b in before}
+    for i in range(max(marks)):
+        env.step(np.repeat(controls[i][None], envs, axis=0))
+        if i + 1 in marks:
+            place = env.observations[0, :3] * POSITION
+            health = env.state(0)["health"]
+            search.nodes.append(dict(snapshot=env.snapshot(0), parent=None, piece=controls[:i + 1], length=float(guide.length[i + 1]),
+                                     visits=0, steps=i + 1, live=True, place=place))
+    found = search.run(seconds, health)
+    if found is None:
+        raise SystemExit(f"nothing found: {max(n['length'] for n in search.nodes):.1f} of {guide.length[-1]:.1f} m")
+    return search.controls(*found), parted
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument("--level", type=Path)
+    parser.add_argument("--old-level", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--seconds", type=float, default=300)
+    parser.add_argument("--envs", type=int, default=256)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--before", type=int, nargs="+", default=[10, 60, 150, 300], help="controls before the two runs part")
+    args = parser.parse_args()
+    record = json.loads(args.plan.read_text(encoding="utf-8"))
+    if record["hold"] != 1 or not record.get("seed_specific"):
+        raise SystemExit("Expected a plan of one seed with one control for each step")
+    level = args.level or ROOT / record["level"]
+    controls, parted = reroute(record, level, args.old_level, args.seconds, args.envs, args.seed, args.before)
+    _, state, steps = play(level, record, controls)
+    if not state["success"] or steps != len(controls):
+        raise SystemExit("The replay from the spawn did not finish: nothing written")
+    record.update(steps=steps, controls=[[float(v) for v in row] for row in controls])
+    record["provenance"] = dict(record.get("provenance", {}), rerouted=dict(
+        tool="tools/reroute_recording.py", kept_controls_before=parted, search_seed=args.seed,
+        previous_plan_sha256=hashlib.sha256(args.plan.read_bytes()).hexdigest()))
+    args.output.write_text(json.dumps(record, separators=(",", ":")), encoding="utf-8", newline="\n")
+    print(json.dumps(dict(steps=steps, health=state["health"], deaths=state["deaths"], stars=state["stars"],
+                          collected=state["collected"])))
+
+
+if __name__ == "__main__":
+    main()

@@ -800,6 +800,16 @@ route is claimed on Linux. The star 4 seed plans of the slow and fast clocks hav
 ([fast](../benchmarks/ttc_ds_star4_fast_seed_plans_20261202.json),
 [slow](../benchmarks/ttc_ds_star4_slow_seed_plans_20261202.json)).
 
+### Plans recorded again around the solid bricks (26 December 2026)
+
+Since 23 December the bricks are solid, as in the game. Eleven star 4 plans walked through one: the eight of the stopped clock,
+the slow seeds 4 and 6 and the fast seed 5. Ten of them met the large brick of Wario at the cage first.
+[`tools/reroute_recording.py`](../tools/reroute_recording.py) recorded them again. It plays the old plan on the old and on the new level,
+starts a little before the two runs part, and searches along the old path with snapshots of the simulator. All eleven finish from
+the spawn with raw controls, eight health points and no death. The stopped clock now takes 3,823 to 3,870 controls instead of 6,673 to 6,781
+([replays](../benchmarks/ttc_ds_star4_rerouted_plans_20261226.json)). The older reports stay as the evidence of their
+archived plans on the level they saw.
+
 ### The movement states ported (4 December 2026)
 
 `player_physics.ds_motion` replaces the fitted responses with the game's own

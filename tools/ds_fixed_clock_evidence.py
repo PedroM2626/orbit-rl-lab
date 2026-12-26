@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import zipfile
 
-from ds_pound_evidence import level_before_ground_pound
+from ds_pound_evidence import level_before_ground_pound, level_before_solid_bricks
 
 REPORT = "benchmarks/ds_fixed_clocks_20261202.json"
 ACTORS = ("hand", "cube", "pendulum", "plunger")
@@ -51,13 +51,20 @@ def replaced_route(root, clock, archived, current):
     """A route searched again because this step moved the mechanisms of its clock.
 
     The older proof then stands for its archived route on the level it saw. The stopped clock was not
-    touched, so its routes must stay the archived ones.
+    touched, so its routes must stay the archived ones, except those that walked through a brick and were
+    recorded again when the bricks became solid.
     """
-    if clock not in ("slow", "fast") or archived["controls"] == current["controls"]:
+    if archived["controls"] == current["controls"]:
         return False
     root = Path(root)
-    level = level_before_ground_pound(root, json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8")))
     kept = ("variant", "character", "simulation_seed", "required_collected", "required_activated_switches")
+    if clock not in ("slow", "fast") and "rerouted" not in current.get("provenance", {}):
+        return False
+    level = json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8"))
+    if "rerouted" in current.get("provenance", {}):
+        return (level_before_solid_bricks(level) is not level
+                and all(archived.get(key) == current.get(key) for key in kept))
+    level = level_before_ground_pound(root, level)
     return (level_before_fixed_clocks(root, level) != level
             and all(archived.get(key) == current.get(key) for key in kept))
 

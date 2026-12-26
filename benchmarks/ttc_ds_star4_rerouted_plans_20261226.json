@@ -1,0 +1,380 @@
+{
+ "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
+ "created_utc": "2026-12-26T15:34:17.664345+00:00",
+ "full_start": true,
+ "training_data": false,
+ "original_game_equivalence": false,
+ "reason": "The bricks of the level are solid since 23 December 2026, as in the game. These eleven plans walked through one, most of them through the large one of Wario at the cage.",
+ "method_limits": "Privileged snapshot search along the older plan, one per environment seed. Each replay here starts at the spawn, with raw controls and no corrections.",
+ "tool": "tools/reroute_recording.py",
+ "replaces": [
+  "benchmarks/ttc_ds_star4_fast_seed_plans_20261202.json",
+  "benchmarks/ttc_ds_star4_slow_seed_plans_20261202.json",
+  "benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json"
+ ],
+ "results": [
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_stopped_seed0.json",
+   "sequence_sha256": "59aa0913b8dd36f8a82df1c9c9ee77910d48d9b166ea4ecec5fb8de083310b49",
+   "sequence_semantic_sha256": "cca945891697742e54e4c8ddf8be6cbcb5b0e6249dd57c16c78715abd20abd11",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_stopped",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 0,
+     "success": true,
+     "steps": 3870,
+     "stars": 1,
+     "position": [
+      22.710416793823242,
+      71.80884552001953,
+      22.385295867919922
+     ],
+     "return": 29.407534759957343
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_stopped_seed1.json",
+   "sequence_sha256": "1ef509ab2e0356d87166228043a9fe2af2398e0ab8a62bd4a6fb38aa4a05a911",
+   "sequence_semantic_sha256": "505425a1d18e9556db0cdf30c98cafc7ed2df9368b185cac3c73d134c235af94",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_stopped",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 1,
+     "success": true,
+     "steps": 3850,
+     "stars": 1,
+     "position": [
+      22.164974212646484,
+      71.82423400878906,
+      23.81095314025879
+     ],
+     "return": 29.447364917956293
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_stopped_seed2.json",
+   "sequence_sha256": "ddb536eea18cb075158ac46f00a7272d9133b85d6c0631cdc44d6cc007bc0f64",
+   "sequence_semantic_sha256": "854e25677ed9af2ec74d7d91d26d2906411f0ce2d2c65c89e10ad3733311b41a",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_stopped",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 2,
+     "success": true,
+     "steps": 3823,
+     "stars": 1,
+     "position": [
+      22.998292922973633,
+      71.08926391601562,
+      22.212064743041992
+     ],
+     "return": 29.50121102691628
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_stopped_seed3.json",
+   "sequence_sha256": "14d6d7d7705db8dee97247a1bf874abcdaaef923de3caad5b81b186a709051d8",
+   "sequence_semantic_sha256": "cd9ec489e3c3404bf2224ea087777ec8185b77932293a2851f4059d8c9e4db84",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_stopped",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 3,
+     "success": true,
+     "steps": 3833,
+     "stars": 1,
+     "position": [
+      23.383563995361328,
+      71.0676498413086,
+      22.137779235839844
+     ],
+     "return": 29.48139069287572
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_stopped_seed4.json",
+   "sequence_sha256": "28ab766ab0eeeb84bb784c1799feb61f0ee5264332399fabaa7c71381430de8f",
+   "sequence_semantic_sha256": "6bd434abfed0a666179bfba975084d756c666046482e04abc3325c3a029c0f83",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_stopped",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 4,
+     "success": true,
+     "steps": 3828,
+     "stars": 1,
+     "position": [
+      22.425281524658203,
+      71.16233825683594,
+      22.60938262939453
+     ],
+     "return": 29.491279504378326
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_stopped_seed5.json",
+   "sequence_sha256": "10e0dd3e3f45169255b913e016ebecdedd5d8316451b8e384ee98096817de6e6",
+   "sequence_semantic_sha256": "368339d3a56c3e18b1f9841818f658d5dda7a9485ecf7240f58756bcd646dd41",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_stopped",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 5,
+     "success": true,
+     "steps": 3868,
+     "stars": 1,
+     "position": [
+      22.939476013183594,
+      71.30065155029297,
+      22.21038246154785
+     ],
+     "return": 29.411500802030787
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_stopped_seed6.json",
+   "sequence_sha256": "0bacb4d094caca3f955a6a959b4d21ae5bf2ca55e02ad606a66fbfb2ff719f39",
+   "sequence_semantic_sha256": "24a0bc00724bfde3f6e188e1dbf8105cc250fdd3d3804645adbbb07abdd9aaea",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_stopped",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 6,
+     "success": true,
+     "steps": 3830,
+     "stars": 1,
+     "position": [
+      22.922651290893555,
+      70.83885955810547,
+      22.367219924926758
+     ],
+     "return": 29.487567310687155
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_stopped_seed7.json",
+   "sequence_sha256": "c6911f018de456e5e0c623785e5d55399410632290f975c370ef1fc11d2be1d2",
+   "sequence_semantic_sha256": "7431345b1e4aa949d2ee785493b4d41e122c750f7657095f8799a88399a09624",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_stopped",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 7,
+     "success": true,
+     "steps": 3829,
+     "stars": 1,
+     "position": [
+      22.98542022705078,
+      71.59318542480469,
+      22.18655014038086
+     ],
+     "return": 29.48942572728265
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed4.json",
+   "sequence_sha256": "a09f6ed8f08be515cd76c36b74b471ec4c0c4393821f2e4d42759f16b35463e8",
+   "sequence_semantic_sha256": "165fca80d7f67673f17112a4807389109af4efd79ec5eff60fc38f5503d3b193",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_slow",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 4,
+     "success": true,
+     "steps": 3688,
+     "stars": 1,
+     "position": [
+      22.78071403503418,
+      71.76651000976562,
+      22.294727325439453
+     ],
+     "return": 29.871007087058388
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed6.json",
+   "sequence_sha256": "659a606eb8e8939dfa2ea84c02ccfec8db326b56c027056227325e2e69b49eb7",
+   "sequence_semantic_sha256": "cccb103a91d8a47b981a3cb0765306eec031e07c9ccc2a2e168e775363f2fda1",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_slow",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 6,
+     "success": true,
+     "steps": 2442,
+     "stars": 1,
+     "position": [
+      22.38656234741211,
+      70.93461608886719,
+      22.799203872680664
+     ],
+     "return": 32.263523868867196
+    }
+   ]
+  },
+  {
+   "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed5.json",
+   "sequence_sha256": "da54d277fdb80518b795e78967da37c5f4d774f73de07605d2e6c1a8ab606d3b",
+   "sequence_semantic_sha256": "28c93a5d69946a99235e9b299be22952027a8f50b254d43a93d76aff1627e963",
+   "level": "levels/ttc_ds_original.json",
+   "level_sha256": "7e2d98f164b9ffa870a945bc962570d7f6c055d56c3a1e60250179985b4a59af",
+   "level_semantic_sha256": "9aeaca02fca3c4f3d451667678ce99b1c802965f7c82aca66185b4bf28670fb4",
+   "variant": "star_4_fast",
+   "character": "luigi",
+   "secondary_nozzle": null,
+   "preset": "continuous",
+   "action_dim": 5,
+   "hold": 1,
+   "episodes": 1,
+   "successes": 1,
+   "expected_steps_match": true,
+   "native_library": "mario_rl.dll",
+   "native_sha256": "7c1290c8dc8007f68b39ed7ae6a531be95519074e02b3a6d570c3505320f581a",
+   "results": [
+    {
+     "seed": 5,
+     "success": true,
+     "steps": 2520,
+     "stars": 1,
+     "position": [
+      22.818593978881836,
+      71.7358169555664,
+      22.306034088134766
+     ],
+     "return": 32.0076976561686
+    }
+   ]
+  }
+ ]
+}

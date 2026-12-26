@@ -17,6 +17,17 @@ DS_STAR4_CURRENT_REPORTS = (
     "benchmarks/ttc_ds_star4_slow_seed_plans_20261202.json",
     "benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json",
 )
+# Eleven of them walked through a brick and were recorded again on 26 December, when the bricks had become solid.
+DS_STAR4_REROUTED_REPORT = "benchmarks/ttc_ds_star4_rerouted_plans_20261226.json"
+
+
+def current_rows(root, rows):
+    """The rows of a report, with the plans that were recorded again in the place of their older ones."""
+    path = Path(root) / DS_STAR4_REROUTED_REPORT
+    if not path.is_file():
+        return rows
+    newer = {row["sequence"]: row for row in json.loads(path.read_text(encoding="utf-8"))["results"]}
+    return [newer.get(row["sequence"], row) for row in rows]
 
 
 def semantic(value):

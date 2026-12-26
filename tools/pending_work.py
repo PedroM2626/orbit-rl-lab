@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 
 from audit_docs import DS_RANDOM_REPORTS, N64_RANDOM_REPORTS, replay_errors, semantic_hash
-from ds_star4_evidence import DS_STAR4_CURRENT_REPORTS
+from ds_star4_evidence import DS_STAR4_CURRENT_REPORTS, current_rows
 from verify_collections import evidence_errors as collection_errors
 from verify_inspections import evidence_errors as inspection_errors
 
@@ -68,7 +68,7 @@ def evidence_index(root, reports):
             if not groups or any(len(seeds) != len(required) or set(seeds) != set(required) for seeds in groups.values()):
                 errors.append(f"Incomplete required seed coverage: {filename}")
                 continue
-        for row in document["results"]:
+        for row in current_rows(root, document["results"]):
             failures = replay_errors(root, [row])
             if kind == "fixed_recording" and row["episodes"] < 8:
                 failures.append(

@@ -60,6 +60,7 @@ class DSLaterStepsEvidence(unittest.TestCase):
         new = {**old, "controls": [[1]]}
         self.assertTrue(fixed.replaced_route(ROOT, "slow", old, new))
         self.assertFalse(fixed.replaced_route(ROOT, "stopped", old, new))
+        self.assertTrue(fixed.replaced_route(ROOT, "stopped", old, {**new, "provenance": {"rerouted": {}}}))
         self.assertFalse(fixed.replaced_route(ROOT, "slow", old, old))
         self.assertFalse(fixed.replaced_route(ROOT, "slow", old, {**new, "variant": "star_2_fast"}))
 
