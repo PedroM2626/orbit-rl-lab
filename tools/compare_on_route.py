@@ -31,7 +31,29 @@ from mario_rl.rollout import Progress, eight_way, keep_jump  # noqa: E402
 
 VALUE = ("qrdqn", "iqn", "rainbow", "btr_smg_ds", "btr_official")
 ARMS = ("ppo", "qrdqn", "iqn", "btr_smg_ds", "btr_official")
+# BTR is an IQN with several changes at once. These arms change one thing, to find which of them matters.
+CAUSES = ("iqn:munchausen", "iqn:noisy", "iqn:layer_norm", "btr_smg_ds:shared", "btr_smg_ds:lr=1e-4",
+          "btr_smg_ds:lr=1e-4+ratio=2")
 REPEAT = 2
+
+
+def parse_arm(name):
+    """`algorithm:change+change` as the algorithm and its changes; `lr` is a rate and `ratio` multiplies the updates."""
+    algo, _, rest = name.partition(":")
+    changes = {}
+    for part in filter(None, rest.split("+")):
+        key, given, number = part.partition("=")
+        changes[key] = float(number) if given else True
+    allowed = {"lr": float}
+    if algo in VALUE:
+        allowed["ratio"] = float
+    if algo == "iqn":
+        allowed.update(munchausen=bool, noisy=bool, layer_norm=bool)
+    if "btr" in algo or algo == "rainbow" or changes.get("noisy"):
+        allowed["shared"] = bool
+    if algo not in ("ppo", *VALUE) or any(type(v) is not allowed.get(k) for k, v in changes.items()):
+        raise ValueError(f"unknown arm {name}")
+    return algo, changes
 
 
 def n_step(rewards, done, gamma, n):
@@ -84,9 +106,9 @@ class Replay:
 class Ppo:
     chunk, envs = 32, 2048
 
-    def __init__(self, actions, args, device):
+    def __init__(self, actions, args, device, lr=None):
         self.net = sun.Policy(sun.FEATURE_DIM, actions, args.hidden).to(device)
-        self.opt = torch.optim.Adam(self.net.parameters(), lr=args.lr, eps=1e-5)
+        self.opt = torch.optim.Adam(self.net.parameters(), lr=lr or args.lr, eps=1e-5)
         self.gamma, self.epochs, self.minibatch, self.updates = args.gamma, 3, 8192, 0
 
     @torch.no_grad()
@@ -117,13 +139,14 @@ class Ppo:
 class Value:
     chunk, envs = 16, 512
 
-    def __init__(self, algo, actions, args, device, shared=False):
-        self.learner = DistributionalRLLearner(algo, sun.FEATURE_DIM, actions, args.hidden, args.lr, args.gamma, device)
+    def __init__(self, algo, actions, args, device, shared=False, lr=None, ratio=1.0, **parts):
+        self.learner = DistributionalRLLearner(algo, sun.FEATURE_DIM, actions, args.hidden, lr or args.lr, args.gamma,
+                                               device, **parts)
         # The network of IQN is that of BTR without noisy layers, so its class does not tell which one explores by noise.
-        self.net, self.noisy, self.shared = self.learner.net, algo not in ("qrdqn", "iqn"), shared
+        self.net, self.noisy, self.shared = self.learner.net, algo not in ("qrdqn", "iqn") or bool(parts.get("noisy")), shared
         # Running statistics of the inputs, in the same units as those of PPO.
         self.scale = sun.Policy(sun.FEATURE_DIM, 1, 1).to(device)
-        self.replay, self.batch, self.ratio = Replay(args.replay, sun.FEATURE_DIM, device), 256, args.replay_ratio
+        self.replay, self.batch, self.ratio = Replay(args.replay, sun.FEATURE_DIM, device), 256, ratio * args.replay_ratio
         self.gamma, self.actions, self.owed, self.updates, self.warm = args.gamma, actions, 0.0, 0, args.warmup
 
     def inputs(self, x):
@@ -240,13 +263,13 @@ def judge(learner, args, starts, seed, greedy, device):
 
 def run(arm, seed, args, device):
     from mario_rl.route_training import RouteStarts
-    algo, _, option = arm.partition(":")
+    algo, changes = parse_arm(arm)
     torch.manual_seed(seed)
     np.random.seed(seed)
     n = args.envs or (Ppo if algo == "ppo" else Value).envs
     player = Player(args, n, seed, device)
     env, actions = player.env, len(player.first)
-    learner = Ppo(actions, args, device) if algo == "ppo" else Value(algo, actions, args, device, option == "shared")
+    learner = Ppo(actions, args, device, **changes) if algo == "ppo" else Value(algo, actions, args, device, **changes)
     chunk = learner.chunk
     route = RouteStarts(env, args.route, num_anchors=args.anchors, standing=3, seed=seed, ahead=args.ahead,
                         radius=args.radius, stray_m=args.stray, stall_decisions=args.stall, pay=args.pay,
@@ -340,7 +363,7 @@ def main(argv=None):
     p.add_argument("--variant", default="")
     p.add_argument("--route", type=Path)
     p.add_argument("--library")
-    p.add_argument("--arms", nargs="+", default=list(ARMS), help="`btr_smg_ds:shared` has one noise for all environments")
+    p.add_argument("--arms", nargs="+", default=list(ARMS), help="algorithm:change+change; `causes` stands for the arms that change one thing")
     p.add_argument("--seeds", type=int, default=5)
     p.add_argument("--starts", choices=("route", "spawn"), default="route")
     p.add_argument("--controls", type=float, default=1e7)
@@ -370,10 +393,12 @@ def main(argv=None):
         return 0
     if not args.level or not args.route:
         p.error("a comparison needs --level and --route")
+    args.arms = [arm for name in args.arms for arm in (CAUSES if name == "causes" else (name,))]
     for arm in args.arms:
-        algo, _, option = arm.partition(":")
-        if algo not in ("ppo", *VALUE) or option not in ("", "shared") or (option and "btr" not in algo):
-            p.error(f"unknown arm {arm}")
+        try:
+            parse_arm(arm)
+        except ValueError as error:
+            p.error(str(error))
     sun.MASK, sun.MASK_CLOCK, sun.AIR_CROUCH_MASK = False, True, False
     device = torch.device(args.device, 0) if args.device == "cuda" else torch.device(args.device)
     level = json.loads(args.level.read_text(encoding="utf-8"))

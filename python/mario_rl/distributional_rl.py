@@ -321,7 +321,12 @@ class DistributionalRLLearner:
         lr: float = 3e-4,
         gamma: float = 0.99,
         device: torch.device | str = "cpu",
+        munchausen: bool = False,
+        noisy: bool = False,
+        layer_norm: bool = False,
     ):
+        if (munchausen or noisy or layer_norm) and algo != "iqn":
+            raise ValueError("a part of BTR can only be added to iqn")
         self.algo = algo
         self.num_actions = num_actions
         self.gamma = gamma
@@ -340,9 +345,9 @@ class DistributionalRLLearner:
             self.register_taus = ((torch.arange(self.num_taus, device=self.device, dtype=torch.float32) + 0.5) / self.num_taus)
         elif algo == "iqn":
             self.num_taus = 16
-            self.net = _IQNDuelingNet(obs_dim, num_actions, hidden, noisy=False, spectral_norm=False, layer_norm=False).to(self.device)
+            self.net = _IQNDuelingNet(obs_dim, num_actions, hidden, noisy=noisy, spectral_norm=False, layer_norm=layer_norm).to(self.device)
             self.opt = torch.optim.Adam(self.net.parameters(), lr=lr)
-            self.use_munchausen = False
+            self.use_munchausen = munchausen
             self.double_q = True
             self.hard_replace = 0
             self.ema_tau = 0.01

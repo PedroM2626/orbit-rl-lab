@@ -93,14 +93,15 @@ def test_a_report_compares_at_equal_controls_and_at_equal_time(tmp_path):
     assert arms["iqn"]["reach_greedy_at_equal_seconds"][0] == 0.1
 
 
-@pytest.mark.parametrize("arm", ["ppo", *compare.VALUE])
+@pytest.mark.parametrize("arm", ["ppo", *compare.VALUE, "iqn:munchausen", "iqn:noisy", "iqn:layer_norm"])
 def test_every_learner_solves_a_task_whose_answer_is_known(arm):
     """The right action is named by the inputs and pays 1; an episode lasts two decisions."""
     from types import SimpleNamespace
     torch.manual_seed(4)
     args = SimpleNamespace(hidden=64, lr=1e-3, gamma=0.9, replay=20_000, replay_ratio=4.0, warmup=1000)
     device, envs, wide = torch.device("cpu"), 64, compare.sun.FEATURE_DIM
-    learner = compare.Ppo(4, args, device) if arm == "ppo" else compare.Value(arm, 4, args, device)
+    algo, changes = compare.parse_arm(arm)
+    learner = compare.Ppo(4, args, device) if arm == "ppo" else compare.Value(algo, 4, args, device, **changes)
     learner.minibatch, learner.chunk = 256, 16
     best = lambda x: x[..., :4].argmax(-1)  # noqa: E731
     for _ in range(200 if arm == "ppo" else 45):
@@ -112,3 +113,34 @@ def test_every_learner_solves_a_task_whose_answer_is_known(arm):
         assert len(set(learner.act(torch.ones(256, wide)).tolist())) > 1
     x = torch.randn(2000, wide)
     assert float((learner.act(x, greedy=True) == best(x)).float().mean()) > 0.6  # a guess gives 0.25
+
+
+def test_each_arm_changes_only_what_its_name_says():
+    from types import SimpleNamespace
+    args = SimpleNamespace(hidden=16, lr=3e-4, gamma=0.9, replay=100, replay_ratio=1.0, warmup=1)
+
+    def traits(arm):
+        algo, changes = compare.parse_arm(arm)
+        value = compare.Value(algo, 4, args, torch.device("cpu"), **changes)
+        inner, kinds = value.learner, [type(m).__name__ for m in value.net.modules()]
+        return dict(munchausen=inner.use_munchausen, noisy="FactorizedNoisyLinear" in kinds, by_noise=value.noisy,
+                    layer_norm="LayerNorm" in kinds, lr=inner.opt.param_groups[0]["lr"], ratio=value.ratio,
+                    shared=value.shared, optimizer=type(inner.opt).__name__, taus=inner.num_taus, ema=inner.ema_tau,
+                    double=inner.double_q, sigma=inner.sigma_min)
+
+    def change(arm, base):
+        new, old = traits(arm), traits(base)
+        return {k: new[k] for k in new if new[k] != old[k]}
+
+    assert change("iqn:munchausen", "iqn") == {"munchausen": True}
+    assert change("iqn:noisy", "iqn") == {"noisy": True, "by_noise": True}
+    assert change("iqn:layer_norm", "iqn") == {"layer_norm": True}
+    assert change("btr_smg_ds:shared", "btr_smg_ds") == {"shared": True}
+    assert change("btr_smg_ds:lr=1e-4", "btr_smg_ds") == {"lr": 1e-4}
+    assert change("btr_smg_ds:lr=1e-4+ratio=2", "btr_smg_ds") == {"lr": 1e-4, "ratio": 2.0}
+
+
+@pytest.mark.parametrize("arm", ["dqn", "ppo:shared", "ppo:ratio=2", "qrdqn:noisy", "iqn:shared", "iqn:lr", "iqn:noisy=1"])
+def test_an_arm_that_does_not_exist_is_refused(arm):
+    with pytest.raises(ValueError):
+        compare.parse_arm(arm)

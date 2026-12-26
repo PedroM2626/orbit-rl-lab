@@ -694,8 +694,23 @@ conditions in which this project trains policies for retail courses: the same si
 rewards, discount and starts all along a recorded route. Each run spends both a budget of controls and one of
 training time, and the report gives both comparisons with intervals over the seeds. `btr_smg_ds:shared` keeps the
 old noise, to measure what the correction is worth. PPO keeps 2,048 environments and the others 512.
+
+Equal conditions tell which algorithm does better, not why. BTR is an IQN with several changes at once, so
+`--arms causes` adds arms that change one thing:
+
+| Arm | Question |
+|---|---|
+| `iqn:munchausen` | What do the Munchausen rewards do to IQN? |
+| `iqn:noisy` | What does exploring by noise, each environment by itself, do instead of random actions? |
+| `iqn:layer_norm` | What does the normalization of BTR do? |
+| `btr_smg_ds:shared` | What did the shared noise cost BTR? |
+| `btr_smg_ds:lr=1e-4` | Is 3e-4, the rate of every other arm, too high for BTR? |
+| `btr_smg_ds:lr=1e-4+ratio=2` | Does BTR need more updates for each control? |
+
+The optimizer, the pace of the target network and the noise floor of BTR are not separated, nor are the quantiles and the
+size of the network of QR-DQN. One seed only shows whether the budget is enough; it does not rank the arms.
 **The comparison has not been run**: so far only short checks on the processor show that every arm works.
 
 ```powershell
-python tools/compare_on_route.py runs/compare_twisty --level LEVEL --variant V --route ROUTE --seeds 5 --controls 1e7 --seconds 600
+python tools/compare_on_route.py runs/compare_twisty --level LEVEL --variant V --route ROUTE --arms ppo qrdqn iqn btr_smg_ds btr_official causes --seeds 5 --controls 1e7 --seconds 600
 ```
