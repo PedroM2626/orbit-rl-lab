@@ -810,6 +810,12 @@ the spawn with raw controls, eight health points and no death. The stopped clock
 ([replays](../benchmarks/ttc_ds_star4_rerouted_plans_20261226.json)). The older reports stay as the evidence of their
 archived plans on the level they saw.
 
+Fifteen more followed the same day: star 4 on the random clock with seeds 0, 1, 5 and 7, and all eleven plans of star 5. The star 5 room has one opening,
+and the brick that only Wario breaks fills it. The older plans walked through that brick. Its walls have the collision type that lets Vanish Luigi pass,
+so the new plans take the Power Flower from the block below, climb and walk through the wall. This way in was not checked in the original game. All fifteen
+finish from the spawn with raw controls, eight health points and no death; the three star 5 plans of the fixed clocks do so with eight seeds
+([replays](../benchmarks/ttc_ds_star4_star5_rerouted_plans_20261226.json)).
+
 ### The movement states ported (4 December 2026)
 
 `player_physics.ds_motion` replaces the fitted responses with the game's own

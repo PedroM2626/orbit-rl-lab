@@ -186,11 +186,11 @@ def evidence_facts(root):
     random_count = 0
     ds_seed_count = 0
     if retail_present:
-        errors.extend(replay_errors(root, report["results"]))
+        errors.extend(replay_errors(root, current_rows(root, report["results"])))
         for filename in N64_RANDOM_REPORTS + DS_RANDOM_REPORTS:
             random_report = json.loads((root / filename).read_text(encoding="utf8"))
             random_rows = random_report["results"]
-            errors.extend(replay_errors(root, random_rows))
+            errors.extend(replay_errors(root, current_rows(root, random_rows)))
             if random_report.get("full_start") is not True:
                 errors.append(
                     f"N64 random-clock report lacks full-start evidence: {filename}"

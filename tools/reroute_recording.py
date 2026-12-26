@@ -23,14 +23,15 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv  # noqa: E402
+from mario_rl.replay import ReplayController  # noqa: E402
 
 POSITION, SPEED = 50., 20.  # scales of the observation
 
 
-def play(level, record, controls, stop=None):
+def play(level, record, controls, stop=None, seed=None):
     """Positions after each control (the spawn first), the last state, and how many controls were played."""
     with BatchEnv(str(level), variant=record["variant"], character=record.get("character"), num_envs=1,
-                  seed=record["simulation_seed"]) as env:
+                  seed=record.get("simulation_seed", 0) if seed is None else seed) as env:
         places = [env.observations[0, :3] * POSITION]
         for i, control in enumerate(controls[:stop]):
             env.step(control[None])
@@ -38,6 +39,20 @@ def play(level, record, controls, stop=None):
             if env.terminated[0] or env.truncated[0]:
                 break
         return np.array(places), env.state(0), len(places) - 1
+
+
+def corrected(level, record, trace):
+    """The controls of a plan that finishes only with the corrections of its feedback trace."""
+    controller, applied = ReplayController(trace), []
+    with BatchEnv(str(level), variant=record["variant"], character=record.get("character"), num_envs=1,
+                  seed=record.get("simulation_seed", 0)) as env:
+        for step in range(len(controller.controls) + 90):
+            applied.append(np.array(controller.action(step, env.observations[0], env=env), np.float32))
+            env.step(applied[-1][None])
+            if env.terminated[0] or env.truncated[0]:
+                break
+    controller.close()
+    return np.array(applied)
 
 
 class Path3:
@@ -63,9 +78,10 @@ class Path3:
 class Search:
     def __init__(self, level, record, guide, envs=256, seed=0, cell=0.7):
         self.env = BatchEnv(str(level), variant=record["variant"], character=record.get("character"), num_envs=envs,
-                            seed=record["simulation_seed"])
-        self.env.reset(seed=record["simulation_seed"])
+                            seed=record.get("simulation_seed", 0))
+        self.env.reset(seed=record.get("simulation_seed", 0))
         self.guide, self.rng, self.cell = guide, np.random.default_rng(seed), cell
+        self.powered_after = None  # length of the guide from which a power-up has to be on
         self.nodes, self.cells = [], {}  # node: snapshot, parent, piece of controls, length, visits, steps, place
 
     def add(self, snapshot, parent, piece, length, place, steps, grounded):
@@ -130,6 +146,9 @@ class Search:
                 now = self.guide.follow(length[k], places[k])
                 if now is None or now < length[k] - 2 or env.observations[k, 13] * 8 < health - 0.01:
                     continue
+                if (self.powered_after is not None and now > self.powered_after
+                        and env.state(int(k))["avatar"]["power"] in (None, "none")):
+                    continue
                 node = self.nodes[chosen[k]]
                 self.add(env.snapshot(int(k)), chosen[k], tries[k], now, places[k], node["steps"] + count,
                          env.observations[k, 12] > 0.5)
@@ -150,9 +169,16 @@ class Search:
         return np.concatenate(parts[::-1])
 
 
-def reroute(record, level, old_level, seconds, envs, seed, before):
+def reroute(record, level, old_level, seconds, envs, seed, before, trace=None):
     controls = np.asarray(record["controls"], np.float32)
     old, state, _ = play(old_level, record, controls)
+    if not state["success"] and trace is not None and trace.is_file():
+        controls = corrected(old_level, record, trace)
+        old, state, _ = play(old_level, record, controls)
+        if not state["success"]:  # the run that was recorded still tells the way
+            with np.load(trace, allow_pickle=False) as saved:
+                old, controls = saved["observations"][:, :3] * POSITION, saved["controls"].astype(np.float32)
+            state = dict(success=True)
     if not state["success"]:
         raise SystemExit("The plan does not finish on the old level either")
     now, state, _ = play(level, record, controls)
@@ -178,6 +204,77 @@ def reroute(record, level, old_level, seconds, envs, seed, before):
     return search.controls(*found), parted
 
 
+def power_moment(level, record, controls):
+    """The control after which a power-up is on, when these controls are played in the variant of `record`."""
+    with BatchEnv(str(level), variant=record["variant"], character=record.get("character"), num_envs=1,
+                  seed=record.get("simulation_seed", 0)) as env:
+        for i, control in enumerate(controls):
+            env.step(control[None])
+            if i % 4 == 3 and env.state(0)["avatar"]["power"] not in (None, "none"):
+                return i + 1
+            if env.terminated[0] or env.truncated[0]:
+                break
+    raise SystemExit("The other plan takes no power-up")
+
+
+def climb_of_old_plan(record, level, old_level, here):
+    """From near `here` up along the old plan, then straight to the star."""
+    variants = json.loads(Path(level).read_text(encoding="utf-8"))
+    goal = next(v["goal_star"] for v in variants["variants"] if v["id"] == record["variant"])
+    star = np.array(next(c["position"] for c in variants["collectibles"] if c["id"] == goal), float)
+    controls = np.asarray(record["controls"], np.float32)
+    old, state, _ = play(old_level, record, controls)
+    if not state["success"]:
+        raise SystemExit("The plan does not finish on the old level either")
+    top = int(np.argmax((old[:, 1] > star[1] - 2) & (np.linalg.norm(old - star, axis=1) < 9)))
+    low = int(np.argmin(np.linalg.norm(old[:top] - here, axis=1)))
+    line = np.linspace(old[top], star, 60)
+    way = (star - old[top])[[0, 2]]
+    walk = np.zeros((60, controls.shape[1]), np.float32)
+    walk[:, :2] = way / np.linalg.norm(way)
+    return Path3(np.concatenate([here[None], old[low:top], line]), np.concatenate([controls[low:top], walk]))
+
+
+def through_walls(record, other, other_trace, level, old_level, seconds, envs, seed, climb=None, before=(0, 6, 12, 30, 60)):
+    """Reach the star through walls that a power-up opens, when its old way in is shut.
+
+    `other` is a plan of the same clock that takes the power-up. From there the guide is the climb of the old plan and then the
+    straight line to the star, or the end of `climb`, a plan of another clock that has done it already."""
+    first = np.asarray(other["controls"], np.float32)
+    try:
+        taken = power_moment(level, record, first)
+    except SystemExit:
+        first = corrected(level, other, other_trace)
+        taken = power_moment(level, record, first)
+    first = first[:taken]
+    way = play(level, record, first)[0]
+    here = way[-1]
+    if climb is not None:
+        after = np.asarray(climb["controls"], np.float32)
+        start = power_moment(level, climb, after)
+        places = play(level, climb, after)[0]
+        guide = Path3(np.concatenate([here[None], places[start:]]), np.concatenate([after[start:], after[-1:]]))
+    else:
+        guide = climb_of_old_plan(record, level, old_level, here)
+    # The other plan may take the power-up in a leap that cannot be saved, so the search starts a little before it.
+    early = max(before)
+    guide = Path3(np.concatenate([way[-1 - early:], guide.places[1:]]), np.concatenate([first[-early:], guide.controls]))
+    search = Search(level, record, guide, envs, seed)
+    search.powered_after = float(guide.length[early]) + 3
+    for i, control in enumerate(first):
+        search.env.step(np.repeat(control[None], envs, axis=0))
+        if taken - i - 1 in before:
+            at = early - (taken - i - 1)
+            search.nodes.append(dict(snapshot=search.env.snapshot(0), parent=None, piece=first[:i + 1], visits=0, steps=i + 1,
+                                     length=float(guide.length[at]), live=True, place=guide.places[at]))
+    health = search.env.state(0)["health"]
+    print(f"power-up at control {taken}, {here.round(1).tolist()}", flush=True)
+    found = search.run(seconds, health)
+    if found is None:
+        raise SystemExit(f"nothing found: {max(n['length'] for n in search.nodes):.1f} of {guide.length[-1]:.1f} m")
+    return search.controls(*found), taken - early
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("plan", type=Path)
@@ -188,16 +285,30 @@ def main():
     parser.add_argument("--envs", type=int, default=256)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--before", type=int, nargs="+", default=[10, 60, 150, 300], help="controls before the two runs part")
+    parser.add_argument("--power-from", type=Path, help="a plan that takes the power-up which opens the walls of the star")
+    parser.add_argument("--climb-from", type=Path, help="with --power-from: a finished plan whose last part shows the way")
     args = parser.parse_args()
     record = json.loads(args.plan.read_text(encoding="utf-8"))
-    if record["hold"] != 1 or not record.get("seed_specific"):
-        raise SystemExit("Expected a plan of one seed with one control for each step")
+    if record["hold"] != 1 or "controls" not in record:
+        raise SystemExit("Expected a plan with one control for each step")
     level = args.level or ROOT / record["level"]
-    controls, parted = reroute(record, level, args.old_level, args.seconds, args.envs, args.seed, args.before)
-    _, state, steps = play(level, record, controls)
-    if not state["success"] or steps != len(controls):
-        raise SystemExit("The replay from the spawn did not finish: nothing written")
+    if args.power_from:
+        other = json.loads(args.power_from.read_text(encoding="utf-8"))
+        controls, parted = through_walls(record, other, args.power_from.with_suffix(".npz"), level, args.old_level, args.seconds,
+                                         args.envs, args.seed,
+                                         json.loads(args.climb_from.read_text(encoding="utf-8")) if args.climb_from else None)
+    else:
+        controls, parted = reroute(record, level, args.old_level, args.seconds, args.envs, args.seed, args.before,
+                                   args.plan.with_suffix(".npz"))
+    # A plan that is not for one seed has to finish with each of eight.
+    seeds = [record["simulation_seed"]] if record.get("seed_specific") else range(8)
+    for seed in seeds:
+        _, state, steps = play(level, record, controls, seed=seed)
+        if not state["success"] or steps != len(controls):
+            raise SystemExit(f"The replay of seed {seed} from the spawn did not finish: nothing written")
     record.update(steps=steps, controls=[[float(v) for v in row] for row in controls])
+    if args.power_from:
+        record["expected_power"] = state["avatar"]["power"]
     record["provenance"] = dict(record.get("provenance", {}), rerouted=dict(
         tool="tools/reroute_recording.py", kept_controls_before=parted, search_seed=args.seed,
         previous_plan_sha256=hashlib.sha256(args.plan.read_bytes()).hexdigest()))
