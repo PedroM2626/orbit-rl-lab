@@ -1,0 +1,85 @@
+{
+ "date": "2026-12-25",
+ "course": "supreme_challenge_original (main), simulator only",
+ "device": "CPU library with the rules of commit 2bf141e; no GPU, no training",
+ "route_before": {
+  "controls": 15545,
+  "reaches_star": true,
+  "hits_at_controls": [
+   1971,
+   2070,
+   2336,
+   3431,
+   6523,
+   7226,
+   7474
+  ],
+  "origin": "found by the policy's own sampled actions during exploration"
+ },
+ "route_after": {
+  "controls": 14892,
+  "parts": 9,
+  "hits": 0,
+  "largest_join_gap_m": 0.95,
+  "last_part_reaches_star": true,
+  "note": "parts meet at one place at different times, so this is a set of training starts and places, not one continuous run from spawn to star",
+  "stretches": [
+   {
+    "from": 1320,
+    "to": 2188,
+    "clean_controls": 686
+   },
+   {
+    "from": 2190,
+    "to": 2468,
+    "clean_controls": 222
+   },
+   {
+    "from": 3005,
+    "to": 3470,
+    "clean_controls": 363
+   },
+   {
+    "from": 6370,
+    "to": 7823,
+    "clean_controls": 1140,
+    "guide": "places and controls of the clean Center route on the other side of the cylinder; the old way touched its lava wall twice"
+   }
+  ]
+ },
+ "rounding": {
+  "libraries_that_finish_the_old_route": "including commit 2bf141e",
+  "libraries_that_die": "others with the same rules part from it at control 11051 and die at 11791",
+  "reading": "probably compiler rounding: both kinds of build were made on 22 December within minutes of each other"
+ },
+ "old_network": {
+  "checkpoint": "supreme_clean_replay_v2, reverse curriculum stage 155 and 180",
+  "sampled_runs_per_start": 64,
+  "stars_stage_155": {
+   "12077": 0,
+   "14400": 0,
+   "15000": 24,
+   "15300": 54
+  },
+  "stars_stage_180": {
+   "14180": 0,
+   "14413": 0,
+   "14647": 0,
+   "14881": 43
+  },
+  "logged_by_its_gpu_training": "up to 0.45 from controls 12077 and 14180",
+  "cause_of_the_difference": "not established; that GPU library no longer exists. Observations and rays agree between four CPU libraries from 22 to 25 December, and restarting the episode clock made it worse"
+ },
+ "stall": {
+  "control": 11921,
+  "place": "clock hand of Tick Tock Clock, before the links to rico_ex1",
+  "delay_that_breaks_the_recorded_controls": 1,
+  "note": "of 199 stretches of 78 controls, 8 tolerate changed controls even less"
+ },
+ "loading": {
+  "environments": 4096,
+  "ram_mb": 806,
+  "env_controls_per_second_16_threads": 209049,
+  "anchors": 229
+ }
+}

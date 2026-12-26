@@ -58,7 +58,8 @@ the start of each section, the three links arrive, and touching the final Shine 
 
 Open before it counts as a course:
 
-1. Show that it can be completed. Nobody has played or searched through the sections.
+1. Train a policy that completes it. Exploration found a route to the star, now without hits, but no
+   network finishes from the start ([open work](PENDING_WORK.md#10-composite-stage-supreme-challenge)).
 2. Decide the physics. A level has one profile, so the draft uses the Galaxy Mario and a gravity
    of 28 m/s² everywhere, which changes Tick Tock Clock (36 m/s²) and `rico_ex1`.
 3. Check what depends on the original profiles, such as the poles of `rico_ex1`, and the movement

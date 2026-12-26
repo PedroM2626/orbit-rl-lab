@@ -5,6 +5,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## December 2026
 
+- [Supreme Challenge: a route without hits, and what the old network does on the CPU](supreme_clean_route_20261225.json)
 - [Center of the Universe: rocks that roll under him, and edges over lava](center_rolling_rocks_20261225.json)
 - [Center of the Universe: the head that walls push, and the platform that waits for the camera](center_head_wake_20261225.json)
 - [Super Mario Sunshine's ported Mario against the running game: moving objects of eleven courses and Delfino Plaza](sunshine_body_20261223.json)
