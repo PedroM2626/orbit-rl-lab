@@ -3,10 +3,9 @@
 Updated on 26 December 2026.
 
 Open since the bricks of DS Tick Tock Clock became solid, as in the game (23 December): recorded routes that
-walk through one no longer replay. The plans of stars 4, 5 and 7 and of the red coins were recorded again on 26 December ([how](IMPORT_DS.md#plans-recorded-again-around-the-solid-bricks-26-december-2026)).
-Still open: the 77 recordings of the 100 coins, 22 different plans, which fail even with their feedback traces
-([list](../benchmarks/ttc_ds_recordings_solid_bricks_20261226.json)); their reports stand for the level before the bricks. The Linux
-recording of star 7 on the fast clock is of the older level too. The search tool counts red coins and stars, not yet the yellow coins. No network finishes Center of the Universe
+walk through one no longer replayed. All of them were recorded again on 26 December ([how](IMPORT_DS.md#plans-recorded-again-around-the-solid-bricks-26-december-2026)).
+Still open there: a jump from below breaks an item block in the game and not in the simulator. The older
+reports stand for the level before the bricks. No network finishes Center of the Universe
 in the simulator or in Dolphin yet.
 
 This is the consolidated ledger: **implementation and validation work remains open**.

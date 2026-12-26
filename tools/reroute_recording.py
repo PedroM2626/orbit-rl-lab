@@ -112,6 +112,14 @@ class Search:
         self.nodes.append(dict(snapshot=snapshot, parent=parent, piece=piece, length=length, visits=0, steps=steps, live=True,
                                place=place.copy()))
 
+    def forget(self, length):
+        """Drop what lies beyond `length` of the guide, so that it is searched again from there."""
+        self.cells = {key: i for key, i in self.cells.items() if self.nodes[i]["length"] <= length}
+        for node in self.nodes:
+            node["live"] &= node["length"] <= length
+            node["visits"] = 0
+        return [i for i, node in enumerate(self.nodes) if node["live"]]
+
     def pieces(self, node, count):
         """Controls of one try: a part of the old plan, or a held stick with or without a button."""
         rng, guide = self.rng, self.guide
@@ -138,10 +146,18 @@ class Search:
     def run(self, seconds, health):
         """Search until a try finishes. Returns the node before it and the controls after that node."""
         env, start, turn = self.env, time.time(), 0
+        best, better, back = 0., start, 20.
         while time.time() - start < seconds:
             turn += 1
             live = [i for i, n in enumerate(self.nodes) if n["live"]]
             top = max(self.nodes[i]["length"] for i in live)
+            if top > best + 1:
+                best, better, back = top, time.time(), back if top < best + 25 else 20.
+            elif time.time() - better > 12:
+                # Every kept state may be too late for something, such as coins that vanish: do the last part again.
+                back, better = min(2 * back, 320.), time.time()
+                live = self.forget(max(top - back, min(self.nodes[i]["length"] for i in live)))
+                best = top = max(self.nodes[i]["length"] for i in live)
             near = [i for i in live if self.nodes[i]["length"] > top - 25] if turn % 4 else live
             weight = np.array([np.exp((self.nodes[i]["length"] - top) / 8) / (1 + self.nodes[i]["visits"]) for i in near])
             chosen = [near[i] for i in self.rng.choice(len(near), env.num_envs, p=weight / weight.sum())]

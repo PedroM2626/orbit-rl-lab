@@ -22,6 +22,7 @@ DS_REROUTED_REPORTS = (
     "benchmarks/ttc_ds_star4_rerouted_plans_20261226.json",
     "benchmarks/ttc_ds_star4_star5_rerouted_plans_20261226.json",
     "benchmarks/ttc_ds_red_coins_star7_rerouted_plans_20261226.json",
+    "benchmarks/ttc_ds_hundred_coins_rerouted_plans_20261226.json",
 )
 
 

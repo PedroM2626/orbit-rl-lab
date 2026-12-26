@@ -831,6 +831,13 @@ pounds around the first block none broke it. The importer now makes that box 2 c
 The first block was tried in the original game too (DeSmuME, with Mario's position written in a temporary copy). Standing on it does nothing, a
 ground pound on top breaks it, and so does a jump from below. The simulator does not model the hit from below.
 
+With that the 77 recordings of the 100 coins were searched again. The star filters 1 to 5 and 7 share one plan per clock and seed, so
+they are 22 plans, of 4,208 to 6,064 controls. The search also counts the yellow coins now. The blue coins vanish 250 controls after
+their switch, so a search that came to them late got stuck; after some seconds without progress it drops the last stretch and does it again.
+All 77 finish from the spawn with raw controls, eight health points and no death, those of the fixed clocks with eight seeds. The Linux
+recording of star 7 on the fast clock was searched again on Ubuntu 24.04 and passes there with eight seeds
+([replays](../benchmarks/ttc_ds_hundred_coins_rerouted_plans_20261226.json)).
+
 ### The movement states ported (4 December 2026)
 
 `player_physics.ds_motion` replaces the fitted responses with the game's own
