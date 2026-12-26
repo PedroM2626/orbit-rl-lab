@@ -5,6 +5,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## December 2026
 
+- [DS Tick Tock Clock: star 7 and four red coin plans recorded again around the solid bricks](ttc_ds_red_coins_star7_rerouted_plans_20261226.json)
 - [DS Tick Tock Clock: star 5, and star 4 on the random clock, recorded again around the solid bricks](ttc_ds_star4_star5_rerouted_plans_20261226.json)
 - [DS Tick Tock Clock: which recordings still finish with solid bricks](ttc_ds_recordings_solid_bricks_20261226.json)
 - [DS Tick Tock Clock: eleven star 4 plans recorded again around the solid bricks](ttc_ds_star4_rerouted_plans_20261226.json)

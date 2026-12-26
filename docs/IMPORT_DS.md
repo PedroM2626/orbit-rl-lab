@@ -816,6 +816,12 @@ so the new plans take the Power Flower from the block below, climb and walk thro
 finish from the spawn with raw controls, eight health points and no death; the three star 5 plans of the fixed clocks do so with eight seeds
 ([replays](../benchmarks/ttc_ds_star4_star5_rerouted_plans_20261226.json)).
 
+Then came fifteen that have to collect on their way: all eleven Windows plans of star 7, and the red coins on the fast clock and with the seeds 4, 6 and 7 of the random
+clock. The search refuses a state that passed a red coin or a star of the older run without it. Some of the older star 7 plans still walk the same path
+but miss a Silver Star, which moves and is not where it was. The seeds 2 and 5 found nothing along their older plans and follow the new
+plan of seed 0. All fifteen finish from the spawn with raw controls, eight health points and no death, the four of the fixed clocks with eight seeds
+([replays](../benchmarks/ttc_ds_red_coins_star7_rerouted_plans_20261226.json)).
+
 ### The movement states ported (4 December 2026)
 
 `player_physics.ds_motion` replaces the fitted responses with the game's own

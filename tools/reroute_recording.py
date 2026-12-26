@@ -25,19 +25,29 @@ sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv  # noqa: E402
 from mario_rl.replay import ReplayController  # noqa: E402
 
-POSITION, SPEED = 50., 20.  # scales of the observation
+POSITION = 50.  # scale of the observation
+RED, STARS = 15, 16  # places of the red coins and of the stars, silver ones too, in the observation, in eighths
 
 
-def play(level, record, controls, stop=None, seed=None):
-    """Positions after each control (the spawn first), the last state, and how many controls were played."""
+def taken_items(observations):
+    return np.rint(np.atleast_2d(observations)[:, [RED, STARS]] * 8).astype(int)
+
+
+def play(level, record, controls, stop=None, seed=None, items=None):
+    """Positions after each control (the spawn first), the last state, and how many controls were played.
+
+    A list in `items` receives the red coins and stars held at each place."""
     with BatchEnv(str(level), variant=record["variant"], character=record.get("character"), num_envs=1,
                   seed=record.get("simulation_seed", 0) if seed is None else seed) as env:
-        places = [env.observations[0, :3] * POSITION]
+        places, held = [env.observations[0, :3] * POSITION], [taken_items(env.observations[0])[0]]
         for i, control in enumerate(controls[:stop]):
             env.step(control[None])
             places.append(env.observations[0, :3] * POSITION)
+            held.append(taken_items(env.observations[0])[0])
             if env.terminated[0] or env.truncated[0]:
                 break
+        if items is not None:
+            items.extend(held)
         return np.array(places), env.state(0), len(places) - 1
 
 
@@ -58,14 +68,19 @@ def corrected(level, record, trace):
 class Path3:
     """The old run by its length, so that waiting adds nothing."""
 
-    def __init__(self, places, controls):
+    def __init__(self, places, controls, items=None):
         self.places, self.controls = places, controls
+        self.items = np.zeros((len(places), 2), int) if items is None else np.asarray(items)
         self.length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(places, axis=0), axis=1))])
+
+    def missing(self, length, held, slack=5.):
+        """Whether someone at `length` with these items passed one that the old run had taken `slack` metres before."""
+        return bool((held < self.items[max(0, self.index(length - slack))]).any())
 
     def index(self, length):
         return int(np.searchsorted(self.length, length, side="right") - 1)
 
-    def follow(self, length, place, back=2., ahead=9., reach=2.5):
+    def follow(self, length, place, back=5., ahead=9., reach=2.5):
         """How far along the old run `place` is, near `length`, or None when it left the path."""
         low, high = np.searchsorted(self.length, [length - back, length + ahead])
         apart = np.linalg.norm(self.places[low:high + 1] - place, axis=1)
@@ -84,8 +99,8 @@ class Search:
         self.powered_after = None  # length of the guide from which a power-up has to be on
         self.nodes, self.cells = [], {}  # node: snapshot, parent, piece of controls, length, visits, steps, place
 
-    def add(self, snapshot, parent, piece, length, place, steps, grounded):
-        key = (*np.floor(place / self.cell).astype(int).tolist(), int(length // 3), bool(grounded), steps // 60)
+    def add(self, snapshot, parent, piece, length, place, steps, grounded, items=()):
+        key = (*np.floor(place / self.cell).astype(int).tolist(), int(length // 3), bool(grounded), steps // 60, *items)
         old = self.cells.get(key)
         if old is not None and self.nodes[old]["steps"] <= steps:
             snapshot.close()
@@ -144,14 +159,17 @@ class Search:
             places = env.observations[:, :3] * POSITION
             for k in np.flatnonzero(~lost):
                 now = self.guide.follow(length[k], places[k])
-                if now is None or now < length[k] - 2 or env.observations[k, 13] * 8 < health - 0.01:
+                if now is None or now < length[k] - 5 or env.observations[k, 13] * 8 < health - 0.01:
+                    continue
+                items = taken_items(env.observations[k])[0]
+                if self.guide.missing(now, items):
                     continue
                 if (self.powered_after is not None and now > self.powered_after
                         and env.state(int(k))["avatar"]["power"] in (None, "none")):
                     continue
                 node = self.nodes[chosen[k]]
                 self.add(env.snapshot(int(k)), chosen[k], tries[k], now, places[k], node["steps"] + count,
-                         env.observations[k, 12] > 0.5)
+                         env.observations[k, 12] > 0.5, items.tolist())
             for old in self.nodes:
                 if not old["live"] and old["snapshot"] is not None:
                     old["snapshot"].close()
@@ -169,25 +187,32 @@ class Search:
         return np.concatenate(parts[::-1])
 
 
-def reroute(record, level, old_level, seconds, envs, seed, before, trace=None):
+def reroute(record, level, old_level, seconds, envs, seed, before, trace=None, guide_record=None):
     controls = np.asarray(record["controls"], np.float32)
-    old, state, _ = play(old_level, record, controls)
+    items = []
+    if guide_record is not None:  # a finished plan of another seed on the level as it is now
+        controls, old_level, trace = np.asarray(guide_record["controls"], np.float32), level, None
+    old, state, _ = play(old_level, guide_record or record, controls, items=items)
     if not state["success"] and trace is not None and trace.is_file():
         controls = corrected(old_level, record, trace)
-        old, state, _ = play(old_level, record, controls)
+        items = []
+        old, state, _ = play(old_level, record, controls, items=items)
         if not state["success"]:  # the run that was recorded still tells the way
             with np.load(trace, allow_pickle=False) as saved:
                 old, controls = saved["observations"][:, :3] * POSITION, saved["controls"].astype(np.float32)
-            state = dict(success=True)
+            state, items = dict(success=True), np.zeros((len(old), 2), int)
     if not state["success"]:
         raise SystemExit("The plan does not finish on the old level either")
-    now, state, _ = play(level, record, controls)
+    now_items = []
+    now, state, _ = play(level, record, controls, items=now_items)
     if state["success"]:
         return controls, None
     shared = min(len(old), len(now))
-    parted = int(np.argmax(np.linalg.norm(old[:shared] - now[:shared], axis=1) > 0.01))
+    differs = np.linalg.norm(old[:shared] - now[:shared], axis=1) > 0.01
+    differs |= (np.asarray(items)[:shared] != np.asarray(now_items)[:shared]).any(1)
+    parted = int(np.argmax(differs)) if differs.any() else shared - 1
     print(f"parts at control {parted} of {len(controls)}, {old[parted].round(1).tolist()}", flush=True)
-    guide = Path3(old, controls)
+    guide = Path3(old, controls, items)
     search = Search(level, record, guide, envs, seed)
     env = search.env
     marks = {max(1, parted - b) for b in before}
@@ -285,6 +310,7 @@ def main():
     parser.add_argument("--envs", type=int, default=256)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--before", type=int, nargs="+", default=[10, 60, 150, 300], help="controls before the two runs part")
+    parser.add_argument("--guide-from", type=Path, help="follow this finished plan of another seed, not the old run")
     parser.add_argument("--power-from", type=Path, help="a plan that takes the power-up which opens the walls of the star")
     parser.add_argument("--climb-from", type=Path, help="with --power-from: a finished plan whose last part shows the way")
     args = parser.parse_args()
@@ -299,7 +325,8 @@ def main():
                                          json.loads(args.climb_from.read_text(encoding="utf-8")) if args.climb_from else None)
     else:
         controls, parted = reroute(record, level, args.old_level, args.seconds, args.envs, args.seed, args.before,
-                                   args.plan.with_suffix(".npz"))
+                                   args.plan.with_suffix(".npz"),
+                                   json.loads(args.guide_from.read_text(encoding="utf-8")) if args.guide_from else None)
     # A plan that is not for one seed has to finish with each of eight.
     seeds = [record["simulation_seed"]] if record.get("seed_specific") else range(8)
     for seed in seeds:
@@ -309,6 +336,12 @@ def main():
     record.update(steps=steps, controls=[[float(v) for v in row] for row in controls])
     if args.power_from:
         record["expected_power"] = state["avatar"]["power"]
+    for field in ("coins", "red_coins"):
+        if f"expected_{field}" in record:
+            record[f"expected_{field}"] = state[field]
+    missing = set(record.get("required_collected", [])) - set(state["collected"])
+    if missing:
+        raise SystemExit(f"not collected: {sorted(missing)}")
     record["provenance"] = dict(record.get("provenance", {}), rerouted=dict(
         tool="tools/reroute_recording.py", kept_controls_before=parted, search_seed=args.seed,
         previous_plan_sha256=hashlib.sha256(args.plan.read_bytes()).hexdigest()))
