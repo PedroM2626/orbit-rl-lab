@@ -652,6 +652,14 @@ automatically a gameplay TODO list.
 - Train and evaluate pixel policies on full courses, complete emulator observation/camera/
   control adapters, and test transfer to the original games. Keep pure RL strictly
   separate from imitation/demonstrations.
+- Compare PPO, QR-DQN, IQN and BTR again. The earlier rankings gave every BTR environment the same noise.
+  The noise is corrected and [`tools/compare_on_route.py`](../tools/compare_on_route.py) is ready; it needs the
+  graphics card for several hours ([protocol](LEARNER_COMPARISON.md)).
+- Find whether long trainings wear the network out. The Tanh units of the Center policies saturate as training goes
+  on, but so do those of the policies that finish Twisty Trials and TTC. [`tools/renew_policy.py`](../tools/renew_policy.py)
+  teaches a network with fresh weights to play like the old one, so that the same training can go on from both.
+  The renewed network plays almost as well ([measurements](../benchmarks/center_network_renewal_20261226.json));
+  the two trainings have not been run.
 
 ## 8. Metrics, engineering, and documentation
 

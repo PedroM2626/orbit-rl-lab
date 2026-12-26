@@ -1,0 +1,89 @@
+{
+ "date": "2026-12-26",
+ "question": "Does a long training wear the network out, so that it learns less?",
+ "status": "Prepared. The two trainings that would answer it have not been run.",
+ "saturation": {
+  "note": "Share of Tanh activations beyond 0.98 per layer. Inputs drawn from a normal distribution, which are not those of a course.",
+  "center": {
+   "first": [
+    0.0,
+    0.2,
+    0.55
+   ],
+   "at_present": [
+    0.32,
+    0.92,
+    0.93
+   ]
+  },
+  "twisty_trials_finishes_in_game": [
+   0.18,
+   0.9,
+   0.91
+  ],
+  "sweet_sweet_finishes_in_game": [
+   0.08,
+   0.86,
+   0.9
+  ],
+  "ttc_ds_finishes_in_game": [
+   0.23,
+   0.86,
+   0.85
+  ],
+  "reading": "The policies that finish retail courses are nearly as saturated, so saturation alone does not explain Center."
+ },
+ "renewal": {
+  "tool": "tools/renew_policy.py",
+  "method": "A network with fresh weights learned the action probabilities and values of the old one on the processor.",
+  "rounds": 14,
+  "updates_per_round": 260,
+  "states": 1146880,
+  "kl": 0.0434,
+  "value_error": 0.0099,
+  "saturated_on_course": {
+   "old": [
+    0.398,
+    0.96,
+    0.964
+   ],
+   "new": [
+    0.005,
+    0.356,
+    0.617
+   ]
+  },
+  "play_over_160_decisions": {
+   "note": "Mean and standard error over 2,048 tries from starts along the route; actions sampled, simulator only.",
+   "old": {
+    "places": [
+     76.022,
+     0.628
+    ],
+    "hits": [
+     0.43,
+     0.017
+    ],
+    "deaths": [
+     0.029,
+     0.004
+    ]
+   },
+   "new": {
+    "places": [
+     74.533,
+     0.642
+    ],
+    "hits": [
+     0.444,
+     0.017
+    ],
+    "deaths": [
+     0.046,
+     0.005
+    ]
+   }
+  }
+ },
+ "protocol": "The training goes on from both networks with every option the same, two seeds each. Compare the share of cleared starts and the reach from the start of the course."
+}

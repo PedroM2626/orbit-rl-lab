@@ -28,7 +28,11 @@ DistRLAlgo = Literal["qrdqn", "iqn", "rainbow", "btr_official", "btr_smg_ds"]
 
 
 class FactorizedNoisyLinear(nn.Module):
-    """Factorized Gaussian NoisyLinear (Fortunato et al. 2018) with optional sigma floor."""
+    """Factorized Gaussian NoisyLinear (Fortunato et al. 2018) with optional sigma floor.
+
+    `resample()` draws one noise for the whole batch, as an update uses. `resample(rows)` draws one for each row: with
+    many environments, one noise would have all of them explore in the same way at the same time.
+    """
 
     def __init__(self, in_features: int, out_features: int, std_init: float = 0.5):
         super().__init__()
@@ -40,6 +44,7 @@ class FactorizedNoisyLinear(nn.Module):
         self.b_sigma = nn.Parameter(torch.empty(out_features))
         self.register_buffer("w_eps", torch.zeros(out_features, in_features))
         self.register_buffer("b_eps", torch.zeros(out_features))
+        self.row_eps: tuple[torch.Tensor, torch.Tensor] | None = None
         bound = 1.0 / math.sqrt(in_features)
         nn.init.uniform_(self.w_mu, -bound, bound)
         nn.init.uniform_(self.b_mu, -bound, bound)
@@ -52,7 +57,12 @@ class FactorizedNoisyLinear(nn.Module):
         return x.sign() * x.abs().sqrt()
 
     @torch.no_grad()
-    def resample(self) -> None:
+    def resample(self, rows: int | None = None) -> None:
+        if rows is not None:
+            self.row_eps = tuple(self._scale(torch.randn(rows, k, device=self.w_mu.device))
+                                 for k in (self.in_features, self.out_features))
+            return
+        self.row_eps = None
         e_in = self._scale(torch.randn(self.in_features, device=self.w_mu.device))
         e_out = self._scale(torch.randn(self.out_features, device=self.w_mu.device))
         self.w_eps.copy_(e_out.outer(e_in))
@@ -68,6 +78,10 @@ class FactorizedNoisyLinear(nn.Module):
         self.b_sigma.copy_(torch.where(self.b_sigma >= 0, self.b_sigma.clamp(min=bf), self.b_sigma.clamp(max=-bf)))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if self.training and self.row_eps is not None:
+            # The noise of a weight is a product, so that no matrix per row is needed.
+            e_in, e_out = (e.view(len(x), *[1] * (x.dim() - 2), -1) for e in self.row_eps)
+            return F.linear(x, self.w_mu, self.b_mu) + e_out * F.linear(x * e_in, self.w_sigma, self.b_sigma)
         if self.training:
             return F.linear(x, self.w_mu + self.w_sigma * self.w_eps, self.b_mu + self.b_sigma * self.b_eps)
         return F.linear(x, self.w_mu, self.b_mu)
@@ -227,10 +241,10 @@ class _RainbowC51Net(nn.Module):
         self.v = nn.Sequential(FactorizedNoisyLinear(hidden, hidden), nn.ReLU(), FactorizedNoisyLinear(hidden, num_atoms))
         self.a = nn.Sequential(FactorizedNoisyLinear(hidden, hidden), nn.ReLU(), FactorizedNoisyLinear(hidden, num_actions * num_atoms))
 
-    def resample_noise(self) -> None:
+    def resample_noise(self, rows: int | None = None) -> None:
         for m in self.modules():
             if isinstance(m, FactorizedNoisyLinear):
-                m.resample()
+                m.resample(rows)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         h = self.enc(x)
@@ -277,10 +291,10 @@ class _IQNDuelingNet(nn.Module):
             self.a = nn.Sequential(lin_cls(hidden, hidden), nn.ReLU(), lin_cls(hidden, num_actions))
         self.register_buffer("_i", torch.arange(1, n_cos + 1, dtype=torch.float32).view(1, 1, -1))
 
-    def resample_noise(self) -> None:
+    def resample_noise(self, rows: int | None = None) -> None:
         for m in self.modules():
             if isinstance(m, FactorizedNoisyLinear):
-                m.resample()
+                m.resample(rows)
 
     def clamp_sigma(self, sigma_min: float) -> None:
         for m in self.modules():
@@ -380,7 +394,11 @@ class DistributionalRLLearner:
             if self.algo == "rainbow":
                 probs = F.softmax(net(obs), dim=-1)
                 return (probs * self.support.view(1, 1, -1)).sum(dim=-1)
-            taus = torch.rand((obs.shape[0], self.num_taus), device=obs.device)
+            if eval_mode:  # a frozen policy is judged at fixed quantiles, not at drawn ones
+                middle = (torch.arange(self.num_taus, device=obs.device) + 0.5) / self.num_taus
+                taus = middle.expand(obs.shape[0], -1)
+            else:
+                taus = torch.rand((obs.shape[0], self.num_taus), device=obs.device)
             return net(obs, taus).mean(dim=1)
         finally:
             net.train(prev)
@@ -388,7 +406,7 @@ class DistributionalRLLearner:
     @torch.no_grad()
     def act(self, obs: np.ndarray, epsilon: float = 0.0, greedy: bool = False) -> np.ndarray:
         if hasattr(self.net, "resample_noise") and not greedy:
-            self.net.resample_noise()
+            self.net.resample_noise(len(obs))
         x = torch.as_tensor(obs, dtype=torch.float32, device=self.device)
         q = self.q_values(x, target=False, eval_mode=greedy)
         acts = q.argmax(dim=-1).cpu().numpy()

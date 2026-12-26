@@ -800,7 +800,7 @@ def _run_btr_scaled(
                 acts = torch.randint(0, env.num_actions, (num_envs,), device=device)
             else:
                 if hasattr(learner.net, "resample_noise"):
-                    learner.net.resample_noise()
+                    learner.net.resample_noise(num_envs)
                 q = learner.q_values(inp, target=False, eval_mode=False)
                 acts = q.argmax(dim=-1)
                 if algo in ("qrdqn", "iqn"):

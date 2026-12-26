@@ -34,14 +34,20 @@ class NoisyLinear(nn.Module):
             "weight_noise", torch.zeros(outputs, inputs), persistent=False
         )
         self.register_buffer("bias_noise", torch.zeros(outputs), persistent=False)
+        self.row_noise = None
         self.reset_noise()
 
     @torch.no_grad()
-    def reset_noise(self):
-        def factor(count):
-            x = torch.randn(count, device=self.weight.device)
+    def reset_noise(self, rows=None):
+        """One noise for the batch, or one for each of `rows` rows, so that environments explore apart."""
+        def factor(*shape):
+            x = torch.randn(*shape, device=self.weight.device)
             return x.sign() * x.abs().sqrt()
 
+        if rows is not None:
+            self.row_noise = factor(rows, self.weight.shape[1]), factor(rows, self.weight.shape[0])
+            return
+        self.row_noise = None
         incoming, outgoing = factor(self.weight.shape[1]), factor(self.weight.shape[0])
         self.weight_noise.copy_(outgoing[:, None] * incoming[None, :])
         self.bias_noise.copy_(outgoing)
@@ -49,6 +55,10 @@ class NoisyLinear(nn.Module):
     def forward(self, x):
         if not self.training:
             return F.linear(x, self.weight, self.bias)
+        if self.row_noise is not None:
+            incoming, outgoing = (e.view(len(x), *[1] * (x.dim() - 2), -1) for e in self.row_noise)
+            return F.linear(x, self.weight, self.bias) + outgoing * F.linear(
+                x * incoming, self.weight_sigma, self.bias_sigma)
         return F.linear(
             x,
             self.weight + self.weight_sigma * self.weight_noise,
@@ -128,10 +138,10 @@ class QuantileQ(nn.Module):
         value, advantage = self.value(features), self.advantage(features)
         return value + advantage - advantage.mean(-1, keepdim=True)
 
-    def reset_noise(self):
+    def reset_noise(self, rows=None):
         for layer in self.modules():
             if isinstance(layer, NoisyLinear):
-                layer.reset_noise()
+                layer.reset_noise(rows)
 
     def expected(self, observation, quantiles=32, deterministic=False):
         if deterministic:
@@ -371,7 +381,7 @@ class ValueAgent:
     def act(self, observations, deterministic=False):
         self.online.train(not deterministic)
         if not deterministic:
-            self.online.reset_noise()
+            self.online.reset_noise(len(observations))
         tensor = torch.as_tensor(observations, device=self.device)
         return (
             self.online.expected(tensor, deterministic=deterministic)

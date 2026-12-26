@@ -129,7 +129,7 @@ class TensorValueAgent(ValueAgent):
     def act_tensor(self, observations, deterministic=False):
         self.online.train(not deterministic)
         if not deterministic:
-            self.online.reset_noise()
+            self.online.reset_noise(len(observations))
         return self.online.expected(observations, deterministic=deterministic).argmax(-1)
 
     def losses(self, batch, tau_now=None, tau_next=None, tau=None):

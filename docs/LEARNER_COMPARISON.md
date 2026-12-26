@@ -678,3 +678,24 @@ Three matched pure-RL studies were executed sequentially on an RTX 4070 Laptop G
    - Trained `nominal`: eval nominal greedy **0/48**, eval nominal sampled **21/48** (`[6, 15, 0]`), eval randomized greedy 3/48, eval randomized sampled **14/48** (`[3, 11, 0]`).
    - Trained `visual_rand`: eval nominal greedy **16/48** (`[16, 0, 0]`, seed 0 reached 16/16 deterministic pure-vision completions from spawn), eval nominal sampled **11/48** (`[0, 10, 1]`), eval randomized greedy 2/48, eval randomized sampled **8/48** (`[1, 7, 0]`).
    - Unlike the earlier 16k-step 0/288 pixel pilot, pure-vision PPO achieves genuine from-spawn completions on an imported Sunshine scene, but 131k transitions/seed shows high seed variance and no uniform randomized-eval gain from `--visual-randomization`.
+
+## One noise for every environment, and a comparison on a route — 26 December 2026
+
+Until this date all three BTR implementations of the repository (`distributional_rl.py`, `value_learning.py`
+and `value_tensor.py`) drew one parameter noise per decision and shared it among all environments. IQN and QR-DQN
+chose random actions in each environment by itself. With 512 environments, as in the
+[1M comparison](SCALED_BENCHMARK_1M_10M_PROTOCOL.md), BTR therefore explored far less than the others, and
+its place in that ranking says little about BTR. Each environment now draws its own noise; an update still draws one
+for its batch. A frozen IQN or BTR of `distributional_rl.py` is now judged at fixed quantiles, not at drawn ones.
+The results recorded before this date were not measured again.
+
+[`tools/compare_on_route.py`](../tools/compare_on_route.py) compares PPO, QR-DQN, IQN and both BTR recipes under the
+conditions in which this project trains policies for retail courses: the same simulator, inputs, actions,
+rewards, discount and starts all along a recorded route. Each run spends both a budget of controls and one of
+training time, and the report gives both comparisons with intervals over the seeds. `btr_smg_ds:shared` keeps the
+old noise, to measure what the correction is worth. PPO keeps 2,048 environments and the others 512.
+**The comparison has not been run**: so far only short checks on the processor show that every arm works.
+
+```powershell
+python tools/compare_on_route.py runs/compare_twisty --level LEVEL --variant V --route ROUTE --seeds 5 --controls 1e7 --seconds 600
+```
