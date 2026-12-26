@@ -139,7 +139,7 @@ All in this simulator, on 13 December 2026, unless a row says otherwise. A compl
 
 | What | Result | How |
 | --- | --- | --- |
-| Core course inventory | 126 of 126 terminal objectives have replay evidence | searched control sequences, not policies ([PENDING_WORK](docs/PENDING_WORK.md), [ledger](docs/LEVEL_COMPLETION_PROGRESS.md)) |
+| Core course inventory | 126 of 126 terminal objectives have replay evidence | searched control sequences, not policies; part of the DS Tick Tock Clock evidence predates its solid bricks and has to be recorded again ([PENDING_WORK](docs/PENDING_WORK.md), [ledger](docs/LEVEL_COMPLETION_PROGRESS.md)) |
 | Sunshine secret courses without FLUDD | all 10 completed by a policy that found the path itself; three are fragile with sampled actions | pure PPO that restores states while training; one seed per course ([record](docs/SUNSHINE_SECRET_PURE_RL.md)) |
 | Sweet Sweet Galaxy | completed from spawn after 400 million controls, one seed | PPO + RND without state restores; does not carry over to Dolphin ([record](docs/SWEET_SWEET_PURE_RL.md)) |
 | Twisty Trials and Sweet Sweet in the real games | stars in 30 of 32 and 32 of 32 starts in Dolphin, all from start delays never used before (23 December) | PPO only in this simulator, starting along a route it found itself; no help while playing ([record](docs/EMULATOR_COMPLETIONS.md#networks-trained-with-the-corrected-simulator-23-december-2026)) |

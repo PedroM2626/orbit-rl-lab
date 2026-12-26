@@ -1,11 +1,12 @@
 # Known Pending Work
 
-Updated on 24 December 2026.
+Updated on 26 December 2026.
 
-Open since the changes of 24 December: eleven recorded per-seed plans of DS Tick Tock Clock
-(`examples/sequences/ttc_ds_luigi_star_4_*`: fast seed 5, slow seeds 4 and 6, stopped seeds 0 to 7)
-walk through bricks that are now solid, as in the game. They no longer replay on a level imported
-with the current importer and have to be recorded again. No network finishes Center of the Universe
+Open since the bricks of DS Tick Tock Clock became solid, as in the game (23 December): recorded routes that
+walk through one no longer replay. Eleven star 4 plans were recorded again on 26 December. A check of the other 151 recordings found
+107 that fail even with their feedback traces: the 77 of the 100 coins, all 11 of star 5, all 11 of star 7,
+4 of the red coins and 4 of star 4 on the random clock. They are 52 different plans
+([list](../benchmarks/ttc_ds_recordings_solid_bricks_20261226.json)). Their reports stand for the level before the bricks. No network finishes Center of the Universe
 in the simulator or in Dolphin yet.
 
 This is the consolidated ledger: **implementation and validation work remains open**.
