@@ -68,7 +68,7 @@ Durations can be overridden in the level file:
 
 Zero means permanent until replacement/damage, not disabled. N64 cap clocks are
 separate so wings/metal/vanish can coexist (`-1` is permanent in the state JSON).
-DS Power Flower metal/vanish clocks default to 20 seconds in the adapter; full original timer/state calibration is unverified. Other new form durations are reference defaults. Surface labels
+DS Power Flower metal/vanish clocks default to 20 seconds in the adapter; Vanish Luigi has the same 600 controls in the original game ([measured](../benchmarks/ttc_ds_blocks_vanish_in_game_20261226.json)); metal is unverified. Other new form durations are reference defaults. Surface labels
 containing `_VANISH_` or `_PHASE_` permit phasing, `_DRILLABLE_` permits drilling,
 and `_BULB_` requires Bulb Yoshi. Ordinary walls stay solid. DS CLPS type 17 is
 mapped to a vanish wall. These mechanics obey the runtime local gravity frame;

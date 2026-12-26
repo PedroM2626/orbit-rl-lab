@@ -1,0 +1,122 @@
+{
+ "kind": "original_game_measurement_of_placed_player",
+ "emulator": "DeSmuME (py-desmume 0.0.9), CPU only",
+ "method": "A temporary copy of an idle savestate in Tick Tock Clock, fast clock. The position of the player is written in RAM, then the pad is held, or for the wall the speed is written each control. Not a playthrough.",
+ "units": "game units, 100 to a metre; controls of 1/30 s",
+ "item_blocks": {
+  "player": "Mario",
+  "standing_still": "stays on top of each",
+  "ground_pound": "falls through the place of each block",
+  "from_below": "tried on block 053 only: the first jump is stopped at the block and the second passes",
+  "rows": [
+   {
+    "block": "ds_ttc_block_a0_t0_053",
+    "top": -4500,
+    "lowest_after_pound": -4900
+   },
+   {
+    "block": "ds_ttc_block_a0_t0_054",
+    "top": -2030,
+    "lowest_after_pound": -2430
+   },
+   {
+    "block": "ds_ttc_block_a0_t0_055",
+    "top": 380,
+    "lowest_after_pound": -20
+   },
+   {
+    "block": "ds_ttc_block_a0_t0_056",
+    "top": 380,
+    "lowest_after_pound": -20
+   },
+   {
+    "block": "ds_ttc_block_a0_t0_057",
+    "top": 2964,
+    "lowest_after_pound": 2564
+   },
+   {
+    "block": "ds_ttc_block_a0_t0_058",
+    "top": 3640,
+    "lowest_after_pound": 3260
+   },
+   {
+    "block": "ds_ttc_block_a0_t0_060",
+    "top": 4170,
+    "lowest_after_pound": 3770
+   },
+   {
+    "block": "ds_ttc_block_a0_t0_061",
+    "top": 4770,
+    "lowest_after_pound": 4370
+   },
+   {
+    "block": "ds_ttc_block_a0_t0_062",
+    "top": 6270,
+    "lowest_after_pound": 5910
+   },
+   {
+    "block": "ds_ttc_power_block_a0_t0_059",
+    "top": 4170,
+    "lowest_after_pound": 3770
+   },
+   {
+    "block": "ds_ttc_power_block_a0_t0_063",
+    "top": 6270,
+    "lowest_after_pound": 5871
+   },
+   {
+    "block": "ds_ttc_power_block_a0_t0_084",
+    "top": 1439,
+    "lowest_after_pound": 1040
+   }
+  ]
+ },
+ "vanish_luigi": {
+  "player": "Luigi, changed by the game itself, with the flower of power block 084",
+  "wall": {
+   "x": -1050,
+   "y": 2345,
+   "pushed_towards": "+z",
+   "z_every_4_controls_with_power": [
+    -1478,
+    -1392,
+    -1306,
+    -1220,
+    -1134,
+    -1048,
+    -962,
+    -876,
+    -790,
+    -704
+   ],
+   "z_without_power": [
+    -1478,
+    -1392,
+    -1306,
+    -1220,
+    -1161,
+    -1118,
+    -1075,
+    -1032,
+    -989,
+    -946
+   ],
+   "x_at_the_end_with_power": -1050,
+   "x_at_the_end_without_power": -776
+  },
+  "floor": {
+   "places": 5,
+   "rest_without_power": 1040,
+   "rest_with_power": -20
+  },
+  "power_controls": {
+   "game": 600,
+   "simulator": 600
+  }
+ },
+ "not_tried": [
+  "the climb from the flower to the wall",
+  "taking star 5",
+  "head hits on the other blocks"
+ ]
+}

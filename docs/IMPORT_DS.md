@@ -812,7 +812,7 @@ archived plans on the level they saw.
 
 Fifteen more followed the same day: star 4 on the random clock with seeds 0, 1, 5 and 7, and all eleven plans of star 5. The star 5 room has one opening,
 and the brick that only Wario breaks fills it. The older plans walked through that brick. Its walls have the collision type that lets Vanish Luigi pass,
-so the new plans take the Power Flower from the block below, climb and walk through the wall. This way in was not checked in the original game. All fifteen
+so the new plans take the Power Flower from the block below, climb and walk through the wall. The original game opens that wall to the power too ([below](#coin-blocks-that-no-pound-could-break-23-to-26-december-2026)). All fifteen
 finish from the spawn with raw controls, eight health points and no death; the three star 5 plans of the fixed clocks do so with eight seeds
 ([replays](../benchmarks/ttc_ds_star4_star5_rerouted_plans_20261226.json)).
 
@@ -830,6 +830,11 @@ pounds around the first block none broke it. The importer now makes that box 2 c
 
 The first block was tried in the original game too (DeSmuME, with Mario's position written in a temporary copy). Standing on it does nothing, a
 ground pound on top breaks it, and so does a jump from below. The simulator does not model the hit from below.
+
+The same day all nine coin blocks and the three power blocks were tried there, and the pound on top breaks each of them. Luigi, with the flower of the
+block below star 5, was pushed at the wall of the star 5 room: with the power the wall does not slow him, without it he is turned aside. The floor of that
+room's lower part opens too, and he falls 10.6 m through it, in the game and in the simulator. The power lasts 600 controls in both.
+Not tried in the game: the climb from the flower to the wall and taking the star ([numbers](../benchmarks/ttc_ds_blocks_vanish_in_game_20261226.json)).
 
 With that the 77 recordings of the 100 coins were searched again. The star filters 1 to 5 and 7 share one plan per clock and seed, so
 they are 22 plans, of 4,208 to 6,064 controls. The search also counts the yellow coins now. The blue coins vanish 250 controls after
