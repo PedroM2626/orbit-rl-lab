@@ -26,17 +26,18 @@ from mario_rl import BatchEnv  # noqa: E402
 from mario_rl.replay import ReplayController  # noqa: E402
 
 POSITION = 50.  # scale of the observation
-RED, STARS = 15, 16  # places of the red coins and of the stars, silver ones too, in the observation, in eighths
+# Places in the observation of the coins, in hundredths, and of the red coins and the stars, silver ones too, in eighths.
+COINS, RED, STARS = 14, 15, 16
 
 
 def taken_items(observations):
-    return np.rint(np.atleast_2d(observations)[:, [RED, STARS]] * 8).astype(int)
+    return np.rint(np.atleast_2d(observations)[:, [COINS, RED, STARS]] * [100, 8, 8]).astype(int)
 
 
 def play(level, record, controls, stop=None, seed=None, items=None):
     """Positions after each control (the spawn first), the last state, and how many controls were played.
 
-    A list in `items` receives the red coins and stars held at each place."""
+    A list in `items` receives the coins, red coins and stars held at each place."""
     with BatchEnv(str(level), variant=record["variant"], character=record.get("character"), num_envs=1,
                   seed=record.get("simulation_seed", 0) if seed is None else seed) as env:
         places, held = [env.observations[0, :3] * POSITION], [taken_items(env.observations[0])[0]]
@@ -70,7 +71,7 @@ class Path3:
 
     def __init__(self, places, controls, items=None):
         self.places, self.controls = places, controls
-        self.items = np.zeros((len(places), 2), int) if items is None else np.asarray(items)
+        self.items = np.zeros((len(places), 3), int) if items is None else np.asarray(items)
         self.length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(places, axis=0), axis=1))])
 
     def missing(self, length, held, slack=5.):
@@ -200,7 +201,7 @@ def reroute(record, level, old_level, seconds, envs, seed, before, trace=None, g
         if not state["success"]:  # the run that was recorded still tells the way
             with np.load(trace, allow_pickle=False) as saved:
                 old, controls = saved["observations"][:, :3] * POSITION, saved["controls"].astype(np.float32)
-            state, items = dict(success=True), np.zeros((len(old), 2), int)
+            state, items = dict(success=True), np.zeros((len(old), 3), int)
     if not state["success"]:
         raise SystemExit("The plan does not finish on the old level either")
     now_items = []

@@ -344,6 +344,9 @@ STAR_RADIUS = 1.0               # d_a_star.cpp: collision cylinder radius 0x6400
 # Dropping Mario on the blocks in the game: each is placed by the middle of its base, turned by its record's yaw.
 ITEM_BLOCK_SIZE = [1.4, 1.5, 1.4]
 BRICK_SIZE = [3.0, 3.0, 3.0]
+# A ground pound that lands on a block stops at its solid side, so the block is hit from this far outside it. In the game a pound on
+# top breaks an item block, and so does a head from below, which is not modelled.
+BLOCK_TOUCH = 0.02
 BRICK_KCL = "data/normal_obj/obj_block/broken_block_ll.kcl"
 BLOCK_NOTE = "Solid block until it breaks. The game loads its collision only while the player is near; here it always stands."
 UNSUPPORTED_REASONS = {
@@ -924,6 +927,7 @@ def build_block_meshes(parsed, breakables):
                           [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]],
             "surfaces": [], "block_signal": block["break_signal"], "source": source,
         })
+        block["size"] = [round(side + 2 * BLOCK_TOUCH, 6) for side in block["size"]]
     return meshes
 
 

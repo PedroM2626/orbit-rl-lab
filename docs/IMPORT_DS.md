@@ -579,7 +579,7 @@ that changes 187 inputs per run after the raw replays fail.
 | Star 7 | star sphere (type 6) | requires 5 Silver Stars |
 | 100-coin star | runtime STAR `0x20`, not an object-table record | requires 100 coins and a separate pickup; available through the corresponding `hundred_coins_*` objectives |
 | 5 Silver Stars | framework stars, **not a goal** | nominal dry type-1 bounce and pickup delay; reference contacts and sphere gating; limits below |
-| 9 coin blocks | `! Block` with content 0 | 1.5 m box broken by ground pound + the block's coins |
+| 9 coin blocks | `! Block` with content 0 | Solid 1.4 x 1.5 x 1.4 m box broken by a ground pound that touches it + the block's coins |
 | 5 Goombas, 1 Bob-omb | position and type | stationary; the original AI is not reproduced |
 | 1 Thwomp | own KCL, source load scale/yaw and nominal untriggered cycle | moving mesh; original crush/egg/mega/clipping/global RNG remain unported |
 | 150 mechanism meshes | see above | |
@@ -821,6 +821,15 @@ clock. The search refuses a state that passed a red coin or a star of the older 
 but miss a Silver Star, which moves and is not where it was. The seeds 2 and 5 found nothing along their older plans and follow the new
 plan of seed 0. All fifteen finish from the spawn with raw controls, eight health points and no death, the four of the fixed clocks with eight seeds
 ([replays](../benchmarks/ttc_ds_red_coins_star7_rerouted_plans_20261226.json)).
+
+### Coin blocks that no pound could break (23 to 26 December 2026)
+
+When the blocks became solid, the box that a ground pound has to touch kept the size of the solid block. A body that lands on the block stops
+exactly at its side, which does not count as a touch, so no coin block could be broken and 100 coins were out of reach. In a try with 480
+pounds around the first block none broke it. The importer now makes that box 2 cm larger on each side, and 32 of the same 480 break it.
+
+The first block was tried in the original game too (DeSmuME, with Mario's position written in a temporary copy). Standing on it does nothing, a
+ground pound on top breaks it, and so does a jump from below. The simulator does not model the hit from below.
 
 ### The movement states ported (4 December 2026)
 

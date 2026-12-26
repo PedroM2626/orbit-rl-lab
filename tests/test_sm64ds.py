@@ -1010,6 +1010,9 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         for block in self.level["breakables"]:
             mesh = solid.pop(block["id"] + "_solid")
             self.assertEqual((mesh["position"], mesh["block_signal"]), (block["position"], block["break_signal"]))
+            # A body that stands on the solid block touches it, so that a ground pound there breaks it.
+            for axis in range(3):
+                self.assertAlmostEqual(block["size"][axis], 2 * max(v[axis] for v in mesh["vertices"]) + 0.04, places=6)
         self.assertFalse(solid)
         # Mario lands on Wario's brick 3 m above its placement, and it stands turned by an eighth of a turn.
         brick = next(m for m in self.level["meshes"] if "wario_brick" in m["id"])

@@ -70,12 +70,12 @@ class Reroute(unittest.TestCase):
             record, items = dict(variant="main", simulation_seed=0), []
             places, state, steps = reroute.play(old, record, walk, items=items)
             self.assertTrue(state["success"])
-            self.assertEqual(items[-1][0], 1)
+            self.assertEqual(items[-1][1], 1)
             guide = reroute.Path3(places, walk[:steps], items)
             end = guide.length[-1]
-            self.assertTrue(guide.missing(end, np.array([0, 0]), slack=1))
-            self.assertFalse(guide.missing(end, np.array([1, 0]), slack=1))
-            self.assertFalse(guide.missing(1, np.array([0, 0]), slack=1))
+            self.assertTrue(guide.missing(end, np.array([9, 0, 0]), slack=1))
+            self.assertFalse(guide.missing(end, np.array([9, 1, 0]), slack=1))
+            self.assertFalse(guide.missing(1, np.array([9, 0, 0]), slack=1))
             record["controls"] = walk[:steps].tolist()
             controls, _ = reroute.reroute(record, new, old, 40, 32, 0, [10, 30])
             _, state, _ = reroute.play(new, record, controls)
