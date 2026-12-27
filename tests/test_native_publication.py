@@ -20,7 +20,7 @@ class NativePublication(unittest.TestCase):
         except ImportError:
             self.skipTest("PyTorch is optional")
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {}, clear=False):
-            root = Path(folder)
+            root = Path(folder).resolve()
             os.environ.pop("MARIO_RL_GPU_LIBRARY", None)
             with patch.object(gpu, "ROOT", root):
                 regular = gpu.default_library()

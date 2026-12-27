@@ -58,6 +58,13 @@ and the Windows editor checks passed. The private
 Windows MSVC and Linux SDKs each passed checksums and isolated native render
 and raycast validation. [Native motion checks](../benchmarks/ttc_ds_sampled_hand_20261128.json).
 
+## Public checks since 27 December 2026
+
+The repository is public, so hosted runs start again. Game levels are not in it: the tests that need
+them skip on every hosted system, also in the job with the recording toolchain, which only checks that
+its build is the one the recordings expect. Set `MARIO_RL_REQUIRE_REPLAYS=1` on a computer that has
+the imported levels to run those tests and fail on a missing file.
+
 ## Hosted runs since 5 December 2026
 
 The last hosted run that passed is the one for `90199b2` on 5 December 2026. Two later runs that

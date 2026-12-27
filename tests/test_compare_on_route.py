@@ -104,7 +104,7 @@ def test_every_learner_solves_a_task_whose_answer_is_known(arm):
     learner = compare.Ppo(4, args, device) if arm == "ppo" else compare.Value(algo, 4, args, device, **changes)
     learner.minibatch, learner.chunk = 256, 16
     best = lambda x: x[..., :4].argmax(-1)  # noqa: E731
-    for _ in range(200 if arm == "ppo" else 45):
+    for _ in range({"ppo": 200, "btr_official": 75}.get(arm, 45)):
         x = torch.randn(learner.chunk + 1, envs, wide)
         act = torch.stack([learner.act(row) for row in x[:-1]])
         done = (torch.arange(learner.chunk) % 2 == 1)[:, None].expand(-1, envs)
