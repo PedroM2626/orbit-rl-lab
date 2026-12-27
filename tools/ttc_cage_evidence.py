@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
 from ds_fixed_clock_evidence import replaced_route
 
 
@@ -14,7 +15,7 @@ def semantic(document):
 def evidence_errors(root, report):
     root = Path(root)
     errors = []
-    archive_path = root / report["source_archive"]
+    archive_path = full_archive(root, report["source_archive"])
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("DS Cage source archive changed")
     with zipfile.ZipFile(archive_path) as archive:
@@ -58,7 +59,7 @@ def evidence_errors(root, report):
 def _fixed_star_errors(root, report, star_id, *, current=True):
     root = Path(root)
     errors = []
-    archive_path = root / report["source_archive"]
+    archive_path = full_archive(root, report["source_archive"])
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append(f"DS star-ID {star_id} source archive changed")
     if not report["complete"] or len(report["accepted"]) != 3 or {r["clock"] for r in report["accepted"]} != {"stopped", "slow", "fast"}:
@@ -98,7 +99,7 @@ def star2_errors(root, report):
     errors = _fixed_star_errors(root, report, 2, current=not deadline_path.exists())
     if deadline_path.exists():
         deadline = json.loads(deadline_path.read_text(encoding="utf8"))
-        with zipfile.ZipFile(Path(root) / deadline["source_archive"]) as archive:
+        with zipfile.ZipFile(full_archive(root, deadline["source_archive"])) as archive:
             level = json.loads(archive.read("inputs/untimed-level.json"))
             if json.loads(archive.read("inputs/untimed-evidence.json")) != report:
                 errors.append("Historical untimed DS proof report changed")
@@ -111,7 +112,7 @@ def star2_errors(root, report):
         or report["lifetime_steps_configured"] is not False
         or star["spawn"].get("lifetime_steps", 0) != 0):
         errors.append("DS star-ID 2 reference sensor/lifetime limitation changed")
-    with zipfile.ZipFile(Path(root) / report["source_archive"]) as archive:
+    with zipfile.ZipFile(full_archive(root, report["source_archive"])) as archive:
         for row in report["accepted"]:
             record = json.loads(archive.read(row["sequence"]))
             if (record.get("required_activated_switches") != [switch_id]

@@ -218,7 +218,7 @@ Report artifact: [sweet_sweet_fair_controls_3m_20261206.json](../benchmarks/swee
 
 ### 12.1 Native 4×64×64 Pixels: `ppo` (CNN) vs `official_btr` (Vendored `VIPTankz/BTR` Impala-CNN)
 
-To test whether the on-policy vs. off-policy gap persists on visual inputs where `official_btr` drives the unchanged vendored `ImpalaCNNLargeIQN` `Agent.py` (`third_party/btr/`), `tools/run_pixel_benchmark.py` ran **6 runs × 1,000,000 transitions** (`seeds 0, 1, 2`, `obs_mode="pixels"`, `4×64×64` grayscale native rendering, `waypoint_discrete`, `full_start`, `num_envs=64`, invariant reward contract) with **exact gradient-sample parity** (`batch_size=256`, `rr=1`, `replay_period=64` => `4×` env transitions, matching PPO's `4` epochs) and the `cc642f7` throughput optimizations (vectorized `BenchmarkTask`/`PolylineRoute`, in-place `pixel_stack` shift, single rollout transfer, and AMP `bfloat16`).
+To test whether the on-policy vs. off-policy gap persists on visual inputs where `official_btr` drives the unchanged vendored `ImpalaCNNLargeIQN` `Agent.py` (`third_party/btr/`), `tools/run_pixel_benchmark.py` ran **6 runs × 1,000,000 transitions** (`seeds 0, 1, 2`, `obs_mode="pixels"`, `4×64×64` grayscale native rendering, `waypoint_discrete`, `full_start`, `num_envs=64`, invariant reward contract) with **exact gradient-sample parity** (`batch_size=256`, `rr=1`, `replay_period=64` => `4×` env transitions, matching PPO's `4` epochs) and the `ef8e16f` throughput optimizations (vectorized `BenchmarkTask`/`PolylineRoute`, in-place `pixel_stack` shift, single rollout transfer, and AMP `bfloat16`).
 
 Report artifact: [sweet_sweet_pixels_ppo_vs_official_btr_20261207.json](../benchmarks/sweet_sweet_pixels_ppo_vs_official_btr_20261207.json).
 
@@ -231,21 +231,21 @@ Report artifact: [sweet_sweet_pixels_ppo_vs_official_btr_20261207.json](../bench
 
 ### 12.2 Track B (`unknown_route`, `full_start`, 3M) — `ppo_sil` (PPO + Self-Imitation Learning)
 
-Evaluated `ppo_sil` (Oh et al., ICML 2018; `SILBuffer` prioritized by discounted return, `gamma=0.997`, linear LR annealing `3e-4 -> 3e-5`, 4 SIL minibatches per update) on Track B (`unknown_route`, `dist3d_plus_novelty`, `full_start`, `obs=lidar`, `num_envs=64`, `seed=0`, `3,000,000` transitions) with the `cc642f7` vectorization/AMP optimizations.
+Evaluated `ppo_sil` (Oh et al., ICML 2018; `SILBuffer` prioritized by discounted return, `gamma=0.997`, linear LR annealing `3e-4 -> 3e-5`, 4 SIL minibatches per update) on Track B (`unknown_route`, `dist3d_plus_novelty`, `full_start`, `obs=lidar`, `num_envs=64`, `seed=0`, `3,000,000` transitions) with the `ef8e16f` vectorization/AMP optimizations.
 
 Report artifact: [sweet_sweet_ppo_sil_track_b_3m_20261207.json](../benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json).
 
 | Track | Algorithm | Reward Mode | Spawn Mode | Best Greedy (`best.pt`) | Final Greedy (3.0M) | Best / Final Sampled | Train `full_start` Peak | Wall (s) / SPS |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `unknown_route` | `ppo` *(Stage-2 baseline, pre-`cc642f7`)* | `dist3d_plus_novelty` | `full_start` | **7.5%** (@1.25M) | **4.1%** | **5.5%** / — (max `11.6%`) | **13.5%** | 2,003 (`1,498 sps`) |
-| `unknown_route` | `ppo_sil` *(post-`cc642f7`)* | `dist3d_plus_novelty` | `full_start` | 7.2% (@750k, `278.25 m`) | 2.2% (`284.60 m`) | 2.4% / 2.1% (max `2.7%`) | 9.8% (`250.42 m`, `6,301` eps) | **848** (**`3,537 sps`**, `2.36×`) |
+| `unknown_route` | `ppo` *(Stage-2 baseline, pre-`ef8e16f`)* | `dist3d_plus_novelty` | `full_start` | **7.5%** (@1.25M) | **4.1%** | **5.5%** / — (max `11.6%`) | **13.5%** | 2,003 (`1,498 sps`) |
+| `unknown_route` | `ppo_sil` *(post-`ef8e16f`)* | `dist3d_plus_novelty` | `full_start` | 7.2% (@750k, `278.25 m`) | 2.2% (`284.60 m`) | 2.4% / 2.1% (max `2.7%`) | 9.8% (`250.42 m`, `6,301` eps) | **848** (**`3,537 sps`**, `2.36×`) |
 
-- **Throughput:** Even with 4 extra SIL off-policy minibatches per update, `cc642f7` raised end-to-end CUDA throughput on `lidar` (`num_envs=64`) to **`3,537 sps`** (`848.2 s` for 3M transitions — **2.36× faster** than pre-`cc642f7` `ppo` at `2,003 s`).
+- **Throughput:** Even with 4 extra SIL off-policy minibatches per update, `ef8e16f` raised end-to-end CUDA throughput on `lidar` (`num_envs=64`) to **`3,537 sps`** (`848.2 s` for 3M transitions — **2.36× faster** than pre-`ef8e16f` `ppo` at `2,003 s`).
 - **Honest scientific result:** On `dist3d_plus_novelty` without waypoints (`seed=0`), `ppo_sil` matched `ppo`'s early `best.pt` greedy peak (`7.2%` @750k vs `7.5%` @1.25M) but did **not** escape the entrance local minimum (`2.2%` final greedy, `9.8%` train peak, `0/16` stars): because `dist3d_plus_novelty` returns are dominated by local voxel-novelty farming near the entrance (`reward/explore_mean ≈ 11.4`), self-imitating high-return episodes reinforced early novelty loops rather than deeper forward traversal.
 
 ### 12.3 Follow-Up: CNN NHWC/Fused-Adam Speedup, Track A `ppo_sil` (`top-K`), and 8,192-Cell Go-Explore (7 December 2026)
 
-Three targeted engineering upgrades (`0c6329d`) were benchmarked and tested on Sweet Sweet (`obs=lidar`, `num_envs=128`, `3,000,000` transitions, `seed=0`, RTX 4070 CUDA):
+Three targeted engineering upgrades (`7165c70`) were benchmarked and tested on Sweet Sweet (`obs=lidar`, `num_envs=128`, `3,000,000` transitions, `seed=0`, RTX 4070 CUDA):
 1. **CNN throughput (`python/mario_rl/policy_baseline.py`):** enabling `channels_last` (NHWC), `torch.optim.Adam(..., fused=True)`, direct `uint8 -> bfloat16` scaling under AMP, and TF32 (`high`) accelerated the 15-layer IMPALA-ResNet `update()` by **`+45%`** (`1,935 ms → 1,338 ms` per 4 epochs) and raised end-to-end PPO `4×64×64` pixel throughput from `1,245 sps` to **`1,503 sps`** (`n=64`) / **`1,733 sps`** (`n=128`) with 100% checkpoint compatibility.
 2. **Track A `ppo_sil | waypoint_discrete | full_start` (`SILBuffer` top-K retention):** [sweet_sweet_ppo_sil_track_a_3m_20261207.json](../benchmarks/sweet_sweet_ppo_sil_track_a_3m_20261207.json).
 3. **Track B Go-Explore without archive saturation (`--go-explore-limit 8192` + farthest-cell eviction):** [sweet_sweet_go_explore_8192_3m_20261207.json](../benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json).

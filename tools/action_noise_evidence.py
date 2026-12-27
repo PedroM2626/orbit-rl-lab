@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
+
 
 def summarize(rows):
     result = []
@@ -32,7 +34,7 @@ def summarize(rows):
 def evidence_errors(root, report):
     errors = []
     protocol = report["protocol"]
-    archive_path = Path(root) / report["source_archive"]
+    archive_path = full_archive(root, report["source_archive"])
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Action-noise source archive changed")
     if (protocol["training_seeds"] != [0, 1, 2]

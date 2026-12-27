@@ -472,7 +472,14 @@ records the new key being saved and later restored with cached-wheel reuse.
 [Private versioned SDK release](sdk_release_private_20261123.json) records the
 published Linux/Windows package hashes, source/tag CI and unchanged private
 repository access. The [preparation snapshot](sdk_release_preview_20261122.json)
-is preserved separately; the owner selected private distribution.
+is preserved separately. Both describe the release while it was private.
+
+## Archives without game levels
+
+Twenty archives in `sources/` held levels imported from the games. The published copies leave
+them out, and [withheld.json](sources/withheld.json) lists what was removed. The reports keep the
+hashes of the complete archives they were written with, so `tools/audit_docs.py` lists the checks
+that need them under `evidence_not_published` instead of passing them.
 
 [Pending-work inventory](pending_work.json) enumerates every level file,
 each variant, canonical evidence and raw importer diagnostics. The

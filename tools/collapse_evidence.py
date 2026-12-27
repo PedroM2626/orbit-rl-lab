@@ -4,11 +4,13 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
+
 
 def evidence_errors(root, report):
     root = Path(root)
     errors = []
-    source = root / report["source_archive"]
+    source = full_archive(root, report["source_archive"])
     if hashlib.sha256(source.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Collapse-shrink source archive changed")
     with zipfile.ZipFile(source) as archive:

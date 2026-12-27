@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
+
 
 DS_THWOMP_REPORTS = (
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json",
@@ -42,7 +44,7 @@ def semantic(value):
 def evidence_errors(root, report):
     root = Path(root)
     errors = []
-    path = root / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("DS star-4 source archive changed")
     rows = report["results"]

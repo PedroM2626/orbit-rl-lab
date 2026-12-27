@@ -6,10 +6,12 @@ from pathlib import Path
 import statistics
 import zipfile
 
+from evidence_archive import full_archive
+
 
 def evidence_errors(root, report):
     errors = []
-    archive_path = Path(root) / report["source_archive"]
+    archive_path = full_archive(root, report["source_archive"])
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("CUDA batch source archive changed")
     with zipfile.ZipFile(archive_path) as archive:

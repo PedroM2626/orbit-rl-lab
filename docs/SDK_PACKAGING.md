@@ -64,10 +64,10 @@ passed; [manual SDK verification](https://github.com/PedroM2626/orbit-rl-lab/act
 also passed on Linux, Windows and macOS. Those historical runs produced workflow
 artifacts requiring repository access. See [CI](CI.md) and the versioned release below.
 
-The [private v0.1.0-preview.1 release](https://github.com/PedroM2626/orbit-rl-lab/releases/tag/v0.1.0-preview.1)
+The [v0.1.0-preview.1 release](https://github.com/PedroM2626/orbit-rl-lab/releases/tag/v0.1.0-preview.1)
 was published from `78d40f7`, with Linux/Windows hosted verification, local
 Windows native loading and local Linux integrity checks. Its
 [inventory](../benchmarks/sdk_release_private_20261123.json) records the uploaded
-archive digests, checked against local files. The source repository and release
-remain private, as selected by the owner. Each SDK has 38 payload files plus its
+archive digests, checked against local files. The repository and the release were
+private then and are public since 27 December 2026. Each SDK has 38 payload files plus its
 manifest, without generated installation metadata. [Release notes](SDK_PREVIEW_0_1_0.md).

@@ -201,9 +201,8 @@ stable death-free behavior across seeds/perturbations remains open.
 - Linux, Windows MSVC and Windows GNU verification and Linux/Windows SDK delivery
   passed hosted CI up to 5 December 2026; manual SDK verification also passed on macOS.
   Hosted runs have not passed since ([CI](CI.md#hosted-runs-since-5-december-2026)).
-  The owner selected private distribution; the
-  [versioned SDK preview](SDK_PREVIEW_0_1_0.md) is now published in the existing
-  private repository. See [CI](CI.md).
+  The [versioned SDK preview](SDK_PREVIEW_0_1_0.md) is published with the repository,
+  public since 27 December 2026. See [CI](CI.md).
 
 ## GPU simulation
 

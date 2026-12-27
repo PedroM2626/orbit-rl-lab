@@ -11,6 +11,8 @@ __pycache__/
 /roms/
 /levels/*_original.json
 /levels/*_static.json
+/levels/sunshine_*_main.json
+/levels/sweet_sweet_human_route.json
 /levels/playable/
 /levels/active/
 /levels/actor_lab.json

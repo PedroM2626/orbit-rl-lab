@@ -1,18 +1,20 @@
 # Mario RL 3D
 
-[Retail emulator runs and route calibration](docs/EMULATOR_COMPLETIONS.md) cover Twisty Trials,
-Sweet Sweet and Center of the Universe in Dolphin, and Tick Tock Clock in DeSmuME.
-Center now ends at the boss entrance after climbing the stairs. Earlier battle results are archived.
-The [transfer report](benchmarks/sim_transfer_20261220.json) includes demonstration-assisted
-models trained with native rollouts and the separate simulator-only PPO baselines.
+Train agents on 3D Mario courses, edit the courses in the browser and test the trained networks in the original games.
 
-A local reinforcement-learning framework with a **Rust** core, render-free physics, Rayon-parallel batched environments, a Python/Gymnasium interface, a PPO example and an offline 3D editor.
+The simulator is written in **Rust**, runs thousands of copies at once on the processor or on an NVIDIA card, and has a Python/Gymnasium interface with PPO and BTR examples. It follows the movement of Super Mario 64, 64 DS, Sunshine and Galaxy 1 and 2 closely enough for three networks trained only here to finish courses of the real games:
 
-There are two simulation paths: **batched Rust**, with its own physics and local gravity, and an optional **SM64** backend, which runs the controller ported from the decompilation, compiled locally, with the user's US ROM. The original levels were imported from local data, and the authored maps remain as curricula.
+![Finished runs in the original games: Sweet Sweet Galaxy 32 of 32, Twisty Trials Galaxy 30 of 32, Tick Tock Clock DS 30 of 32](docs/media/fig_original_games_20261224.png)
 
-**State of this version:** it is a runnable framework with original data and training support. Complete equivalence with the original games has **not** been achieved or demonstrated. Rust player/collision physics and several actor interactions are adaptations; cameras, animations and mission behavior remain incomplete. The original Bowser fight remains outside the native simulator. See [the content and fidelity matrix](docs/STATUS.md) and [pending work](docs/PENDING_WORK.md). Simulator completions and passing regression tests establish behavior of the recorded simulator builds, not transfer of those completions to the games.
+Each network was frozen before its set, and every run waited a start delay never used before. They read the position, speed and camera of the player from the memory of the game, never write to it, and train from starts along a route that the simulator found ([all runs and limits](docs/EMULATOR_COMPLETIONS.md)).
 
-The current continuation adds DS Mario/Luigi/Wario/Yoshi and Galaxy Mario/Luigi, reference power-up abilities, optional native avatar features, and browser-only procedural animation with a local-gravity facing marker. See [characters and powers](docs/AVATARS.md). Full-course regression checks use native lookahead feedback across platforms; [CI and SDK delivery](docs/CI.md) describes verification and automatic private SDK artifacts. PPO and BTR examples use reinforcement learning; reported training results and limits are documented in [Sweet Sweet progress](docs/SWEET_SWEET_AGENT.md) and [learning tools](docs/LEARNING.md).
+![The level editor with an authored course open](docs/screenshots/editor.png)
+
+**No game data is included.** The repository has its own small courses to train on. Courses of the games are made on your computer by the [importers](docs/IMPORT.md), from copies of the games that you own.
+
+**What it is not.** Complete equivalence with the original games has not been shown. Some objects, cameras and mission scripts are simplified or missing, and the Bowser fight is outside the simulator. A completion in the simulator does not show one in the game. See the [content and fidelity matrix](docs/STATUS.md) and the [pending work](docs/PENDING_WORK.md).
+
+An optional second backend runs the Super Mario 64 controller of the decompilation, compiled locally, with your own US ROM ([SM64 reference](docs/SM64_REFERENCE.md)). Playable characters and power-ups are in [characters and powers](docs/AVATARS.md).
 
 ## Run
 
@@ -51,7 +53,7 @@ The editor alone needs only Python. Interactive simulation needs the compiled Ru
 
 ## Levels
 
-Original data available on this machine:
+Courses that the importers make from your own copies of the games. None of these files is included:
 
 | File | Imported content |
 | --- | --- |
@@ -72,11 +74,12 @@ Original data available on this machine:
 | `levels/sms_<scene>_original.json` (20 files) | Sunshine secret courses: collision, coins, switches, Shines, water and a source-parameter movement adapter with inferred unit conversion. The 42 variants include 32 with FLUDD and 10 first visits without it. All 20 scenes have at least one FLUDD-enabled visit. Reference motion covers 87 NormalLift adapters, including 52 wood/Yoshi blocks, plus 38 RailBlock and 32 TRollBlock actors. Opt-in `--extra-actors` adds source-ported 30 Hz `MapObjFloatOnSea` (`TLeanBlock` + `TMapObjWave`), `HamuKuri`/`HaneHamuKuri`, and `HamukuriLauncher` (`doldecomp/sms`), plus reference markers for `SamboHead`, `Yumbo`, `TabePuku` and Puku launch pads. The importer's `--game-body` writes separate levels with [the game's own Mario](docs/IMPORT_SUNSHINE.md#the-games-own-mario-23-december-2026), measured against the running game; no network uses them yet. Other actors remain incomplete. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md). |
 | `levels/sunshine_<scene>_main.json` (9 files) | Main Sunshine hub/course scenes (`dolpic0`, `bianco0`, `ricco0`, `mamma0`, `pinnaBeach0`, `pinnaParco0`, `sirena0`, `mare0`, `monte0`) imported via `tools/import_sunshine.py --main-courses`: original collision, water, coins, Shines and reference adapters; story/boss events and full enemy AI remain unported; see [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
 | `levels/playable/{sm64ds,sunshine}_*_play.json` (23 local files) | Playable versions of the 14 main DS courses and 9 main Sunshine worlds generated by `tools/build_playable_worlds.py`: 62 stage objectives, 42 practice challenges, **143/143 active enemies** (`124` via 42-behavior cross-game `src/sim/actor_ai.rs` + `19` dedicated integrators), and **8/23** verified full-start zero-death routes; see [PLAYABLE_WORLDS](docs/PLAYABLE_WORLDS.md) |
+| `levels/sweet_sweet_human_route.json` | Sweet Sweet with a recorded human route as waypoints, used only to measure coverage and by older studies; see [ROUTES](docs/ROUTES.md) |
+| `levels/ttc_sm64_static.json` | Original static TTC collision imported from the public decompilation: 730 vertices and 1,150 triangles; dynamic mechanisms still missing |
 
-Of the imported files above, only the nine `sunshine_<scene>_main.json` are committed; the others are
-written to `levels/` on this machine by the importers and are not versioned.
+The importers write them to `levels/`, and git ignores them.
 
-These authored courses are also available for curricula and editing:
+These courses were made for this project and are included:
 
 | File | Variants and mechanics |
 | --- | --- |
@@ -87,8 +90,6 @@ These authored courses are also available for curricula and editing:
 | `levels/center_of_the_universe.json` | A course with planets, local/radial gravity and a simplified boss |
 | `levels/tutorial.json` | Two short missions for integration and curricula |
 | `levels/avatar_{galaxy,mario64,mario64_ds}_lab.json` | Sandboxes for the characters and power-ups; see [AVATARS](docs/AVATARS.md) |
-| `levels/sweet_sweet_human_route.json` | Sweet Sweet with a recorded human route as waypoints, used only to measure coverage and by older studies; see [ROUTES](docs/ROUTES.md) |
-| `levels/ttc_sm64_static.json` | Original static TTC collision imported from the public decompilation: 730 vertices and 1,150 triangles; dynamic mechanisms still missing |
 
 Each file keeps its data and provenance; imported ones include reports of the records not yet converted. The games in `roms/` and the extraction in `local_assets/` are excluded from version control. Game-derived data keeps its provenance and is not covered by the MIT license of the new code. See [the level format](docs/LEVELS.md), [the editor](docs/EDITOR.md) and [the technical references](docs/REFERENCES.md).
 
@@ -223,9 +224,33 @@ There is no autoreset. After an episode ends, `step` keeps the state and returns
 
 The five actions are `[move_x, move_z, jump, crouch, spin]`. Buttons activate above 0.5; jumping depends on the rising edge. With local gravity, the movement axes are projected onto the tangent plane. Simplified running, air control, consecutive jumps, long jump, backflip, side flip, wall jump, ground pound and the Galaxy spin are included. See [the simulation contract](docs/SIMULATION.md) and [the Python interface](python/README.md).
 
-## Visual Results & Academic Figures
+## Clips and figures
 
-All figures and media below are generated directly from real simulator rollouts and benchmark JSONs (`tools/generate_doc_figures.py` and `tools/render_video.py` — no synthetic data):
+| Sweet Sweet Galaxy | Twisty Trials Galaxy |
+| --- | --- |
+| ![Mario crosses the last part of Sweet Sweet Galaxy to the star](docs/media/sweet_mario_20261227.gif) | ![Mario crosses the last prisms of Twisty Trials Galaxy to the star](docs/media/twisty_mario_20261227.gif) |
+
+The last 20 seconds of two complete runs, from the start of the course to the star, drawn by the simulator. They are routes found by its own explorer, not the networks playing.
+
+The figures come from the reports in `benchmarks/` (`tools/generate_doc_figures.py`) and the clips from runs of the simulator (`tools/render_video.py`).
+
+<details>
+<summary>Learners compared on Galaxy courses, December 2026</summary>
+
+Progress towards the star within a fixed budget, not completions. The reports are in [cross-repository benchmarks](docs/CROSS_REPO_GALAXY_BENCHMARKS.md) and [benchmarks](docs/BENCHMARKS.md).
+
+![Eleven learners over one million transitions on Twisty Trials and Center of the Universe](docs/media/fig_scaled_gpu_1m_twisty_center.png)
+
+![World models, distributional learners and memory networks on Sweet Sweet](docs/media/fig_world_distrl_pomdp_ssms_20261220.png)
+
+![Offline learning, network shapes, multi-agent learners and symbolic search](docs/media/fig_advanced_rl_paradigms_20261220.png)
+
+</details>
+
+<details>
+<summary>Earlier clips and figures, 5 to 17 December 2026</summary>
+
+The clips of this section were made before the renderer had a figure for the player, who appears as a red marker.
 
 * **Zero-route Go-Explore + GRU completions (native Rust renderer + HUD, continuous 30 fps MP4 + fluid highlight GIF, `0` teleports verified):**
   * [Sweet Sweet Galaxy (`scenario_1`, 0-route clean after conveyor-wrap fix, `16/16` `full_start` greedy, `1,846` steps, `max_step_dp = 1.36 m`, `0` teleports) — GIF](docs/media/sweet_sweet_go_explore.gif) | [MP4](docs/media/sweet_sweet_go_explore.mp4) | [Star Snapshot](docs/screenshots/sweet_sweet_go_explore_star.png)
@@ -263,6 +288,8 @@ All figures and media below are generated directly from real simulator rollouts 
   * [4-Character Heterogeneous 3D Race (`Mario/Luigi/Wario/Yoshi`) on authored `tutorial.json` (`IPPO` factorized, `WINNER: A3`) — GIF](docs/media/marl_ds_4chars_race.gif) | [Snapshot](docs/screenshots/marl_ds_4chars_race.png)
   * [4-Agent Cooperative 3D Switch Unlock on authored `tutorial.json` (`CommMAPPO` factorized, `WINNER: A0,A1,A2,A3`) — GIF](docs/media/marl_coop_switch.gif) | [Snapshot](docs/screenshots/marl_coop_switch.png)
   * [4-Agent Vertical 3D Race on authored proxy `tick_tock_clock.json` (`IPPO` factorized, N64-inspired curriculum, not retail ROM) — GIF](docs/media/marl_ttc_3d_race.gif) | [Snapshot](docs/screenshots/marl_ttc_3d_race.png)
+
+</details>
 
 ## Video
 
@@ -328,7 +355,7 @@ benchmarks/    JSON reports behind the claims in the documents
 gpu/           device crate of the GPU build and its std stand-ins
 include/       C header of the native library
 third_party/   vendored BTR (MIT)
-.github/       CI and private SDK packaging
+.github/       CI and SDK packaging
 docs/          contracts, references, format and limits
 ```
 
@@ -341,5 +368,5 @@ docs/          contracts, references, format and limits
 | Importing courses | [SM64 static](docs/IMPORT.md), [SM64 dynamic](docs/IMPORT_SM64_DYNAMIC.md), [other N64](docs/IMPORT_COURSES.md), [Rainbow Ride](docs/IMPORT_RAINBOW_RIDE.md), [slides](docs/IMPORT_SLIDES.md), [DS](docs/IMPORT_DS.md), [Galaxy](docs/IMPORT_GALAXY.md), [Sunshine](docs/IMPORT_SUNSHINE.md) |
 | Learning | [LEARNING](docs/LEARNING.md), [MARL](docs/MARL.md), [action spaces & protocols](docs/ACTION_SPACES_AND_PROTOCOLS.md), [cross-repo Galaxy benchmarks](docs/CROSS_REPO_GALAXY_BENCHMARKS.md), [Python interface](python/README.md), [learner comparison](docs/LEARNER_COMPARISON.md), [two-track benchmark](docs/TWO_TRACK_BENCHMARK.md), [Sunshine pure RL](docs/SUNSHINE_SECRET_PURE_RL.md), [Sweet Sweet pure RL](docs/SWEET_SWEET_PURE_RL.md), [procedural courses](docs/PROCEDURAL.md), [Sweet Sweet history](docs/SWEET_SWEET_AGENT.md), [independent RL audit](docs/INDEPENDENT_RL_AUDIT.md) |
 | Tools around it | [editor](docs/EDITOR.md), [routes](docs/ROUTES.md), [CI](docs/CI.md), [SDK packaging](docs/SDK_PACKAGING.md), [SDK preview 0.1.0](docs/SDK_PREVIEW_0_1_0.md) |
-| Sister projects | [mario-level-editor](https://github.com/PedroM2626/mario-level-editor) edits stages and plays them in the original games (its levels are not read here yet), [mario64ds-rl](https://github.com/PedroM2626/mario64ds-rl), [smg-rl](https://github.com/PedroM2626/smg-rl) |
+| Sister projects | [mario-level-editor](https://github.com/PedroM2626/mario-level-editor) edits stages and plays them in the original games; **Join stages** here [reads the stages saved with it](docs/EDITOR.md#stages-saved-by-the-level-editor), [mario64ds-rl](https://github.com/PedroM2626/mario64ds-rl), [smg-rl](https://github.com/PedroM2626/smg-rl) |
 | Measurements and history | [BENCHMARKS](docs/BENCHMARKS.md), [report index](benchmarks/README.md), [17 November continuation](docs/CONTINUATION_2026-11-17.md) |

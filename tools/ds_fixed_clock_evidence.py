@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
 from ds_pound_evidence import level_before_ground_pound, level_before_solid_bricks
 
 REPORT = "benchmarks/ds_fixed_clocks_20261202.json"
@@ -21,7 +22,7 @@ def archived_levels(root, report=None):
     root = Path(root)
     if report is None:
         report = json.loads((root / REPORT).read_text(encoding="utf-8"))
-    path = root / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         raise ValueError("DS fixed-clock archive changed")
     with zipfile.ZipFile(path) as archive:

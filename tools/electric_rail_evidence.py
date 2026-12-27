@@ -4,11 +4,13 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
+
 
 def evidence_errors(root, report):
     root = Path(root)
     errors = []
-    path = root / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Electric-rail source archive changed")
     with zipfile.ZipFile(path) as archive:

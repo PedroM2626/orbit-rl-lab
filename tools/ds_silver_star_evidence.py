@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
 from sm64ds_silver_star import SOURCE
 
 
@@ -27,7 +28,7 @@ def evidence_errors(root, report):
         errors.append("Silver Star oracle lost source vertical/timer boundaries")
     try:
         archive = report["source_archive"]
-        path = Path(root) / archive["path"]
+        path = full_archive(root, archive["path"])
         if hashlib.sha256(path.read_bytes()).hexdigest() != archive["sha256"]:
             errors.append("Silver Star frozen source archive hash differs")
             return errors

@@ -5,12 +5,14 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
+
 
 def tutorial_errors(root, report):
     root = Path(root)
     errors = []
     study = report["study"]
-    source = root / report["source_archive"]
+    source = full_archive(root, report["source_archive"])
     if hashlib.sha256(source.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Tutorial source archive fingerprint changed")
     with zipfile.ZipFile(source) as archive:
@@ -98,7 +100,7 @@ def seed_extension_errors(root, report):
         or protocol["original_level_sha256"] != prior["original_level_sha256"]
         or protocol["native_sha256"] != prior["native_sha256"]):
         errors.append("Seed-extension protocol differs from the fixed pilot")
-    archive_path = root / report["source_archive"]
+    archive_path = full_archive(root, report["source_archive"])
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Seed-extension source archive changed")
     with zipfile.ZipFile(archive_path) as archive:
@@ -172,7 +174,7 @@ def goal_contract_errors(root, report):
     """Validate the paired observation probe and its unchanged raw baseline."""
     root = Path(root)
     errors = []
-    source = root / report["source_archive"]
+    source = full_archive(root, report["source_archive"])
     if hashlib.sha256(source.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Goal-contract source archive fingerprint changed")
     with zipfile.ZipFile(source) as archive:

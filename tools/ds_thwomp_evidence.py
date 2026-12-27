@@ -5,12 +5,13 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
 from ds_responses_evidence import level_before_responses
 from sm64ds_thwomp import SOURCE
 
 
 def archived_levels(root, report):
-    path = Path(root) / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         raise ValueError("DS Thwomp source archive changed")
     with zipfile.ZipFile(path) as archive:
@@ -95,7 +96,7 @@ def evidence_errors(root, report):
     if old != new:
         errors.append("DS Thwomp port includes unrelated level/physics/goal changes")
     cycle = report["native_cycle_check"]
-    with zipfile.ZipFile(root / report["source_archive"]) as archive:
+    with zipfile.ZipFile(full_archive(root, report["source_archive"])) as archive:
         measured = json.loads(archive.read("results/native-cycle.json"))
         frozen_replays = json.loads(archive.read("results/ds-raw-replays.json"))
     samples = measured["rows"]

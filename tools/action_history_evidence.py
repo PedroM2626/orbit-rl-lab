@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
 from rico_rotation_evidence import level_errors
 from sunshine_rico_evidence import summarize as summarize_cells
 
@@ -55,7 +56,7 @@ def evidence_errors(root, report):
         return [*errors, "Action-history complete policy/baseline evaluation grid changed"]
     if report["summary"] != summarize(rows):
         errors.append("Action-history summary differs from raw outcomes")
-    path = root / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Action-history source archive changed")
     with zipfile.ZipFile(path) as archive:

@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
+
 REPORT = "benchmarks/ds_ground_pound_20261202.json"
 
 
@@ -15,7 +17,7 @@ def archived_levels(root, report=None):
     root = Path(root)
     if report is None:
         report = json.loads((root / REPORT).read_text(encoding="utf-8"))
-    path = root / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         raise ValueError("DS ground-pound archive changed")
     with zipfile.ZipFile(path) as archive:

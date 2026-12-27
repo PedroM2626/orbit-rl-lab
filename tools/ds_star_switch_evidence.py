@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
+
 
 def semantic(document):
     return hashlib.sha256(json.dumps(document, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -12,7 +14,7 @@ def semantic(document):
 def evidence_errors(root, report):
     root = Path(root)
     errors = []
-    archive_path = root / report["source_archive"]
+    archive_path = full_archive(root, report["source_archive"])
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("DS switch-deadline source archive changed")
     if (report["primary_source"] != {"commit": "f7995e8211742ddb706266241a373e661ad4ada5", "path": "src/game/actors/d_a_obj_switch.cpp", "git_blob": "ee1df1be76c5b82afcfab066d66137c750007271"}

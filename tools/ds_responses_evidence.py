@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
 from ds_random_clock_evidence import level_before_random_clock
 
 REPORT = "benchmarks/ds_measured_responses_20261201.json"
@@ -20,7 +21,7 @@ def archived_levels(root, report=None):
     root = Path(root)
     if report is None:
         report = json.loads((root / REPORT).read_text(encoding="utf-8"))
-    path = root / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         raise ValueError("DS measured-responses archive changed")
     with zipfile.ZipFile(path) as archive:

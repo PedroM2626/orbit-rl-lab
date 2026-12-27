@@ -661,6 +661,51 @@ def make_fig8_hybrid_backbones_and_merging() -> Path | None:
     return out
 
 
+def _wilson(done: int, starts: int, z: float = 1.96) -> tuple[float, float]:
+    rate, spread = done / starts, z * z / starts
+    middle = (rate + spread / 2) / (1 + spread)
+    half = z * np.sqrt(rate * (1 - rate) / starts + spread / (4 * starts)) / (1 + spread)
+    return 100 * (middle - half), 100 * (middle + half)
+
+
+def make_fig9_real_games() -> Path | None:
+    """Finished runs in the original games, only from start delays never used before."""
+    galaxy = _load("benchmarks/petari_retrain_20261222.json")
+    clock = _load("benchmarks/ttc_ds_live_20261224.json")
+    if not galaxy or not clock:
+        return None
+    networks = {n["network"]: n["tests"] for n in galaxy["networks"]}
+
+    def fresh(name: str) -> tuple[int, int]:
+        tests = [t for t in networks[name] if t["set"] != "development"]
+        return sum(t["finished"] for t in tests), sum(t["starts"] for t in tests)
+
+    runs = clock["fresh"]["runs"]
+    rows = [
+        ("Sweet Sweet Galaxy\nSuper Mario Galaxy, Dolphin", *fresh("sw-23")),
+        ("Twisty Trials Galaxy\nSuper Mario Galaxy 2, Dolphin", *fresh("tw-27")),
+        ("Tick Tock Clock, star 4\nSuper Mario 64 DS, DeSmuME", sum(r["complete"] for r in runs), len(runs)),
+    ]
+    fig, ax = plt.subplots(figsize=(8.6, 2.9))
+    for y, (_, done, starts) in enumerate(rows):
+        rate = 100 * done / starts
+        low, high = _wilson(done, starts)
+        ax.barh(y, rate, height=0.5, color="#2563eb")
+        ax.plot([low, high], [y, y], color="#0f172a", lw=1.6)
+        ax.text(2, y, f"{done} of {starts} runs reach the star", color="white", va="center", weight="bold")
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 102)
+    ax.set_xlabel("Finished runs (%) with 95% interval")
+    ax.set_title("Networks trained only in this simulator, playing the original games", loc="left")
+    ax.grid(axis="y", visible=False)
+    ax.spines[["top", "right"]].set_visible(False)
+    out = MEDIA_DIR / "fig_original_games_20261224.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     outputs = []
     for fn in (
@@ -672,6 +717,7 @@ def main() -> None:
         make_fig6_ppo_vs_btr_and_3d_marl,
         make_fig7_cross_repo_galaxy_benchmarks,
         make_fig8_hybrid_backbones_and_merging,
+        make_fig9_real_games,
     ):
         res = fn()
         if res is not None:

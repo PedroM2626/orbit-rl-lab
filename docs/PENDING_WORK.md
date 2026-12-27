@@ -18,8 +18,8 @@ Twisty Trials, N64/DS TTC, Center up to Bowser's entrance, and Sunshine secret c
 The 22 November 2026 request also includes the previously optional improvements and the
 level expansion described below. The original Bowser fight remains excluded. Section 1's
 inventory keeps the original scope for comparability; it does not represent the full
-expanded scope. By later user decision, the repository, packages, and release
-distribution must remain private.
+expanded scope. The owner made the repository public on 27 December 2026; game data
+stays out of it.
 
 ## 1. Objectives and evidence still missing
 

@@ -1,0 +1,167 @@
+{
+  "note": "Levels imported from the games are not published. recorded_sha256 is the archive a report was written with; published_sha256 is the copy in this folder.",
+  "archives": {
+    "ds_fixed_clocks_20261202.zip": {
+      "recorded_sha256": "b7032116c08d9221d651fc557104d24c13fde9909fdcf09a9fbed611b1ed2d15",
+      "published_sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "removed": [
+        "inputs/level-before.json",
+        "inputs/level-after.json"
+      ]
+    },
+    "ds_ground_pound_20261202.zip": {
+      "recorded_sha256": "2660f7e57d47380c1aa11224f618758abb1d8687b74ebf52233ccd78dbc2dcf6",
+      "published_sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "removed": [
+        "inputs/level-before.json",
+        "inputs/level-after.json"
+      ]
+    },
+    "ds_measured_responses_20261201.zip": {
+      "recorded_sha256": "619a2554efedb7e6e86af0c5b46de8ce804717b25a4d2b7fe9f056ad9840dfb8",
+      "published_sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "removed": [
+        "inputs/level-before.json",
+        "inputs/level-after.json"
+      ]
+    },
+    "ds_random_clock_20261202.zip": {
+      "recorded_sha256": "263a039f712bba2b6d2f8cc6dcf2bc33a2fdfcc81e55039c6dc458c4a2283c6a",
+      "published_sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "removed": [
+        "inputs/level-before.json",
+        "inputs/level-after.json"
+      ]
+    },
+    "ds_redcoin_fast_completion_20261125.zip": {
+      "recorded_sha256": "12e758b922a0dfcc77b07d7b1634b970fcb3726664f2d19083e4b011f450fe77",
+      "published_sha256": "900cacd8dfc9a333b4799c583bdf3149588120ed0e49885cdb43463a170847dd",
+      "removed": [
+        "inputs/level.json"
+      ]
+    },
+    "ds_redcoin_fast_input_reuse_20261125.zip": {
+      "recorded_sha256": "f5305894eb389bbe0c4f4dbc88ec5d20d5f6d7c2fde116519b928f7a1416bb0b",
+      "published_sha256": "61c47b965e442f3cc7aa9cfc87c362aa19221892c982cfabb49061f286c7bfb9",
+      "removed": [
+        "level.json"
+      ]
+    },
+    "ds_redcoin_native_probes_20261125.zip": {
+      "recorded_sha256": "febcca1ade534181b5d9954847e8f3c735e86f2b9cf8304ec211221fb8dfd945",
+      "published_sha256": "947652b5d58322f8f4daf0fcf96fc63b5ff8bf8b58dfe88f69d6ae0cf23a4825",
+      "removed": [
+        "inputs/level.json"
+      ]
+    },
+    "ds_redcoin_slow_completion_20261125.zip": {
+      "recorded_sha256": "b6eff34f396dd7df9fa0a0d224225290d722c15fd791bb6875be26aec8c34685",
+      "published_sha256": "ab010a3a7447145733a63281a24d2f2be7d94160c5f7056838a8c8174fa77d82",
+      "removed": [
+        "inputs/level.json"
+      ]
+    },
+    "ds_routes_pound_clocks_20261202.zip": {
+      "recorded_sha256": "4607e6c1f3e889dd852f92fecd513f49ec93f0e8ed6b86f004d0f18316f91fc6",
+      "published_sha256": "ae2c97ec317dc89636d0e6585261aba7f9aace85530d948a7f7df962fe14aaae",
+      "removed": [
+        "inputs/level.json"
+      ]
+    },
+    "ds_silver_star_20261125.zip": {
+      "recorded_sha256": "e94647a49d3cd5ae5d0b353cd62815d42a756de2c5c17d4625807fbdf9e2a9f6",
+      "published_sha256": "03196324fd2696c9683cef80cf24beec21e8e51a898371551f6c77d64a2389eb",
+      "removed": [
+        "levels/ttc_ds_original.json"
+      ]
+    },
+    "ds_silver_star_precision_20261125.zip": {
+      "recorded_sha256": "7741d63a24f7a7cee4b43ae081dcc96a75b83b0cea9d05f50e1d1ed8c7fd2970",
+      "published_sha256": "8d996dd25483e3bbc6974c8c59232a8bf9fb7a6cbc6823159f80fb6079c05b49",
+      "removed": [
+        "levels/ttc_ds_original.json"
+      ]
+    },
+    "ds_star_switch_deadline_20261124.zip": {
+      "recorded_sha256": "1f714b877106f6fd639627bda66ba0a63b909cd7bfddd576e202048d6746d6f0",
+      "published_sha256": "9589ff7bd9a35035834c9d0afefc6fe0f2396eac16dd04ea4fb1e966bc899a4e",
+      "removed": [
+        "inputs/timed-level.json",
+        "inputs/untimed-level.json"
+      ]
+    },
+    "ds_thwomp_20261124.zip": {
+      "recorded_sha256": "e684aea71853959c05659c84a77855fd2410bdbcc7ea232991b3536417f420aa",
+      "published_sha256": "c211609fc59a61cc36f5978641a6893de0f3efb041ca7ac23ceb93bcb4b943d3",
+      "removed": [
+        "inputs/level-before.json",
+        "inputs/level-after.json"
+      ]
+    },
+    "native_ds_build_20261124.zip": {
+      "recorded_sha256": "fc8b6a62287272acc4b20dc7a287a4866b1ab4bbfeed4776a563817f958ed743",
+      "published_sha256": "4c0327da4034d8fb8fedcc0357ec1c34e43c8d376d74be5ad285194e02357667",
+      "removed": [
+        "inputs/ttc_ds_original.json"
+      ]
+    },
+    "rico_action_history_20261125.zip": {
+      "recorded_sha256": "5fec633410ac7e78f829ef0eac7a034d9b435b189bb5132817ed5098874d74d3",
+      "published_sha256": "4b9c6d3d1a8e4f5125119ee36c847ae9bc4ac0531f3854c1ccd845e695929677",
+      "removed": [
+        "inputs/canonical-original.json",
+        "runs/zero-seed-0/level.json",
+        "runs/requested-seed-0/level.json",
+        "runs/zero-seed-1/level.json",
+        "runs/requested-seed-1/level.json",
+        "runs/zero-seed-2/level.json",
+        "runs/requested-seed-2/level.json"
+      ]
+    },
+    "sunshine_rico_btr_noisy_eval_20261125.zip": {
+      "recorded_sha256": "cdf8a00fce59389572a4f19380774787a39d148b776aec06743631daadd24301",
+      "published_sha256": "70d060a6dae425067843a07956001057bbf95d604abf3ff97dc03e8a365abbd9",
+      "removed": [
+        "inputs/prior-btr-source.zip!inputs/canonical-original.json",
+        "inputs/prior-btr-source.zip!runs/btr-vector-seed-0/level.json",
+        "inputs/prior-btr-source.zip!runs/btr-vector-seed-1/level.json",
+        "inputs/prior-btr-source.zip!runs/btr-vector-seed-2/level.json"
+      ]
+    },
+    "sunshine_rico_btr_pure_rl_20261125.zip": {
+      "recorded_sha256": "6a0fcd07d366bf7868af1ca29a6205d0ec06c1bd3361fe73339715b465a105b5",
+      "published_sha256": "1010f252604267c4fd5a26e5283172f5f6f86381321cb422cf62c42f734a6054",
+      "removed": [
+        "inputs/canonical-original.json",
+        "runs/btr-vector-seed-0/level.json",
+        "runs/btr-vector-seed-1/level.json",
+        "runs/btr-vector-seed-2/level.json"
+      ]
+    },
+    "sunshine_rico_pure_rl_20261125.zip": {
+      "recorded_sha256": "266be261f7a118fd4e9c53fc344ab6915c5d3123b4f6c2e9748ffb83282646c0",
+      "published_sha256": "3463e120b13c31baaa0dfe0d54cf6c3d4846e314e94cf417128045393692dd8a",
+      "removed": [
+        "inputs/canonical-original.json",
+        "runs/ppo-vector-seed-0/level.json",
+        "runs/ppo-vector-seed-1/level.json",
+        "runs/ppo-vector-seed-2/level.json"
+      ]
+    },
+    "ttc_ds_star4_fast_seeds_20261125.zip": {
+      "recorded_sha256": "6a7632b8e09573dd01d69649e8d438cb05430cb7b51dbcbff6ff5b7ef8d76d93",
+      "published_sha256": "ade817084f42015e35955a64584461da785636645beddca65fd2b951236f0aad",
+      "removed": [
+        "inputs/canonical-level.json",
+        "inputs/extended-search-level.json"
+      ]
+    },
+    "ttc_ds_star4_slow_seeds_20261125.zip": {
+      "recorded_sha256": "b638e17c399dde387803060a41203db1a045935f32202fe26682490c23c9a2b7",
+      "published_sha256": "951c2a1c3dd82920afa61a2b6c308b03caba73e98f935904792524f1034e13f0",
+      "removed": [
+        "inputs/canonical-level.json"
+      ]
+    }
+  }
+}

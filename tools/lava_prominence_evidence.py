@@ -6,7 +6,7 @@ import zipfile
 
 
 def measured_fields(actor):
-    """The actor without what source rail coordinates (bcd8211) changed after this report."""
+    """The actor without what source rail coordinates (7fca277) changed after this report."""
     spec={k:v for k,v in actor['lava_prominence'].items() if k not in ('rail_frames','source_fire')}
     return {**{k:v for k,v in actor.items() if k!='source'},'lava_prominence':spec}
 

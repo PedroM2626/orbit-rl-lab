@@ -6,6 +6,7 @@ import zipfile
 
 import numpy as np
 
+from evidence_archive import full_archive
 from ds_responses_evidence import level_before_responses
 
 
@@ -32,7 +33,7 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
     record = json.loads(sequence.read_text(encoding="utf8"))
     # A later route (searched on the level with the measured responses) replaces the one this
     # proof was made for. The proof then stands for the archived route on the level it saw.
-    with zipfile.ZipFile(root / report["source_archive"]) as early:
+    with zipfile.ZipFile(full_archive(root, report["source_archive"])) as early:
         archived_early = json.loads(early.read("inputs/sequence.json"))
     superseded = archived_early["controls"] != record["controls"]
     level_data = level_before_responses(root, level_data)
@@ -64,7 +65,7 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
                 errors.append(f"DS {clock} red-coin actual terminal state does not collect all coins and the star safely")
     course = json.loads((root / "benchmarks/course_sequences.json").read_text(encoding="utf8"))
     matches = [r for r in course["results"] if r["sequence"] == sequence_name]
-    archive_path = root / report["source_archive"]
+    archive_path = full_archive(root, report["source_archive"])
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append(f"DS {clock} red-coin frozen archive changed")
     with zipfile.ZipFile(archive_path) as archive:

@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import zipfile
 
+from evidence_archive import full_archive
 from rico_rotation_evidence import level_errors
 
 
@@ -29,7 +30,7 @@ def summarize(rows):
 def evidence_errors(root, report):
     root = Path(root)
     errors = []
-    path = root / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Rico RL source archive changed")
     protocol = report["protocol"]
@@ -170,7 +171,7 @@ def noisy_evaluation_errors(root, report):
         return ["Rico NoisyNet final models, baselines or evaluation cells were filtered"]
     if report["summary"] != summarize(rows):
         errors.append("Rico NoisyNet summary differs from its raw rows")
-    path = root / report["source_archive"]
+    path = full_archive(root, report["source_archive"])
     if hashlib.sha256(path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append("Rico NoisyNet source archive changed")
     with zipfile.ZipFile(path) as archive:

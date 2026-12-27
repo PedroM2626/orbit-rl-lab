@@ -7,6 +7,7 @@ active project.
 
 # Distribution
 
-Keep the repository, SDK packages and versioned releases private. Do not create
-a public distribution repository or publish public assets unless the user
-explicitly changes this preference.
+The owner made this repository public on 27 December 2026. Never commit ROMs, disc
+images, savestates, recordings of the games or levels imported from them, also not
+inside archives. Do not add AI co-author lines to commits. Publish a new SDK release
+only when the user asks for it.

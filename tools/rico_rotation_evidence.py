@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
+from evidence_archive import full_archive
+
 
 REPORT = "benchmarks/rico_ex0_rotation_candidate_20261128.json"
 LEVEL = "levels/sms_rico_ex0_original.json"
@@ -96,7 +98,7 @@ def level_errors(root, archived_bytes):
             raise ValueError("Rico Ex0 revision changed geometry outside the documented actor")
         if digest(active_bytes) != report["candidate_level_sha256"]:
             raise ValueError("Rico Ex0 active input fingerprint differs from the evaluated file")
-        bundle_path = root / report["source_archive"]
+        bundle_path = full_archive(root, report["source_archive"])
         if digest(bundle_path.read_bytes()) != report["source_archive_sha256"]:
             raise ValueError("Rico Ex0 revision archive changed")
         with ZipFile(bundle_path) as bundle:

@@ -29,6 +29,7 @@ from sunshine_rico_evidence import evidence_errors as rico_policy_errors, noisy_
 from action_history_evidence import evidence_errors as action_history_errors
 from ds_redcoin_evidence import evidence_errors as ds_redcoin_errors, fast_evidence_errors as ds_redcoin_fast_errors
 from ds_silver_star_evidence import evidence_errors as ds_silver_star_errors
+from evidence_archive import WithheldEvidence, manifest_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -182,7 +183,15 @@ def evidence_facts(root):
     report = json.loads(
         (root / "benchmarks/course_sequences.json").read_text(encoding="utf8")
     )
-    errors = []
+    errors = manifest_errors(root)
+    not_published = set()
+
+    def check(verify, *arguments):
+        try:
+            errors.extend(verify(*arguments))
+        except WithheldEvidence as reason:
+            not_published.add(str(reason))
+
     random_count = 0
     ds_seed_count = 0
     if retail_present:
@@ -214,16 +223,16 @@ def evidence_facts(root):
                 encoding="utf8"
             )
         )
-        errors.extend(ds_redcoin_errors(root, ds_redcoin_report))
+        check(ds_redcoin_errors, root, ds_redcoin_report)
         ds_redcoin_fast_report = json.loads(
             (root / "benchmarks/ds_redcoin_fast_completion_20261125.json").read_text(
                 encoding="utf8"
             )
         )
-        errors.extend(ds_redcoin_fast_errors(root, ds_redcoin_fast_report))
+        check(ds_redcoin_fast_errors, root, ds_redcoin_fast_report)
         for filename in DS_THWOMP_REPORTS:
             ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
-            errors.extend(ds_star4_errors(root, ds_seed_report))
+            check(ds_star4_errors, root, ds_seed_report)
         for filename in DS_STAR4_CURRENT_REPORTS:
             ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
             errors.extend(replay_errors(root, current_rows(root, ds_seed_report["results"])))
@@ -251,7 +260,7 @@ def evidence_facts(root):
     ds_silver_star_report = json.loads(
         (root / "benchmarks/ds_silver_star_20261125.json").read_text(encoding="utf8")
     )
-    errors.extend(ds_silver_star_errors(root, ds_silver_star_report))
+    check(ds_silver_star_errors, root, ds_silver_star_report)
     collection_report = json.loads(
         (root / "benchmarks/nonterminal_collections.json").read_text(encoding="utf8")
     )
@@ -259,69 +268,69 @@ def evidence_facts(root):
         errors.append("Collection report does not attest full-start replay")
     if retail_present:
         for row in collection_report["results"]:
-            errors.extend(collection_errors(root, row))
+            check(collection_errors, root, row)
     tutorial = json.loads(
         (root / "benchmarks/tutorial_pure_rl_20261123.json").read_text(encoding="utf8")
     )
-    errors.extend(tutorial_errors(root, tutorial))
+    check(tutorial_errors, root, tutorial)
     goal_contract = json.loads(
         (root / "benchmarks/tutorial_goal_contract_20261123.json").read_text(
             encoding="utf8"
         )
     )
-    errors.extend(goal_contract_errors(root, goal_contract))
+    check(goal_contract_errors, root, goal_contract)
     seed_extension = json.loads(
         (root / "benchmarks/tutorial_training_seeds_20261123.json").read_text(
             encoding="utf8"
         )
     )
-    errors.extend(seed_extension_errors(root, seed_extension))
+    check(seed_extension_errors, root, seed_extension)
     cuda_batch = json.loads(
         (root / "benchmarks/tutorial_cuda_batch_20261124.json").read_text(
             encoding="utf8"
         )
     )
-    errors.extend(cuda_batch_errors(root, cuda_batch))
+    check(cuda_batch_errors, root, cuda_batch)
     if retail_present:
         cage = json.loads(
             (root / "benchmarks/ttc_ds_cage_clocks_20261124.json").read_text(
                 encoding="utf8"
             )
         )
-        errors.extend(cage_errors(root, cage))
+        check(cage_errors, root, cage)
         star5 = json.loads(
             (root / "benchmarks/ttc_ds_star5_clocks_20261124.json").read_text(
                 encoding="utf8"
             )
         )
-        errors.extend(star5_errors(root, star5))
+        check(star5_errors, root, star5)
     star2 = json.loads(
         (root / "benchmarks/ttc_ds_star2_clocks_20261124.json").read_text(
             encoding="utf8"
         )
     )
-    errors.extend(star2_errors(root, star2))
+    check(star2_errors, root, star2)
     if retail_present:
         ds_deadline = json.loads(
             (root / "benchmarks/ds_star_switch_deadline_20261124.json").read_text(
                 encoding="utf8"
             )
         )
-        errors.extend(ds_switch_deadline_errors(root, ds_deadline))
+        check(ds_switch_deadline_errors, root, ds_deadline)
         ds_thwomp = json.loads(
             (root / "benchmarks/ds_thwomp_20261124.json").read_text(encoding="utf8")
         )
-        errors.extend(ds_thwomp_errors(root, ds_thwomp))
+        check(ds_thwomp_errors, root, ds_thwomp)
     ds_native = json.loads(
         (root / "benchmarks/native_ds_build_20261124.json").read_text(encoding="utf8")
     )
-    errors.extend(native_ds_errors(root, ds_native))
+    check(native_ds_errors, root, ds_native)
     action_noise = json.loads(
         (root / "benchmarks/tutorial_action_noise_20261124.json").read_text(
             encoding="utf8"
         )
     )
-    errors.extend(action_noise_errors(root, action_noise))
+    check(action_noise_errors, root, action_noise)
     rico_policy = json.loads(
         (root / "benchmarks/sunshine_rico_pure_rl_20261125.json").read_text(
             encoding="utf8"
@@ -337,7 +346,7 @@ def evidence_facts(root):
             encoding="utf8"
         )
     )
-    errors.extend(rico_noisy_errors(root, rico_noisy))
+    check(rico_noisy_errors, root, rico_noisy)
     history_study = json.loads(
         (root / "benchmarks/rico_action_history_20261125.json").read_text(
             encoding="utf8"
@@ -348,7 +357,7 @@ def evidence_facts(root):
             encoding="utf8"
         )
     )
-    errors.extend(electric_rail_errors(root, electric_rail))
+    check(electric_rail_errors, root, electric_rail)
     collapse = json.loads(
         (root / "benchmarks/collapse_shrink_20261124.json").read_text(encoding="utf8")
     )
@@ -356,11 +365,11 @@ def evidence_facts(root):
         (root / "benchmarks/lava_prominence_20261124.json").read_text(encoding="utf8")
     )
     if retail_present:
-        errors.extend(rico_policy_errors(root, rico_policy))
-        errors.extend(rico_policy_errors(root, rico_btr))
-        errors.extend(action_history_errors(root, history_study))
-        errors.extend(collapse_errors(root, collapse))
-        errors.extend(lava_errors(root, lava))
+        check(rico_policy_errors, root, rico_policy)
+        check(rico_policy_errors, root, rico_btr)
+        check(action_history_errors, root, history_study)
+        check(collapse_errors, root, collapse)
+        check(lava_errors, root, lava)
     scenes = [
         json.loads(p.read_text(encoding="utf8"))
         for p in sorted((root / "levels").glob("sms_*_original.json"))
@@ -524,6 +533,7 @@ def evidence_facts(root):
         "ds_collectibles": len(ds["collectibles"]) if ds else 0,
         "ds_import_counts": ds["metadata"]["import_report"]["counts"] if ds else {},
         "evidence_errors": errors,
+        "evidence_not_published": sorted(not_published),
     }
 
 
