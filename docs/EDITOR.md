@@ -82,6 +82,35 @@ made for one game's wall jump may be too high for another's. Moved to its place 
 stage joined to an empty one gave equal runs; with another stage's collision present, contacts at an edge can resolve
 differently, so a route recorded in the original level may drift.
 
+### Stages saved by the level editor
+
+The [level editor](https://github.com/PedroM2626/mario-level-editor) changes the stages of these games with their own
+objects. What you **Save** there shows in the dialog under **From the level editor**; choosing one reads it as it was
+last saved, and from then on it is a stage like the others. The command line does the same, and prints where the level is:
+
+```powershell
+python tools/edited_levels.py --list
+python tools/edited_levels.py galaxy/my-stage.json
+```
+
+The level editor writes the game's own data with the edits in it, and the importers here read that data as they read the
+original. So an object moved, added or removed there is moved, added or removed here, with the same limits as any import:
+
+- **Galaxy 1 and 2**: 91 of their 106 stages with a mission list, with the importer's default missions. Not the maps and
+  menus with no collision of their own (10), nor five Galaxy 2 stages with ground the reader refuses (WanwanFactory,
+  HomeCenter, MarioFaceShip, YosshiHome, StaffRoll). A zone alone is not a level: edit it in its galaxy.
+- **Sunshine**: all 108 scenes.
+- **Mario 64**: all 45 areas. New objects go into the course's lists; the source is the
+  editor's `sm64Source`.
+- **Mario 64 DS**: 48 of 52 stages: not the Versus ones and the Thwomp test map. Each star of the stage's data becomes a mission, and is there from
+  the start.
+- **Named in the dialog after reading**: edited objects these importers do not simulate, and a stage with no star to end
+  at (about a quarter of them, unedited). Add a star to it in the level editor to join it.
+- **Not carried over**: painting, new models, lights, and a character's changed numbers.
+
+It needs Node.js and the level editor in `mario-level-editor` beside this project or in Downloads; elsewhere, set
+`MARIO_LEVEL_EDITOR` to its folder. The levels hold game data, so Git ignores `levels/edited/`.
+
 `tools/build_supreme_challenge.py` stays apart: its level has recorded routes and training runs that depend on it.
 
 ## Render styles and view modes

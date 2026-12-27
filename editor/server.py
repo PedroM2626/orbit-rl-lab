@@ -57,6 +57,21 @@ def join_tool():
     return module
 
 
+@lru_cache(maxsize=1)
+def edited_tool():
+    """The tool that reads the level editor's stages, or None in an installation without the importers."""
+    path = EDITOR.parent / "tools" / "edited_levels.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("edited_levels", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+EDITED = threading.Lock()  # the importers are not made to run twice at once
+
+
 class Simulation:
     """One interactive environment; training stays outside this HTTP server."""
     def __init__(self):
@@ -466,6 +481,9 @@ class EditorHandler(SimpleHTTPRequestHandler):
                 except (ValueError, OSError, KeyError, TypeError, AttributeError):
                     continue
             return self.json_response(200, {"levels": levels})
+        if route == "/api/edited":
+            tool = edited_tool()
+            return self.json_response(200, {"stages": tool.listing(tool.editor_folder()) if tool else []})
         if route == "/api/visual":
             return self.json_response(200, VISUALS.status())
         if route.startswith("/api/levels/"):
@@ -520,6 +538,13 @@ class EditorHandler(SimpleHTTPRequestHandler):
                 except (KeyError, AttributeError, StopIteration) as exc:
                     raise ValueError(f"These stages cannot be joined: {exc}") from exc
                 return self.json_response(200, {"file": file, "stages": stages})
+            if route == "/api/edited":
+                if edited_tool() is None:
+                    raise ValueError("tools/edited_levels.py is missing from this installation")
+                with EDITED:
+                    file, notes = edited_tool().convert(self.levels_dir, data.get("file", ""))
+                stat = (self.levels_dir / file).stat()
+                return self.json_response(200, {"file": file, "notes": notes, **level_label(self.levels_dir / file, stat.st_mtime_ns, stat.st_size)})
             if route == "/api/visual/remove":
                 VISUALS.remove()
                 return self.json_response(200, VISUALS.status())

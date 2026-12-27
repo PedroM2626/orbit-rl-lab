@@ -25,3 +25,4 @@ __pycache__/
 /gpu/**/target/
 # Courses joined from local imports hold game data.
 levels/joined/
+levels/edited/
