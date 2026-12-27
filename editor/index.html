@@ -12,7 +12,7 @@
     <a class="brand" href="/">ORBIT <b>RL</b></a>
     <nav class="menus" aria-label="Menu">
       <div class="menu"><button class="menu-title" aria-haspopup="true">File</button><div class="menu-panel">
-        <button data-action="open">Open JSON…</button><button data-action="save">Save level<kbd>Ctrl+S</kbd></button><button data-action="export">Export copy</button>
+        <button data-action="join">Join stages…</button><button data-action="open">Open JSON…</button><button data-action="save">Save level<kbd>Ctrl+S</kbd></button><button data-action="export">Export copy</button>
       </div></div>
       <div class="menu"><button class="menu-title" aria-haspopup="true">Edit</button><div class="menu-panel">
         <button data-action="undo">Undo<kbd>Ctrl+Z</kbd></button><button data-action="redo">Redo<kbd>Ctrl+Y</kbd></button><hr>
@@ -135,6 +135,17 @@
     </aside>
   </main>
   <dialog id="shortcuts-dialog"><form method="dialog"><h2>Keyboard shortcuts</h2><table id="shortcuts-table"></table><button>Close</button></form></dialog>
+  <dialog id="join-dialog" class="wide"><form>
+    <h2>Join stages</h2>
+    <p>Stages of any game, one after the other. At the end of each, a launch star (Galaxy: spin on it) or a warp leads to the next.</p>
+    <div class="join-add"><select id="join-level" aria-label="Stage"></select><select id="join-variant" aria-label="Mission"></select><button type="button" id="join-add">Add</button></div>
+    <ol id="join-list"></ol>
+    <label>Character <select id="join-body"></select></label>
+    <label>Name <input id="join-name" value="My course" maxlength="60" required></label>
+    <label class="check"><input type="checkbox" id="join-replace"> Replace a course of the same name</label>
+    <output id="join-message" role="status"></output>
+    <div class="join-actions"><button type="button" id="join-close">Close</button><button class="primary" id="join-make">Join</button></div>
+  </form></dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

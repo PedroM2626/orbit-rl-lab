@@ -216,3 +216,14 @@ body.drop-route #canvas-host{outline:2px dashed #ffc857;outline-offset:-6px}
 .training-charts strong{display:block;color:#e8f1ff;font:500 17px/1.5 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
 .training-charts svg{width:100%;height:27px;display:block;background:linear-gradient(transparent 48%,#203141 50%,transparent 52%)}
 .training-charts polyline{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke}
+dialog.wide{width:min(720px,92vw);max-width:none}
+#join-dialog form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#join-body{width:100%}
+#join-dialog p{margin:0;color:#8fa3b8;font-size:12px}
+#join-dialog output{min-height:1.2em;font-size:12px}
+.join-add{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto;gap:8px}
+#join-list{margin:0;padding-left:26px;max-height:38vh;overflow:auto}
+#join-list li{padding:4px 0}
+#join-list li>div{display:flex;gap:6px;align-items:center}
+#join-list span{flex:1;min-width:0;overflow-wrap:anywhere}
+.join-actions{display:flex;justify-content:flex-end;gap:8px}

@@ -1,3 +1,4 @@
+import { createJoinDialog } from './join.mjs';
 import { makeRig, addEnemyFeet, contactShadow } from './rig.mjs';
 import { analyzeRoute } from './analysis.mjs';
 import { setupTraining } from './training.mjs';
@@ -1994,6 +1995,11 @@ const shortcuts = [
 ];
 for (const [keysText, action] of shortcuts) $('shortcuts-table').append(el('tr', {}, el('td', { textContent: keysText }), el('td', { textContent: action })));
 
+const joinDialog = createJoinDialog({ api, onJoined: async (file, stages) => {
+  if (![...$('level-select').options].some(option => option.value === file)) $('level-select').append(el('option', { value: file, textContent: 'Joined / ' + $('join-name').value }));
+  await loadLevel(file);
+  for (const s of stages) if (s.lost.length) logLine('warn', `${s.name || s.id}: ${s.lost.join('; ')}`);
+} });
 const actions = {
   open: () => $('file-input').click(), save: () => save().catch(error => notify(error.message, true)), export: exportLevel,
   undo: () => applyHistory(false), redo: () => applyHistory(true), copy: copySelection, paste: pasteClipboard,
@@ -2001,6 +2007,7 @@ const actions = {
   'toggle-left': () => document.body.classList.toggle('hide-left'), 'toggle-right': () => document.body.classList.toggle('hide-right'), 'toggle-dock': () => document.body.classList.toggle('hide-dock'),
   'reset-layout': () => { for (const name of ['hide-left', 'hide-right', 'hide-dock']) document.body.classList.remove(name); for (const [name, value] of [['--left', '250px'], ['--right', '292px'], ['--dock', '190px']]) document.documentElement.style.setProperty(name, value); saveSettings(); },
   play: () => playback.active ? stopSimulation() : startSimulation(), pause: togglePause, step: stepOnce, 'reload-now': () => { pendingEdits = false; reloader.flush(); },
+  join: () => joinDialog.open(),
   shortcuts: () => $('shortcuts-dialog').showModal()
 };
 for (const button of document.querySelectorAll('[data-action]')) button.addEventListener('click', () => { actions[button.dataset.action]?.(); document.activeElement?.blur(); });
@@ -2123,6 +2130,7 @@ requestAnimationFrame(render);
 try {
   const [data, catalog] = await Promise.all([api('/api/levels'), api('/api/actors').catch(() => ({}))]);
   actorCatalog = catalog;
+  joinDialog.setLevels(data.levels);
   for (const item of data.levels) { const option = document.createElement('option'); option.value = item.file; option.textContent = item.file.startsWith('active/') ? 'Active / ' + item.name : item.name; $('level-select').append(option); }
   if (data.levels.length) {
     const requested = new URLSearchParams(location.search).get('level');

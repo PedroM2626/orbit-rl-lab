@@ -23,3 +23,5 @@ __pycache__/
 /editor/visual_pack/
 /target_fidelity/
 /gpu/**/target/
+# Courses joined from local imports hold game data.
+levels/joined/

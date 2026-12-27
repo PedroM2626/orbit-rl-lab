@@ -43,7 +43,18 @@ def actor_catalog():
 def level_label(path, mtime_ns, size):
     """Only cache small labels. Edits invalidate the key without retaining meshes."""
     doc = json.loads(path.read_text(encoding="utf-8"))
-    return doc.get("id", path.stem), doc.get("name", path.stem)
+    variants = [{"id": v["id"], "name": v.get("name") or v["id"]} for v in doc.get("variants") or []]
+    stars = any(c.get("kind") in ("star", "grand_star", "finish") for c in doc.get("collectibles") or [])
+    return {"id": doc.get("id", path.stem), "name": doc.get("name", path.stem), "game": doc.get("physics_profile", ""),
+            "variants": variants, "variant": doc.get("default_variant", ""), "joinable": stars and "joined" not in doc}
+
+
+@lru_cache(maxsize=1)
+def join_tool():
+    spec = importlib.util.spec_from_file_location("join_stages", EDITOR.parent / "tools" / "join_stages.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class Simulation:
@@ -450,9 +461,9 @@ class EditorHandler(SimpleHTTPRequestHandler):
             for path in sorted(self.levels_dir.rglob("*.json")):
                 try:
                     stat = path.stat()
-                    identifier, name = level_label(path, stat.st_mtime_ns, stat.st_size)
-                    levels.append({"file": path.relative_to(self.levels_dir).as_posix(), "id": identifier, "name": name})
-                except (ValueError, OSError):
+                    label = level_label(path, stat.st_mtime_ns, stat.st_size)
+                    levels.append({"file": path.relative_to(self.levels_dir).as_posix(), **label})
+                except (ValueError, OSError, KeyError, TypeError, AttributeError):
                     continue
             return self.json_response(200, {"levels": levels})
         if route == "/api/visual":
@@ -502,6 +513,13 @@ class EditorHandler(SimpleHTTPRequestHandler):
             if route == "/api/visual/build":
                 VISUALS.build(data.get("resolution", 1024))
                 return self.json_response(200, VISUALS.status())
+            if route == "/api/join":
+                try:
+                    file, stages = join_tool().join_files(self.levels_dir, data["stages"], data.get("name", ""),
+                                                          data.get("body", 0), data.get("replace") is True)
+                except (KeyError, AttributeError, StopIteration) as exc:
+                    raise ValueError(f"These stages cannot be joined: {exc}") from exc
+                return self.json_response(200, {"file": file, "stages": stages})
             if route == "/api/visual/remove":
                 VISUALS.remove()
                 return self.json_response(200, VISUALS.status())

@@ -59,6 +59,31 @@ last 300 steps for the page session and is separate from the mesh-modeling undo
 described below. **Ctrl+C / Ctrl+V** copy and paste objects, and **Ctrl+D**
 duplicates.
 
+## Join stages of several games
+
+**File / Join stages…** makes one course out of stages of Mario 64, Mario 64 DS, Sunshine and Galaxy 1 and 2, in
+the order you list them. The course is written to `levels/joined/NAME_original.json` and opens at once, to edit and
+Play like any level. The command line does the same:
+
+```powershell
+python tools/join_stages.py --output levels/joined/mix_original.json sm64_ccm_slide_original.json sms_rico_ex1_original.json:main twisty_trials_original.json:spinning_spinning --body 3
+```
+
+- **Character**: one body runs the whole course, with the physics of the stage it is taken from.
+- **Links**: where a stage's star was, a launch star (Galaxy body: spin on it) or a warp (the others) leads to the next
+  stage. The star of the last stage ends the course.
+- **Kept**: collision, moving parts, enemies, hazards, coins, switches, water and gravity fields. Each stage's names and
+  signals are told apart (`s1_`, `s2_`…), its gravity stays inside it, and falling ends the run at its own depth.
+- **Left out**, and named in the Console after joining: items and DS enemies the body cannot meet, FLUDD without the
+  Sunshine body, floors that slide by themselves, chasing clones, waypoints and a mission's own clock speed.
+
+Joined courses hold game data, so Git ignores `levels/joined/`. Nothing shows that a course can be finished: a shaft
+made for one game's wall jump may be too high for another's. Moved to its place in a course, a stage alone and the same
+stage joined to an empty one gave equal runs; with another stage's collision present, contacts at an edge can resolve
+differently, so a route recorded in the original level may drift.
+
+`tools/build_supreme_challenge.py` stays apart: its level has recorded routes and training runs that depend on it.
+
 ## Render styles and view modes
 
 Three independent choices control what you see. None of them changes the
