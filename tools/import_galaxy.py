@@ -863,7 +863,7 @@ class GalaxyImporter:
         if getattr(self, "active_enemies", False):
             from enemy_ai_catalog import GALAXY_ACTORS, reference_enemy
         meshes, collectibles, enemies, hazards, gravity_fields = [], [], [], [], []
-        switch_areas, fire_bars, logic_nodes, clones, hearts = [], [], [], [], []
+        switch_areas, plane_areas, fire_bars, logic_nodes, clones, hearts = [], [], [], [], [], []
         breakables = []
         yoshi_eggs = []
         launchers = []
@@ -1075,28 +1075,30 @@ class GalaxyImporter:
                 mapped["needle_plants"] += 1
                 continue
             if name == "LavaGeyser":
-                # Petari LavaGeyser.cpp: Obj_arg0 frames of waiting (default 180), a 90-frame sign, the eruption, Obj_arg1 frames
-                # (default 180) of flame, then it sinks again; 60 Hz. The eruption/sinking animation lengths and the height are assumed.
+                # Petari LavaGeyser.cpp + LavaGeyser.arc (JNT1 Top = 1144.2 cm, sensor margin -100 cm -> 10.442 m;
+                # LavaGeyserAppear.bck = 59 frames, LavaGeyserDisappear.bck = 59 frames; Obj_arg0 wait + 90-frame sign).
                 wait = optional_arg(row, 0, 180)
                 keep = optional_arg(row, 1, 180)
                 scale_y = float(row.get("scale_y", 1.0) or 1.0)
                 hazards.append({**base, "kind": "flame_jet", "size": [1.0, 1.0, 1.0], "rotation": euler_xyz(obj["rotation"]),
-                                "flame_jet": {"range": 10.0 * scale_y, "radius": 1.0 * scale_y, "trigger_distance": 60.0, "grow_seconds": 0.5,
-                                              "full_seconds": keep / 60.0, "shrink_seconds": 0.5, "rest_seconds": (wait + 90) / 60.0,
+                                "flame_jet": {"range": 10.442 * scale_y, "radius": 1.0 * scale_y, "trigger_distance": 60.0,
+                                              "grow_seconds": 59.0 / 60.0, "full_seconds": keep / 60.0,
+                                              "shrink_seconds": 59.0 / 60.0, "rest_seconds": (wait + 90) / 60.0,
                                               "angular_speed": 0.0, "direction": [0.0, 1.0, 0.0]},
-                                "source": {"class": name, "classification": "reference_approximation",
-                                           "notice": "Timings from Petari (waits, 90-frame sign, hold); the 10 m height and the 0.5 s rise/fall are assumptions."}})
+                                "source": {"class": name, "classification": "source_timing_and_bck_height",
+                                           "notice": "Timings from Petari LavaGeyser.cpp and exact Top joint height (11.442 m - 1.0 m margin) and 59-frame appear/disappear from LavaGeyser.arc."}})
                 mapped["lava_geysers"] += 1
                 continue
             if name == "LavaSteam":
-                # Petari LavaSteam.cpp, 60 Hz: 120 frames of sign, 90 of steam and 90 of rest. The steam is a line of 3.3 m
-                # and 0.1 m of radius with a ball of 0.7 m at 4 m, taken here as one line.
+                # Petari LavaSteam.cpp, 60 Hz: 120 frames of sign, 90 of steam and 90 of rest.
+                # Exact contact geometry: 3.3 m shaft (r = 0.10 m) + detached 0.70 m sphere at 4.0 m.
                 hazards.append({**base, "kind": "flame_jet", "size": [1.0, 1.0, 1.0], "rotation": euler_xyz(obj["rotation"]),
-                                "flame_jet": {"range": 4.2, "radius": 0.3, "trigger_distance": 40.0, "grow_seconds": 0.03,
+                                "flame_jet": {"range": 3.3, "radius": 0.10, "tip_offset": 4.0, "tip_radius": 0.70,
+                                              "trigger_distance": 40.0, "grow_seconds": 0.03,
                                               "full_seconds": 1.47, "shrink_seconds": 0.03, "rest_seconds": 3.5,
                                               "angular_speed": 0.0, "direction": [0.0, 1.0, 0.0]},
-                                "source": {"class": name, "classification": "source_timing_reference_contact",
-                                           "notice": "Timings and size from Petari. The game's cycle stands still while the camera does not show it; here it begins when the character comes near."}})
+                                "source": {"class": name, "classification": "source_timing_and_geometry",
+                                           "notice": "Timings and shaft+tip geometry (3.3 m r=0.10 m + 0.70 m sphere at 4.0 m) from Petari LavaSteam.cpp; cycle starts when the character comes near."}})
                 mapped["lava_steams"] += 1
                 continue
             if getattr(self, "active_enemies", False) and name in GALAXY_ACTORS:
@@ -1105,7 +1107,7 @@ class GalaxyImporter:
                     GALAXY_ACTORS[name], {"class": name}, radius=radius, variants=base.get("variants"))})
                 mapped["enemies"] += 1
                 continue
-            if name in ("PunchingKinoko", "Karon", "HomingKiller", "MagnumKiller", "Kameck", "Telesa"):
+            if name in ("PunchingKinoko", "Karon", "HomingKiller", "MagnumKiller", "Kameck", "Telesa", "Kuribo"):
                 if getattr(self, "active_enemies", False):
                     ai_map = {
                         "HomingKiller": {"behavior": "homing_killer", "speed": 7.5, "detect_radius": 22.0, "patrol_radius": 0.0, "turn_rate": 1.6, "stompable": False},
@@ -1114,6 +1116,7 @@ class GalaxyImporter:
                         "Karon": {"behavior": "karon", "speed": 3.8, "detect_radius": 11.0, "patrol_radius": 2.5, "turn_rate": 2.0, "stompable": True},
                         "PunchingKinoko": {"behavior": "punching_kinoko", "speed": 3.2, "detect_radius": 10.0, "patrol_radius": 2.0, "turn_rate": 2.0, "stompable": True},
                         "Kameck": {"behavior": "kameck", "speed": 2.6, "detect_radius": 20.0, "patrol_radius": 2.2, "turn_rate": 2.0, "stompable": True},
+                        "Kuribo": {"behavior": "kuribo", "speed": 3.9, "detect_radius": 12.0, "patrol_radius": 2.5, "turn_rate": 2.0, "stompable": True},
                     }
                     enemies.append({**base, "kind": "goomba", "position": add(position, mul(up, 0.65)), "radius": 0.65, "health": 1,
                                     "galaxy_ai": ai_map[name],
@@ -1177,6 +1180,22 @@ class GalaxyImporter:
                 hazards.append({**base, "kind": "kill", "position": add(position, mul(up, half[1])),
                                 "size": mul(half, 2), "rotation": euler_xyz(obj["rotation"])})
                 mapped["death_areas"] += 1
+                continue
+            if name in ("PlaneModeCube", "PlaneModeArea"):
+                # Petari PlaneModeCube / AreaFormCube (base-origin): local x/z in [-500*s, +500*s], y in [0, 1000*s].
+                half = mul(vector(row, "scale", 1), 500 * self.scale)
+                rot = obj["rotation"]
+                axis_x = [rot[0][0], rot[1][0], rot[2][0]]
+                axis_y = [rot[0][1], rot[1][1], rot[2][1]]
+                axis_z = [rot[0][2], rot[1][2], rot[2][2]]
+                plane_areas.append({
+                    "center": list(add(position, mul(up, half[1]))),
+                    "half_extents": list(half),
+                    "axis_x": axis_x,
+                    "axis_y": axis_y,
+                    "axis_z": axis_z,
+                })
+                mapped["plane_areas"] += 1
                 continue
             if name in ("SwitchCube", "SwitchCylinder", "SwitchSphere"):
                 area = self._switch_area(obj)
@@ -1482,6 +1501,8 @@ class GalaxyImporter:
         }
         if flip_panel_groups:
             document["flip_panel_groups"] = flip_panel_groups
+        if plane_areas:
+            document["plane_areas"] = plane_areas
         if clones:
             document["clones"] = clones
         if breakables:

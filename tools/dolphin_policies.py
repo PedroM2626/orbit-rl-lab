@@ -106,6 +106,10 @@ class Turning:
         self.platforms, self.names = [], None
         self.enemies = [(e["id"], e["galaxy_actor"]["kind"], e["position"])
                         for e in level.get("enemies", []) if e.get("galaxy_actor")]
+        self.dossuns = [(m["id"], m["position"], m["motion"]["axis"], m["motion"]["drop_cycle"])
+                        for m in level.get("meshes", [])
+                        if (m.get("motion") or {}).get("drop_cycle")]
+        self.dossun_prev = {}
         self.placed = None
         if all(name in placed and name in meshes for name, _ in self.PLATFORMS):
             from dolphin_telemetry import TURNING, turned
@@ -126,6 +130,26 @@ class Turning:
         for name, bar in zip(self.names or (), bars or ()):
             mirror.set_fire_bar(name, bar[3:])
         self.show_enemies(state, mirror)
+        for place in (state.get("moving") or ()) if self.dossuns else ():
+            if place is None:
+                continue
+            mid, pos0, ax, dc = min(self.dossuns, key=lambda d: math.dist(d[1], place))
+            if math.dist(pos0, place) > dc["travel"] + 4.0:
+                continue
+            s = max(0.0, min(dc["travel"], sum((a - b) * c for a, b, c in zip(place, pos0, ax))))
+            prev = self.dossun_prev.get(mid, s)
+            self.dossun_prev[mid] = s
+            ab, fl, gr, ri = dc["above_frames"], dc["fall_frames"], dc["ground_frames"], dc["rise_frames"]
+            tr = max(1e-6, dc["travel"])
+            if s >= tr - 0.05:
+                frame = ab * 0.5
+            elif s <= 0.05:
+                frame = ab + fl + gr * 0.5
+            elif s < prev - 0.01:
+                frame = ab + fl * ((tr - s) / tr) ** 0.5
+            else:
+                frame = ab + fl + gr + ri * (s / tr)
+            mirror.set_mesh_clock(mid, frame / 60.0)
         for *place, now, frames in (state.get("jets") or ()) if self.jets else ():
             name, spec, steam = min(self.jets, key=lambda j: math.dist(j[3], [x / 100 for x in place]))[:3]
             burns, rests = spec["full_seconds"] + spec["shrink_seconds"], spec["rest_seconds"]
@@ -190,7 +214,14 @@ class SimulatorPolicy:
         self.phase_offset = 0
         if folder := os.environ.get("MARIO_RL_TRANSFER_PROFILE"):
             profile = json.loads((Path(folder) / "report.json").read_text())
-            expected = {"twisty": "spinning_spinning", "sweet-sweet": "scenario_1"}
+            if profile.get("accepted") is False:
+                raise ValueError("Calibration did not improve validation runs")
+            if "level_sha256" in profile:
+                import hashlib
+                if hashlib.sha256(Path(level).read_bytes()).hexdigest() != profile["level_sha256"]:
+                    raise ValueError("Calibration belongs to another level revision")
+            expected = {"twisty": "spinning_spinning", "sweet-sweet": "scenario_1",
+                        "center": "course_before_bowser", "ttc": "star_4_fast"}
             if expected[profile["course"]] != variant or Path(level).stem != profile["course"].replace("-", "_") + "_retail":
                 raise ValueError("Calibration belongs to another course")
             level = Path(folder) / Path(level).name

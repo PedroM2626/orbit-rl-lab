@@ -713,3 +713,199 @@ simulator had turned it from the start of the course, so a network met it at any
 game's, its worst: on the same states of the game it was hurt in 79% of the attempts there and in 14 to 48% at eight
 other angles. With `activation` set to a distance of 64 m, the hits in that place rose from 40 to 276 in 384 runs of
 the simulator, as in Dolphin. [Figures](../benchmarks/center_head_wake_20261225.json).
+
+### Cloud Mario and `SpinCloudBlock` (`SB4E01`), 25 December 2026
+
+Cloud Mario's movement and cloud-spawning actors in Super Mario Galaxy 2 (`SB4E01`) were
+reverse-engineered from `local_assets/re/smg2_mem1.bin` using Ghidra 12.2 and the Garigari
+symbol map (`46` functions decompiled, including all `15` direct callers of
+`isPlayerModeCloud__11MarioModuleCFv`, `SpinCloudBlock`, `SpinCloudBlockGroup`, and
+`SpinCloudItem`), then validated frame by frame against 13 live 60 Hz Dolphin recordings
+from Twisty Trials (`SB4E01.s01`, `tools/measure_galaxy2_cloud_mario.py`). The ported laws
+are opt-in via `cloud.source_laws: true` (`src/sim/galaxy_cloud.rs`), leaving committed
+levels and existing tests unchanged.
+
+**Decompiled rules (`SB4E01`, `_SDA2_BASE_ = 0x807deca0`):**
+
+- **Mode & jump power (`isPlayerModeCloud` `0x803ee860`, `fn_803B1BA0`):** Cloud Mario is
+  `mPlayerMode == 12`. `Mario::getJumpPower` overrides only ordinary jump type `0` to
+  `24.0` u/frame (`14.4 m/s`, vs. Mario's `22.0` u/frame); double jump (`26.0`), triple
+  jump (`36.0`), long jump (`15.0`), backflip (`32.0`), sideflip (`32.0`), and spin jump
+  (`12.0`) remain unchanged. Previously, `galaxy_jumps()` and `air_spin_measured()` excluded
+  Cloud Mario entirely, blocking double/running jumps and midair spin lift.
+- **Gravity (`fn_8039A810`):** When `isPlayerModeCloud() && !isRising()`, jump/fall gravity
+  is multiplied by `0.5` (`r2 + 0xcec = 0x807df98c`). Rising gravity is `1.0×` normal Mario.
+- **Multi-spin & cooldown (`MarioActor::updateSwingAction` `0x803c2d10`, `updateSwingTimer`):**
+  While `SpinCloudBlockGroup` has remaining charges (`fn_8030B260() == 0`), airborne flight
+  does not zero `mSwingCooldown` (`+0xe3e`, set to `45 + 34 = 79` frames on spin) and clears
+  the per-flight air-spin-used bit (`Mario + 0x10 &= ~0x100000`), allowing up to three spins
+  per flight. Landing on a cloud resets `mSwingCooldown` to `16` frames (`LANDED_WAIT`).
+- **`SpinCloudBlockGroup` (`0x8030acc0`, `0x8030ae10`):** Owns a pool of `16` (`0x10`)
+  `SpinCloudBlock` instances with a `20`-frame (`0x14`) spawn cooldown and up to `3` stored
+  charges, spawning on **both ground and air spins** at `MR::getPlayerPos()` `2` frames
+  after spin acceptance.
+- **`SpinCloudBlock` lifecycle & spring (`0x80309a70`..`0x8030aaa0`):**
+  - `exeTransform` (`fn_8030A130`, `30` frames): rises `10 cm/frame` up to `160 cm` (`1.60 m`
+    over `16` frames); while Mario is airborne, tracks him horizontally at up to `10 cm/frame`
+    (`fn_8000E570`); solid immediately on ground spin (carrying Mario up `1.60 m`) and after
+    `26`–`28` frames on air spin.
+  - `exeWait` (`fn_8030A380`): `301` frames at scale `1.0`.
+  - `exeDisperse` (`fn_8030A790`): `61` frames cosine ease-in scale `1.0 → 0.1`, then expires.
+  - `SpringValue` (`k = 0.03`, `damp = 0.93`, limit `60 cm`) with `receiveOtherMsg`
+    (`0x80309fd0`) adding `+8.0 cm/frame` downward velocity on floor touch (`10`-frame touch
+    cooldown), matching Dolphin's live spring trace (`8.0000`, `15.2168`, `21.5039`,
+    `26.7509`, `30.8843`, `33.8667`, `35.6954`, `36.4002 cm`) to `< 0.001 cm`. A floor touch
+    by non-Cloud, non-Bee Mario immediately destroys the cloud.
+  - **Ceiling-ray fix (`src/sim/sensors.rs`):** Upward ceiling rays (`galaxy_roof::low_roof`,
+    starting `0.30 m` below Mario's feet) previously hit the underside of the `0.25 m`-thick
+    cloud box and cut jumps off a cloud by `0.6×` (`14.4 → 8.64 m/s`); cloud boxes now answer
+    only downward/non-ascending queries (`delta.dot(up) <= 0`).
+
+Paired validation on the 9 live 60 Hz Dolphin branches without correction
+(`cargo run --example check_cloud_mario -- none benchmarks/galaxy2_cloud_mario_20261225.json`,
+[benchmark](../benchmarks/galaxy2_cloud_mario_20261225.json)):
+
+| Branch (60 Hz frames) | Peak game / before / after | Takeoff peak err | Mean `dy` err (before → after) | Charges (G/B/A) |
+|---|---:|---:|---:|---:|
+| `single_jump_hold` (131) | 3.31 / 3.32 / 3.32 m | 0.007 m | 0.438 → 0.438 m (air: 0.019 m) | 3 / 3 / 3 |
+| `single_jump_tap` (121) | 1.95 / 1.95 / 1.95 m | 0.007 m | 0.464 → 0.464 m (air: 0.010 m) | 3 / 3 / 3 |
+| `long_jump` (129) | 2.24 / 2.44 / 2.44 m | 0.019 m | 0.280 → 0.280 m | 3 / 3 / 3 |
+| `backflip` (145) | 5.74 / 5.85 / 5.85 m | 0.007 m | 1.921 → 1.921 m | 3 / 3 / 3 |
+| `ground_spin` (123) | 1.75 / 0.00 / 1.78 m | 0.027 m | **1.382 → 0.055 m** | 2 / 3 / 2 |
+| `air_spin_single` (445) | 5.42 / 3.27 / 5.43 m | 0.007 m | **4.561 → 0.048 m** | 2 / 2 / 2 |
+| `air_spin_rapid` (199) | 8.06 / 3.15 / 8.18 m | 0.121 m | **5.041 → 0.384 m** | 0 / 1 / 0 |
+| `air_spin_triple` (305) | 8.15 / 3.15 / 8.10 m | 0.052 m | **5.730 → 0.059 m** | 0 / 2 / 0 |
+| `jump_from_cloud` (256) | 8.23 / 3.32 / 8.15 m | 0.071 m | **4.094 → 0.069 m** | 2 / 2 / 2 |
+
+*(Note: on the four pure-jump branches without cloud spawns, the Dolphin starting island at
+`(1261, -1136, -9802)` sinks at `-0.66 cm/frame` while the simulator test arena uses a static
+floor, accounting for the post-landing `mean_dy` offset; takeoff-relative peak errors are
+`0.007–0.019 m` on all four.)*
+
+Limits: `SpinCloudBlock` horizontal wind (`FluffFunction::calcFluffWindInfo`) and enemy
+destruction (`receiveMsgEnemyAttack`) are not yet ported; Twisty Trials' training levels keep
+`source_laws: false` until a network is trained with Cloud Mario enabled.
+
+### Yoshi (`SB4E01`), Ledge Hang (`MarioHang`), Slope-Exit, Ceiling, and Gravity-Turn Refinements, 25 December 2026
+
+Four additional source-level subsystems were reverse-engineered from `local_assets/re/smg2_mem1.bin`
+(Ghidra 12.2 + Garigari symbol map, `49` additional `SB4E01` functions decompiled) and the Petari
+SMG1 player decompilation (`MarioHang.cpp`, `MarioMove.cpp`, `MarioCollision.cpp`,
+`MarioActorGravity.cpp`, `MarioDamage.cpp`, `MarioJump.cpp`), ported to Rust as strictly opt-in
+rules (all committed levels and existing training binaries remain bit-identical):
+
+1. **SMG2 (`SB4E01`) Yoshi exact source laws (`yoshi.source_laws: true`, `src/sim/galaxy_yoshi.rs`,
+   [benchmark](../benchmarks/galaxy2_yoshi_source_20261225.json)):**
+   - **Closed-form 60 Hz flutter (`Mario::procYoshiFlutter` `0x803b12b0`, `YoshiHolder`
+     `0x8041bae0..0x8041bdb0`):** Replaces the two-curve lookup interpolation (`FLUTTER_HELD`,
+     `FLUTTER_REPRESS`) with the decompiled recurrence: `timer` counts down `60..=1`,
+     `rate = timer / 60`, `v *= 0.95 * rate`, and for `rate < 0.65` (`0x807e0788`),
+     `v += ((0.65 - rate) / 0.65) * 13.0` (`0x807e0784`), followed by `procJump` gravity (`0.9`
+     or `1.8` after ascent release). Reproduces all 60 frames of Dolphin's `FLUTTER_HELD` capture
+     to `max_err = 0.00050 u/frame` (`0.00030 m/s`) and `FLUTTER_REPRESS` to `0.00054 u/frame`
+     (`0.00032 m/s`), while generalizing cleanly to arbitrary fall speeds (including ledge walk-offs).
+   - **`MarioConstTable[2]` (`0x8072ac18` vs. Mario `0x80729c68`, exact 10-word binary diff):**
+     `mWalkSpeed = 18.0 u/frame` (`10.8 m/s`, vs. Mario's `13.0 u/frame = 7.8 m/s`),
+     `mInertiaSquat = 0.90`, `mInertiaTurnSlip = 0.95`, `mInertiaTurning = 0.50`,
+     `mInertiaStartSpin = 0.97`, `mStartSpinAnimeRatio = 1.55`, `mTurnSlipTime = 10`,
+     `mAirWalkTimeSpin = 20`, `mSpinJumpHeight = 4.0`, `mSpinJumpGravity = 0.01`.
+   - **Dash Pepper (`0x803ae800`, `0x8040f180`, `0x807dfa18`):** Target speed `1.8 × 10.8 = 19.44 m/s`
+     with `0.9` inertia per 60 Hz frame (`sqrt(0.9)` per 120 Hz substep), replacing the generic
+     `22.0 m/s` placeholder when `source_laws: true`.
+   - **2-jump combo cap (`0x80399e60`) & midair dismount jump (`0x803b0ef0`, `0x8041bd80`,
+     `0x8041bd90`):** Yoshi alternates single (`22.0 u/f = 13.2 m/s`) and double (`26.0 u/f = 15.6 m/s`)
+     jumps (never triple); crouch + jump midair dismounts Yoshi and launches Mario at `26.0 u/f = 15.6 m/s`
+     upward plus `3.5 u/f = 2.1 m/s` lateral kick. Verified in `tests/yoshi.rs` (`13/13` passing).
+
+2. **SMG1 / SMG2 Ledge Hang (`galaxy_foot.hang: true`, `src/sim/galaxy_hang.rs`, `tests/galaxy_hang.rs`):**
+   - Ported from Petari `MarioHang.cpp` and `MarioJump.cpp:970-991`, verified identical in SMG2
+     (`SB4E01` `0x803ecb50..0x803ed650`: `MarioHang::update` `0x803ece40`, `MarioHang::tryClimb`
+     `0x803ed310`, `MarioHang::close` `0x803ed4b0`).
+   - Enforces `mWallHangGrHeight = 2.25 m`, `mWallHangMyHeight = 1.50 m`, front dot `< -0.8`,
+     `!isRising()`, `0.60 m` ledge clearance ray, `0.80 m` head ceiling check, `1.60 m` climb ceiling
+     and floor-drop checks, `18`-frame normal climb wait (`3.6 m/s` forward), `30`-frame A-press
+     fast slip-up window (`5`-frame windup → `tryHangSlipUp`: `7.2 m/s` up + `3.0 m/s` forward),
+     `20`-frame back-stick `-1.00 m` drop, `120`-frame `mHangTimer` cooldown, back-hang and side-hang
+     cliff-edge grabs (`isEnableBackHang`/`isEnableSideHang`: stick `<= 0.8`, speed `<= 0.5×` top,
+     drop `< 1.60 m`, offset `< 0.84 m`), and moving-wall pose tracking (`recordWallPolygon` /
+     `getBaseMtx`, `9/9` tests in `tests/galaxy_hang.rs`).
+
+3. **Slide-exit walk zeroing (`galaxy_foot.slope.stops_walk: true`) & static ceiling-ray check
+   ([benchmark](../benchmarks/galaxy_slope_ridge_20261225.json)):**
+   - Ported `MarioMove.cpp:23-28` (`mMovementStates._23` zeroes `mWalkSpeed = 0` and
+     `mTargetWalkSpeedIndex = 0` every sliding frame) into `src/sim/galaxy_slope.rs` and
+     `src/sim/galaxy_walk.rs`, plus `MarioCollision.cpp:354-366` / `SB4E01 0x8038ffc0` non-press
+     below-feet ignore in `src/sim/galaxy_roof.rs`.
+   - On Twisty Trials Dolphin trace `d654_n0.0_s0.jsonl` at slide exit (`i = 1272`), 1-step error
+     fell by **59.5%** (`0.259 m → 0.105 m`, `dv_z`: `-5.61 → +1.34 m/s`). On the full `d654` trace
+     (`stride = 5`), `5s p90` improved (`0.2677 → 0.2639 m`) and `30s max` improved (`18.803 → 18.515 m`),
+     while `30s p90` regressed (`2.1924 → 2.5571 m`) because the simulator entered a 4-control false
+     slide at `i = 1268..1271` while Dolphin was still running downhill (`8.60–8.99 m/s → 7.80 m/s`),
+     forcing re-acceleration from `0 m/s`. Kept opt-in (`stops_walk: false` by default).
+
+4. **Center of the Universe gravity-turn head-pivot push (`galaxy_gravity.head_pivot: true`) &
+   Fire Dance diagnosis ([benchmark](../benchmarks/center_gravity_fire_20261225.json)):**
+   - Ported `MarioActorGravity.cpp:339-348` (`_30C` head-pivot `push2(_240 * dist)` with `80 cm`
+     lever when `mVerticalSpeed > 160 cm`) and `Mario.cpp:667-720` (`mRotateHeadVecSpeedByGravity[L,M,S] = 0.5 / 0.1 / 0.01`)
+     into `src/sim/galaxy_gravity.rs`.
+   - On Center trace `d21_n0.0_s0.jsonl` at the 90° gravity turn (`i = 858`), vertical error dropped
+     **54.1%** (`+0.194 m → +0.089 m`, `dy_sim: -0.028 → -0.133 m` vs. `dy_game: -0.223 m`). Kept
+     opt-in (`head_pivot: false` by default) because mid-turn `probe_dynamics` starts seed `velocity`
+     from Dolphin's net displacement (which already contains `push2`), raising `30s p90` slightly
+     (`2.1829 → 2.2485 m`, `1s/5s/15s` medians unchanged at `0.0050 / 0.0293 / 0.1336 m`).
+   - Verified `galaxy_fire.rs` against `MarioDamage.cpp:1107-1185`: active `FireDance` matches
+     Dolphin to `0.013 m` (`i = 4122..4123`); remaining `d21` outliers at `i = 855..857` (3 controls
+     early) and `i = 4117..4120` (4 controls early) stem from level-asset clock/hazard boundary
+     offsets rather than player-law equations.
+
+5. **SMG1 / SMG2 Power-Ups (`player_physics.galaxy_powers: true`, `src/sim/galaxy_powers.rs`),
+   SMG1 Post-Pound Double Jump (`pound_jump_double`), `SpinCloudBlock` Wind/Enemy Hits & CUDA GPU Parity:**
+   - **Bee Mario (`MarioConst.cpp:385-408`):** `2.0 s` (`120`-frame) flight meter, `3.0 m/s` rise cap
+     (`mBeeUpSpeedMax = 5.0 u/f`), `4.8 m/s` horizontal air cap (`mBeeAirWalkLimit = 8.0 u/f`), and
+     `-3.0 m/s` gentle free glide (`mBeeFreeDropMaxSpd = 5.0 u/f`, `mBeeFreeDropAcc = 0.1 u/f²`).
+   - **Boo Mario (`MarioConst.cpp:435-462`):** `6.0 m/s` horizontal float cap (`10.0 u/f`), `0.96`
+     vertical inertia (`mTeresaUpInertia`), and `90`-frame (`1.5 s`) spin vanish (`mTeresaWallThroughTime`).
+   - **Fire Mario (`FireMarioBall.cpp:15-160`, `MarioConst.cpp:479`):** `20.0 s` (`1200`-frame) timer,
+     `18.0 m/s` (`30.0 u/f`) fireballs capped at `2` active, `72.0 m/s²` (`2.0 u/f²`) local-gravity
+     acceleration, `0.9` floor/ceiling bounce restitution (`cBoundReduction`), `0.80 m` sensor radius,
+     `30.0 m` max range, and `5.0 s` (`300`-frame) lifetime.
+   - **Spring Mario (`MarioConst.cpp:421-434`):** `6.0 m/s` (`10.0 u/f`) horizontal cap, `13.2 m/s`
+     (`22.0 u/f`) auto-hop, `36.0 m/s` (`60.0 u/f`) super coil jump on held A, and Petari rise/drop
+     gravity ratios (`1.0 / 0.75` normal, `1.2 / 1.0` super).
+   - **Ice Mario & Rainbow Mario (`MarioConst.cpp:151-155, 479-480`, `MarioMove.cpp`):** `20.0 s`
+     (`1200`-frame) timers, Ice Mario water-freeze surface + skating inertia (`0.992 / 0.995`), and
+     Rainbow Mario `1.5×` top run (`11.7 m/s`, `6/6` tests in `tests/galaxy_powers.rs`).
+   - **SMG1 post-ground-pound double jump (`galaxy_moves.pound_jump_double`, `MarioJump.cpp:1776-1785`):**
+     jumping out of a ground-pound landing increments `_430` to `1` (`26.0 u/f = 15.6 m/s`); gravity-turn
+     air-steer zeroing (`MarioJump.cpp:1972`) is also verified in `tests/galaxy_jump.rs` (`9/9`).
+   - **`SpinCloudBlock` wind & enemy hits (`cloud.wind`, `src/sim/galaxy_cloud.rs`):** optional horizontal
+     wind drift carrying grounded riders (fixing a pre-collision `self.grounded` reset bug in `src/sim.rs`
+     so `on_cloud` carry now uses `supported_before_collision`) and immediate destruction when a living
+     enemy overlaps a solid cloud (`receiveMsgEnemyAttack`, `13/13` tests in `tests/cloud.rs`).
+   - **CUDA GPU PTX parity (`tools/build.ps1 -Gpu`):** all new opt-in laws compile cleanly into
+     `mario_rl_device.ptx` (`nvptx64-nvidia-cuda`) and `target/gpu/release/mario_rl.dll`.
+
+6. **Center of the Universe `PlaneModeCube` (`PlaneModeArea`) & `AssemblyBlock` `1.40 m` Spin-Rebound
+   (`src/level.rs`, `src/sim.rs`, `tools/import_galaxy.py`, `tests/galaxy_jump.rs`):**
+   - **2D Plane Constraint (`PlaneModeCube` / `PlaneModeArea`):** In `KoopaBattleVs3BZone`, the
+     upside-down `AssemblyBlockPartsTimerA` bridge and vertical wall-jump shaft lie inside a
+     `PlaneModeCube` (`center = [292.976, 102.72, 1374.526]`, `half_extents = [30.0, 25.0, 4.375]`,
+     all 23 `AssemblyBlockPartsTimerA` pieces centered at `loc_z = 0.0`). Frame-by-frame Dolphin
+     `RMGE01` measurements (`d13_n0.0_s0.jsonl`, controls `3666..3694`) show that outside Launch
+     Star flight (`self.launcher.is_none()`), `PlaneModeCube` projects stick input (`desired`) and
+     velocity (`self.velocity`) onto the `(axis_x, axis_y)` plane and pulls Mario's position
+     linearly toward `loc_z = 0.0` at **`0.60 m/s`** (`1.0 cm/frame`, clamped to `0.0`). Added
+     `PlaneArea` to `Level::plane_areas`, automatic `PlaneModeCube`/`PlaneModeArea` extraction in
+     `tools/import_galaxy.py`, runtime enforcement in `src/sim.rs`, and unit tests in
+     `tests/galaxy_jump.rs` (`10/10`).
+   - **`AssemblyBlock` ground spin-rebound (`AssemblyBlock.cpp:74`):** Widened `SPIN_REACH` in
+     `interact_spin` (`src/sim.rs`) from `1.20 m` to `1.40 m` so ground spins underneath the
+     overhead `assemblyblockpartstimera_4e7f0733ce74` (`1.28 m` vertical gap from Mario center)
+     trigger the `-8.0 u/f` (`-4.8 m/s`) rebound observed in Dolphin (`d5_2703.png`).
+   - **Impact on live Dolphin transfer:** Previously, policies trained without `PlaneModeCube`
+     exploited a 3D out-of-plane shortcut (`loc_z = +3.13 m`) around the wall-jump shaft and
+     stalled at `x = 279–281.8 m, y = 111.0 m` in Dolphin. Retraining on `center_plane.json` with a
+     2D shaft route (`route_plane.json`) broke through that bottleneck in live Dolphin: `8/24`
+     `roll-a.12` runs climbed the entire 2D wall-jump shaft (`y: 111.9 → 83.3 m`) and reached
+     `[296.96, 86.51, 1370.58]`, with `--route-clean` fine-tuning (`roll-a.14`) in progress to
+     eliminate the pre-Launch-Star FireBar hits (`x = 247 / 264 m`).

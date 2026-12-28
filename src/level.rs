@@ -1603,6 +1603,13 @@ pub struct CloudConfig {
     pub change_controls: u32,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub measured_spawn: bool,
+    /// Ported SB4E01 Cloud Mario movement and SpinCloudBlock laws (Ghidra + 60 Hz Dolphin).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub source_laws: bool,
+    /// Optional horizontal wind drift velocity in m/s applied to active clouds under `source_laws`
+    /// (`FluffFunction::calcFluffWindInfo`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wind: Option<Vec3>,
 }
 impl Default for CloudConfig {
     fn default() -> Self {
@@ -1616,6 +1623,8 @@ impl Default for CloudConfig {
             fade_seconds: None,
             change_controls: 0,
             measured_spawn: false,
+            source_laws: false,
+            wind: None,
         }
     }
 }
@@ -1629,6 +1638,12 @@ pub struct YoshiConfig {
     pub measured_flutter: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub measured_tongue: bool,
+    /// Enable full SMG2 (`SB4E01`) Ghidra-decompiled Yoshi laws: closed-form 60 Hz flutter
+    /// (`0x803b12b0`, `0x8041bae0..0x8041bdb0`), `MarioConstTable[2]` (`0x8072ac18`) `10.8 m/s`
+    /// walk speed, Dash Pepper `1.8x` (`19.44 m/s`, `0x8040f180`), 2-jump combo cap (`0x80399e60`),
+    /// and midair dismount jump (`15.6 m/s` up + `2.1 m/s` lateral, `0x803b0ef0`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub source_laws: bool,
     /// Optional reference movement after a damaging hit dismounts the rider.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub panic: Option<YoshiPanicConfig>,
@@ -1640,6 +1655,7 @@ impl Default for YoshiConfig {
             flutter_speed: 1.5,
             measured_flutter: false,
             measured_tongue: false,
+            source_laws: false,
             panic: None,
         }
     }
@@ -2286,6 +2302,12 @@ pub struct FlameJet {
     /// The jet's direction in the hazard's local frame (default +Z; Galaxy's lava geysers shoot along +Y).
     #[serde(default = "jet_direction")]
     pub direction: Vec3,
+    /// Optional detached tip sphere offset along `direction` (m), used by `LavaSteam` (`4.0 m`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tip_offset: Option<f32>,
+    /// Optional detached tip sphere radius (m), used by `LavaSteam` (`0.70 m`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tip_radius: Option<f32>,
 }
 fn jet_direction() -> Vec3 {
     Vec3::Z
@@ -2650,6 +2672,10 @@ pub struct PlayerPhysics {
     /// Where the games read his gravity, and what a sudden turn of it does (opt-in).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub galaxy_gravity: Option<GalaxyGravity>,
+    /// Ported Petari/SB4E01 Bee Mario, Boo Mario, Fire Mario (`FireMarioBall`), and Spring Mario
+    /// power-up physics (opt-in; default `false` preserves legacy power-up behavior).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub galaxy_powers: bool,
     /// Span of the random time the mechanisms have already run when a run starts, in seconds (opt-in).
     /// Platforms and free-running meshes start there; those that wait for the player do not move.
     #[serde(default)]
@@ -2732,6 +2758,7 @@ impl Default for PlayerPhysics {
             galaxy_shock: None,
             galaxy_blow: None,
             galaxy_gravity: None,
+            galaxy_powers: false,
             random_initial_phase_s: 0.0,
             galaxy_air_dr: 0.0,
             galaxy_stray: 0.0,
@@ -2905,6 +2932,10 @@ pub struct GalaxyMoves {
     /// First falling frame when a pound interrupts the lift of an air spin.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pound_spin_fall_frame: Option<u32>,
+    /// Petari `MarioJump.cpp:1776-1785`: pressing jump out of a ground-pound landing
+    /// increments the jump combo to a double jump (`26.0 u/f = 15.6 m/s` instead of `22.0 u/f`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pound_jump_double: bool,
 }
 impl GalaxyMoves {
     fn validate(&self) -> bool {
@@ -3102,6 +3133,10 @@ pub struct GalaxyGravity {
     pub turn_degrees: f32,
     /// 60 Hz frames after it in which the gravity stays, he barely falls and the stick does nothing.
     pub turn_frames: u32,
+    /// Apply `MarioActor::updateGravityVec` (`MarioActorGravity.cpp:339-348`) head-pivot push
+    /// (`mHeadVec * 80 cm`) while `turn_frames > 0` and height above ground exceeds `1.60 m`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub head_pivot: bool,
 }
 impl Default for GalaxyGravity {
     fn default() -> Self {
@@ -3109,6 +3144,7 @@ impl Default for GalaxyGravity {
             centre: 0.6,
             turn_degrees: 72.0,
             turn_frames: 15,
+            head_pivot: false,
         }
     }
 }
@@ -3921,6 +3957,8 @@ impl GroundTurn {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GroundSwing {
+    /// Finish the last 60 Hz ground turn before launching a running long jump.
+    pub turn_on_long_jump: bool,
     pub rate: f32,
     pub frames: u32,
     pub circle_rate: f32,
@@ -3930,6 +3968,7 @@ pub struct GroundSwing {
 impl Default for GroundSwing {
     fn default() -> Self {
         Self {
+            turn_on_long_jump: false,
             rate: 0.15,
             frames: 15,
             circle_rate: 0.12,
@@ -4026,6 +4065,10 @@ impl AirResponse {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GalaxyFoot {
+    /// Reject motion normal to the support when recovering walking speed.
+    pub tangent_speed: bool,
+    /// Additional horizontal reach of the descending foot at a platform rim.
+    pub landing_reach: f32,
     /// Highest step the walk climbs, and the height below which walls do not stop it.
     pub step_up: f32,
     /// Largest drop in one substep that the walk follows.
@@ -4035,6 +4078,8 @@ pub struct GalaxyFoot {
     /// Downhill drift of a run straight across a slope, per sine of the slope and unit
     /// of forward speed. The recorded game shows none on any other heading.
     pub cross_slope_drift: f32,
+    /// Extra drift blended in between 30 and 45 degrees of inclination.
+    pub steep_drift_gain: f32,
     /// Where the game's camera looks. The game lays this direction on the floor for a stick pushed
     /// straight ahead, so a tilted floor turns the run. It replaces `cross_slope_drift`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4045,6 +4090,9 @@ pub struct GalaxyFoot {
     /// How Galaxy lets him slide on a steep floor.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slope: Option<GalaxySlope>,
+    /// Enable Super Mario Galaxy 1/2 ledge hang (`MarioHang.cpp`, `SB4E01 0x803ecb50..0x803ed650`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hang: bool,
 }
 /// Mario::slopeMove of the Petari decompilation, in metres, degrees and 60 Hz frames.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -4080,6 +4128,16 @@ pub struct GalaxySlope {
     /// The share of a slide down the slope that such a jump takes along, less what presses the slide
     /// into the floor.
     pub weak_slide: f32,
+    /// Zero the walk speed and target speed index on every frame spent sliding, as in
+    /// `Mario::mainMove` (`MarioMove.cpp:23-28`, `mMovementStates._23`). Prevents the pre-slide
+    /// run speed from re-appearing on top of the residual slide velocity when leaving a steep face.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stops_walk: bool,
+    /// Test downhill running (`mDrawStates._4`) using horizontal `worldPadDir` and `mFrontVec`
+    /// dotted with the camera-Y-killed slope vector, matching `MarioSlip.cpp:146-152` instead of
+    /// projecting `stick` along the pitched camera view ray.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub world_pad_down: bool,
 }
 impl Default for GalaxySlope {
     fn default() -> Self {
@@ -4101,6 +4159,8 @@ impl Default for GalaxySlope {
             weak_jump: 14.4,
             weak_run: 0.5,
             weak_slide: 0.0,
+            stops_walk: false,
+            world_pad_down: false,
         }
     }
 }
@@ -4184,13 +4244,17 @@ impl Default for GalaxyStance {
 impl Default for GalaxyFoot {
     fn default() -> Self {
         Self {
+            tangent_speed: false,
+            landing_reach: 0.0,
             step_up: 0.4,
             step_down: 0.3,
             wall_radius: 0.45,
             cross_slope_drift: 0.65,
+            steep_drift_gain: 0.0,
             view: None,
             stance: None,
             slope: None,
+            hang: false,
         }
     }
 }
@@ -4200,6 +4264,8 @@ impl GalaxyFoot {
             .into_iter()
             .all(|value| value.is_finite() && value > 0.0 && value < 2.0)
             && (0.0..2.0).contains(&self.cross_slope_drift)
+            && (0.0..2.0).contains(&self.steep_drift_gain)
+            && (0.0..=0.45).contains(&self.landing_reach)
             && self
                 .view
                 .is_none_or(|view| (view.length_squared() - 1.0).abs() < 0.01)
@@ -4455,6 +4521,20 @@ pub struct Cannon {
     #[serde(default)]
     pub variants: Vec<String>,
 }
+/// Galaxy 2D plane constraint area (`PlaneModeCube` / `PlaneModeArea` in Petari):
+/// inside the oriented box (`center`, `half_extents`, orthonormal `axis_x`/`axis_y`/`axis_z`),
+/// Mario's stick input and motion are projected onto the 2D (`axis_x`, `axis_y`) plane by removing
+/// components along `axis_z`.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlaneArea {
+    pub center: Vec3,
+    pub half_extents: Vec3,
+    pub axis_x: Vec3,
+    pub axis_y: Vec3,
+    pub axis_z: Vec3,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Level {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4484,6 +4564,9 @@ pub struct Level {
     /// `galaxy_foot.view`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub camera_path: Vec<CameraPoint>,
+    /// Optional Galaxy `PlaneModeCube` 2D-plane constraint regions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plane_areas: Vec<PlaneArea>,
     #[serde(default)]
     pub platforms: Vec<Platform>,
     #[serde(default)]

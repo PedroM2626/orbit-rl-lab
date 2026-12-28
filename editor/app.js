@@ -11,7 +11,7 @@ import {meshPrimitive, meshSetVertex, meshAddVertex, meshRemoveVertex, meshSetFa
 import { History, ChangeTracker, selectionAfter, OBJECT_GROUPS } from './history.mjs';
 import { Playback, SPEEDS, batches, speedLabel } from './playback.mjs';
 import { Reloader } from './reloader.mjs';
-import { STYLES, STYLE_ORDER, VIEW_MODES, VIEW_ORDER, CAMERA_MODES, CAMERA_ORDER, OVERLAYS, resolveStyle } from './looks.mjs';
+import { STYLES, STYLE_ORDER, VIEW_MODES, VIEW_ORDER, CAMERA_MODES, CAMERA_ORDER, OVERLAYS, ENV_THEMES, ENV_THEME_ORDER, resolveStyle, resolveTheme } from './looks.mjs';
 import { Look } from './look.mjs';
 import { parseRoute, compatibility, summarize, actionsUpTo, stepsFor, divergence, RoutePlayer } from './route.mjs';
 
@@ -38,7 +38,9 @@ const playback = new Playback();
 const reloader = new Reloader(() => reloadSimulation(), { delay: 160 });
 const logLines = [];
 let applyingHistory = false, clipboard = null, dragging = null, episodeReward = 0, episodeCount = 0, pendingEdits = false;
-let cameraMode = 'free', styleId = 'standard', viewId = 'shaded', quality = 1, transformSpace = 'world', snapEnabled = false, snapStep = .5, toolPausedAnimation = false;
+let cameraMode = 'free', styleId = 'standard', viewId = 'shaded', themeId = 'auto', quality = 1, transformSpace = 'world', snapEnabled = false, snapStep = .5, toolPausedAnimation = false;
+let needsRender = true;
+const markDirtyRender = () => { needsRender = true; };
 const hiddenIds = new Set(), lockedIds = new Set(), collapsedGroups = new Set();
 const overlays = Object.fromEntries(Object.entries(OVERLAYS).map(([key, value]) => [key, value.default]));
 let route = null, routePlayer = null, routeLine = null, routeCheck = null;
@@ -123,8 +125,16 @@ scene.add(sun.target);
 const look = new Look({ scene, renderer, camera, ambient, sun, fill });
 const world = new THREE.Group();
 scene.add(world);
+const signalGroup = new THREE.Group();
+scene.add(signalGroup);
+const dynamicLights = new THREE.Group();
+scene.add(dynamicLights);
 const effects = new THREE.Group();
 scene.add(effects);
+// Shared small geometries/materials reused across objects (never disposed by disposeTree).
+const sharedGeo = new Map(), sharedMat = new Map();
+const getSharedGeo = (key, make) => { if (!sharedGeo.has(key)) { const g = make(); g.userData.shared = true; sharedGeo.set(key, g); } return sharedGeo.get(key); };
+const getSharedMat = (key, make) => { if (!sharedMat.has(key)) { const m = make(); m.userData.shared = true; sharedMat.set(key, m); } return sharedMat.get(key); };
 const effectPool = new Map();
 const tubeGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
 const effectGeometry = { clone: new THREE.SphereGeometry(1, 10, 8), cloud: new THREE.BoxGeometry(1, 1, 1), jet: tubeGeometry, water: tubeGeometry, yoshi: new THREE.OctahedronGeometry(1), prominence: new THREE.OctahedronGeometry(1) };
@@ -277,9 +287,9 @@ function samplePath(path, time) {
 
 function disposeTree(root) {
   root.traverse(child => {
-    child.geometry?.dispose();
-    if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
-    else child.material?.dispose();
+    if (child.geometry && !child.geometry.userData?.shared) child.geometry.dispose();
+    if (Array.isArray(child.material)) child.material.forEach(m => { if (!m.userData?.shared) m.dispose(); });
+    else if (child.material && !child.material.userData?.shared) child.material.dispose();
   });
 }
 
@@ -303,14 +313,13 @@ function meshFor({ group, object }) {
     geometry.computeVertexNormals();
     material = new THREE.MeshStandardMaterial({ ...materialOptions, color: palette[object.material] || (object.motion ? 0xc69e69 : 0x829cab), side: THREE.DoubleSide, transparent: meshXray, opacity: meshXray ? .18 : 1, depthWrite: !meshXray });
     root.add(new THREE.Mesh(geometry, material));
-    if (meshXray && (object.triangles?.length || 0) <= 40000) root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 20), new THREE.LineBasicMaterial({ color: 0x9cc6e6, transparent: true, opacity: .48 })));
+    if (meshXray && look.wantsEdges() && (object.triangles?.length || 0) <= 40000) root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 20), getSharedMat('meshEdge', () => new THREE.LineBasicMaterial({ color: 0x9cc6e6, transparent: true, opacity: .48 }))));
   } else if (group === 'platforms') {
     geometry = object.shape === 'sphere' ? new THREE.SphereGeometry(object.radius || 1, 32, 20) : new THREE.BoxGeometry(...(object.size || [2, .5, 2]));
     material = new THREE.MeshStandardMaterial({ ...materialOptions, color: palette[object.material] || palette.default });
     const mesh = new THREE.Mesh(geometry, material);
     root.add(mesh);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), new THREE.LineBasicMaterial({ color: 0xd8f9ff, transparent: true, opacity: .16 }));
-    root.add(edges);
+    if (look.wantsEdges()) root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), getSharedMat('platEdge', () => new THREE.LineBasicMaterial({ color: 0xd8f9ff, transparent: true, opacity: .16 }))));
   } else if (group === 'collectibles') {
     if (isStar(object)) {
       geometry = makeStar(Math.max(.32, object.radius || .5));
@@ -366,10 +375,43 @@ function meshFor({ group, object }) {
     geometry.translate(0, (object.height || 4) / 2, 0);
     root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...materialOptions, color: 0xd9d4c4 })));
   } else if (group === 'gravity_roads') {
-    const axis = vec(object.axis || [0,1,0]).normalize(), length = object.length || 25;
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,length,8),new THREE.MeshStandardMaterial({color:0x60dafa,emissive:0x175879}));
-    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
-    beam.position.copy(axis.multiplyScalar(-length/2)); root.add(beam);
+    const axis = vec(object.axis || [0, 1, 0]).normalize(), length = object.length || 25, radius = Math.max(.4, object.radius || 2.5);
+    const orient = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
+    const holder = new THREE.Group();
+    holder.quaternion.copy(orient);
+    holder.position.copy(axis.clone().multiplyScalar(-length / 2));
+    // Outer translucent light-field volume at the TRUE radius (was previously a tiny 0.12 m cylinder!)
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x38d4ff, transparent: true, opacity: .20, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    outer.userData.beamPulse = .20;
+    holder.add(outer);
+    // Bright glowing inner core
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(radius * .42, radius * .42, length, 16, 1, false), new THREE.MeshBasicMaterial({ color: 0xaef4ff, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    core.userData.beamPulse = .55;
+    holder.add(core);
+    // End cap rings & periodic energy rings along the beam
+    const ringGeo = getSharedGeo(`beamRing:${radius.toFixed(2)}`, () => new THREE.TorusGeometry(radius, Math.max(.08, radius * .045), 8, 28));
+    const ringMat = getSharedMat('beamRingMat', () => new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: .72, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const ringCount = Math.max(2, Math.min(10, Math.round(length / 7) + 1));
+    for (let i = 0; i < ringCount; i++) {
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -length / 2 + (length * i) / (ringCount - 1);
+      holder.add(ring);
+    }
+    // Transport direction cone pointing along -axis
+    const arrow = new THREE.Mesh(getSharedGeo('beamArrow', () => new THREE.ConeGeometry(.55, 1.35, 10)), getSharedMat('beamArrowMat', () => new THREE.MeshBasicMaterial({ color: 0xdafbff, transparent: true, opacity: .9 })));
+    arrow.rotation.x = Math.PI;
+    arrow.position.y = length * .15;
+    holder.add(arrow);
+    // Halo sprite glow at entry and midpoint in Detailed mode
+    if (look.style.glow) {
+      const entryGlow = look.glowSprite(0x4de0ff, radius * 3.8, .55);
+      entryGlow.position.y = length / 2;
+      holder.add(entryGlow);
+      const midGlow = look.glowSprite(0x38cfff, radius * 4.4, .35);
+      holder.add(midGlow);
+    }
+    root.add(holder);
   } else if (group === 'launchers') {
     root.add(new THREE.Mesh(makeStar(.7), new THREE.MeshStandardMaterial({ color: 0x70e8ff, emissive: 0x126580, emissiveIntensity: .7 })));
     const points = (object.path || []).map(p => vec(p).sub(vec(object.position)));
@@ -419,10 +461,74 @@ function meshFor({ group, object }) {
       root.add(eye);
     }
   } else if (group === 'hazards') {
-    geometry = new THREE.BoxGeometry(...(object.size || [2, .2, 2]));
-    material = new THREE.MeshStandardMaterial({ color: object.kind === 'kill' ? 0xa267a5 : 0xef6550, emissive: 0x662319, emissiveIntensity: .45, transparent: true, opacity: .72, roughness: .5 });
-    root.add(new THREE.Mesh(geometry, material));
-    root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0xffba84, transparent: true, opacity: .5 })));
+    if (object.kind === 'fire_bar' && object.fire_bar) {
+      const fb = object.fire_bar;
+      const sticks = Math.max(1, fb.sticks || 1), balls = Math.max(1, fb.balls || 5);
+      const r = Math.max(.22, fb.sensor_radius || .35), startDist = fb.stick_distance || 1.4, step = fb.ball_spacing || 1, lift = fb.lift || .5;
+      const hub = new THREE.Mesh(getSharedGeo('fbHub', () => new THREE.CylinderGeometry(.55, .65, .6, 12)), getSharedMat('fbHubMat', () => new THREE.MeshStandardMaterial({ color: 0x3b3340, metalness: .65, roughness: .4 })));
+      root.add(hub);
+      const spinner = new THREE.Group();
+      spinner.position.y = lift;
+      spinner.userData.fireBarSpin = { speed: fb.angular_speed || 1, phase: fb.phase || 0 };
+      const ballGeo = getSharedGeo('fbBall', () => new THREE.SphereGeometry(1, 10, 8));
+      const ballMat = getSharedMat('fbBallMat', () => new THREE.MeshBasicMaterial({ color: 0xff8a24 }));
+      const coreMat = getSharedMat('fbCoreMat', () => new THREE.MeshBasicMaterial({ color: 0xffe46b }));
+      for (let s = 0; s < sticks; s++) {
+        const ang = (s * Math.PI * 2) / sticks;
+        const dx = Math.cos(ang), dz = Math.sin(ang);
+        for (let b = 0; b < balls; b++) {
+          const dist = startDist + b * step;
+          const ball = new THREE.Mesh(ballGeo, b % 2 ? ballMat : coreMat);
+          ball.scale.setScalar(r);
+          ball.position.set(dx * dist, 0, dz * dist);
+          spinner.add(ball);
+        }
+        const barLen = startDist + (balls - 1) * step;
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(r * .25, r * .25, barLen, 6), ballMat);
+        rod.rotation.z = Math.PI / 2;
+        rod.rotation.y = -ang;
+        rod.position.set(dx * barLen / 2, 0, dz * barLen / 2);
+        spinner.add(rod);
+      }
+      root.add(spinner);
+      if (look.style.glow) root.add(look.glowSprite(0xff6b24, (startDist + balls * step) * .9, .35));
+    } else if (object.kind === 'flame_jet' && object.flame_jet) {
+      const fj = object.flame_jet;
+      const range = Math.max(1, fj.range || 8), rad = Math.max(.35, fj.radius || 1);
+      const isSteam = /steam/i.test(object.source?.class || '');
+      const dir = vec(fj.direction || [0, 1, 0]).normalize();
+      const base = new THREE.Mesh(getSharedGeo('jetBase', () => new THREE.CylinderGeometry(.55, .75, .5, 10)), getSharedMat('jetBaseMat', () => new THREE.MeshStandardMaterial({ color: isSteam ? 0x5c7385 : 0x4b2b20, roughness: .7 })));
+      root.add(base);
+      const jetGroup = new THREE.Group();
+      jetGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.15, rad * .38, range, 14, 1, true), new THREE.MeshBasicMaterial({ color: isSteam ? 0xbcecff : 0xff6224, transparent: true, opacity: isSteam ? .42 : .62, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      cone.position.y = range / 2;
+      jetGroup.add(cone);
+      jetGroup.userData.jetCycle = { grow: fj.grow_seconds ?? .5, full: fj.full_seconds ?? 1, shrink: fj.shrink_seconds ?? .5, rest: fj.rest_seconds ?? 1.5 };
+      root.add(jetGroup);
+      if (look.style.glow) { const g = look.glowSprite(isSteam ? 0x8fdcff : 0xff7b30, rad * 4, .4); g.position.copy(dir.clone().multiplyScalar(range * .35)); root.add(g); }
+    } else if (object.kind === 'lava_prominence' && object.lava_prominence) {
+      const lp = object.lava_prominence;
+      const pts = (lp.path || []).map(p => vec(p).sub(vec(object.position)));
+      if (pts.length > 1) {
+        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), getSharedMat('lpPathMat', () => new THREE.LineBasicMaterial({ color: 0xff9b38, transparent: true, opacity: .82 })));
+        line.userData.hazardPath = true;
+        line.visible = Boolean(overlays.hazardPaths);
+        root.add(line);
+      }
+      const core = new THREE.Group();
+      core.userData.prominencePath = { pts, speed: lp.speed || 18, wait: lp.wait_frames || 90 };
+      core.add(new THREE.Mesh(getSharedGeo('lpBall', () => new THREE.SphereGeometry(1.15, 14, 10)), getSharedMat('lpMat', () => new THREE.MeshBasicMaterial({ color: 0xffa638 }))));
+      core.add(new THREE.Mesh(getSharedGeo('lpHalo', () => new THREE.SphereGeometry(1.85, 12, 8)), getSharedMat('lpHaloMat', () => new THREE.MeshBasicMaterial({ color: 0xff4210, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }))));
+      if (look.style.glow) core.add(look.glowSprite(0xff6b24, 6.5, .6));
+      if (pts.length) core.position.copy(pts[0]);
+      root.add(core);
+    } else {
+      geometry = new THREE.BoxGeometry(...(object.size || [2, .2, 2]));
+      material = new THREE.MeshStandardMaterial({ color: object.kind === 'kill' ? 0x6b2f88 : 0xef6550, emissive: object.kind === 'kill' ? 0x260d38 : 0x662319, emissiveIntensity: .45, transparent: true, opacity: object.kind === 'kill' ? .38 : .72, roughness: .5 });
+      root.add(new THREE.Mesh(geometry, material));
+      if (look.wantsEdges() || object.kind === 'kill') root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), getSharedMat(object.kind === 'kill' ? 'killEdge' : 'hazEdge', () => new THREE.LineBasicMaterial({ color: object.kind === 'kill' ? 0xc084fc : 0xffba84, transparent: true, opacity: .5 }))));
+    }
   } else if (group === 'switches') {
     const radius = object.radius || .45;
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, .12, 20), new THREE.MeshStandardMaterial({ color: 0x4b9dff, emissive: 0x16407a, emissiveIntensity: .7, roughness: .4 }));
@@ -537,10 +643,68 @@ function rebuildScene(keepSelection = true) {
     surface.userData.waterBody = body;
     world.add(surface);
   }
+  rebuildSignalLinks();
+  rebuildDynamicLights();
   if (!keepSelection) selected = null;
   refreshSelection();
   renderList();
   updateInspector();
+  markDirtyRender();
+}
+
+// Draws 3D lines connecting switch_areas, signal_logic relays, and signal consumers.
+function rebuildSignalLinks() {
+  signalGroup.children.forEach(disposeTree);
+  signalGroup.clear();
+  if (!level || !overlays.signals) return;
+  const emitters = new Map(), consumers = new Map();
+  const addTo = (map, sig, pt, kind) => { if (!sig) return; if (!map.has(sig)) map.set(sig, []); map.get(sig).push({ pt, kind }); };
+  for (const sw of level.switch_areas || []) if (sw.position && sw.signal) addTo(emitters, sw.signal, sw.position, 'switch');
+  for (const item of renderObjects) {
+    const o = item.object, p = o.position || o.center;
+    if (!p) continue;
+    if (o.signal) addTo(emitters, o.signal, p, item.group);
+    if (o.require_signal) addTo(consumers, o.require_signal, p, 'require');
+    if (o.block_signal) addTo(consumers, o.block_signal, p, 'block');
+    if (o.disappear_signal) addTo(consumers, o.disappear_signal, p, 'disappear');
+    if (o.sleep_signal) addTo(consumers, o.sleep_signal, p, 'sleep');
+    if (o.lava_prominence?.signal) addTo(consumers, o.lava_prominence.signal, p, 'hazard');
+  }
+  const byColor = new Map();
+  const pushSeg = (hex, a, b) => { if (!byColor.has(hex)) byColor.set(hex, []); byColor.get(hex).push(a[0], a[1], a[2], b[0], b[1], b[2]); };
+  const colorOf = { require: 0x4ade80, block: 0xf87171, disappear: 0x38bdf8, sleep: 0xfacc15, hazard: 0xff8a24 };
+  for (const [sig, list] of consumers) {
+    const srcs = emitters.get(sig);
+    if (!srcs?.length) continue;
+    for (const src of srcs) for (const dst of list) pushSeg(colorOf[dst.kind] || 0xfacc15, src.pt, dst.pt);
+  }
+  for (const [hex, coords] of byColor) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+    signalGroup.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: .78, depthTest: false })));
+  }
+}
+
+// Adds up to 6 local PointLights in Detailed style for emissive landmarks (GravityLightRoad, GrandStar, LavaMiniSunPlanet).
+function rebuildDynamicLights() {
+  dynamicLights.children.forEach(c => { dynamicLights.remove(c); c.dispose?.(); });
+  if (!level || !resolveStyle(styleId).glow) return;
+  let used = 0;
+  const addLight = (pos, color, intensity, distance) => {
+    if (used >= 6 || !pos) return;
+    const pl = new THREE.PointLight(color, intensity, distance, 1.4);
+    pl.position.copy(vec(pos));
+    dynamicLights.add(pl);
+    used++;
+  };
+  for (const r of level.gravity_roads || []) addLight(r.position, 0x4de0ff, 22, Math.max(45, (r.length || 25) * 1.4));
+  for (const c of level.collectibles || []) if (isStar(c)) addLight(c.position, 0xffe27a, 18, 40);
+  for (const so of level.source_objects || []) {
+    if (/LavaMiniSunPlanet/i.test(so.class || so.name || '') && Array.isArray(so.position)) {
+      const s = so.unit_scale || 0.01;
+      addLight(so.position.map(v => v * s), 0xff6b24, 38, 120);
+    }
+  }
 }
 
 function refreshSelection() {
@@ -1087,6 +1251,7 @@ function useLevel() {
   variant = level.default_variant || level.variants?.[0]?.id || '';
   updateVariantOptions();
   history.clear();
+  look.setTheme(themeId, level);
   updateTitles(); rebuildScene(false); frameAll(); syncTracker(); updateModeUI();
   notify('Level loaded. Select an object to edit.');
 }
@@ -1107,7 +1272,7 @@ function frameAll() {
   camera.near = Math.max(.02, Math.min(.2, distance / 5000));
   camera.updateProjectionMatrix();
   controls.maxDistance = camera.far * .7;
-  scene.fog.density = .7 / Math.max(size.length() * 4, 1000);
+  if (scene.fog) scene.fog.density = .7 / Math.max(size.length() * 4, 1000);
   controls.target.copy(center);
   camera.position.copy(center).add(new THREE.Vector3(.9, .65, 1).normalize().multiplyScalar(distance));
   controls.update();
@@ -1162,6 +1327,26 @@ function animateObjects(time) {
       else if (motion.kind === 'ping_pong') node.position.addScaledVector(axis, Math.sin(phase) * (motion.amplitude || 0));
     }
     if (group === 'gravity_fields' && node.visible) updateGravityVisual(node, object);
+    if (group === 'gravity_roads' && node.visible) {
+      node.traverse(ch => { if (ch.userData.beamPulse !== undefined) ch.material.opacity = ch.userData.beamPulse * (0.82 + 0.18 * Math.sin(time * 3.2)); });
+    }
+    if (group === 'hazards' && node.visible && !sim) {
+      for (const part of node.children) {
+        if (part.userData.fireBarSpin) part.rotation.y = part.userData.fireBarSpin.phase + part.userData.fireBarSpin.speed * scaled;
+        if (part.userData.jetCycle) {
+          const jc = part.userData.jetCycle, total = Math.max(.2, jc.grow + jc.full + jc.shrink + jc.rest);
+          const t = scaled % total;
+          const k = t < jc.grow ? t / Math.max(.01, jc.grow) : t < jc.grow + jc.full ? 1 : t < jc.grow + jc.full + jc.shrink ? 1 - (t - jc.grow - jc.full) / Math.max(.01, jc.shrink) : .04;
+          part.scale.set(1, Math.max(.04, k), 1);
+        }
+        if (part.userData.prominencePath && part.userData.prominencePath.pts.length > 1) {
+          const pts = part.userData.prominencePath.pts;
+          const u = ((scaled * 0.18) % 1) * (pts.length - 1);
+          const i0 = Math.floor(u), i1 = Math.min(pts.length - 1, i0 + 1);
+          part.position.lerpVectors(pts[i0], pts[i1], u - i0);
+        }
+      }
+    }
     const motionStyle = resolveStyle(styleId).animations;
     if (group === 'collectibles' && !editing && motionStyle !== 'none') node.rotateY(time * 1.7);
     if (motionStyle === 'full' && !editing) {
@@ -1707,10 +1892,12 @@ function setOverlay(name, on) {
   if (name === 'grid') grid.visible = overlays.grid;
   if (name === 'gravity') { showGravity = overlays.gravity; rebuildScene(); }
   if (name === 'volumes') { showAuxiliary = overlays.volumes; rebuildScene(); }
+  if (name === 'signals') rebuildSignalLinks();
+  if (name === 'hazardPaths') world.traverse(c => { if (c.userData.hazardPath) c.visible = overlays.hazardPaths; });
   if (name === 'trail' && !on) look.pushTrail([0, 0, 0], false);
   if (name === 'sensors' && !on) look.setSensors(null);
   if (name === 'stats') $('render-stats').hidden = !overlays.stats;
-  syncOverlayUI(); saveSettings();
+  syncOverlayUI(); saveSettings(); markDirtyRender();
 }
 const overlayInputs = new Map();
 function syncOverlayUI() {
@@ -1770,7 +1957,7 @@ function saveSettings() {
   try {
     const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      style: styleId, view: viewId, camera: cameraMode, overlays, quality, snap: snapEnabled, snapStep, space: transformSpace,
+      style: styleId, view: viewId, theme: themeId, camera: cameraMode, overlays, quality, snap: snapEnabled, snapStep, space: transformSpace,
       live: $('live-check').checked, keep: $('keep-check').checked, auto: $('auto-check').checked,
       layout: { left: css('--left'), right: css('--right'), dock: css('--dock') }
     }));
@@ -1859,7 +2046,12 @@ function renderVisuals() {
   packBox.append(el('div', { className: 'transform-tools' }, resolution, build, remove));
   if (job?.running) packBox.append(el('div', { className: 'meter' }, el('i', { style: `width:${Math.min(100, (job.lines.length / 21) * 100)}%` })));
   if (job?.lines?.length) packBox.append(el('p', { className: 'empty', textContent: job.lines.slice(-3).join('\n') }));
-  card.append(el('b', { textContent: 'Render style' }), options, qualityRow, packBox);
+  const themeRow = el('label', { className: 'field' }, el('span', { textContent: `Environment theme (active: ${resolveTheme(themeId, level)})` }));
+  const themeSel = el('select', { ariaLabel: 'Environment theme' });
+  for (const id of ENV_THEME_ORDER) themeSel.append(el('option', { value: id, textContent: ENV_THEMES[id].label, selected: id === themeId }));
+  themeSel.addEventListener('change', () => { themeId = themeSel.value; look.setTheme(themeId, level); saveSettings(); markDirtyRender(); renderVisuals(); });
+  themeRow.append(themeSel);
+  card.append(el('b', { textContent: 'Render style' }), options, themeRow, qualityRow, packBox);
   host.append(card);
 }
 function pollPack() {
@@ -2084,17 +2276,18 @@ resize.observe($('canvas-host'));
 function render(now) {
   const style = resolveStyle(styleId);
   const delta = Math.min(clock.getDelta(), .1);
-  if (animate && !sim) elapsed += delta;
+  if (animate && !sim) { elapsed += delta; needsRender = true; }
   if (level) animateObjects(sim?.time ?? elapsed);
   routeTick(now);
-  if (sim) { pumpSimulation(now); updateAvatarPresentation(now); updateCameraMode(delta); updateSensors(); }
+  if (sim) { pumpSimulation(now); updateAvatarPresentation(now); updateCameraMode(delta); updateSensors(); needsRender = true; }
   if (style.shadows) look.trackShadows(sim && cameraMode === 'follow' ? vec(sim.position) : null);
   look.update(delta); look.animateSurfaces(world, performance.now() / 1000);
   if (!sim || cameraMode === 'free') controls.update();
   const plan = look.plan();
-  if (style.draw && (!plan.frameIntervalMs || now - perf.lastDraw >= plan.frameIntervalMs - 1)) {
+  if (style.draw && needsRender && (!plan.frameIntervalMs || now - perf.lastDraw >= plan.frameIntervalMs - 1)) {
     const began = performance.now();
     renderer.render(scene, camera);
+    needsRender = false;
     perf.frameMs = perf.frameMs * .9 + (performance.now() - began) * .1;
     if (perf.lastDraw) perf.fps = perf.fps * .9 + 1000 / Math.max(1, now - perf.lastDraw) * .1;
     perf.lastDraw = now;
@@ -2123,6 +2316,10 @@ grid.visible = overlays.grid; showGravity = overlays.gravity; showAuxiliary = ov
 await look.loadPack();
 cameraMode = CAMERA_MODES[settings.camera] ? settings.camera : 'free'; $('camera-select').value = cameraMode;
 viewId = VIEW_MODES[settings.view] ? settings.view : 'shaded'; look.setView(viewId); $('view-select').value = viewId;
+themeId = ENV_THEMES[settings.theme] ? settings.theme : 'auto'; look.setTheme(themeId, null);
+controls.addEventListener('change', markDirtyRender);
+transform.addEventListener('change', markDirtyRender);
+window.addEventListener('resize', markDirtyRender);
 setStyle(STYLES[settings.style] ? settings.style : 'standard', { quiet: true });
 renderVisuals(); updateModeUI(); updateHistoryButtons();
 requestAnimationFrame(render);

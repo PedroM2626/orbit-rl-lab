@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STYLES, STYLE_ORDER, VIEW_MODES, VIEW_ORDER, CAMERA_MODES, CAMERA_ORDER, OVERLAYS, resolveStyle, resolveView, resolveCamera, materialKind, slopeClass, renderPlan, COLLISION_COLORS } from '../editor/looks.mjs';
+import { STYLES, STYLE_ORDER, VIEW_MODES, VIEW_ORDER, CAMERA_MODES, CAMERA_ORDER, OVERLAYS, ENV_THEMES, ENV_THEME_ORDER, resolveStyle, resolveView, resolveCamera, resolveTheme, materialKind, slopeClass, renderPlan, COLLISION_COLORS } from '../editor/looks.mjs';
 
 test('every ordered id has a definition and a label', () => {
   for (const id of STYLE_ORDER) assert.equal(STYLES[id].id, id);
@@ -40,4 +40,13 @@ test('material names fall back to default and slopes are classified', () => {
   assert.equal(materialKind(undefined), 'default');
   assert.deepEqual(['floor', 'slope', 'wall', 'ceiling'], [1, 0.5, 0, -1].map(slopeClass));
   for (const k of ['floor', 'slope', 'wall', 'ceiling']) assert.ok(COLLISION_COLORS[k]);
+});
+
+test('environment themes auto-detect lava, space, and day stages', () => {
+  for (const id of ENV_THEME_ORDER) assert.equal(ENV_THEMES[id].id, id);
+  assert.equal(resolveTheme('space', { id: 'bob', physics_profile: 'mario64' }), 'space');
+  assert.equal(resolveTheme('auto', { id: 'center_of_the_universe', hazards: [{ kind: 'lava_prominence' }] }), 'lava');
+  assert.equal(resolveTheme('auto', { id: 'sweet_sweet', physics_profile: 'galaxy', hazards: [] }), 'space');
+  assert.equal(resolveTheme('auto', { id: 'bob_omb', physics_profile: 'mario64', hazards: [] }), 'day');
+  assert.ok(OVERLAYS.signals && OVERLAYS.hazardPaths);
 });

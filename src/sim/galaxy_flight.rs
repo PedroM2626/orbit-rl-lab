@@ -217,6 +217,7 @@ impl State {
     }
     /// The level velocity of one frame. `planar` is the velocity after the last one, `rise` the
     /// vertical speed before this frame's gravity and `lift` the controls a spin's lift lasts.
+    #[inline(never)]
     #[allow(clippy::too_many_arguments)]
     pub(super) fn galaxy_frame_flight(
         &mut self,

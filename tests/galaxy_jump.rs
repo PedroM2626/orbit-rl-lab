@@ -218,3 +218,166 @@ fn a_button_let_go_counts_for_the_whole_rise() {
     let c = arena(false);
     assert!(height(&c, &[1., 0.]) > height(&c, &never) + 0.5);
 }
+
+#[test]
+fn pound_jump_double_launches_at_double_jump_speed_after_ground_pound() {
+    let make = |pound_jump_double: bool| {
+        let value = json!({
+            "schema_version": 1, "id": "pound_jump", "name": "Pound Jump",
+            "physics_profile": "galaxy", "spawn": {"position": [0.0, 0.55, 0.0]},
+            "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+            "bounds": {"min": [-50.0, -20.0, -50.0], "max": [50.0, 50.0, 50.0]},
+            "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [60.0, 1.0, 60.0]}],
+            "player_physics": {
+                "galaxy_jump": {},
+                "galaxy_air": {"frame_law": {}},
+                "air_gravity_scale": 32.4 / 28.0,
+                "stationary_jump_response": {"launch_speed": 13.2, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2.0},
+                "double_jump_response": {"launch_speed": 15.6, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2.0},
+                "combo_seconds": 0.14, "combo_from_landing": true, "combo_min_speed": 0.0,
+                "galaxy_moves": {
+                    "backflip_delay": 0, "backflip_hold": 0, "backflip_decay": 1.0,
+                    "long_jump_lag": 0.0, "long_jump_lag_forward": 0.0,
+                    "long_jump_rise_gain": 0.0, "long_jump_fall_loss": 0.0,
+                    "pound_press_speed": 0.0, "pound_hang_controls": 9,
+                    "pound_fall": [12.0, 18.0, 24.0, 24.0, 24.0, 24.0, 24.0, 24.0, 24.0, 24.0, 24.0, 24.0],
+                    "pound_fall_frame": 17,
+                    "pound_jump_double": pound_jump_double
+                },
+                "ground_response": {
+                    "start_speed": 0.0, "drive": 22.0, "drag": 2.6, "coast_deceleration": 9.0,
+                    "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+                    "top_speed": 7.8, "crouch_keeps_run_above": 4.0, "undriven_drag": 2.92
+                }
+            }
+        });
+        CompiledLevel::new(serde_json::from_value(value).unwrap(), "").unwrap()
+    };
+    let post_pound_peak = |c: &CompiledLevel| {
+        let mut s = State::new(c, 0);
+        for _ in 0..10 {
+            s.step(c, &[0.; 5]);
+        }
+        // Jump up, then ground pound.
+        for _ in 0..8 {
+            s.step(c, &[0., 0., 1., 0., 0.]);
+        }
+        s.step(c, &[0., 0., 0., 1., 0.]);
+        for _ in 0..30 {
+            s.step(c, &[0.; 5]);
+            if s.grounded {
+                break;
+            }
+        }
+        assert!(s.grounded, "expected Mario to land from ground pound");
+        // Wait 5 controls (10 frames: > 5 frame lock, <= 15 frame endLimit, and > combo_seconds 0.14 s),
+        // then press jump out of pound rest.
+        for _ in 0..5 {
+            s.step(c, &[0.; 5]);
+        }
+        let floor = s.position.y;
+        let mut peak = 0.0f32;
+        for _ in 0..45 {
+            s.step(c, &[0., 0., 1., 0., 0.]);
+            peak = peak.max(s.position.y - floor);
+        }
+        peak
+    };
+    let peak_single = post_pound_peak(&make(false));
+    let peak_double = post_pound_peak(&make(true));
+    assert!(
+        peak_double > peak_single + 0.8,
+        "expected SMG1 post-pound double jump (~3.8 m) > single (~2.8 m): {peak_double} vs {peak_single}"
+    );
+}
+
+#[test]
+fn gravity_turn_blocks_air_steering_during_turn_frames() {
+    let value = json!({
+        "schema_version": 1, "id": "grav_steer", "name": "Gravity Turn Steer",
+        "physics_profile": "galaxy", "spawn": {"position": [0.0, 5.0, 0.0]},
+        "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+        "gravity_fields": [
+            {"id": "g1", "kind": "uniform", "center": [-5.0, 5.0, 0.0], "vector": [0.0, -28.0, 0.0], "strength": 28.0, "radius": 10.0, "priority": 1, "region_shape": "box", "half_extents": [5.0, 10.0, 10.0]},
+            {"id": "g2", "kind": "uniform", "center": [5.0, 5.0, 0.0], "vector": [28.0, 0.0, 0.0], "strength": 28.0, "radius": 10.0, "priority": 2, "region_shape": "box", "half_extents": [5.0, 10.0, 10.0]}
+        ],
+        "bounds": {"min": [-50.0, -50.0, -50.0], "max": [50.0, 50.0, 50.0]},
+        "platforms": [],
+        "player_physics": {
+            "galaxy_jump": {},
+            "galaxy_air": {"frame_law": {}},
+            "galaxy_gravity": {"centre": 0.6, "turn_degrees": 72.0, "turn_frames": 15},
+            "air_gravity_scale": 32.4 / 28.0,
+            "stationary_jump_response": {"launch_speed": 13.2, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2.0}
+        }
+    });
+    let c = CompiledLevel::new(serde_json::from_value(value).unwrap(), "").unwrap();
+    let mut s = State::new(&c, 0);
+    s.position = glam::Vec3::new(-0.5, 5.0, 0.0);
+    s.velocity = glam::Vec3::new(6.0, 0.0, 0.0);
+    s.grounded = false;
+    // Step into g2 without stick so initial Z velocity is 0, then hold full +Z stick during the 15-frame turn.
+    for _ in 0..4 {
+        s.step(&c, &[0.0; 5]);
+    }
+    let z_before = s.position.z;
+    for _ in 0..5 {
+        s.step(&c, &[0.0, 1.0, 0.0, 0.0, 0.0]);
+    }
+    assert!(
+        (s.position.z - z_before).abs() < 1e-4,
+        "expected MarioJump.cpp:1972 gravity turn to zero air steering: {} -> {}",
+        z_before,
+        s.position.z
+    );
+}
+
+#[test]
+fn plane_mode_cube_projects_motion_onto_2d_plane() {
+    let value = json!({
+        "schema_version": 1, "id": "plane_mode", "name": "PlaneModeCube 2D projection",
+        "physics_profile": "galaxy", "spawn": {"position": [0.0, 1.0, 0.0]},
+        "gravity": {"mode": "uniform", "vector": [0.0, -28.0, 0.0]},
+        "bounds": {"min": [-50.0, -50.0, -50.0], "max": [50.0, 50.0, 50.0]},
+        "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [60.0, 1.0, 60.0]}],
+        "plane_areas": [{
+            "center": [0.0, 5.0, 0.0],
+            "half_extents": [20.0, 10.0, 5.0],
+            "axis_x": [1.0, 0.0, 0.0],
+            "axis_y": [0.0, 1.0, 0.0],
+            "axis_z": [0.0, 0.0, 1.0]
+        }]
+    });
+    let c = CompiledLevel::new(serde_json::from_value(value).unwrap(), "").unwrap();
+    let mut s = State::new(&c, 0);
+    // Settle on floor
+    for _ in 0..20 {
+        s.step(&c, &[0.0; 5]);
+    }
+    let z0 = s.position.z;
+    // Hold diagonal (+X, +Z) stick inside PlaneModeCube: Z motion must be projected out, while X advances.
+    for _ in 0..45 {
+        s.step(&c, &[0.707, 0.707, 0.0, 0.0, 0.0]);
+    }
+    assert!(
+        s.position.x > 1.0,
+        "expected Mario to run along plane axis_x, got x={}",
+        s.position.x
+    );
+    assert!(
+        (s.position.z - z0).abs() < 0.05,
+        "expected PlaneModeCube to project out axis_z motion: {} -> {}",
+        z0,
+        s.position.z
+    );
+    // Offset Mario off-plane by +0.60 m along axis_z: 0.60 m/s linear pull should converge back to 0.0 in ~1 s (30 controls).
+    s.position.z = 0.60;
+    for _ in 0..35 {
+        s.step(&c, &[0.0; 5]);
+    }
+    assert!(
+        s.position.z.abs() < 0.02,
+        "expected PlaneModeCube 0.60 m/s pull to return Mario to plane center, got z={}",
+        s.position.z
+    );
+}

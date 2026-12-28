@@ -709,7 +709,29 @@ Equal conditions tell which algorithm does better, not why. BTR is an IQN with s
 
 The optimizer, the pace of the target network and the noise floor of BTR are not separated, nor are the quantiles and the
 size of the network of QR-DQN. One seed only shows whether the budget is enough; it does not rank the arms.
-**The comparison has not been run**: so far only short checks on the processor show that every arm works.
+**Two-seed results (27 December 2026, [`benchmarks/compare_on_route_twisty_20261227.json`](../benchmarks/compare_on_route_twisty_20261227.json)):**
+22 runs (`11` arms × `2` seeds) on `twisty_trials_original.json` (`spinning_spinning`), `10M` controls and `600 s`
+budgets per run (`32` held-out spawn starts per eval). Each cell reports the 2-seed mean `[seed_min, seed_max]`:
+
+| Arm | Controls/s | Equal controls (`10M`) greedy `reach` | Equal time (`600 s`) greedy `reach` | Equal time (`600 s`) greedy `wins` |
+|---|---:|---:|---:|---:|
+| `ppo` | 109,410 | 0.0835 [0.0788, 0.0883] | **0.5463** [0.2889, 0.8036] | **39.06%** [6.25%, 71.88%] |
+| `iqn` | 18,007 | **0.1825** [0.1789, 0.1862] | 0.1814 [0.0352, 0.3276] | 0.00% |
+| `iqn:layer_norm` | 26,523 | 0.1683 [0.1464, 0.1903] | 0.2285 [0.1273, 0.3298] | 1.56% [0.00%, 3.12%] |
+| `qrdqn` | 31,736 | 0.1078 [0.0845, 0.1310] | 0.1667 [0.0937, 0.2396] | 0.00% |
+| `iqn:munchausen` | 17,030 | 0.1006 [0.0858, 0.1154] | 0.0875 [0.0767, 0.0983] | 0.00% |
+| `iqn:noisy` | 14,788 | 0.0908 [0.0813, 0.1003] | 0.0825 [0.0620, 0.1031] | 0.00% |
+| `btr_smg_ds:shared` | 20,428 | 0.0723 [0.0526, 0.0920] | 0.0663 [0.0442, 0.0884] | 0.00% |
+| `btr_smg_ds` | 12,571 | 0.0517 [0.0329, 0.0706] | 0.0186 [0.0043, 0.0329] | 0.00% |
+| `btr_smg_ds:lr=1e-4+ratio=2` | 7,193 | 0.0416 [0.0087, 0.0746] | 0.0050 [0.0049, 0.0052] | 0.00% |
+| `btr_official` | 17,566 | 0.0261 [0.0088, 0.0434] | 0.0208 [0.0047, 0.0368] | 0.00% |
+| `btr_smg_ds:lr=1e-4` | 10,856 | 0.0217 [0.0071, 0.0363] | 0.0045 [0.0043, 0.0047] | 0.00% |
+
+Key causal findings: (1) pure `iqn` leads at equal sample budget (`10M`, `2.2×` above `ppo`), while `ppo` dominates at
+equal wall-clock time (`600 s`) by throughput (`109k` vs `7k–32k` ctrl/s); (2) `iqn:layer_norm` is the strongest
+value-based arm at `600 s` (`reach = 0.2285`, reaching the star in seed 1); (3) adding `munchausen` (`-45%` at `10M`)
+or `noisy` (`-50%` at `10M`) degrades IQN, and neither fixing shared noise (`btr_smg_ds` `0.0517` vs `shared` `0.0723`),
+lowering LR (`1e-4`), nor doubling replay ratio rescues BTR. Extending to 5 seeds remains optional.
 
 ```powershell
 python tools/compare_on_route.py runs/compare_twisty --level LEVEL --variant V --route ROUTE --arms ppo qrdqn iqn btr_smg_ds btr_official causes --seeds 5 --controls 1e7 --seconds 600

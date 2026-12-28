@@ -1,0 +1,1052 @@
+{
+  "checkpoint": "runs/retail/sim-sweet-g/latest.pt",
+  "training_eval": {
+    "eval": "final",
+    "update": 800,
+    "transitions": 104857600,
+    "elapsed_s": 1567.537435,
+    "greedy": {
+      "success_rate": 0.0,
+      "death_rate": 1.0,
+      "mean_success_decisions": null,
+      "closest_goal_m_best": 55.2,
+      "closest_goal_m_mean": 55.2
+    },
+    "sampled": {
+      "success_rate": 0.9375,
+      "death_rate": 0.0625,
+      "mean_success_decisions": 721.3333333333334,
+      "closest_goal_m_best": 1.1,
+      "closest_goal_m_mean": 4.8
+    }
+  },
+  "camera_seed": 7,
+  "camera": {
+    "training_build": {
+      "greedy": {
+        "wins": 49,
+        "trials": 64,
+        "unfinished": 0
+      },
+      "sampled": {
+        "wins": 56,
+        "trials": 64,
+        "unfinished": 0
+      }
+    },
+    "spin_cap": {
+      "greedy": {
+        "wins": 49,
+        "trials": 64,
+        "unfinished": 0
+      },
+      "sampled": {
+        "wins": 56,
+        "trials": 64,
+        "unfinished": 0
+      }
+    },
+    "turn_on_long_jump": {
+      "greedy": {
+        "wins": 46,
+        "trials": 64,
+        "unfinished": 0
+      },
+      "sampled": {
+        "wins": 58,
+        "trials": 64,
+        "unfinished": 0
+      }
+    }
+  },
+  "dolphin": {
+    "greedy": {
+      "course": "sweet-sweet",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/sim-sweet-g/latest.pt",
+      "trials": 8,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.3244
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 517,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 1,
+          "progress": 38.52,
+          "position": [
+            1702.0098876953125,
+            -785.99609375,
+            -7111.11474609375
+          ],
+          "trace": "w0/d0_n0.0_s0.jsonl",
+          "sha256": "e77d1a17931c200233f2bfdb5b062e73de4e70b2debbb7b68ff7150f6d2a9adc"
+        },
+        {
+          "delay": 283,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 443,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 37.02,
+          "position": [
+            1591.5025634765625,
+            -786.0014038085938,
+            -7357.62744140625
+          ],
+          "trace": "w0/d283_n0.0_s0.jsonl",
+          "sha256": "aa4acac1b2a440b81f44ba9aa3fb4419bd684e8fdadb95172245bd733912fe92"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 630,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 0,
+          "progress": 42.03,
+          "position": [
+            2102.411376953125,
+            -50.00019836425781,
+            -7148.474609375
+          ],
+          "trace": "w1/d1_n0.0_s0.jsonl",
+          "sha256": "03a3aeaa7f5b4889192872ddfcca65288d6de6aa4e69d371bf81ba727e0a4927"
+        },
+        {
+          "delay": 430,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 1033,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 0,
+          "progress": 93.77,
+          "position": [
+            6994.4755859375,
+            -50.00019836425781,
+            -8638.7998046875
+          ],
+          "trace": "w1/d430_n0.0_s0.jsonl",
+          "sha256": "168880d5bc73ff0160b0d35a42924b208a1a80ea600da96a6e23f9b303cca97f"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 335,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 27.76,
+          "position": [
+            671.678466796875,
+            -809.2855224609375,
+            -6675.298828125
+          ],
+          "trace": "w2/d37_n0.0_s0.jsonl",
+          "sha256": "8af8844b0bd23f00ba5b5e0c24777668e4c06cf81b8db64d42e54866da252b0e"
+        },
+        {
+          "delay": 611,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 426,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 2,
+          "progress": 25.84,
+          "position": [
+            688.875244140625,
+            -768.67529296875,
+            -5864.50732421875
+          ],
+          "trace": "w2/d611_n0.0_s0.jsonl",
+          "sha256": "d15f31d042b16a846316964aa41853dda1bb6f9f722e4e71eeab071c96206268"
+        },
+        {
+          "delay": 149,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 248,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 15.75,
+          "position": [
+            387.5408020019531,
+            -797.9666748046875,
+            -3357.16064453125
+          ],
+          "trace": "w3/d149_n0.0_s0.jsonl",
+          "sha256": "be56368d3b55d0b89f28d03a47ffb4304bc1f427499676df65d045942bf88b13"
+        },
+        {
+          "delay": 777,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 182,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 13.1,
+          "position": [
+            402.3052673339844,
+            -758.050537109375,
+            -2098.73583984375
+          ],
+          "trace": "w3/d777_n0.0_s0.jsonl",
+          "sha256": "25f0cbcd01cd086a220f13c2cb6243879fa5044717a9f8e57372deb659eec4ba"
+        }
+      ]
+    },
+    "sample7": {
+      "course": "sweet-sweet",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/sim-sweet-g/latest.pt@sample7",
+      "trials": 8,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.3244
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 127,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 14.46,
+          "position": [
+            494.5022888183594,
+            -805.593505859375,
+            -2725.902099609375
+          ],
+          "trace": "w0/d0_n0.0_s0.jsonl",
+          "sha256": "13975a400a206099ba4002df204551d9c87e678198cd325de3f8781fbaa4ce11"
+        },
+        {
+          "delay": 283,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 108,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 10.56,
+          "position": [
+            555.8211059570312,
+            -787.0843505859375,
+            -1449.351318359375
+          ],
+          "trace": "w0/d283_n0.0_s0.jsonl",
+          "sha256": "aa15a722fed2be7430e6783d52b1ae4ca7b932395f25d52638cb977249d5a79f"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 147,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 14.62,
+          "position": [
+            448.9242858886719,
+            -788.0409545898438,
+            -2813.601318359375
+          ],
+          "trace": "w1/d1_n0.0_s0.jsonl",
+          "sha256": "70cbbe45819b8a31edee82ef475acc2c83e9dce81674d9c2844d012e3273be35"
+        },
+        {
+          "delay": 430,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 368,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 10.06,
+          "position": [
+            471.84808349609375,
+            -751.900146484375,
+            -1437.6378173828125
+          ],
+          "trace": "w1/d430_n0.0_s0.jsonl",
+          "sha256": "574f8c6e93deca6f23d2ba0c52ff7398c1d6fbaa3a298827a7a97eaebf4e74b1"
+        },
+        {
+          "delay": 37,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 83,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 9.92,
+          "position": [
+            519.3134765625,
+            -789.1991577148438,
+            -1365.1116943359375
+          ],
+          "trace": "w2/d37_n0.0_s0.jsonl",
+          "sha256": "125f36f0e3699f5d9c2b95f4786fbbe7dbf93efb5c2a1b0d01f13ca33336a5e3"
+        },
+        {
+          "delay": 611,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 142,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 14.64,
+          "position": [
+            511.3038635253906,
+            -753.7259521484375,
+            -2722.715087890625
+          ],
+          "trace": "w2/d611_n0.0_s0.jsonl",
+          "sha256": "c7e1d9f1c3a965eac760b90248f771bd23aecb491019e16a669b1f07e2a1f7e3"
+        },
+        {
+          "delay": 149,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 171,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 9.25,
+          "position": [
+            542.1323852539062,
+            -921.5357666015625,
+            -1155.745849609375
+          ],
+          "trace": "w3/d149_n0.0_s0.jsonl",
+          "sha256": "5d69c09467865d4952ebd6a006deed9a8206c1b35e57c7a54858ba5a55cef92e"
+        },
+        {
+          "delay": 777,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 115,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 10.15,
+          "position": [
+            463.06793212890625,
+            -751.1248779296875,
+            -1540.68359375
+          ],
+          "trace": "w3/d777_n0.0_s0.jsonl",
+          "sha256": "6b2173d7ee956890b821de1cb0f7bf397d1f0ca52ce45a7ace7155bc7a23366c"
+        }
+      ]
+    }
+  },
+  "opening_jump": {
+    "final": {
+      "mean": {
+        "baseline": {
+          "launched": 1.0,
+          "heading_error_deg": 14.50626795489596,
+          "flight_error_m": 1.0135479990817355,
+          "landing_error_m": 3.3429951006222334
+        },
+        "turn_on_long_jump": {
+          "launched": 1.0,
+          "heading_error_deg": 7.8011420955250514,
+          "flight_error_m": 0.4001883302008762,
+          "landing_error_m": 2.2939917619780568
+        }
+      },
+      "trials": [
+        {
+          "trace": "d0_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": 58,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 14.830475164531606,
+            "flight_error_m": 1.0611214698912086,
+            "landing_error_m": 2.4728905477221956
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 8.124893443758538,
+            "flight_error_m": 0.44727096289156343,
+            "landing_error_m": 1.2275839550360141
+          }
+        },
+        {
+          "trace": "d283_n0.0_s0.jsonl",
+          "launch": 25,
+          "landing": 60,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 13.533646325989025,
+            "flight_error_m": 0.870827586653316,
+            "landing_error_m": 2.186723530471245
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 6.829888050824593,
+            "flight_error_m": 0.25894043212881446,
+            "landing_error_m": 0.9393876571681041
+          }
+        },
+        {
+          "trace": "d1_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": 58,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 14.830475164531606,
+            "flight_error_m": 1.0611214698912086,
+            "landing_error_m": 2.4728907667149267
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 8.124893443758538,
+            "flight_error_m": 0.44727096289156343,
+            "landing_error_m": 1.2275841022267633
+          }
+        },
+        {
+          "trace": "d430_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": 73,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 14.830475164531606,
+            "flight_error_m": 1.0611214698912086,
+            "landing_error_m": 4.175056711243075
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 8.124893443758538,
+            "flight_error_m": 0.44727096289156343,
+            "landing_error_m": 3.627385666901577
+          }
+        },
+        {
+          "trace": "d37_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": 75,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 14.830475164531606,
+            "flight_error_m": 1.0611214698912086,
+            "landing_error_m": 4.045552113375927
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 8.124893443758538,
+            "flight_error_m": 0.44727096289156343,
+            "landing_error_m": 2.8514315457030732
+          }
+        },
+        {
+          "trace": "d611_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": 58,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 14.830475164531606,
+            "flight_error_m": 1.0611214698912086,
+            "landing_error_m": 2.4738431482500465
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 8.124893443758538,
+            "flight_error_m": 0.44727096289156343,
+            "landing_error_m": 1.2288198284257321
+          }
+        },
+        {
+          "trace": "d149_n0.0_s0.jsonl",
+          "launch": 25,
+          "landing": 60,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 13.533646325989025,
+            "flight_error_m": 0.870827586653316,
+            "landing_error_m": 2.1376224995492534
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 6.829888050824593,
+            "flight_error_m": 0.25894043212881446,
+            "landing_error_m": 0.8877551434962293
+          }
+        },
+        {
+          "trace": "d777_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": 103,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 14.830475164531606,
+            "flight_error_m": 1.0611214698912086,
+            "landing_error_m": 6.7793814876511975
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 8.124893443758538,
+            "flight_error_m": 0.44727096289156343,
+            "landing_error_m": 6.361986196866963
+          }
+        }
+      ]
+    },
+    "intermediate": {
+      "mean": {
+        "baseline": {
+          "flight_error_m": 0.8796122289092381,
+          "heading_error_deg": 8.269703202414611,
+          "landing_error_m": 2.1701833132361754,
+          "launched": 1.0
+        },
+        "turn_on_long_jump": {
+          "flight_error_m": 0.5958062218674591,
+          "heading_error_deg": 4.601055407109143,
+          "landing_error_m": 1.8020693917750346,
+          "launched": 1.0
+        }
+      },
+      "trials": [
+        {
+          "trace": "d0_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": null,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 8.269703975152368,
+            "flight_error_m": 0.8903620040448273
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 4.601055215934309,
+            "flight_error_m": 0.6076422253755714
+          }
+        },
+        {
+          "trace": "d283_n0.0_s0.jsonl",
+          "launch": 21,
+          "landing": 56,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 8.269700884201342,
+            "flight_error_m": 0.84736290350247,
+            "landing_error_m": 1.4097279496332282
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 4.601055980633646,
+            "flight_error_m": 0.5602982113431225,
+            "landing_error_m": 0.7594450997270381
+          }
+        },
+        {
+          "trace": "d1_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": null,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 8.269703975152368,
+            "flight_error_m": 0.8903620040448273
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 4.601055215934309,
+            "flight_error_m": 0.6076422253755714
+          }
+        },
+        {
+          "trace": "d430_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": 73,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 8.269703975152368,
+            "flight_error_m": 0.8903620040448273,
+            "landing_error_m": 2.6396332159731215
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 4.601055215934309,
+            "flight_error_m": 0.6076422253755714,
+            "landing_error_m": 2.578036143432465
+          }
+        },
+        {
+          "trace": "d37_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": null,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 8.269703975152368,
+            "flight_error_m": 0.8903620040448273
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 4.601055215934309,
+            "flight_error_m": 0.6076422253755714
+          }
+        },
+        {
+          "trace": "d611_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": null,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 8.269703975152368,
+            "flight_error_m": 0.8903620040448273
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 4.601055215934309,
+            "flight_error_m": 0.6076422253755714
+          }
+        },
+        {
+          "trace": "d149_n0.0_s0.jsonl",
+          "launch": 21,
+          "landing": 56,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 8.269700884201342,
+            "flight_error_m": 0.84736290350247,
+            "landing_error_m": 1.4258979518883348
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 4.601055980633646,
+            "flight_error_m": 0.5602982113431225,
+            "landing_error_m": 0.7730773506755448
+          }
+        },
+        {
+          "trace": "d777_n0.0_s0.jsonl",
+          "launch": 23,
+          "landing": 73,
+          "baseline": {
+            "launched": true,
+            "heading_error_deg": 8.269703975152368,
+            "flight_error_m": 0.8903620040448273,
+            "landing_error_m": 3.2054741354500176
+          },
+          "turn_on_long_jump": {
+            "launched": true,
+            "heading_error_deg": 4.601055215934309,
+            "flight_error_m": 0.6076422253755714,
+            "landing_error_m": 3.0977189732650903
+          }
+        }
+      ]
+    }
+  },
+  "twisty": {
+    "traces": 32,
+    "windows": {
+      "baseline": {
+        "lost_support": {
+          "windows": 21,
+          "position_5_m": 0.444286180573186,
+          "height_bias_5_m": 0.04495802379789807,
+          "contact_error_1": 0.0,
+          "horizontal_velocity_error_1_mps": 0.22657003401941836
+        },
+        "abrupt_horizontal_stop": {
+          "windows": 37,
+          "position_5_m": 0.4922897621866095,
+          "height_bias_5_m": 0.10563724105422562,
+          "contact_error_1": 0.32432432432432434,
+          "horizontal_velocity_error_1_mps": 4.891306238613752
+        },
+        "descending_on_support": {
+          "windows": 361,
+          "position_5_m": 0.7138623652110359,
+          "height_bias_5_m": 0.23344969815494612,
+          "contact_error_1": 0.06371191135734072,
+          "horizontal_velocity_error_1_mps": 3.011316763553761
+        }
+      },
+      "no_coast": {
+        "lost_support": {
+          "windows": 21,
+          "position_5_m": 0.4432429677145787,
+          "height_bias_5_m": -0.33444009508405415,
+          "contact_error_1": 0.0,
+          "horizontal_velocity_error_1_mps": 4.43001758879452
+        },
+        "abrupt_horizontal_stop": {
+          "windows": 37,
+          "position_5_m": 0.29913510768895263,
+          "height_bias_5_m": -0.08016078536574905,
+          "contact_error_1": 0.2972972972972973,
+          "horizontal_velocity_error_1_mps": 2.736421663156422
+        },
+        "descending_on_support": {
+          "windows": 361,
+          "position_5_m": 0.7365833758655324,
+          "height_bias_5_m": 0.22757606295007088,
+          "contact_error_1": 0.060941828254847646,
+          "horizontal_velocity_error_1_mps": 3.146191652019979
+        }
+      }
+    }
+  },
+  "center": {
+    "training_eval": {
+      "eval": "final",
+      "update": 6000,
+      "transitions": 393216000,
+      "elapsed_s": 16473.945668,
+      "greedy": {
+        "success_rate": 0.0,
+        "death_rate": 0.0,
+        "mean_success_decisions": null,
+        "closest_goal_m_best": 599.5,
+        "closest_goal_m_mean": 599.5
+      },
+      "sampled": {
+        "success_rate": 0.0,
+        "death_rate": 0.5,
+        "mean_success_decisions": null,
+        "closest_goal_m_best": 603.6,
+        "closest_goal_m_mean": 605.1
+      }
+    },
+    "old_route_after_spin_change": {
+      "variant": "course_before_bowser",
+      "seed": 0,
+      "route": "center_retail_explore_p.json",
+      "controls": 8388,
+      "level_sha256": "3ef15d1ec0218297dd49cc7475485a848beb969e29a858a8a6b6d178e24dc846",
+      "library_sha256": "c135bbf330f6d707eec476a772aba45efaf561a45405ec4477e04847942fe919",
+      "route_sha256": "b9a35819be89593ca96f7f926911576bff5e6a27221ed1706435c3f04fdcf676",
+      "first_difference": null,
+      "max_position_m": 0.0,
+      "max_velocity_mps": 5.960464477539062e-07,
+      "tolerance": 0.001,
+      "steps": 936,
+      "cpu_steps": 936,
+      "gpu_steps": 936,
+      "cpu_win": false,
+      "gpu_win": false,
+      "route_compatible": false
+    },
+    "new_discovery": {
+      "archive_cells": 79444,
+      "discovered_star": true,
+      "discovered_steps": 7802,
+      "level": "center_retail.json",
+      "max_purple_coins": 0,
+      "max_red_coins": 0,
+      "max_signals": 24,
+      "max_y_m": 363.80999755859375,
+      "min_dist_m": 5.619999885559082,
+      "sps": 94775.8,
+      "transitions": 10743562,
+      "variant": "course_before_bowser",
+      "wall_seconds": 113.36
+    },
+    "new_route": {
+      "variant": "course_before_bowser",
+      "seed": 0,
+      "route": "center27_explore.json",
+      "controls": 7802,
+      "level_sha256": "3ef15d1ec0218297dd49cc7475485a848beb969e29a858a8a6b6d178e24dc846",
+      "library_sha256": "c135bbf330f6d707eec476a772aba45efaf561a45405ec4477e04847942fe919",
+      "route_sha256": "450b5f6460c08ac9864c337471ca8aa3899acd0ebea18ac3968a9f03c2268064",
+      "first_difference": null,
+      "max_position_m": 0.0,
+      "max_velocity_mps": 5.122274160385132e-08,
+      "tolerance": 0.001,
+      "steps": 7802,
+      "cpu_steps": 7802,
+      "gpu_steps": 7802,
+      "cpu_win": true,
+      "gpu_win": true,
+      "route_compatible": true
+    },
+    "dolphin": {
+      "course": "center",
+      "policy": "sim_local_policy:LocalPolicy:runs/retail/center27.npz",
+      "trials": 2,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.6576
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 319,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 0.0107664701358626,
+          "position": [
+            16299.5625,
+            -5925.1904296875,
+            114745.3046875
+          ],
+          "trace": "w0/d0_n0.0_s0.jsonl",
+          "sha256": "d20533a253df4d9279fbdb5a16c41b3ad23f361808e4882d19b417fd4d89a4ab"
+        },
+        {
+          "delay": 21,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 290,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "course_before_bowser",
+          "complete": false,
+          "game_complete": false,
+          "dead": true,
+          "health": 3,
+          "progress": 0.0107664701358626,
+          "position": [
+            16300.2490234375,
+            -5959.66064453125,
+            114749.75
+          ],
+          "trace": "w0/d21_n0.0_s0.jsonl",
+          "sha256": "b70a511e64605c8e41f738e4a37d39a2f13220a743b2af8bf97b4e9ac65888e3"
+        }
+      ]
+    },
+    "feedback_cpu_win": 7802,
+    "sha256": "02b328c35620d43e0c535d08f7c50bd4850b23fde429ea977b83314d54eb240f"
+  },
+  "sha256": "2a17c4dc16d66fa5fc02ae7914c1eca1ea1f29d142aa4ca770c5547ecfd7bd9d",
+  "libraries": {
+    "lava4": "927812462935c9a0115b4968c59ad3b2166090869d3dd901f42d35cbfe6aef78",
+    "transfer_dec": "4d8eda05519725116a094cf3b38042113842e1f506f47f94d9bdeb50db6f4d9b",
+    "transfer_dec_gpu": "c135bbf330f6d707eec476a772aba45efaf561a45405ec4477e04847942fe919"
+  },
+  "ds": {
+    "clock": {
+      "variant": "star_4_fast",
+      "seed": 1,
+      "route": "clock274_actions.json",
+      "controls": 2664,
+      "level_sha256": "a45f2f0dc6872945474f9330d0f6fa58fde67d99c9a4b3f072aed71de36320bf",
+      "library_sha256": "c135bbf330f6d707eec476a772aba45efaf561a45405ec4477e04847942fe919",
+      "route_sha256": "f159ec7d6921f9f8a656338cae09370b9d63b4be3b1a56f7e228ae711ad1dca2",
+      "first_difference": null,
+      "max_position_m": 0.0,
+      "max_velocity_mps": 2.980232238769531e-07,
+      "tolerance": 0.001,
+      "steps": 2664,
+      "cpu_steps": 2664,
+      "gpu_steps": 2664,
+      "cpu_win": true,
+      "gpu_win": true,
+      "route_compatible": true
+    },
+    "training_eval": {
+      "eval": "final",
+      "update": 6000,
+      "transitions": 786432000,
+      "elapsed_s": 34581.500697,
+      "greedy": {
+        "success_rate": 0.0,
+        "death_rate": 0.0,
+        "mean_success_decisions": null,
+        "closest_goal_m_best": 118.9,
+        "closest_goal_m_mean": 118.9
+      },
+      "sampled": {
+        "success_rate": 0.0,
+        "death_rate": 0.0,
+        "mean_success_decisions": null,
+        "closest_goal_m_best": 118.9,
+        "closest_goal_m_mean": 118.9
+      }
+    },
+    "desmume": {
+      "course": "ttc",
+      "policy": "dolphin_policies:SimulatorPolicy:runs/retail/sim-ttc-d/latest.pt@greedy+contact",
+      "trials": 3,
+      "completed": 0,
+      "completion_95ci": [
+        0.0,
+        0.5615
+      ],
+      "rows": [
+        {
+          "delay": 0,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 4000,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": 1.64,
+          "position": [
+            463.03125,
+            -4900.0,
+            1193.66552734375
+          ],
+          "trace": "w0/d0_n0.0_s0.jsonl",
+          "sha256": "ed96905e4e01e8f1bb17edfe71c2b1d3f343ad89d4750e3759152bf758282440"
+        },
+        {
+          "delay": 1,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 4000,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": 1.64,
+          "position": [
+            850.42626953125,
+            -4900.0,
+            918.311767578125
+          ],
+          "trace": "w0/d1_n0.0_s0.jsonl",
+          "sha256": "a2b952badfe6f1326e8d215f780aa1fdbd8d5022c4f9739ab8aca104c878ad93"
+        },
+        {
+          "delay": 8,
+          "noise": 0.0,
+          "seed": 0,
+          "decisions": 4000,
+          "errors": 0,
+          "falls": null,
+          "assisted": 0,
+          "goal": "game_complete",
+          "complete": false,
+          "game_complete": false,
+          "dead": false,
+          "health": null,
+          "progress": 1.64,
+          "position": [
+            1180.356689453125,
+            -4900.0,
+            1248.240966796875
+          ],
+          "trace": "w0/d8_n0.0_s0.jsonl",
+          "sha256": "e33a8183c224787f92df318cd0ab09fc33e9541a2480469d18cd8f0e2443618a"
+        }
+      ]
+    },
+    "sha256": "71d7c721322603386860d7be00c207ba747c140d45ad8ab24e63486389da53ec"
+  }
+}

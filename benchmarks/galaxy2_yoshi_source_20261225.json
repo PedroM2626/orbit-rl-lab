@@ -1,0 +1,35 @@
+{
+  "benchmark": "galaxy2_yoshi_source_laws",
+  "date": "2026-12-25",
+  "game": "Super Mario Galaxy 2 (SB4E01)",
+  "ghidra_addresses": {
+    "Mario::procYoshiFlutter": "0x803b12b0",
+    "Mario::tryYoshiFlutter": "0x803b1540",
+    "YoshiHolder::flutterDuration": "0x8041bae0 (60 frames)",
+    "YoshiHolder::flutterThreshold": "0x807e0788 (0.65)",
+    "YoshiHolder::flutterLiftMax": "0x807e0784 (13.0 u/frame)",
+    "MarioConstTable[2]_Yoshi": "0x8072ac18 (10-word diff vs Mario 0x80729c68)",
+    "Yoshi::dashSpeedMultiplier": "0x8040f180 (1.8x -> 19.44 m/s)",
+    "Mario::updateWalkSpeed_dashInertia": "0x807dfa18 (0.9)",
+    "Mario::tryJump_combo": "0x80399e60 (2-jump cap: 22.0 / 26.0 u/frame)",
+    "Mario::yoshiMidairDismountJump": "0x803b0ef0 (up=26.0 u/f 0x8041bd80, lateral=3.5 u/f 0x8041bd90)"
+  },
+  "mario_const_table_2_diff_vs_mario": {
+    "mWalkSpeed_0x224": {"mario": 13.0, "yoshi": 18.0, "yoshi_mps": 10.8},
+    "mInertiaSquat_0x23c": {"mario": 0.95, "yoshi": 0.90},
+    "mInertiaTurnSlip_0x240": {"mario": 0.86, "yoshi": 0.95},
+    "mInertiaTurning_0x244": {"mario": 0.85, "yoshi": 0.50},
+    "mInertiaStartSpin_0x254": {"mario": 0.95, "yoshi": 0.97},
+    "mStartSpinAnimeRatio_0x284": {"mario": 1.25, "yoshi": 1.55},
+    "mTurnSlipTime_0x2d4": {"mario": 6, "yoshi": 10},
+    "mAirWalkTimeSpin_0x418": {"mario": 24, "yoshi": 20},
+    "mSpinJumpHeight_0x42c": {"mario": 12.0, "yoshi": 4.0},
+    "mSpinJumpGravity_0x430": {"mario": 0.25, "yoshi": 0.01}
+  },
+  "flutter_equation_verification_vs_dolphin_double_time": {
+    "FLUTTER_HELD_60_frames_max_err_u_per_frame": 0.00050,
+    "FLUTTER_HELD_60_frames_max_err_mps": 0.00030,
+    "FLUTTER_REPRESS_60_frames_max_err_u_per_frame": 0.00054,
+    "FLUTTER_REPRESS_60_frames_max_err_mps": 0.00032
+  }
+}

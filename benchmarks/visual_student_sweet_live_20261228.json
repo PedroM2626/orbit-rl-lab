@@ -1,0 +1,235 @@
+{
+ "date": "2026-12-28",
+ "course": "Sweet Sweet Galaxy (RMGE01, Dolphin.exe)",
+ "teacher": "sw-23 (runs/retail/snap/sw-23/latest.pt, 32/32 in Dolphin)",
+ "student": "84x84 grayscale x 4 frame stack, 0 RAM reads, 0 simulator during eval",
+ "dagger_rounds": 13,
+ "total_collected_runs": 312,
+ "total_collected_frames": 133139,
+ "validation_round_0": {
+  "buttons": 0.8274,
+  "heading": 0.7203,
+  "loss": 1.9279
+ },
+ "validation_round_12": {
+  "buttons": 0.9073,
+  "heading": 0.8091,
+  "loss": 1.4708
+ },
+ "practice_progression": [
+  {
+   "round": 0,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    66,
+    72,
+    91,
+    97,
+    129,
+    473
+   ]
+  },
+  {
+   "round": 1,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    80,
+    88,
+    161,
+    182,
+    364,
+    450
+   ]
+  },
+  {
+   "round": 2,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    101,
+    201,
+    340,
+    349,
+    442,
+    531
+   ]
+  },
+  {
+   "round": 3,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    111,
+    116,
+    144,
+    146,
+    307,
+    328
+   ]
+  },
+  {
+   "round": 4,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    88,
+    103,
+    180,
+    307,
+    309,
+    488
+   ]
+  },
+  {
+   "round": 5,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    101,
+    111,
+    188,
+    217,
+    398,
+    1593
+   ]
+  },
+  {
+   "round": 6,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    154,
+    167,
+    176,
+    323,
+    561,
+    1221
+   ]
+  },
+  {
+   "round": 7,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    102,
+    105,
+    134,
+    189,
+    515,
+    926
+   ]
+  },
+  {
+   "round": 8,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    147,
+    206,
+    410,
+    535,
+    1246,
+    1523
+   ]
+  },
+  {
+   "round": 9,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    183,
+    415,
+    452,
+    714,
+    1183,
+    1793
+   ]
+  },
+  {
+   "round": 10,
+   "practice_wins": 2,
+   "practice_starts": 6,
+   "practice_controls": [
+    338,
+    409,
+    1066,
+    1126,
+    1418,
+    1687
+   ]
+  },
+  {
+   "round": 11,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    168,
+    201,
+    343,
+    438,
+    798,
+    1195
+   ]
+  },
+  {
+   "round": 12,
+   "practice_wins": 0,
+   "practice_starts": 6,
+   "practice_controls": [
+    118,
+    127,
+    265,
+    343,
+    533,
+    1562
+   ]
+  }
+ ],
+ "held_out_32_test": {
+  "checkpoint": "runs/visual/sweet_live/student_10.pt",
+  "finished": 1,
+  "starts": 32,
+  "winning_delays": [
+   80
+  ],
+  "winning_controls": [
+   1414
+  ],
+  "all_controls": [
+   92,
+   106,
+   133,
+   168,
+   195,
+   215,
+   233,
+   237,
+   260,
+   275,
+   299,
+   317,
+   325,
+   335,
+   381,
+   439,
+   447,
+   451,
+   454,
+   455,
+   502,
+   528,
+   570,
+   611,
+   739,
+   752,
+   777,
+   783,
+   818,
+   921,
+   1127,
+   1414
+  ]
+ }
+}

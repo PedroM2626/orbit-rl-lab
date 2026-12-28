@@ -432,3 +432,24 @@ with bounded input adjustments on Windows MSVC and Linux GNU.
 
 - **Main hub and course scenes (`--main-courses`):** `tools/import_sunshine.py` now supports importing the 9 main Sunshine hub/course scenes (`dolpic0`, `bianco0`, `ricco0`, `mamma0`, `pinnaBeach0`, `pinnaParco0`, `sirena0`, `mare0`, `monte0`) to `levels/sunshine_<scene>_main.json` (`3,469–12,013` static map triangles plus placed map-object collision meshes, water volumes, coins, switches, poles, and Shines). All 9 validate via `mario-rl validate` and settle `grounded = true` at full health (8/8) on original disc collision (`tests/test_import_sunshine_main.py`).
 - **Opt-in extra gameplay actors (`--extra-actors`):** now ports 30 Hz source actors from `doldecomp/sms` for `MapObjFloatOnSea` (`src/sim/float_on_sea.rs`: `TLeanBlock` off-center weight tilting + self-righting, `TMapObjWave` vertical waves `0.02`/`0.03` rad/frame, landing buoyancy dip, and the 11-model `param_table[]` from `MapObjFloat.cpp`), `HamuKuri`/`HaneHamuKuri`/`HaneHamuKuri2` (`src/sim/sms_enemies.rs`: patrol, 8 m chase, winged hover, 200-frame FLUDD `Jitabata` flip, and stomp defeat from `hamukuri.cpp`), and `HamukuriLauncher` (`launcher.cpp`: 180-frame periodic Strollin' Stu spawning up to 3 active and 5-hit FLUDD water destruction, tested in `tests/sunshine_actors.rs`), and `SamboHead`/`HanaSambo` (`src/sim/sms_enemies.rs`, `hanasambo.cpp:542-1545`: 8 m / 10 m hide/appear, 20-frame prepare + hop attack, 2 m lunge + FLUDD freeze, FLUDD `behaveToWater` knockback and `TNerveSamboHeadHitWall` wall-crash defeat), `TobiPukuLaunchPad`/`MoePukuLaunchPad`/`TobiPuku` (`tobiPuku.cpp`: 300-frame periodic launch, 0.2 gravity, 3 bounces at 0.8x, 200-frame life and FLUDD defeat), and `TabePuku` (`TabePuku.cpp`: 10 m territory chase, 0.95 water friction, 1.3 m radius), plus simplified reference markers for `Yumbo`. Disabled by default for secret courses so all 42 verified secret-course replays stay unchanged; enabled by default for `--main-courses`. Dolphin trajectory calibration remains open (no local Sunshine savestates).
+
+## Lock-step `sun_body` enemy interactions (25 December 2026)
+
+When running Sunshine with `--game-body` (`player_physics.sun_body: true`), each 30 Hz control step
+executes four GameCube `TMario::tick()` frames (`DT = 1/120 s`). Previously, `advance_sms_enemies`
+ran four times only **after** all four `sun_body_step` updates finished and `sun_body_step` never
+refreshed `spray_origin`/`spray_end` during active substeps, allowing falling stomps and `HIP_DROP`
+ground pounds to tunnel past `THamuKuri` stomp heights (`0.405–1.15 m`) and take false `STU_HARM`
+damage while disabling per-tick FLUDD enemy hits.
+
+- **1:1 lock-step stepping (`src/sim.rs`, `src/sim/sun_body.rs`, `src/sim/sunshine.rs`):** `sun_body_step`
+  now updates the clipped FLUDD spray ray (`update_spray_ray`) on every active spray tick without
+  double-calling cloud/generic-enemy wet counters, and `State::step` advances `advance_sms_enemies`
+  once immediately after each `sun_body_step` update (skipping the post-loop batch) so `TMario` and
+  all six Sunshine enemy classes stay lock-stepped frame for frame.
+- **`HIP_DROP` ground-pound crushes (`src/sim/sms_enemies.rs`):** Ground-pounding (`mario.status == HIP_DROP`)
+  a `THamuKuri` or vulnerable `THanaSambo` now defeats it cleanly without forcing an aerial bounce
+  (`sun_tramples()`).
+- Verified in `tests/sunshine_body.rs` (`7/7` passing) and `tests/sunshine_actors.rs` (`3/3` passing),
+  covering `sun_body` FLUDD flip + kick on `THamuKuri`, lock-step aerial stomp + `HIP_DROP` crush,
+  `TSamboHead` wall-crash kill, and `THanaSambo` FLUDD freeze. Non-`sun_body` levels remain bit-identical.

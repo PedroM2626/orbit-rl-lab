@@ -98,6 +98,77 @@ class PureRlGalaxyFlagsTest(unittest.TestCase):
         self.assertEqual(gf_none["center"], [11.0, 22.0, 33.0])
         self.assertIsNone(gf_none["region_center"])
 
+    def test_gpu_reverse_curriculum_continuous_replay_prevents_forgetting(self):
+        import random
+        import mario_rl.gpu_explore as ge
+
+        class FakeEnv:
+            def __init__(self, n: int):
+                self.num_envs = n
+                self.device = torch.device("cpu")
+                self.restored = {}
+
+            def restore_many(self, mapping):
+                self.restored.update(mapping)
+
+        curr = ge.GpuReverseCurriculum.__new__(ge.GpuReverseCurriculum)
+        curr.env = FakeEnv(200)
+        curr.rng = random.Random(7)
+        curr.anchors = [f"a{i}" for i in range(50)]
+        curr.stage = 30
+        curr.reset_prob = 1.0
+        curr.rehearsal_prob = 0.0
+        curr.replay_prob = 0.40
+        curr.window_size = 32
+        curr.winless_episodes = 0
+        curr._win_window = []
+        curr.from_anchor = torch.zeros(200, dtype=torch.bool)
+        curr.anchor_of = torch.zeros(200, dtype=torch.long)
+        curr.rehearsal_restores = 0
+        curr.replay_restores = 0
+        curr.total_restores = 0
+
+        curr.restore_done(torch.ones(200, dtype=torch.bool))
+        chosen = curr.anchor_of.tolist()
+        mastered_hits = sum(1 for a in chosen if a > curr.stage)
+        # Expect ~40% of restores to continuously rehearse mastered anchors (> 30).
+        self.assertEqual(curr.replay_restores, mastered_hits)
+        self.assertGreater(mastered_hits, 50)
+        self.assertLess(mastered_hits, 110)
+
+    def test_route_places_with_controls_supports_controls_and_actions(self):
+        import json
+        import tempfile
+        import numpy as np
+        import train_supreme_reverse_replay as tsrr
+
+        class FakeCpu:
+            def __init__(self):
+                self.observations = np.zeros((1, 16), dtype=np.float32)
+                self.steps = 0
+
+            def reset(self, seed=0):
+                self.observations[:] = 0.0
+                self.steps = 0
+
+            def step(self, action):
+                self.steps += 1
+                self.observations[0, 0] += float(action[0, 0]) * 0.02  # +1.0 m when action[0]==1.0
+
+        class FakeEnv:
+            def cpu_mirror(self):
+                return FakeCpu()
+
+        with tempfile.TemporaryDirectory() as td:
+            route_path = Path(td) / "lineage.json"
+            controls = [[1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]] * 10
+            route_path.write_text(json.dumps({"root_seed": 0, "controls": controls}), encoding="utf-8")
+            path, places, behind = tsrr.route_places_with_controls(FakeEnv(), route_path, spacing=2.0)
+            self.assertEqual(len(path), 10)
+            self.assertEqual(len(behind), 10)
+            self.assertGreaterEqual(len(places), 4)
+            self.assertAlmostEqual(path[-1][0], 9.0, places=4)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -27,13 +27,16 @@ mod fruit_boat;
 mod galaxy_actors;
 mod galaxy_air;
 mod galaxy_blow;
+mod galaxy_cloud;
 mod galaxy_crawl;
 mod galaxy_enemies;
 mod galaxy_fire;
 mod galaxy_flight;
 mod galaxy_gravity;
 mod galaxy_head;
+mod galaxy_hang;
 mod galaxy_jump;
+mod galaxy_powers;
 mod galaxy_roof;
 mod galaxy_shake;
 mod galaxy_shock;
@@ -1737,6 +1740,8 @@ pub struct CloudPlatform {
     pub seconds_left: f32,
     #[serde(skip)]
     spawn_age: Option<f32>,
+    #[serde(skip)]
+    source: Option<galaxy_cloud::SourceCloud>,
 }
 
 impl CloudPlatform {
@@ -1745,6 +1750,9 @@ impl CloudPlatform {
     const SUPPORT_DELAY: f32 = 28.0 / 60.0;
 
     fn follow_launch(&mut self, feet: Vec3) {
+        if self.source.is_some() {
+            return;
+        }
         let Some(age) = self.spawn_age else {
             return;
         };
@@ -1761,15 +1769,26 @@ impl CloudPlatform {
     }
 
     fn cloud_visible(&self) -> bool {
-        self.spawn_age.is_none_or(|age| age >= Self::SPAWN_DELAY)
+        if let Some(src) = &self.source {
+            src.visible()
+        } else {
+            self.spawn_age.is_none_or(|age| age >= Self::SPAWN_DELAY)
+        }
     }
 
     fn cloud_solid(&self) -> bool {
-        self.spawn_age
-            .is_none_or(|age| age >= Self::SPAWN_DELAY + Self::SUPPORT_DELAY)
+        if let Some(src) = &self.source {
+            src.solid()
+        } else {
+            self.spawn_age
+                .is_none_or(|age| age >= Self::SPAWN_DELAY + Self::SUPPORT_DELAY)
+        }
     }
 
     fn advance(&mut self, settings: Option<crate::level::CloudConfig>) {
+        if self.source.is_some() {
+            return;
+        }
         self.seconds_left -= CONTROL_DT;
         let Some((size, fade)) =
             settings.and_then(|cloud| cloud.fade_seconds.map(|fade| (cloud.size, fade)))
@@ -1955,6 +1974,12 @@ pub struct State {
     #[serde(skip)]
     yoshi_remount_delay: f32,
     pub cloud_platforms: Vec<CloudPlatform>,
+    #[serde(skip)]
+    cloud_group_cooldown: u32,
+    #[serde(skip)]
+    on_cloud: Option<usize>,
+    #[serde(skip)]
+    landed_air_spin: bool,
     pub position: Vec3,
     pub velocity: Vec3,
     pub up: Vec3,
@@ -2307,6 +2332,9 @@ pub struct State {
     /// What he does at a wall (`galaxy_wall`).
     #[serde(skip)]
     galaxy_wall: galaxy_wall::Wall,
+    /// Super Mario Galaxy 1/2 ledge hang (`galaxy_foot.hang`).
+    #[serde(skip)]
+    galaxy_hang: galaxy_hang::Hang,
     /// How far the sphere of his body has shrunk, under `galaxy_foot.stance`.
     #[serde(skip)]
     low_body: galaxy_stance::LowBody,
@@ -2568,6 +2596,9 @@ impl State {
             road_disabled: vec![false; c.gravity_roads.len()],
             avatar: crate::avatar::AvatarState::new(c.character),
             cloud_charges: 0,
+            cloud_group_cooldown: 0,
+            on_cloud: None,
+            landed_air_spin: false,
             riding_yoshi: false,
             launch_elapsed: 0.0,
             launcher: None,
@@ -2917,6 +2948,7 @@ impl State {
             galaxy_walk_spins: false,
             slope: Default::default(),
             galaxy_wall: Default::default(),
+            galaxy_hang: Default::default(),
             low_body: Default::default(),
             roof: Default::default(),
             galaxy_shock: None,
@@ -3050,6 +3082,9 @@ impl State {
         }
         self.cloud_form = false;
         self.cloud_charges = 0;
+        self.cloud_group_cooldown = 0;
+        self.on_cloud = None;
+        self.landed_air_spin = false;
         self.cloud_platforms.clear();
         self.avatar.clear_power();
         self.avatar.character = self.avatar.base_character;
@@ -3438,6 +3473,7 @@ impl State {
     }
     /// `landed` is true on the substep where the pound hits the ground; switches
     /// need that impact, while breakables are smashed on contact during the dive.
+    #[inline(never)]
     fn interact_ground_pound(&mut self, c: &CompiledLevel, landed: bool) {
         if landed {
             self.interact_switches(c, true);
@@ -3458,6 +3494,7 @@ impl State {
             self.break_object(c, i);
         }
     }
+    #[inline(never)]
     fn interact_switches(&mut self, c: &CompiledLevel, pounding: bool) {
         if pounding && !self.ds_switches.is_empty() {
             self.ground_pound_ds_switches(c);
@@ -3499,14 +3536,19 @@ impl State {
             _ => false,
         }
     }
+    /// Whether the ported SB4E01 Cloud Mario laws (`cloud.source_laws`) are active.
+    pub(super) fn cloud_source_laws(&self, c: &CompiledLevel) -> bool {
+        self.cloud_form && c.level.cloud.is_some_and(|cloud| cloud.source_laws)
+    }
     /// Whether the measured Galaxy spin lift applies to this Mario, whose spin otherwise gets the generic boost.
     fn air_spin_measured(&self, c: &CompiledLevel, physics: &crate::level::PlayerPhysics) -> bool {
+        let cloud_ok = self.cloud_source_laws(c);
         physics.air_spin_response.is_some()
             && c.level.physics_profile == "galaxy"
             && self.moves_as_measured(physics)
-            && self.avatar.power == crate::avatar::PowerUp::None
+            && (self.avatar.power == crate::avatar::PowerUp::None || cloud_ok)
             && !self.riding_yoshi
-            && !self.cloud_form
+            && (!self.cloud_form || cloud_ok)
     }
     /// Spends the flight's spin. With `lifts` it starts on the next control that looks for it.
     fn ask_air_spin(&mut self, response: crate::level::AirSpinResponse, lifts: bool) {
@@ -3523,6 +3565,7 @@ impl State {
             ));
         }
     }
+    #[inline(never)]
     fn interact_spin(&mut self, c: &CompiledLevel) {
         for (j, &i) in c.breakables.iter().enumerate() {
             if !self.broken_breakables[i]
@@ -3532,6 +3575,58 @@ impl State {
                     .is_some()
             {
                 self.break_object(c, i);
+            }
+        }
+        // Petari `AssemblyBlock.cpp:74` (`MR::addBodyMessageSensorMapObj`) + `MarioActor::reactionSpin`:
+        // a grounded spin hitting a non-supporting solid `AssemblyBlock` (such as the low overhead
+        // `AssemblyBlockPartsTimerA` in Center's `KoopaBattleVs3BZone`) rebounds Mario backward at
+        // `8.0 u/f = 4.8 m/s` without damage (measured live in Dolphin `d5` `2701 -> 2702`: `-7.99 u/f`).
+        if self.grounded
+            && self
+                .foot_rules
+                .and_then(|foot| foot.stance)
+                .is_some_and(|stance| stance.head)
+        {
+            const SPIN_REBOUND: f32 = 4.8;
+            const SPIN_REACH: f32 = 1.4;
+            let centre = self.position + self.up * (0.6 - self.body_radius());
+            let mut rebound = None;
+            c.near_moving.near(Aabb::sphere(centre, SPIN_REACH), |j| {
+                if rebound.is_some() || self.support == Some(Support::Mesh(j)) {
+                    return;
+                }
+                let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+                if mesh.assembly.is_none() || !self.mesh_solid(c, j) {
+                    return;
+                }
+                let (pos, rot) = self.mesh_pose(c, j);
+                let scale = self.mesh_scale(c, j);
+                let local = rot.conjugate() * (centre - pos) / scale;
+                let max_s = scale.x.max(scale.y).max(scale.z).max(1e-4);
+                let mut hit = false;
+                c.moving_meshes[j]
+                    .local_bvh
+                    .query(Aabb::sphere(local, SPIN_REACH / max_s), |shape| {
+                        if !hit
+                            && shape
+                                .scaled_triangle_contact(local * scale, SPIN_REACH, scale)
+                                .is_some()
+                        {
+                            hit = true;
+                        }
+                    });
+                if hit {
+                    let away = centre - pos;
+                    let flat = (away - self.up * away.dot(self.up))
+                        .try_normalize()
+                        .unwrap_or(-self.facing);
+                    rebound = Some(flat);
+                }
+            });
+            if let Some(away) = rebound {
+                let vertical = self.up * self.velocity.dot(self.up);
+                self.velocity = away * SPIN_REBOUND + vertical;
+                self.galaxy_walk.stops();
             }
         }
     }
@@ -3680,6 +3775,7 @@ impl State {
     /// Galaxy `SwitchArea` update, run every substep with the player's feet position.
     /// A `latch` area is evaluated only while off and then stays on; a `hold` area
     /// follows the player. Several areas may write one signal: it is their OR.
+    #[inline(never)]
     fn update_switch_areas(&mut self, c: &CompiledLevel, spin: bool) {
         let feet = self.position - self.up * BODY_RADIUS;
         for (k, area) in c.areas.iter().enumerate() {
@@ -3743,6 +3839,7 @@ impl State {
     /// Refreshes gated gravity fields and moves followers from the signals of the previous
     /// substep. A follower restarts from its authored place on each rising edge of its run
     /// signal and freezes where it is when the signal drops.
+    #[inline(never)]
     fn update_gravity_fields(&mut self, c: &CompiledLevel) {
         for (i, gate) in c.field_gates.iter().enumerate() {
             let Some(gate) = gate else { continue };
@@ -3772,6 +3869,7 @@ impl State {
     }
     /// Signal logic nodes run after the areas, in file order, on the signals written so
     /// far. A node's output is OR-ed into its signal like an area's.
+    #[inline(never)]
     fn update_signal_logic(&mut self, c: &CompiledLevel) {
         for (k, node) in c.logic.iter().enumerate() {
             let input = self.signals[node.input];
@@ -3820,6 +3918,7 @@ impl State {
     }
     /// Rotates every awake fire bar and damages the player when the closest point of
     /// any stick is within the sensor reach. A sleeping bar neither rotates nor hurts.
+    #[inline(never)]
     fn update_fire_bars(&mut self, c: &CompiledLevel) {
         for (k, bar) in c.fire_bars.iter().enumerate() {
             if bar.sleep.is_some_and(|s| !self.signals[s]) {
@@ -3917,7 +4016,10 @@ impl State {
         if speed < 1e-4 {
             return Vec3::ZERO;
         }
-        if speed > spin.speed {
+        // Projecting a capped run onto a tilted floor and taking its length
+        // again can round a few ulps above the cap. Skipping ground_walk here
+        // also skips the turn, so keep the boundary stable across CPU and GPU.
+        if speed > spin.speed * (1.0 + 8.0 * f32::EPSILON) {
             return planar / speed * (spin.speed + (speed - spin.speed) * spin.relax);
         }
         let walked = self.ground_walk(response, planar, desired, max_speed, grip);
@@ -4488,7 +4590,7 @@ impl State {
     /// One control on the floor after a pound: whether it still holds him. The jump button frees
     /// him after 5 frames; the stick after 15, or 45 when the pound began in a spin, and he walks
     /// from the next control on. If the floor leaves him, the pound goes on.
-    fn pound_rests(&mut self, action: &[f32; 5]) -> bool {
+    fn pound_rests(&mut self, action: &[f32; 5], physics: &crate::level::PlayerPhysics) -> bool {
         let Some(mut rest) = self.pound_rest.take() else {
             return false;
         };
@@ -4507,7 +4609,20 @@ impl State {
         if walks && !jumps && !rest.shaken {
             self.galaxy_walk.gets_up(stick);
         }
-        if jumps || walks {
+        if jumps {
+            if physics
+                .galaxy_moves
+                .is_some_and(|m| m.pound_jump_double)
+            {
+                // Petari `MarioJump.cpp:1776-1785` + `144`: jumping out of a ground-pound landing
+                // enters `tryJump()` with `mMovementStates._5` active, incrementing `_430` to `1`
+                // (double jump height `26.0 u/f = 15.6 m/s`).
+                self.jump_combo = 1;
+                self.last_landing = self.time;
+            }
+            return false;
+        }
+        if walks {
             return false;
         }
         self.pound_rest = Some(rest);
@@ -4723,7 +4838,7 @@ impl State {
             lies = true;
             action = [0.0, 0.0, action[2], 0.0, 0.0];
         }
-        if self.pound_rests(&action) {
+        if self.pound_rests(&action, &c.player_physics) {
             lies = true;
             action = [0.0, 0.0, action[2], 0.0, 0.0];
         }
@@ -4780,12 +4895,18 @@ impl State {
         self.galaxy_walk.shaken = shaken && pressed && self.grounded;
         // A spin in the air may start with the second frame of the control.
         let mut late_spin = false;
+        let cloud_laws = self.cloud_source_laws(c);
+        let cloud_charges = cloud_laws && self.cloud_charges > 0;
         let action_edge = if shaken {
+            let landed_spun =
+                std::mem::take(&mut self.landed_air_spin) || (self.grounded && self.air_spin_done);
             let body = galaxy_shake::Body {
                 flying,
-                landed_spun: self.grounded && self.air_spin_done,
+                landed_spun,
                 able: self.galaxy_burn.is_none()
-                    && !(flying && (self.air_spin_done || self.air_spin_refused > 0)),
+                    && !(flying
+                        && ((self.air_spin_done && !cloud_charges) || self.air_spin_refused > 0)),
+                cloud_charges,
             };
             let frame = self
                 .galaxy_shake
@@ -4848,7 +4969,7 @@ impl State {
             && self.grounded
             && c.level.physics_profile == "galaxy"
             && self.moves_as_measured(physics)
-            && self.avatar.power == crate::avatar::PowerUp::None
+            && (self.avatar.power == crate::avatar::PowerUp::None || cloud_laws)
             && !self.riding_yoshi
         {
             if let Some(spin_response) = physics.ground_response.and_then(|g| g.spin) {
@@ -4856,10 +4977,35 @@ impl State {
                 self.ground_spin_left = spin_response.controls + u32::from(!shaken);
             }
         }
-        if spin {
+        if spin || (cloud_laws && late_spin) {
             self.interact_spin(c);
             self.spin_cooldown = 0.6;
-            if self.cloud_form && self.cloud_charges > 0 && !self.grounded {
+            if cloud_laws {
+                if self.cloud_charges > 0 && self.cloud_group_cooldown == 0 {
+                    let cfg = c.level.cloud.unwrap_or_default();
+                    self.cloud_charges -= 1;
+                    self.cloud_group_cooldown = galaxy_cloud::GROUP_COOLDOWN_FRAMES;
+                    if self.cloud_platforms.len() >= galaxy_cloud::POOL_LIMIT {
+                        self.cloud_platforms.remove(0);
+                        self.on_cloud = self.on_cloud.and_then(|idx| idx.checked_sub(1));
+                    }
+                    let feet = self.position - self.up * body_radius;
+                    let rotation = Quat::from_rotation_arc(Vec3::Y, self.up);
+                    let src = galaxy_cloud::SourceCloud::new(feet, cfg.size, self.grounded);
+                    let (pos, size) = src.box_center_and_size(self.up);
+                    self.cloud_platforms.push(CloudPlatform {
+                        position: pos,
+                        rotation,
+                        size,
+                        seconds_left: src.seconds_left(),
+                        spawn_age: None,
+                        source: Some(src),
+                    });
+                    if self.grounded {
+                        self.on_cloud = Some(self.cloud_platforms.len() - 1);
+                    }
+                }
+            } else if self.cloud_form && self.cloud_charges > 0 && !self.grounded {
                 let cfg = c.level.cloud.unwrap_or_default();
                 self.cloud_charges -= 1;
                 if self.cloud_platforms.len() >= cfg.charges as usize {
@@ -4876,6 +5022,7 @@ impl State {
                     size: cfg.size,
                     seconds_left: cfg.lifetime + delay,
                     spawn_age: cfg.measured_spawn.then_some(0.0),
+                    source: None,
                 });
                 if !cfg.measured_spawn {
                     self.velocity -= self.up * self.velocity.dot(self.up);
@@ -4910,7 +5057,19 @@ impl State {
         let steep_jump = self.steep_jump(steep_stick, crouch).filter(|_| jump);
         let crouch = crouch && steep_jump.is_none_or(|steep| steep.crouches);
         if self.riding_yoshi && crouch && jump {
+            let midair_boost = !self.grounded && c.level.yoshi.is_some_and(|spec| spec.source_laws);
             self.leave_yoshi();
+            if midair_boost {
+                let horiz = self.velocity - self.up * self.velocity.dot(self.up);
+                let lateral =
+                    self.facing.normalize_or_zero() * galaxy_yoshi::YOSHI_DISMOUNT_LATERAL;
+                self.velocity = horiz + lateral + self.up * galaxy_yoshi::YOSHI_DISMOUNT_UP;
+                self.grounded = false;
+                self.support = None;
+                self.coyote = 0.0;
+                self.airborne_from_jump = true;
+                self.last_jump = self.time;
+            }
         }
         let pre_pound_reaction = self.air_reaction;
         let pre_pound_long_jump = self.long_jump;
@@ -4958,8 +5117,12 @@ impl State {
         let mut ds_ride = None;
         let mut n64_ride = None;
         let half_control = SUBSTEPS / 2;
-        let measured_yoshi =
-            self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.measured_flutter);
+        let yoshi_source_laws =
+            self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.source_laws);
+        let measured_yoshi = self.riding_yoshi
+            && c.level
+                .yoshi
+                .is_some_and(|spec| spec.measured_flutter || spec.source_laws);
         let mut yoshi_rise = None;
         let mut long_spin_planar = Vec3::ZERO;
         let mut directional_spin_y = None;
@@ -5015,18 +5178,20 @@ impl State {
             let single = self.time - since >= physics.combo_seconds
                 || (physics.combo_min_speed > 0.0 && speed <= physics.combo_min_speed);
             // After a jump a quick landing and press make the double jump; the next one is ordinary again.
-            let double = !self.cloud_form
+            let double = (!self.cloud_form || cloud_laws)
                 && !single
                 && physics.double_jump_response.is_some()
                 && self.jump_combo % 2 == 1;
             // With the double jump measured, a press right after a double jump is an ordinary jump.
-            let ordinary =
-                single || (!self.cloud_form && physics.double_jump_response.is_some() && !double);
+            let ordinary = single
+                || ((!self.cloud_form || cloud_laws)
+                    && physics.double_jump_response.is_some()
+                    && !double);
             let number = jump_rule.map(|rule| self.galaxy_jump_number(rule, !single, speed));
             let double = number.map_or(double, |number| number > 1);
             let ordinary = number.map_or(ordinary, |number| number == 1);
             let strength = action[0] * action[0] + action[1] * action[1];
-            if cloud_jump.is_some() && physics.galaxy_air.is_some() {
+            if cloud_jump.is_some() && physics.galaxy_air.is_some() && !cloud_laws {
                 cloud_jump.map(|vertical| (vertical, None))
             } else if (ordinary || double) && speed <= 0.1 && strength <= 0.001 {
                 if double {
@@ -5036,7 +5201,11 @@ impl State {
                 } else {
                     stationary_jump.map(|vertical| (vertical, None))
                 }
-            } else if !self.cloud_form && (ordinary || double) && speed > 0.1 && strength >= 0.9 {
+            } else if (!self.cloud_form || cloud_laws)
+                && (ordinary || double)
+                && speed > 0.1
+                && strength >= 0.9
+            {
                 let (right, forward) = tangent(self.up);
                 let stick = (right * action[0] + forward * action[1]).normalize_or_zero();
                 // A run that is still swinging round to the stick jumps along the run (Galaxy).
@@ -5082,7 +5251,14 @@ impl State {
                             .map(|vertical| (vertical, None))
                     })
                     .map(|(mut vertical, heading)| {
-                        vertical.launch_speed = rule.speeds[number as usize - 1];
+                        vertical.launch_speed = if number == 1 && cloud_laws {
+                            c.level
+                                .cloud
+                                .and_then(|cl| cl.stationary_jump)
+                                .map_or(galaxy_cloud::CLOUD_SINGLE_JUMP_SPEED, |j| j.launch_speed)
+                        } else {
+                            rule.speeds[number as usize - 1]
+                        };
                         if number == 3 {
                             // Letting go of the button does not cut the third jump.
                             vertical.release_multiplier = 1.0;
@@ -5132,6 +5308,9 @@ impl State {
                 )
         });
         let mut wall_motion = None;
+        let mut hang_motion: Option<galaxy_hang::Motion> = None;
+        let hang_jump_edge = action[2] > 0.5 && !previous_jump_held;
+        let mut sun_enemies_stepped = false;
         let mut rebound_next = None;
         // A standing Mario pushed by ground wind moves, but carries no speed from it.
         let mut wind_push: Option<(Vec3, bool)> = None;
@@ -5170,7 +5349,14 @@ impl State {
                         .steep_jump(steep_stick, crouch)
                         .is_none_or(|steep| steep.no_spin != u32::MAX);
                     let number = self.galaxy_jump_number(rule, quick, speed);
-                    vertical.launch_speed = rule.speeds[number as usize - 1];
+                    vertical.launch_speed = if number == 1 && cloud_laws {
+                        c.level
+                            .cloud
+                            .and_then(|cl| cl.stationary_jump)
+                            .map_or(galaxy_cloud::CLOUD_SINGLE_JUMP_SPEED, |j| j.launch_speed)
+                    } else {
+                        rule.speeds[number as usize - 1]
+                    };
                     self.jump_stored = false;
                     jump = true;
                     jump_substep = half_control;
@@ -5253,6 +5439,25 @@ impl State {
                 }
                 self.galaxy_walk.laid = desired != pad;
             }
+            // Petari `PlaneModeCube` (`PlaneModeArea`): outside Launch Star flight, project stick
+            // and velocity onto the 2D plane and pull position linearly toward the plane centre
+            // (`d.dot(axis_z) = 0`) at 0.60 m/s (1.0 cm/frame, measured in Dolphin RMGE01).
+            if self.launcher.is_none() {
+                let plane = c.level.plane_areas.iter().find_map(|area| {
+                    let d = self.position - area.center;
+                    let dz = d.dot(area.axis_z);
+                    (d.dot(area.axis_x).abs() <= area.half_extents.x
+                        && d.dot(area.axis_y).abs() <= area.half_extents.y
+                        && dz.abs() <= area.half_extents.z)
+                        .then_some((area.axis_z, dz))
+                });
+                if let Some((n, dz)) = plane {
+                    desired -= n * desired.dot(n);
+                    self.velocity -= n * self.velocity.dot(n);
+                    let max_pull = 0.60 * DT;
+                    self.position -= n * dz.clamp(-max_pull, max_pull);
+                }
+            }
             if sub % half_control == 0 && measured_yoshi && !in_water {
                 if self
                     .yoshi_flight
@@ -5262,7 +5467,25 @@ impl State {
                     self.yoshi_flutter_left = 0.0;
                 }
                 if sub == 0 && jump && self.grounded {
-                    self.yoshi_flight = Some(Default::default());
+                    if yoshi_source_laws {
+                        let since = if physics.combo_from_landing {
+                            self.last_landing
+                        } else {
+                            self.last_jump
+                        };
+                        let in_combo = self.time - since < physics.combo_seconds;
+                        // `SB4E01 0x80399e60`: Yoshi caps jump combo at 2 (single 22.0, double 26.0).
+                        let double_jump = in_combo && self.jump_combo == 1;
+                        self.jump_combo = if double_jump { 2 } else { 1 };
+                        self.last_jump = self.time;
+                        self.yoshi_flight = Some(galaxy_yoshi::Flight::new_source(double_jump));
+                    } else {
+                        self.yoshi_flight = Some(Default::default());
+                    }
+                } else if yoshi_source_laws && !self.grounded && self.yoshi_flight.is_none() {
+                    self.yoshi_flight = Some(galaxy_yoshi::Flight::from_fall_source(
+                        self.velocity.dot(self.up),
+                    ));
                 }
                 yoshi_rise = self
                     .yoshi_flight
@@ -5318,7 +5541,15 @@ impl State {
                         heading = wanted;
                     }
                 }
-                planar = heading * self.velocity.length();
+                let run_speed = if foot.tangent_speed {
+                    // A fall into a new support can leave a velocity component
+                    // into its normal. Only motion along the surface is a run.
+                    let normal = self.floor_normal;
+                    (self.velocity - normal * self.velocity.dot(normal)).length()
+                } else {
+                    self.velocity.length()
+                };
+                planar = heading * run_speed;
                 vertical = Vec3::ZERO;
             }
             let mut speed = planar.length();
@@ -5668,7 +5899,22 @@ impl State {
                         } else {
                             physics.long_jump_forward
                         };
-                        planar = planar.normalize_or_zero() * forward;
+                        let mut heading = planar.normalize_or_zero();
+                        if self.grounded && sub == 0 {
+                            if let Some(law) = physics
+                                .ground_response
+                                .and_then(|ground| ground.turn)
+                                .filter(|turn| speed >= turn.min_speed)
+                                .and_then(|turn| turn.swing)
+                                .filter(|law| law.turn_on_long_jump)
+                            {
+                                // The first frame still follows the previous stick. Use a
+                                // copy so no pending second ground frame survives takeoff.
+                                let mut swing = self.galaxy_swing;
+                                heading = swing.late_frame(law, self.up, heading, Vec3::ZERO);
+                            }
+                        }
+                        planar = heading * forward;
                         if physics.long_jump_response.is_some() && ds_measured {
                             self.facing = planar.normalize_or_zero();
                         }
@@ -5902,8 +6148,14 @@ impl State {
                     }
                 }
             }
-            let mut max_speed = if self.grounded && crouch {
+            let yoshi_dashing =
+                yoshi_source_laws && self.avatar.power == crate::avatar::PowerUp::Dash;
+            let mut max_speed = if yoshi_dashing {
+                galaxy_yoshi::YOSHI_WALK_SPEED * galaxy_yoshi::YOSHI_DASH_MULT
+            } else if self.grounded && crouch {
                 4.0
+            } else if yoshi_source_laws {
+                galaxy_yoshi::YOSHI_WALK_SPEED
             } else {
                 physics.run_speed
             };
@@ -6709,7 +6961,7 @@ impl State {
                     self.directional_spin = None;
                 } else if sub == 0 {
                     let starts = spin_edge
-                        && !self.air_spin_done
+                        && (!self.air_spin_done || cloud_charges)
                         && self.air_spin_measured(c, physics)
                         && !in_water
                         && self.pole.is_none()
@@ -6749,7 +7001,7 @@ impl State {
                     }
                 } else if sub == half_control
                     && late_spin
-                    && !self.air_spin_done
+                    && (!self.air_spin_done || cloud_charges)
                     && self.air_spin_measured(c, physics)
                     && !in_water
                     && self.pole.is_none()
@@ -6934,7 +7186,15 @@ impl State {
                 // Nothing but the run moves him before the next frame of the flight.
                 planar = level;
             }
-            self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
+            self.ability_motion(
+                &action,
+                desired,
+                yoshi_source_laws,
+                physics.galaxy_powers && c.level.physics_profile == "galaxy",
+                &mut planar,
+                &mut vertical,
+                &mut gscale,
+            );
             self.thrown_motion(desired, &mut planar, &mut gscale);
             if let Some(rise) = yoshi_rise.filter(|_| self.yoshi_flight.is_some()) {
                 vertical = self.up * rise;
@@ -6952,8 +7212,43 @@ impl State {
                     vertical = Vec3::ZERO;
                 }
             }
+            if sub % half_control == 0 && self.foot_rules.is_some_and(|foot| foot.hang) {
+                let rise = vertical.dot(self.up);
+                let edge = hang_jump_edge && sub == 0;
+                hang_motion = self.galaxy_hang_frame(c, desired, rise, edge, in_water);
+            }
+            if let Some(motion) = hang_motion {
+                match motion {
+                    galaxy_hang::Motion::Held | galaxy_hang::Motion::Climbed => {
+                        planar = Vec3::ZERO;
+                        vertical = Vec3::ZERO;
+                        gscale = 0.0;
+                        flight_gravity = Vec3::ZERO;
+                    }
+                    galaxy_hang::Motion::Climbing(vel) => {
+                        planar = vel - self.up * vel.dot(self.up);
+                        vertical = Vec3::ZERO;
+                        gscale = 0.0;
+                        flight_gravity = Vec3::ZERO;
+                    }
+                    galaxy_hang::Motion::SlipUp(vel) => {
+                        planar = vel - self.up * vel.dot(self.up);
+                        vertical = self.up * vel.dot(self.up);
+                        gscale = 0.0;
+                        flight_gravity = Vec3::ZERO;
+                    }
+                    galaxy_hang::Motion::Drop => {
+                        planar = Vec3::ZERO;
+                        vertical = Vec3::ZERO;
+                    }
+                }
+            }
             if let Some(rule) = wall_rule.filter(|_| {
-                !in_water && self.pole.is_none() && self.launcher.is_none() && !self.diving
+                !in_water
+                    && self.pole.is_none()
+                    && self.launcher.is_none()
+                    && !self.diving
+                    && hang_motion.is_none()
             }) {
                 if sub == 0 && spin || sub == half_control && late_spin {
                     self.galaxy_wall_spin(rule);
@@ -7121,6 +7416,10 @@ impl State {
             let ds_parked = (own_body && ds_drive.is_some()).then(|| {
                 if physics.sun_body {
                     self.sun_body_step(c, whole_action, sub);
+                    if self.has_sms_enemies() && !self.terminated {
+                        self.advance_sms_enemies(c);
+                        sun_enemies_stepped = true;
+                    }
                 } else if sub + 1 == SUBSTEPS {
                     if physics.n64_body {
                         self.n64_body_step(c, physics, &action, n64_ride);
@@ -7133,7 +7432,11 @@ impl State {
             let previous_position = self.position;
             let approach_velocity = self.velocity;
             let incoming = self.velocity.dot(self.up);
-            if walked_off || pound_hangs || turn_hangs || ledge_grabbed {
+            let hang_holds = matches!(
+                hang_motion,
+                Some(galaxy_hang::Motion::Held | galaxy_hang::Motion::Climbed)
+            );
+            if walked_off || pound_hangs || turn_hangs || ledge_grabbed || hang_holds {
             } else if flight_landed {
                 // perform_air_step ends at the quarter step that lands.
                 self.position += self.up * (incoming * DT);
@@ -7349,6 +7652,71 @@ impl State {
             for cloud in &mut self.cloud_platforms {
                 cloud.follow_launch(feet);
             }
+            if sub % half_control == 0 {
+                self.cloud_group_cooldown = self.cloud_group_cooldown.saturating_sub(1);
+                let up = self.up;
+                let cloud_wind = c.level.cloud.and_then(|cfg| cfg.wind);
+                let rider_idx = supported_before_collision
+                    .then_some(self.on_cloud)
+                    .flatten();
+                let mut carry = Vec3::ZERO;
+                for (i, cloud) in self.cloud_platforms.iter_mut().enumerate() {
+                    if let Some(src) = &mut cloud.source {
+                        let riding = rider_idx == Some(i);
+                        let delta = src.step_frame(
+                            feet,
+                            up,
+                            supported_before_collision,
+                            riding,
+                            cloud_wind,
+                        );
+                        src.sync_cloud_box(cloud.rotation, &mut cloud.position, &mut cloud.size);
+                        cloud.seconds_left = src.seconds_left();
+                        if riding {
+                            carry += delta;
+                        }
+                    }
+                }
+                // `SpinCloudBlock::receiveMsgEnemyAttack`: any living enemy overlapping a solid
+                // cloud destroys it immediately.
+                if !self.cloud_platforms.is_empty() && !c.enemies.is_empty() {
+                    let t_now = self.time * c.time_scale;
+                    for ci in 0..self.cloud_platforms.len() {
+                        let Some(src) = self.cloud_platforms[ci].source else {
+                            continue;
+                        };
+                        if !src.solid() {
+                            continue;
+                        }
+                        let box_shape = Shape::Box {
+                            center: self.cloud_platforms[ci].position,
+                            half: self.cloud_platforms[ci].size * 0.5,
+                            rotation: self.cloud_platforms[ci].rotation,
+                        };
+                        let mut hit = false;
+                        for &ei in &c.enemies {
+                            if self.enemy_health[ei] == 0 {
+                                continue;
+                            }
+                            let epos = self.enemy_position(c, ei, t_now);
+                            let eradius = c.level.enemies[ei].radius;
+                            if box_shape.contact(epos, eradius).is_some() {
+                                hit = true;
+                                break;
+                            }
+                        }
+                        if hit {
+                            if let Some(src) = &mut self.cloud_platforms[ci].source {
+                                src.phase = galaxy_cloud::CloudPhase::Dead;
+                            }
+                            self.cloud_platforms[ci].seconds_left = 0.0;
+                        }
+                    }
+                }
+                if carry != Vec3::ZERO {
+                    self.position += carry;
+                }
+            }
             // Every flight lands where the source finds the floor under its centre
             // point, even where the sphere would slide off an edge. With no floor there,
             // the sphere passes whatever is beside it, which the wall tests keep it
@@ -7399,27 +7767,35 @@ impl State {
             }
             for _ in 0..2 {
                 self.resolved = false;
-                if self.cloud_form {
-                    for i in 0..self.cloud_platforms.len() {
-                        let cloud = &self.cloud_platforms[i];
-                        if !cloud.cloud_solid() {
-                            continue;
-                        }
-                        let shape = Shape::Box {
-                            center: cloud.position,
-                            half: cloud.size * 0.5,
-                            rotation: cloud.rotation,
-                        };
-                        if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
-                            if normal.dot(self.up) > 0.55 && self.velocity.dot(self.up) <= 0.0 {
-                                self.resolve(
-                                    normal,
-                                    depth,
-                                    None,
-                                    Vec3::ZERO,
-                                    SurfaceProps::default(),
-                                );
+                for i in 0..self.cloud_platforms.len() {
+                    let cloud = &self.cloud_platforms[i];
+                    if !cloud.cloud_solid() || (!self.cloud_form && cloud.source.is_none()) {
+                        continue;
+                    }
+                    let shape = Shape::Box {
+                        center: cloud.position,
+                        half: cloud.size * 0.5,
+                        rotation: cloud.rotation,
+                    };
+                    if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
+                        if normal.dot(self.up) > 0.55 && self.velocity.dot(self.up) <= 0.0 {
+                            if cloud.source.is_some()
+                                && !self.cloud_form
+                                && self.avatar.power != crate::avatar::PowerUp::Bee
+                            {
+                                if let Some(src) = &mut self.cloud_platforms[i].source {
+                                    src.phase = galaxy_cloud::CloudPhase::Dead;
+                                }
+                                self.cloud_platforms[i].seconds_left = 0.0;
+                                continue;
                             }
+                            self.resolve(
+                                normal,
+                                depth,
+                                None,
+                                Vec3::ZERO,
+                                SurfaceProps::default(),
+                            );
                         }
                     }
                 }
@@ -7675,6 +8051,9 @@ impl State {
             let ground_pound_attack = self.ground_pound;
             if self.grounded {
                 if !previously_grounded {
+                    if self.air_spin_done && self.cloud_source_laws(c) {
+                        self.landed_air_spin = true;
+                    }
                     self.last_landing = self.time;
                     let counts = std::mem::take(&mut self.pound_counts)
                         || self.airborne_from_jump && !self.air_spin_done;
@@ -8058,8 +8437,61 @@ impl State {
         for cloud in &mut self.cloud_platforms {
             cloud.advance(c.level.cloud);
         }
-        self.cloud_platforms
-            .retain(|cloud| cloud.seconds_left > 0.0);
+        if self.grounded && self.support.is_none() {
+            let feet = self.position - self.up * body_radius;
+            let mut stood_on = None;
+            for (i, cloud) in self.cloud_platforms.iter_mut().enumerate() {
+                let Some(src) = &mut cloud.source else {
+                    continue;
+                };
+                if !src.solid() {
+                    continue;
+                }
+                let local = cloud.rotation.conjugate() * (feet - cloud.position);
+                let half = cloud.size * 0.5;
+                if local.x.abs() <= half.x + 0.35
+                    && local.z.abs() <= half.z + 0.35
+                    && (local.y - half.y).abs() <= 0.35
+                {
+                    if !self.cloud_form && self.avatar.power != crate::avatar::PowerUp::Bee {
+                        src.phase = galaxy_cloud::CloudPhase::Dead;
+                        cloud.seconds_left = 0.0;
+                    } else {
+                        src.spring.on_floor_touch();
+                        stood_on = Some(i);
+                    }
+                    break;
+                }
+            }
+            if stood_on.is_some() {
+                self.on_cloud = stood_on;
+            } else if !self.on_cloud.is_some_and(|idx| {
+                self.cloud_platforms
+                    .get(idx)
+                    .and_then(|c| c.source)
+                    .is_some_and(|s| s.phase == galaxy_cloud::CloudPhase::Pending)
+            }) {
+                self.on_cloud = None;
+            }
+        } else if !self.grounded {
+            self.on_cloud = None;
+        }
+        let mut orig_idx = 0usize;
+        let mut kept_idx = 0usize;
+        let mut new_on_cloud = None;
+        let old_on_cloud = self.on_cloud;
+        self.cloud_platforms.retain(|cloud| {
+            let alive = cloud.source.map_or(cloud.seconds_left > 0.0, |s| s.alive());
+            if alive {
+                if old_on_cloud == Some(orig_idx) {
+                    new_on_cloud = Some(kept_idx);
+                }
+                kept_idx += 1;
+            }
+            orig_idx += 1;
+            alive
+        });
+        self.on_cloud = new_on_cloud;
         for &i in &c.coins {
             if (c.level.collectibles[i].kind == "cloud_flower"
                 || crate::avatar::PowerUp::item_allowed(
@@ -8161,14 +8593,7 @@ impl State {
                 reward -= 5.0;
             }
         }
-        if (!self.sms_hamukuris.is_empty()
-            || !self.sms_launchers.is_empty()
-            || !self.sms_sambo_heads.is_empty()
-            || !self.sms_tobi_puku_pads.is_empty()
-            || !self.sms_tabe_pukus.is_empty()
-            || !self.sms_hana_sambos.is_empty())
-            && !self.terminated
-        {
+        if self.has_sms_enemies() && !self.terminated && !sun_enemies_stepped {
             // Every movement tick of the game with its own Mario, once per control before that.
             for _ in 0..(CONTROL_DT / c.sun_actor_dt).round() as u32 {
                 if !self.terminated {
@@ -8178,6 +8603,8 @@ impl State {
             if self.terminated && self.try_respawn(c) {
                 reward -= 5.0;
             }
+        } else if sun_enemies_stepped && self.terminated && self.try_respawn(c) {
+            reward -= 5.0;
         }
         if !self.ds_switches.is_empty() && !self.terminated {
             self.advance_ds_switches(c);
@@ -8189,6 +8616,14 @@ impl State {
             reward -= 5.0;
         }
         reward
+    }
+    fn has_sms_enemies(&self) -> bool {
+        !self.sms_hamukuris.is_empty()
+            || !self.sms_launchers.is_empty()
+            || !self.sms_sambo_heads.is_empty()
+            || !self.sms_tobi_puku_pads.is_empty()
+            || !self.sms_tabe_pukus.is_empty()
+            || !self.sms_hana_sambos.is_empty()
     }
     /// Pushes the character out of the nearby collapsing meshes. Courses without
     /// any skip this, which keeps it out of the way of the step's other contacts.
@@ -8424,7 +8859,10 @@ impl State {
         let down = normal * normal.dot(self.up) - self.up;
         let slope = down.length();
         let across = heading != Vec3::ZERO && heading.dot(normal).abs() < 0.03 * slope;
-        (slope > 0.05 && across).then(|| down * foot.cross_slope_drift)
+        (slope > 0.05 && across).then(|| {
+            let steep = ((slope - 0.5) / (std::f32::consts::FRAC_1_SQRT_2 - 0.5)).clamp(0., 1.);
+            down * (foot.cross_slope_drift + steep * foot.steep_drift_gain)
+        })
     }
 
     /// Find the floor on the line through the feet, as the Galaxy walk and landing do.
@@ -8473,7 +8911,22 @@ impl State {
         } else {
             return;
         };
-        let hit = self.floor_hit(c, feet + self.up * above, above + below);
+        let origin = feet + self.up * above;
+        let mut hit = self.floor_hit(c, origin, above + below);
+        if !walking && incoming < 0.0 && foot.landing_reach > 0.0 && hit.is_none() {
+            let side = self.up.cross(self.facing).normalize_or_zero();
+            let forward = side.cross(self.up);
+            for axis in [side, -side, forward, -forward] {
+                let probe = origin + axis * foot.landing_reach;
+                if let Some(edge) = self.floor_hit(c, probe, above + below) {
+                    if edge.normal.dot(self.up) > steepest
+                        && hit.as_ref().is_none_or(|old| edge.distance < old.distance)
+                    {
+                        hit = Some(edge);
+                    }
+                }
+            }
+        }
         let hit = hit.filter(|floor| floor.normal.dot(self.up) > steepest);
         // The game draws nobody down to a floor this steep: on a ridge he keeps his height.
         let hit = hit.filter(|floor| {
@@ -9559,6 +10012,7 @@ impl State {
     }
     /// Climbing a pole: returns the velocity that holds the character on it (or None) and whether
     /// the pole consumed the jump button.
+    #[inline(never)]
     fn update_pole(
         &mut self,
         c: &CompiledLevel,
@@ -9719,6 +10173,7 @@ impl State {
         }
     }
     /// Flame jets (`bhvFlamethrower`): idle until the character is close, then a jet for a while.
+    #[inline(never)]
     fn update_flame_jets(&mut self, c: &CompiledLevel) {
         for k in 0..c.jets.len() {
             let hazard = &c.level.hazards[c.jets[k].hazard];
@@ -9758,6 +10213,14 @@ impl State {
             let offset = self.position - (hazard.position + segment * along);
             if offset.length_squared() < (BODY_RADIUS + spec.radius).powi(2) {
                 self.flame_damage(c, offset);
+            } else if let (Some(tip_off), Some(tip_r)) = (spec.tip_offset, spec.tip_radius) {
+                // `LavaSteam.cpp`: detached `0.70 m` sphere at `4.0 m` above the `3.3 m` shaft.
+                let scale = (length / spec.range.max(1e-6)).clamp(0.0, 1.0);
+                let tip_pos = hazard.position + front * (tip_off * scale);
+                let tip_offset = self.position - tip_pos;
+                if tip_offset.length_squared() < (BODY_RADIUS + tip_r * scale).powi(2) {
+                    self.flame_damage(c, tip_offset);
+                }
             }
         }
     }
@@ -9767,6 +10230,7 @@ impl State {
             .unwrap_or_else(|| -self.gravity_here(c, point))
             .normalize_or(Vec3::Y)
     }
+    #[inline(never)]
     fn update_electric_rails(&mut self, c: &CompiledLevel, squat: bool) {
         let shock = c.character_physics[self.avatar.character as usize].galaxy_shock;
         let body_radius = self.body_radius();
@@ -9846,6 +10310,7 @@ impl State {
     }
     /// Recovery hearts heal while touched: one health unit per spin, and the spin rate grows with speed
     /// (`bhv_recovery_heart_loop`: `healCounter += 4` per turn, 4 counter units per health unit).
+    #[inline(never)]
     fn update_hearts(&mut self, c: &CompiledLevel) {
         for &i in &c.hearts {
             let heart = &c.level.hearts[i];
@@ -9963,6 +10428,14 @@ impl State {
     }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
+        if self.foot_rules.is_some_and(|foot| foot.hang) {
+            json["galaxy_hang"] = serde_json::json!({
+                "hanging": self.galaxy_hang.is_active(),
+                "phase": self.galaxy_hang.phase(),
+                "frames": self.galaxy_hang.frames(),
+                "cooldown": self.galaxy_hang.cooldown,
+            });
+        }
         if c.level.yoshi.is_some_and(|spec| spec.measured_tongue) {
             json["yoshi_tongue_reach"] =
                 serde_json::json!(self.yoshi_tongue.map_or(0.0, |shot| shot.reach()));

@@ -669,6 +669,123 @@ fn galaxy_run_goes_on_past_a_ledge_before_the_fall() {
 }
 
 #[test]
+fn running_long_jump_can_finish_one_frame_of_the_ground_turn() {
+    let launch = |enabled: bool, turn: bool| {
+        let mut physics =
+            serde_json::to_value(galaxy_flight_arena(json!({})).level.player_physics).unwrap();
+        physics["ground_response"]["turn"] = json!({
+            "min_speed": 3.0, "steps": vec![0.1; 12],
+            "swing": {"turn_on_long_jump": enabled}
+        });
+        let c = galaxy_flight_arena(json!({"player_physics": physics}));
+        let mut s = State::new(&c, 0);
+        for _ in 0..35 {
+            s.step(&c, &[0., -1., 0., 0., 0.]);
+        }
+        if turn {
+            for _ in 0..4 {
+                s.step(&c, &[1., 0., 0., 0., 0.]);
+            }
+        }
+        s.step(&c, &[0., -1., 1., 1., 0.]);
+        assert!(!s.grounded && s.velocity.y > 8.);
+        s.velocity
+    };
+    let normal = launch(false, true);
+    let turned = launch(true, true);
+    assert!(turned.x > normal.x + 0.5, "{normal} -> {turned}");
+    assert_eq!(normal.y, turned.y);
+    assert_eq!(launch(true, false), launch(false, false));
+}
+
+#[test]
+fn extra_drift_requires_a_steep_traverse() {
+    let traverse = |angle: f32, gain: f32| {
+        let c = galaxy_flight_arena(json!({
+            "player_physics": {"galaxy_foot": {"steep_drift_gain": gain}},
+            "spawn": {"position": [0., 2., 0.]},
+            "platforms": [{"id": "ramp", "position": [0., 0., 0.],
+                           "size": [20., 1., 20.], "rotation": [0., 0., -angle]}]
+        }));
+        let mut s = State::new(&c, 0);
+        for _ in 0..20 {
+            s.step(&c, &[0.; 5]);
+        }
+        assert!(s.grounded);
+        s.velocity = glam::Vec3::NEG_Z * 5.;
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+        s.position.x
+    };
+    assert_eq!(traverse(0.38, 0.), traverse(0.38, 0.8));
+    assert!(traverse(0.78, 0.8) > traverse(0.78, 0.) + 0.005);
+}
+
+#[test]
+fn galaxy_foot_rejects_speed_into_the_floor() {
+    let run = |tangent: bool, rise: f32| {
+        let c = galaxy_flight_arena(json!({
+            "player_physics": {"galaxy_foot": {"tangent_speed": tangent}}
+        }));
+        let mut s = State::new(&c, 0);
+        for _ in 0..10 {
+            s.step(&c, &[0.; 5]);
+        }
+        assert!(s.grounded);
+        s.velocity = glam::Vec3::new(0., rise, -4.);
+        s.step(&c, &[0., -1., 0., 0., 0.]);
+        -s.velocity.z
+    };
+    assert!((run(true, -12.) - run(true, 0.)).abs() < 1e-4);
+    assert!(run(false, -12.) > run(true, -12.) + 1.);
+}
+
+#[test]
+fn galaxy_foot_landing_reach_is_bounded_and_only_for_descents() {
+    let fall = |reach: f32, distance: f32, vertical: f32| {
+        let c = galaxy_flight_arena(json!({
+            "player_physics": {"galaxy_foot": {"landing_reach": reach}},
+            "platforms": [{"id": "floor", "position": [0., -0.5, 0.], "size": [4., 1., 4.]}]
+        }));
+        let mut s = State::new(&c, 0);
+        s.position = glam::Vec3::new(2. + distance, 0.57, 0.);
+        s.velocity = glam::Vec3::Y * vertical;
+        s.grounded = false;
+        s.step(&c, &[0.; 5]);
+        s.position.y
+    };
+    assert!(fall(0.08, 0.04, -5.) > fall(0., 0.04, -5.) + 0.01);
+    assert_eq!(fall(0.08, 0.15, -5.), fall(0., 0.15, -5.));
+    assert_eq!(fall(0.08, 0.04, 5.), fall(0., 0.04, 5.));
+}
+
+#[test]
+fn galaxy_spin_at_the_speed_cap_still_turns() {
+    let mut physics =
+        serde_json::to_value(galaxy_flight_arena(json!({})).level.player_physics).unwrap();
+    physics["ground_response"]["turn"] =
+        json!({"min_speed": 3.0, "steps": vec![0.1; 12], "swing": {}});
+    physics["ground_response"]["spin"] = json!({"speed": 3.93, "controls": 18, "relax": 0.5});
+    let c = galaxy_flight_arena(json!({"player_physics": physics}));
+    let mut running = State::new(&c, 0);
+    for _ in 0..35 {
+        running.step(&c, &[0., -1., 0., 0., 0.]);
+    }
+    running.step(&c, &[1., 0., 0., 0., 1.]);
+    let turn = |speed: f32| {
+        let mut s = running.clone();
+        s.velocity = glam::Vec3::NEG_Z * speed;
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+        s.velocity
+    };
+    let cap = 3.93_f32;
+    let at_cap = turn(cap);
+    assert!(at_cap.x > 0.1, "{at_cap}");
+    assert!(at_cap.distance(turn(cap.next_up())) < 1e-5);
+    let fast = turn(cap + 0.1);
+    assert!(fast.x.abs() < 1e-5 && -fast.z > cap, "{fast}");
+}
+
+#[test]
 fn galaxy_run_turns_faster_and_faster_until_it_circles() {
     let mut physics =
         serde_json::to_value(galaxy_flight_arena(json!({})).level.player_physics).unwrap();

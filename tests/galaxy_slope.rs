@@ -360,3 +360,43 @@ fn a_steeper_face_beside_him_starts_the_slide_and_the_run_fades() {
     assert!((0.81..0.86).contains(&left), "{left} {beside:?}");
     assert!((alone[5].z / alone[4].z - 1.0).abs() < 0.02, "{alone:?}");
 }
+
+#[test]
+fn stops_walk_zeroes_run_speed_during_slide_as_in_mario_move() {
+    // Run across a 50-degree slope so he slides, then cross onto a 0-degree flat floor while
+    // holding the stick. Without `stops_walk`, the pre-slide 7.8 m/s walk adds immediately on top
+    // of the residual slide velocity at exit; with `stops_walk` (`MarioMove.cpp:23-28`), walk
+    // speed is zeroed during the slide and accelerates cleanly from rest on exit.
+    let exit_speed = |stops_walk: bool| {
+        let c = try_bent([50., 0.], json!({"stops_walk": stops_walk}), walk(), Value::Null)
+            .unwrap();
+        let mut s = State::new(&c, 0);
+        // Start slightly uphill of the bend on the 50-degree slope.
+        let (fall, run) = 50f32.to_radians().sin_cos();
+        s.position = Vec3::new(-4.0 * run, 4.0 * fall + 1.0, 0.0);
+        for _ in 0..40 {
+            s.step(&c, &REST);
+            if s.grounded {
+                break;
+            }
+        }
+        assert!(s.grounded);
+        // Slide down the 50-degree slope while holding stick so galaxy_walk would stay fast.
+        let mut peak_on_flat = 0.0_f32;
+        for _ in 0..80 {
+            s.step(&c, &[0.0, -1.0, 0.0, 0.0, 0.0]);
+            if s.grounded && s.position.x > 0.5 && s.velocity.z.abs() > peak_on_flat {
+                peak_on_flat = s.velocity.z.abs();
+                break;
+            }
+        }
+        peak_on_flat
+    };
+    let legacy = exit_speed(false);
+    let source = exit_speed(true);
+    assert!(
+        source + 2.0 < legacy,
+        "expected stops_walk exit sideways speed ({source}) to be much lower than legacy ({legacy})"
+    );
+    assert!(source < 2.5, "expected smooth ramp from 0 on slide exit, got {source}");
+}

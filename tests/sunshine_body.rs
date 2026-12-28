@@ -131,3 +131,170 @@ fn a_sand_block_gives_way_only_within_its_reach() {
     assert!((sand(1.9, 1.9) - 3.15).abs() < 1e-3);
     assert!(sand(1.5, 1.5) < 2.9);
 }
+
+#[test]
+fn sun_body_fludd_spray_flips_hamukuri_and_kick_defeats_it() {
+    let mut level = fixture();
+    level["fludd"] = json!({
+        "nozzle": "hover",
+        "water_max": 100.0,
+        "switchable": true,
+        "start_with_spray": true,
+        "spray_range": 9.0,
+        "nozzles": {"spray": {"drain_fraction_per_second": 0.05}}
+    });
+    level["enemies"] = json!([{
+        "id": "stu_1",
+        "kind": "sms_hamukuri",
+        "position": [0.0, 0.0, 6.0],
+        "radius": 0.55,
+        "patrol": [],
+        "speed": 0.0,
+        "health": 1,
+        "sms_hamukuri": {"yaw": 0.0, "unit_scale": 0.01, "winged": false}
+    }]);
+    let c = compile(level);
+    let mut s = State::new(&c, 0);
+    for _ in 0..3 {
+        s.step(&c, &[0.0; 8]);
+    }
+    assert!(s.grounded);
+    let hp_before = s.health;
+    // Face +Z and fire FLUDD spray (`action[4] = 1.0`).
+    let mut flipped = false;
+    for _ in 0..12 {
+        s.step(&c, &[0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
+        if s.json(&c)["sms_hamukuris"][0]["state"] == "flipped" {
+            flipped = true;
+            break;
+        }
+    }
+    assert!(
+        flipped,
+        "sun_body FLUDD spray must flip THamuKuri: {}",
+        s.json(&c)["sms_hamukuris"]
+    );
+    // Run forward (+Z) to kick and defeat the flipped Strollin' Stu without taking damage.
+    let mut defeated = false;
+    for _ in 0..60 {
+        s.step(&c, &[0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        if s.json(&c)["sms_hamukuris"][0]["alive"] == false {
+            defeated = true;
+            break;
+        }
+    }
+    assert!(defeated, "kicking flipped THamuKuri under sun_body must defeat it");
+    assert_eq!(s.health, hp_before, "kicking flipped THamuKuri must not hurt Mario");
+}
+
+#[test]
+fn sun_body_stomp_and_hip_drop_defeat_hamukuri_lockstep() {
+    // 1. Aerial stomp under sun_body: lock-step 1:1 enemy ticks catch Mario in the stomp window
+    //    without 4-frame tunneling and bounce him cleanly via `sun_tramples()`.
+    let mut level = fixture();
+    level["spawn"] = json!({"position": [0.0, START + 2.2, 0.0]});
+    level["enemies"] = json!([{
+        "id": "stu_stomp",
+        "kind": "sms_hamukuri",
+        "position": [0.0, 0.0, 0.0],
+        "radius": 0.55,
+        "patrol": [],
+        "speed": 0.0,
+        "health": 1,
+        "sms_hamukuri": {"yaw": 0.0, "unit_scale": 0.01, "winged": false}
+    }]);
+    let c = compile(level.clone());
+    let mut s = State::new(&c, 0);
+    let hp_before = s.health;
+    let mut bounced = false;
+    for _ in 0..15 {
+        s.step(&c, &[0.0; 8]);
+        if s.velocity.y > 4.0 {
+            bounced = true;
+        }
+        if s.json(&c)["sms_hamukuris"][0]["alive"] == false {
+            break;
+        }
+    }
+    assert_eq!(
+        s.json(&c)["sms_hamukuris"][0]["alive"],
+        json!(false),
+        "lock-step stomp under sun_body must defeat THamuKuri"
+    );
+    assert!(bounced, "normal stomp under sun_body must trigger sun_tramples bounce");
+    assert_eq!(s.health, hp_before, "clean stomp must not hurt Mario");
+
+    // 2. Ground pound (`HIP_DROP`, action[3] = L button midair) crushes THamuKuri without hurt.
+    let mut s_pound = State::new(&c, 0);
+    s_pound.position.y = START + 3.0;
+    let hp_pound = s_pound.health;
+    for step in 0..20 {
+        // Press L (`action[3]`) on step 0 while airborne to enter HIP_DROP.
+        let l = if step == 0 { 1.0 } else { 0.0 };
+        s_pound.step(&c, &[0.0, 0.0, 0.0, l, 0.0, 0.0, 0.0, 0.0]);
+        if s_pound.json(&c)["sms_hamukuris"][0]["alive"] == false {
+            break;
+        }
+    }
+    assert_eq!(
+        s_pound.json(&c)["sms_hamukuris"][0]["alive"],
+        json!(false),
+        "HIP_DROP under sun_body must crush THamuKuri"
+    );
+    assert_eq!(s_pound.health, hp_pound, "HIP_DROP crush must not hurt Mario");
+}
+
+#[test]
+fn sun_body_fludd_knocks_sambo_head_into_wall_and_freezes_hana_sambo() {
+    let mut level = fixture();
+    level["fludd"] = json!({
+        "nozzle": "hover",
+        "water_max": 100.0,
+        "switchable": true,
+        "start_with_spray": true,
+        "spray_range": 9.0,
+        "nozzles": {"spray": {"drain_fraction_per_second": 0.05}}
+    });
+    level["meshes"]
+        .as_array_mut()
+        .unwrap()
+        .push(block("wall", [0.0, 2.0, 5.2], [6.0, 3.0, 0.5], "SMS_BG_0x0000"));
+    level["enemies"] = json!([
+        {
+            "id": "sambo_1",
+            "kind": "sms_sambo_head",
+            "position": [0.0, 0.0, 3.0],
+            "radius": 0.65,
+            "patrol": [],
+            "speed": 0.0,
+            "health": 1,
+            "sms_sambo_head": {"yaw": 0.0, "unit_scale": 0.01}
+        },
+        {
+            "id": "hana_1",
+            "kind": "sms_hana_sambo",
+            "position": [0.0, 0.0, 2.2],
+            "radius": 0.8,
+            "patrol": [],
+            "speed": 0.0,
+            "health": 1,
+            "sms_hana_sambo": {"yaw": 0.0, "unit_scale": 0.01}
+        }
+    ]);
+    let c = compile(level);
+    let mut s = settled(&c);
+    let mut sambo_died = false;
+    let mut hana_froze = false;
+    for _ in 0..25 {
+        s.step(&c, &[0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
+        let j = s.json(&c);
+        if j["sms_sambo_heads"][0]["alive"] == false {
+            sambo_died = true;
+        }
+        if j["sms_hana_sambos"][0]["state"] == "freeze" {
+            hana_froze = true;
+        }
+    }
+    assert!(hana_froze, "sun_body FLUDD spray must freeze THanaSambo");
+    assert!(sambo_died, "sun_body FLUDD spray must knock TSamboHead into wall to kill it");
+}

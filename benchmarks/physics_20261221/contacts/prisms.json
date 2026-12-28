@@ -1,0 +1,94 @@
+{
+  "baseline": {
+    "lost_support": {
+      "windows": 12,
+      "position_5_m": 0.4483934521506867,
+      "height_bias_5_m": 0.049707492192586265,
+      "contact_error_1": 0.0,
+      "horizontal_velocity_error_1_mps": 0.20563499093977775
+    },
+    "abrupt_horizontal_stop": {
+      "windows": 21,
+      "position_5_m": 0.5129939052672675,
+      "height_bias_5_m": 0.04670896984281994,
+      "contact_error_1": 0.42857142857142855,
+      "horizontal_velocity_error_1_mps": 5.081930888941566
+    },
+    "descending_on_support": {
+      "windows": 124,
+      "position_5_m": 0.49033724913456606,
+      "height_bias_5_m": 0.15737817364354287,
+      "contact_error_1": 0.14516129032258066,
+      "horizontal_velocity_error_1_mps": 2.804990939759949
+    }
+  },
+  "no_coast": {
+    "lost_support": {
+      "windows": 12,
+      "position_5_m": 0.43139980637862374,
+      "height_bias_5_m": -0.33280189832051593,
+      "contact_error_1": 0.0,
+      "horizontal_velocity_error_1_mps": 4.470132888272923
+    },
+    "abrupt_horizontal_stop": {
+      "windows": 21,
+      "position_5_m": 0.3115139756159772,
+      "height_bias_5_m": -0.15257839929489864,
+      "contact_error_1": 0.38095238095238093,
+      "horizontal_velocity_error_1_mps": 2.6486272725384516
+    },
+    "descending_on_support": {
+      "windows": 124,
+      "position_5_m": 0.5404325359442503,
+      "height_bias_5_m": 0.1418136396715718,
+      "contact_error_1": 0.13709677419354838,
+      "horizontal_velocity_error_1_mps": 3.0970981815456455
+    }
+  },
+  "fitted": {
+    "lost_support": {
+      "windows": 12,
+      "position_5_m": 0.1577121378501027,
+      "height_bias_5_m": -0.049628655115763344,
+      "contact_error_1": 0.0,
+      "horizontal_velocity_error_1_mps": 0.06516337079065898
+    },
+    "abrupt_horizontal_stop": {
+      "windows": 21,
+      "position_5_m": 0.3269534495141298,
+      "height_bias_5_m": -0.09009774525960286,
+      "contact_error_1": 0.42857142857142855,
+      "horizontal_velocity_error_1_mps": 3.0852133842903324
+    },
+    "descending_on_support": {
+      "windows": 124,
+      "position_5_m": 0.5302079599344858,
+      "height_bias_5_m": 0.26432807214798465,
+      "contact_error_1": 0.1935483870967742,
+      "horizontal_velocity_error_1_mps": 2.8994057225653007
+    }
+  },
+  "previous": {
+    "lost_support": {
+      "windows": 12,
+      "position_5_m": 0.1577121378501027,
+      "height_bias_5_m": -0.049628655115763344,
+      "contact_error_1": 0.0,
+      "horizontal_velocity_error_1_mps": 0.06516336144034958
+    },
+    "abrupt_horizontal_stop": {
+      "windows": 21,
+      "position_5_m": 0.3269591255176839,
+      "height_bias_5_m": -0.09009774525960286,
+      "contact_error_1": 0.42857142857142855,
+      "horizontal_velocity_error_1_mps": 3.0852133842903324
+    },
+    "descending_on_support": {
+      "windows": 124,
+      "position_5_m": 0.5379866405880707,
+      "height_bias_5_m": 0.26617128618301883,
+      "contact_error_1": 0.1935483870967742,
+      "horizontal_velocity_error_1_mps": 3.0674638530043183
+    }
+  }
+}

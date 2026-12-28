@@ -573,6 +573,7 @@ impl State {
 
     /// One control of the game's Mario: `apply_mario_platform_displacement`, `bhv_mario_update` and
     /// `update_mario_platform`. The mechanisms have moved.
+    #[inline(never)]
     pub(super) fn n64_body_step(
         &mut self,
         c: &CompiledLevel,

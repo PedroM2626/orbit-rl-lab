@@ -76,6 +76,8 @@ pub(super) struct Body {
     pub landed_spun: bool,
     /// A spin asked for now would start.
     pub able: bool,
+    /// Cloud Mario with charges keeps the 79-frame spin cooldown while airborne (`updateSwingAction`).
+    pub cloud_charges: bool,
 }
 
 impl Shake {
@@ -109,7 +111,7 @@ impl Shake {
             if self.shaking && self.wait > 10 {
                 self.deaf = self.deaf.max(SPIN_DEAF);
             }
-            if body.flying {
+            if body.flying && !body.cloud_charges {
                 self.wait = 0;
             }
             if asked && self.wait == 0 && body.able {
@@ -185,6 +187,7 @@ mod tests {
         flying: false,
         landed_spun: false,
         able: true,
+        cloud_charges: false,
     };
     const AIR: Body = Body {
         flying: true,

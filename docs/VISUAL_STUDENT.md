@@ -1,7 +1,12 @@
 # A student that sees only the picture of the game
 
-**State, 26 December 2026: prepared, not run in a real game.** The recorder, the network, the training and the test exist and were
-rehearsed on the processor, with the simulator in the place of Dolphin.
+**State, 28 December 2026: first live Dolphin completions from pixels alone.** After 13 live DAgger rounds
+(`0..12`, `312` runs, `133,139` real Dolphin frames; held-out validation `buttons = 82.7% → 90.7%`,
+`heading = 72.0% → 80.9%`, `loss = 1.928 → 1.471`), `student_10.pt` finished Sweet Sweet Galaxy from spawn
+in live `Dolphin.exe` using **only four stacked `84×84` grayscale pictures** (zero RAM reads, zero simulator):
+**`2/6`** on practice delays and **`1/32`** on the strictly held-out 32-delay test (`delay = 80`, `1,414`
+controls, `3/3` health, zero errors; [measurements](../benchmarks/visual_student_sweet_live_20261228.json)).
+Raising the held-out completion rate beyond `1/32` remains open.
 
 The policies that finish retail courses read numbers: positions, speeds, the camera and clocks, from the memory of the
 game. [`tools/visual_student.py`](../tools/visual_student.py) teaches a second network that gets the last four small grey pictures

@@ -108,6 +108,14 @@ impl Walk {
         self.out = 0.0;
         self.went = Vec3::ZERO;
     }
+    /// Mario::mainMove (`MarioMove.cpp:23-28`): while sliding (`mMovementStates._23`), the game
+    /// resets `mTargetWalkSpeedIndex = 0` and `mWalkSpeed = 0.0f` every frame so leaving a slope
+    /// accelerates cleanly from rest instead of adding the pre-slide run onto the residual slide.
+    pub(super) fn stops_on_slide(&mut self) {
+        self.stops();
+        self.index = 0;
+        self.last_index = 0;
+    }
     fn sync(&mut self, walk: &GalaxyWalk, speed: f32, amplitude: f32) {
         if self.held {
             // A landing. He read the stick all the way, so a run that stopped starts again

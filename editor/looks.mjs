@@ -56,10 +56,32 @@ export const OVERLAYS = {
   grid: { label: 'Grid', default: true },
   gravity: { label: 'Gravity fields', default: false },
   volumes: { label: 'Invisible volumes', default: false },
+  signals: { label: 'Signal & switch links', default: false },
+  hazardPaths: { label: 'Hazard paths', default: true },
   trail: { label: 'Agent trail', default: false },
   sensors: { label: 'Ray sensors', default: false },
   stats: { label: 'Render stats', default: false }
 };
+
+export const ENV_THEMES = {
+  auto: { id: 'auto', label: 'Auto (match stage)' },
+  day: { id: 'day', label: 'Day (bright sky)' },
+  space: { id: 'space', label: 'Space (cosmic stars)' },
+  lava: { id: 'lava', label: 'Lava (Center / volcano)' }
+};
+export const ENV_THEME_ORDER = ['auto', 'day', 'space', 'lava'];
+
+// Picks an appropriate lighting/sky theme from level metadata when set to 'auto'.
+export function resolveTheme(themeId, level = null) {
+  if (themeId && themeId !== 'auto' && ENV_THEMES[themeId]) return themeId;
+  if (!level) return 'day';
+  const name = `${level.id || ''} ${level.name || ''}`.toLowerCase();
+  const hasLavaHazard = (level.hazards || []).some(h => h.kind === 'lava_prominence' || h.kind === 'flame_jet');
+  if (hasLavaHazard || /center_of_the_universe|lava|volcano|melty|freezeflame/.test(name)) return 'lava';
+  const hasSpaceSky = (level.source_objects || []).some(o => /GalaxySky/i.test(String(o.class || o.name || '')));
+  if (level.physics_profile === 'galaxy' || hasSpaceSky) return 'space';
+  return 'day';
+}
 
 export const resolveStyle = id => STYLES[id] || STYLES.standard;
 export const resolveView = id => VIEW_MODES[id] || VIEW_MODES.shaded;

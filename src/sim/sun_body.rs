@@ -660,6 +660,7 @@ impl State {
     }
 
     /// One update of the game's Mario. The mechanisms have moved.
+    #[inline(never)]
     pub(super) fn sun_body_step(&mut self, c: &CompiledLevel, action: &[f32], update: usize) {
         let Some(mut driven) = self.sun_driven.take() else {
             return;
@@ -715,9 +716,11 @@ impl State {
         self.pole = mario.held_pole();
         self.jump_combo = mario.jump_stage();
         self.health = mario.health.max(0) as u32;
+        let mut tick_spraying = false;
         if let (Some(gun), Some(fludd)) = (mario.gun, &c.level.fludd) {
             self.water = gun.water / gun.nozzle.amount() * fludd.water_max;
-            self.spraying |= gun.sprays && gun.nozzle == Nozzle::Spray;
+            tick_spraying = gun.sprays && gun.nozzle == Nozzle::Spray;
+            self.spraying |= tick_spraying;
             let name = nozzle_name(gun.nozzle);
             if self.nozzle != name {
                 self.nozzle = name.into();
@@ -737,6 +740,9 @@ impl State {
         driven.velocity = self.velocity;
         driven.health = self.health;
         self.sun_driven = Some(driven);
+        if tick_spraying {
+            self.update_spray_ray(c);
+        }
     }
 }
 

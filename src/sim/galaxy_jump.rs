@@ -6,12 +6,13 @@ use crate::level::{GalaxyJump, PlayerPhysics};
 impl State {
     /// Whether the jump rules of the game (`player_physics.galaxy_jump`) can apply to him now.
     pub(super) fn galaxy_jumps(&self, c: &CompiledLevel, physics: &PlayerPhysics) -> bool {
+        let cloud_ok = self.cloud_source_laws(c);
         physics.galaxy_jump.is_some()
             && c.level.physics_profile == "galaxy"
             && self.moves_as_measured(physics)
-            && self.avatar.power == crate::avatar::PowerUp::None
+            && (self.avatar.power == crate::avatar::PowerUp::None || cloud_ok)
             && !self.riding_yoshi
-            && !self.cloud_form
+            && (!self.cloud_form || cloud_ok)
             && !self.in_water
     }
 

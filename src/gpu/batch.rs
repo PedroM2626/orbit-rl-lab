@@ -66,22 +66,30 @@ impl Gpu {
             driver.check("push", (driver.push)(context))?;
             let mut log = vec![0u8; 1 << 16];
             let mut info = vec![0u8; 1 << 16];
-            // CU_JIT_ERROR_LOG_BUFFER(_SIZE_BYTES), CU_JIT_INFO_LOG_BUFFER(_SIZE_BYTES)
-            // and CU_JIT_LOG_VERBOSE.
-            let mut options = [5i32, 6, 3, 4, 12];
+            // CU_JIT_ERROR_LOG_BUFFER(_SIZE_BYTES), CU_JIT_INFO_LOG_BUFFER(_SIZE_BYTES),
+            // CU_JIT_LOG_VERBOSE and CU_JIT_OPTIMIZATION_LEVEL (7). Default opt level 2 keeps
+            // first-load ptxas JIT compilation fast on large State::step kernels (override via
+            // MARIO_RL_GPU_JIT_OPT=0..4).
+            let jit_opt: usize = std::env::var("MARIO_RL_GPU_JIT_OPT")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .filter(|&v| v <= 4)
+                .unwrap_or(2);
+            let mut options = [5i32, 6, 3, 4, 12, 7];
             let mut values = [
                 log.as_mut_ptr().cast::<c_void>(),
                 log.len() as *mut c_void,
                 info.as_mut_ptr().cast::<c_void>(),
                 info.len() as *mut c_void,
-                // CU_JIT_LOG_VERBOSE encodes a scalar in the pointer slot.
+                // Scalar JIT options encode their integer value in the pointer slot.
                 std::ptr::without_provenance_mut::<c_void>(1),
+                std::ptr::without_provenance_mut::<c_void>(jit_opt),
             ];
             let mut module = std::ptr::null_mut();
             let status: Status = (driver.load_data)(
                 &mut module,
                 PTX.as_ptr().cast(),
-                5,
+                options.len() as u32,
                 options.as_mut_ptr(),
                 values.as_mut_ptr(),
             );

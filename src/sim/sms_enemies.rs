@@ -388,6 +388,7 @@ impl SmsHamuKuri {
 }
 
 impl State {
+    #[inline(never)]
     pub(super) fn advance_sms_enemies(&mut self, c: &CompiledLevel) {
         let mario_feet = self.position - self.up * self.body_radius();
         let spraying = self.spraying;
@@ -568,19 +569,21 @@ impl State {
                 continue;
             }
 
-            // Mario contact: stomp from above or kick while flipped defeats it; upright side hit hurts Mario.
+            // Mario contact: stomp from above, HIP_DROP ground pound, or kick while flipped
+            // defeats it (`hamukuri.cpp`); upright side hit hurts Mario (`STU_HARM`).
             let rel = (mario_feet - h.position) / h.unit;
             let horiz = rel.x.hypot(rel.z);
             if horiz < HAMU_RADIUS + 40.0 && rel.y < HAMU_HEIGHT + 25.0 && rel.y > -80.0 {
+                let ground_pounding = self.ground_pound && rel.y >= -10.0;
                 let falling_on_top = rel.y >= HAMU_HEIGHT * 0.45 && self.velocity.y <= 0.5;
-                if h.state == HamuState::Flipped || falling_on_top {
+                if h.state == HamuState::Flipped || falling_on_top || ground_pounding {
                     h.state = HamuState::Dead;
                     if let Some(ei) = h.enemy {
                         if ei < self.enemy_health.len() {
                             self.enemy_health[ei] = 0;
                         }
                     }
-                    if falling_on_top {
+                    if falling_on_top && !ground_pounding {
                         bounce_mario = true;
                     }
                 } else {
@@ -937,15 +940,20 @@ impl State {
             let rel = (mario_feet - hit_center) / h.unit;
             let horiz = rel.x.hypot(rel.z);
             if horiz < HANA_HEAD_DAMAGE_RADIUS + 35.0 && rel.y < 260.0 && rel.y > -60.0 {
+                let ground_pounding = self.ground_pound
+                    && (h.state == HanaState::Attack || h.state == HanaState::Freeze)
+                    && rel.y >= -10.0;
                 let stomp = (h.state == HanaState::Attack || h.state == HanaState::Freeze)
                     && self.velocity.y <= 0.5
                     && rel.y > 20.0;
-                if stomp {
+                if stomp || ground_pounding {
                     h.state = HanaState::Dead;
                     if h.enemy < self.enemy_health.len() {
                         self.enemy_health[h.enemy] = 0;
                     }
-                    bounce_mario = true;
+                    if !ground_pounding {
+                        bounce_mario = true;
+                    }
                 } else if h.state != HanaState::Freeze {
                     hurt_mario = Some((h.position, sun_motion::ENEMY_HARM));
                 }

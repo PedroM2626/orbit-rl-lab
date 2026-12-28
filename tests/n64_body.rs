@@ -225,3 +225,37 @@ fn it_replaces_the_approximations_and_needs_meshes() {
     level["player_physics"] = json!({"n64_like_libsm64":true});
     assert!(!check(level));
 }
+
+#[test]
+fn n64_body_small_bully_knocks_back_without_damage() {
+    let mut level = fixture();
+    level["enemies"] = json!([{
+        "id": "bully_1",
+        "kind": "sm64_bully",
+        "position": [2.2, 0.0, 0.0],
+        "radius": 0.73,
+        "patrol": [],
+        "speed": 0.0,
+        "health": 1,
+        "sm64_bully": {"yaw": 0.0, "unit_scale": 0.01}
+    }]);
+    let c = compile(level);
+    let mut s = settled(&c);
+    let hp_before = s.health;
+    let mut pushed_back = false;
+    let mut bully_kb = false;
+    for _ in 0..40 {
+        s.step(&c, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+        let j = s.json(&c);
+        if j["sm64_bullies"]["bully_1"]["action"] == "knockback" {
+            bully_kb = true;
+        }
+        if bully_kb && s.velocity.x < -1.0 {
+            pushed_back = true;
+            break;
+        }
+    }
+    assert!(bully_kb, "SmallBully must enter knockback on contact under n64_body");
+    assert!(pushed_back, "INTERACT_BULLY under n64_body must knock Mario backward");
+    assert_eq!(s.health, hp_before, "SmallBully knockback must not deal health damage");
+}

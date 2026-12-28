@@ -1,12 +1,15 @@
 # Known Pending Work
 
-Updated on 26 December 2026.
+Updated on 25 December 2026.
 
 Open since the bricks of DS Tick Tock Clock became solid, as in the game (23 December): recorded routes that
 walk through one no longer replayed. All of them were recorded again on 26 December ([how](IMPORT_DS.md#plans-recorded-again-around-the-solid-bricks-26-december-2026)).
 Still open there: a jump from below breaks an item block in the game and not in the simulator. The older
-reports stand for the level before the bricks. No network finishes Center of the Universe
-in the simulator or in Dolphin yet.
+reports stand for the level before the bricks. In Center of the Universe, simulator-only
+policies (`roll-a.2`..`roll-a.13`) now complete the course from spawn in the simulator (`1,198`–`5,361`
+full-start completions) and climb the entire 2D `PlaneModeCube` wall-jump shaft in live Dolphin
+(`8/24` `roll-a.12` runs reaching `[296.96, 86.51, 1370.58]`), but no network finishes Center of the
+Universe in Dolphin yet (`0/24`; `--route-clean` fine-tuning `roll-a.14` in progress).
 
 This is the consolidated ledger: **implementation and validation work remains open**.
 An item leaves this list only when backed by proper implementation and evidence.
@@ -652,16 +655,30 @@ automatically a gameplay TODO list.
 - Train and evaluate pixel policies on full courses, complete emulator observation/camera/
   control adapters, and test transfer to the original games. Keep pure RL strictly
   separate from imitation/demonstrations.
-- Compare PPO, QR-DQN, IQN and BTR again. The earlier rankings gave every BTR environment the same noise.
-  The noise is corrected and [`tools/compare_on_route.py`](../tools/compare_on_route.py) is ready, with
-  arms that change one part of BTR at a time; it needs the graphics card for about 2h40 per seed ([protocol](LEARNER_COMPARISON.md)).
-- Find whether long trainings wear the network out. The Tanh units of the Center policies saturate as training goes
-  on, but so do those of the policies that finish Twisty Trials and TTC. [`tools/renew_policy.py`](../tools/renew_policy.py)
-  teaches a network with fresh weights to play like the old one, so that the same training can go on from both.
-  The renewed network plays almost as well ([measurements](../benchmarks/center_network_renewal_20261226.json));
-  the two trainings have not been run.
-- Teach a network that sees only pictures to finish Sweet Sweet in Dolphin, with `sw-23` as its teacher. Everything is ready and rehearsed in the
-  simulator; it needs the graphics card ([method and limits](VISUAL_STUDENT.md)).
+- Compare PPO, QR-DQN, IQN and BTR again: **2-seed run completed on 27 December 2026**
+  ([`benchmarks/compare_on_route_twisty_20261227.json`](../benchmarks/compare_on_route_twisty_20261227.json),
+  `11` arms × `2` seeds = `22` runs on `twisty_trials_original.json` `spinning_spinning`, `10M` controls and `600 s`
+  each via [`tools/compare_on_route.py`](../tools/compare_on_route.py); 5-seed extension remains optional).
+  At equal controls (`10M`), pure `iqn` leads (`reach = 0.1825 [0.1789, 0.1862]`, `2.2×` above `ppo` `0.0835`).
+  At equal wall-clock time (`600 s`), `ppo` dominates (`39.06% [6.25%, 71.88%]` greedy wins, `35.94%` sampled wins),
+  while `iqn:layer_norm` is the best value-based arm (`reach = 0.2285`, `1.56%` wins). Single-change ablations show
+  that `iqn:munchausen` (`-45%` at `10M`) and `iqn:noisy` (`-50%` at `10M`) — not shared noise (`btr_smg_ds:shared`
+  `0.0723` vs `btr_smg_ds` `0.0517`) and not `lr=3e-4` (`btr_smg_ds:lr=1e-4` `0.0217`) — cause BTR to trail pure IQN
+  ([protocol & table](LEARNER_COMPARISON.md)).
+- Find whether long trainings wear the network out: **answered on 27 December 2026**
+  ([measurements](../benchmarks/center_network_renewal_20261226.json)). Across two seeds (`101`, `202`,
+  `104.8M` transitions each with identical `roll-a.14` options), the saturated original network
+  (`roll-a.12`, mean `route_rate_mean = 0.7425`, `spawn_reach = 0.4925`, `756/33,884` = `2.23%`
+  spawn wins) decisively outperformed the renewed fresh-weight network from `tools/renew_policy.py`
+  (`route_rate_mean = 0.6625`, `spawn_reach = 0.4095`, `77/48,764` = `0.16%` spawn wins). Tanh
+  saturation is not the bottleneck on Center.
+- Teach a network that sees only pictures to finish Sweet Sweet in Dolphin, with `sw-23` as its teacher:
+  **first live pure-pixel completion achieved on 28 December 2026**
+  ([`benchmarks/visual_student_sweet_live_20261228.json`](../benchmarks/visual_student_sweet_live_20261228.json),
+  [method and limits](VISUAL_STUDENT.md)). After 13 live DAgger rounds (`312` runs, `133,139` Dolphin frames),
+  `student_10.pt` (`84×84×4` grayscale pixels only, zero RAM, zero simulator) finished **`2/6`** on practice
+  delays and **`1/32`** on the strictly held-out 32-delay test (`delay = 80`, `1,414` controls, `3/3` health).
+  Raising the held-out pixel completion rate remains open.
 
 ## 8. Metrics, engineering, and documentation
 

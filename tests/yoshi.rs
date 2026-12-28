@@ -204,6 +204,144 @@ fn pepper_is_nearest_target_and_expires_on_dismount() {
 }
 
 #[test]
+fn source_laws_flutter_matches_double_time_capture_and_generalizes_to_ledge_fall() {
+    let mut level = serde_json::to_value(course().level).unwrap();
+    level["yoshi"]["source_laws"] = json!(true);
+    let c = CompiledLevel::new(serde_json::from_value(level).unwrap(), "").unwrap();
+    // Must reproduce the exact Dolphin Double Time captures via the closed-form SB4E01 equation.
+    for (hold, repress, expected) in [(1, false, 1.564), (55, false, 5.935), (1, true, 3.624)] {
+        let mut s = State::new(&c, 0);
+        s.step(&c, &[0., 0., 0., 0., 1.]);
+        assert!(s.riding_yoshi);
+        for _ in 0..4 {
+            s.step(&c, &[0.; 5]);
+        }
+        let start_y = s.position.y;
+        let mut peak = 0.0_f32;
+        for frame in 0..90 {
+            let pressed = frame < hold || (repress && (9..54).contains(&frame));
+            s.step(&c, &[0., 0., f32::from(pressed), 0., 0.]);
+            peak = peak.max(s.position.y - start_y);
+        }
+        assert!(
+            (peak - expected).abs() < 0.15,
+            "source_laws {hold} controls: {peak} m (expected {expected})"
+        );
+        assert!(s.grounded && s.riding_yoshi);
+    }
+
+    // Walking off a ledge (without jumping) can still trigger closed-form flutter midair.
+    let mut s = State::new(&c, 0);
+    s.step(&c, &[0., 0., 0., 0., 1.]);
+    assert!(s.riding_yoshi);
+    s.position = Vec3::new(0.0, 12.0, 0.0);
+    s.velocity = Vec3::new(0.0, -3.0, 0.0);
+    s.grounded = false;
+    let mut saw_flutter = false;
+    let mut climbed = false;
+    for _ in 0..35 {
+        s.step(&c, &[0., 0., 1., 0., 0.]);
+        saw_flutter |= s.yoshi_flutter_left > 0.0;
+        climbed |= s.velocity.y > 4.0;
+    }
+    assert!(saw_flutter && climbed, "expected ledge-fall flutter lift");
+}
+
+#[test]
+fn source_laws_caps_yoshi_combo_at_two_jumps_never_triple() {
+    let mut level = serde_json::to_value(course().level).unwrap();
+    level["yoshi"]["source_laws"] = json!(true);
+    let c = CompiledLevel::new(serde_json::from_value(level).unwrap(), "").unwrap();
+    let mut s = State::new(&c, 0);
+    s.step(&c, &[0., 0., 0., 0., 1.]);
+    assert!(s.riding_yoshi);
+    for _ in 0..4 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(s.grounded);
+    let mut peaks = Vec::new();
+    for _ in 0..3 {
+        let start_y = s.position.y;
+        let mut peak = 0.0_f32;
+        s.step(&c, &[0., 0., 1., 0., 0.]);
+        for _ in 0..60 {
+            s.step(&c, &[0.; 5]);
+            peak = peak.max(s.position.y - start_y);
+            if s.grounded {
+                break;
+            }
+        }
+        peaks.push(peak);
+    }
+    // Single jump (22 u/f) < double jump (26 u/f), and third jump wraps back to single (never triple).
+    assert!(
+        peaks[1] > peaks[0] + 0.35,
+        "double jump should exceed single: {peaks:?}"
+    );
+    assert!(
+        (peaks[2] - peaks[0]).abs() < 0.05,
+        "third jump must wrap to single (2-jump cap): {peaks:?}"
+    );
+}
+
+#[test]
+fn source_laws_applies_yoshi_walk_speed_and_dash_pepper_1_8x() {
+    use mario_rl::avatar::PowerUp;
+    let mut level = serde_json::to_value(course().level).unwrap();
+    level["yoshi"]["source_laws"] = json!(true);
+    level["platforms"][0]["size"] = json!([200, 1, 200]);
+    level["enemies"] = json!([]);
+    let c = CompiledLevel::new(serde_json::from_value(level).unwrap(), "").unwrap();
+    let mut s = State::new(&c, 0);
+    s.step(&c, &[0., 0., 0., 0., 1.]);
+    assert!(s.riding_yoshi);
+    for _ in 0..4 {
+        s.step(&c, &[0.; 5]);
+    }
+    for _ in 0..45 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let yoshi_speed = s.velocity.x;
+    assert!(
+        (yoshi_speed - 10.8).abs() < 0.2,
+        "expected MarioConstTable[2] 10.8 m/s walk speed, got {yoshi_speed}"
+    );
+    // Activate Dash Pepper -> 1.8 * 10.8 = 19.44 m/s.
+    s.avatar.power = PowerUp::Dash;
+    s.avatar.seconds_left = 10.0;
+    for _ in 0..45 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let dash_speed = s.velocity.x;
+    assert!(
+        (dash_speed - 19.44).abs() < 0.35,
+        "expected Dash Pepper 19.44 m/s (1.8x), got {dash_speed}"
+    );
+}
+
+#[test]
+fn source_laws_midair_dismount_launches_mario_up_15_6_and_forward_2_1() {
+    let mut level = serde_json::to_value(course().level).unwrap();
+    level["yoshi"]["source_laws"] = json!(true);
+    let c = CompiledLevel::new(serde_json::from_value(level).unwrap(), "").unwrap();
+    let mut s = State::new(&c, 0);
+    s.step(&c, &[0., 0., 0., 0., 1.]);
+    assert!(s.riding_yoshi);
+    s.position = Vec3::new(0.0, 5.0, 0.0);
+    s.velocity = Vec3::ZERO;
+    s.facing = Vec3::X;
+    s.grounded = false;
+    // Crouch + jump midair -> dismount boost (26 u/f = 15.6 m/s up, 3.5 u/f = 2.1 m/s lateral).
+    s.step(&c, &[0., 0., 1., 1., 0.]);
+    assert!(!s.riding_yoshi);
+    assert!(
+        s.velocity.y > 14.0 && s.velocity.x > 1.8,
+        "expected midair dismount boost (~15.6 up, ~2.1 fwd), got {}",
+        s.velocity
+    );
+}
+
+#[test]
 fn follow_camera_stays_on_the_player_side_of_a_moving_gate() {
     let c = target_course(true, false);
     let mut s = State::new(&c, 0);

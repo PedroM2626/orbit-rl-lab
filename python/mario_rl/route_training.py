@@ -160,11 +160,15 @@ class RouteStarts:
         cpu = self.env.cpu_mirror()
         saved = json.loads(Path(route).read_text(encoding="utf-8"))
         older = [part.get("played_on") for part in saved.get("parts", [saved])]
+        lead_libs = [part.get("lead_library") for part in saved.get("parts", [saved])]
         self.led = 0
         for number, (seed, controls, first, last, start) in enumerate(parts):
             cpu.reset(seed=seed)
-            lead = older[number] and BatchEnv(Path(route).parent / older[number], variant=self.env.variant, num_envs=1,
-                                              library=self.env.library)
+            lead_level = Path(route).parent / older[number] if older[number] else self.env.level
+            lead = (older[number] or lead_libs[number]) and BatchEnv(
+                lead_level, variant=self.env.variant, num_envs=1,
+                library=lead_libs[number] or self.env.library,
+            )
             if lead:
                 lead.reset(seed=seed)
                 spawn = cpu.state(0)

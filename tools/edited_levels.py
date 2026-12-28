@@ -375,12 +375,56 @@ def stage_data(editor, saved):
         yield json.loads((folder / "level.json").read_text(encoding="utf-8")), folder
 
 
-def convert(levels, name, editor=None):
-    """Imports the saved stage `name` (game/file.json) into levels/edited/; returns its path there and what to know."""
+def apply_player_physics(level, summary):
+    """Apply aggregate gravityScale/jumpScale/runScale from stage-data.js onto Orbit's player_physics."""
+    if not summary or not isinstance(summary, dict):
+        return []
+    notes = []
+    pp = dict(level.get("player_physics") or {})
+    grav = summary.get("gravityScale")
+    jump = summary.get("jumpScale")
+    run = summary.get("runScale")
+
+    if isinstance(grav, (int, float)) and grav > 0 and grav != 1:
+        pp["air_gravity_scale"] = round(float(pp.get("air_gravity_scale", 1.0)) * float(grav), 4)
+        pp["long_jump_gravity_scale"] = round(float(pp.get("long_jump_gravity_scale", 1.0)) * float(grav), 4)
+        for key in ("stationary_jump_response", "running_jump_response", "double_jump_response", "air_spin_response", "jump_response", "air_jump_response", "side_flip_response", "backflip_response"):
+            resp = pp.get(key)
+            if isinstance(resp, dict):
+                resp = dict(resp)
+                if isinstance(resp.get("gravity_scale"), (int, float)):
+                    resp["gravity_scale"] = round(float(resp["gravity_scale"]) * float(grav), 4)
+                elif isinstance(resp.get("vertical"), dict) and isinstance(resp["vertical"].get("gravity_scale"), (int, float)):
+                    vert = dict(resp["vertical"])
+                    vert["gravity_scale"] = round(float(vert["gravity_scale"]) * float(grav), 4)
+                    resp["vertical"] = vert
+                pp[key] = resp
+        notes.append(f"gravityScale={grav} applied to player_physics")
+
+    if isinstance(jump, (int, float)) and jump > 0 and jump != 1:
+        speeds = pp.get("jump_speeds", [11.5, 13.0, 16.0])
+        if isinstance(speeds, list) and len(speeds) == 3:
+            pp["jump_speeds"] = [round(float(v) * float(jump), 4) for v in speeds]
+        if any(isinstance(pp.get(k), dict) for k in ("stationary_jump_response", "running_jump_response", "jump_response", "air_jump_response")):
+            notes.append(f"jumpScale={jump} applied to jump_speeds (measured jump response structs kept intact)")
+        else:
+            notes.append(f"jumpScale={jump} applied to jump_speeds")
+
+    if isinstance(run, (int, float)) and run > 0 and run != 1:
+        pp["run_speed"] = round(float(pp.get("run_speed", 10.0)) * float(run), 4)
+        notes.append(f"runScale={run} applied to run_speed")
+
+    if notes:
+        level["player_physics"] = pp
+    return notes
+
+
+def convert(levels, name, editor=None, *, project_path=None, destination=None):
+    """Imports the saved stage `name` (game/file.json) or an explicit `project_path` into levels/edited/."""
     editor = editor or editor_folder()
     if editor is None:
         raise ValueError("The level editor was not found: set MARIO_LEVEL_EDITOR to its folder")
-    saved = saved_file(editor, name)
+    saved = Path(project_path).resolve() if project_path is not None else saved_file(editor, name)
     with stage_data(editor, saved) as (data, folder):
         try:
             level = IMPORTERS[data["game"]](data, folder)
@@ -388,24 +432,79 @@ def convert(levels, name, editor=None):
             raise ValueError(f"{data['base']} cannot be imported: {type(error).__name__} {error}") from error
     stem = f"{data['game']}_{re.sub(r'[^a-z0-9]+', '_', saved.stem.lower()).strip('_')}"
     level.update(id=f"edited_{stem}", name=data["name"])
-    notes = [*data["notes"]]
+    notes = [*data["notes"], *apply_player_physics(level, data.get("playerPhysics"))]
     if left := not_simulated(data, level):
         notes.append("not simulated here: " + ", ".join(left))
     if not any(c["kind"] in ("star", "grand_star", "finish") for c in level.get("collectibles", [])):
         notes.append("it has no star to end at: add one in the level editor to join it")
-    level["edited"] = {"base": data["base"], "changes": data["changes"], "notes": notes}
+    level["edited"] = {"base": data["base"], "changes": data["changes"], "notes": notes,
+                       **({"playerPhysics": data["playerPhysics"]} if data.get("playerPhysics") else {})}
     from join_stages import write
-    destination = Path(levels).resolve() / "edited" / f"{stem}_original.json"
-    write(level, destination)
-    return destination.relative_to(Path(levels).resolve()).as_posix(), notes
+    target = Path(destination).resolve() if destination is not None else Path(levels).resolve() / "edited" / f"{stem}_original.json"
+    write(level, target)
+    return target.relative_to(Path(levels).resolve()).as_posix(), notes
+
+
+def import_batch(levels, manifest_or_dir, editor=None):
+    """Imports an mle-rl-batch manifest (from mario-level-editor's batch.js) into levels/edited/<batch>/."""
+    editor = editor or editor_folder()
+    if editor is None:
+        raise ValueError("The level editor was not found: set MARIO_LEVEL_EDITOR to its folder")
+    target = Path(manifest_or_dir).resolve()
+    manifest_path = target / "manifest.json" if target.is_dir() else target
+    if not manifest_path.is_file():
+        raise ValueError(f"Batch manifest not found: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("format") != "mle-rl-batch":
+        raise ValueError(f"Not an mle-rl-batch manifest: {manifest_path}")
+
+    batch_root = manifest_path.parent
+    batch_name = re.sub(r"[^a-z0-9_-]+", "_", batch_root.name.lower()).strip("_") or "batch"
+    out_dir = Path(levels).resolve() / "edited" / batch_name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    imported, failed = [], []
+    for variant in manifest.get("variants", []):
+        vid = variant.get("id", "variant")
+        proj = batch_root / variant["projectFile"]
+        dest = out_dir / f"{vid}_original.json"
+        try:
+            rel, notes = convert(levels, f"{manifest.get('game', 'galaxy')}/{vid}.json", editor=editor, project_path=proj, destination=dest)
+            imported.append({"id": vid, "level": rel, "params": variant.get("params", {}), "notes": notes})
+        except (ValueError, OSError, KeyError) as error:
+            failed.append({"id": vid, "error": str(error)})
+
+    out_manifest = {
+        "format": "orbit-edited-batch",
+        "version": 1,
+        "source_manifest": str(manifest_path),
+        "game": manifest.get("game"),
+        "base": manifest.get("base"),
+        "kind": manifest.get("kind"),
+        "count": len(imported),
+        "variants": imported,
+        "failed": failed,
+    }
+    (out_dir / "manifest.json").write_text(json.dumps(out_manifest, indent=2), encoding="utf-8")
+    return out_manifest
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("stages", nargs="*", metavar="GAME/FILE.json", help="stages saved by the level editor")
     parser.add_argument("--list", action="store_true", help="show the saved stages")
+    parser.add_argument("--batch", metavar="PATH", help="import an mle-rl-batch manifest.json or folder")
     parser.add_argument("--levels", type=Path, default=ROOT / "levels")
     args = parser.parse_args()
+    if args.batch:
+        try:
+            result = import_batch(args.levels, args.batch)
+            print(f"Imported {result['count']} variant(s) ({len(result['failed'])} failed) -> {args.levels / 'edited'}")
+            for err in result["failed"]:
+                print(f"  FAILED {err['id']}: {err['error']}", file=sys.stderr)
+            return 1 if result["failed"] and not result["count"] else 0
+        except ValueError as error:
+            print(str(error), file=sys.stderr)
+            return 1
     if args.list or not args.stages:
         for item in listing(editor_folder()):
             print(f"{item['file']}  {item['name']}")

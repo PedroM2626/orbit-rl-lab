@@ -195,6 +195,7 @@ class GpuReverseCurriculum:
         seed: int = 0,
         standing: int = 0,
         rehearsal_prob: float = 0.0,
+        replay_prob: float = 0.0,
         verify_finish: bool = False,
         cpu_replay: bool = False,
     ):
@@ -230,8 +231,12 @@ class GpuReverseCurriculum:
         self.standing = int(standing)
         if not 0 <= rehearsal_prob < 1:
             raise ValueError("rehearsal_prob must be in [0, 1)")
+        if not 0 <= replay_prob < 1:
+            raise ValueError("replay_prob must be in [0, 1)")
         self.rehearsal_prob = rehearsal_prob
+        self.replay_prob = float(replay_prob)
         self.rehearsal_restores = 0
+        self.replay_restores = 0
         self.winless_episodes = 0
         self.verify_finish = verify_finish
 
@@ -396,7 +401,12 @@ class GpuReverseCurriculum:
                    and len(self._win_window) == self.window_size and not any(self._win_window))
         for idx in done_ids:
             if self.rng.random() < self.reset_prob:
-                if stalled and self.rng.random() < self.rehearsal_prob:
+                if self.replay_prob > 0 and self.stage < len(self.anchors) - 1 and self.rng.random() < self.replay_prob:
+                    # Continuous replay over all already-mastered anchors prevents
+                    # catastrophic forgetting across mega-stage boundaries.
+                    anchor_i = self.rng.randint(self.stage + 1, len(self.anchors) - 1)
+                    self.replay_restores += 1
+                elif stalled and self.rng.random() < self.rehearsal_prob:
                     anchor_i = self.rng.randint(self.stage + 1, hi)
                     self.rehearsal_restores += 1
                 else:
@@ -439,6 +449,7 @@ class GpuReverseCurriculum:
         return {
             "curriculum_stage": self.stage,
             "curriculum_rehearsals": self.rehearsal_restores,
+            "curriculum_replays": self.replay_restores,
             "curriculum_winless_episodes": self.winless_episodes,
             "curriculum_stages": len(self.anchors),
             "curriculum_anchor_step": self.anchor_steps[self.stage] if self.anchor_steps else 0,

@@ -88,6 +88,140 @@ Limits: one training per course and one network from it, the current one when th
 repeated whole because Dolphin itself crashed; the 13 runs it had finished playing gave 11 stars. Of the eight falls, two on Twisty Trials came with no control, from a second before he left the floor,
 in which the game and the simulator parted by more than 12 cm, so they look like the network's own mistakes. On the ridge of a prism the simulator still lets him stand where the game slides him off.
 
+## Contact refinement on CPU, 21 December 2026
+
+The second pass compares against the first fitted profiles below. It
+reuses the same validation traces to compare contact settings. An extra
+complete traversal per course checks the direction of the change. These
+are overlapping windows from recordings, with no rollouts by a new agent.
+The error is the distance in metres after one second of simulated motion.
+
+| Course | Mean before → after | P90 before → after | Extra traversal mean |
+|---|---:|---:|---:|
+| [Twisty](../benchmarks/physics_20261221/contacts/twisty.json) | 2.136 → 2.126 | 4.636 → 4.611 | 1.436 → 1.435 |
+| [Sweet Sweet](../benchmarks/physics_20261221/contacts/sweet-sweet.json) | 2.775 → 2.765 | 7.291 → 7.261 | 0.582 → 0.579 |
+| [Center](../benchmarks/physics_20261221/contacts/center.json) | 1.350 → 1.341 | 3.714 → 3.683 | 1.258 → 1.248 |
+
+Twisty and Center remove the velocity component normal to the floor
+before recovering running speed. The [124 descending prism windows](../benchmarks/physics_20261221/contacts/prisms.json)
+improved from 0.538 to 0.530 m after five controls. This still exceeds
+the original 0.490 m. Additional downhill drift on steep faces raised
+the P90 on the extra traversal and remains disabled. Sweet Sweet checks
+for a walkable edge up to 8 cm to either side or fore and aft when the
+centre misses during descent. Its one-second fall error decreased from
+3.865 to 3.836 m. The profile leaves the fall speed limit unchanged.
+
+Use the contact reports with the exporter described below and a library
+built with the new GalaxyFoot fields. To repeat the CPU comparison,
+run `tools/check_contact_profile.py PROBE LEVEL PRIOR_REPORT TRACES...`
+with `--tangent-speed` for Twisty or Center, or `--landing-reach 0.08`
+for Sweet Sweet. Use the prior report outside the contacts folder.
+The optional profiles leave the base levels and saved weights unchanged.
+
+### Center timeout on the derived level
+
+The previously queued run stopped during anchor verification before
+any policy update. With the derived reward settings, the single-environment
+CPU replay also truncated at control 2,887 of 7,802 with `idle_steps=900`.
+Changing only that cutoff in a temporary level copy gave a truncation at
+2,902 with 915 and a native finish at 7,802 with 916. This threshold
+is specific to the recorded route and reward settings. The original
+single-environment CPU/GPU comparison used the retail level. The derived
+GPU batch has not been rechecked with the higher limit.
+
+## Offline physics calibration, 21 December 2026
+
+These measurements replay recorded emulator controls on CPU. Each window
+starts from the measured pose, then advances freely. Windows start every
+three controls and overlap. Fitting and validation use different trace
+files. Some share starting delays, policies or sections of the same path.
+The table gives position errors in metres after 30 controls (one second).
+No policy weights or default levels changed.
+
+| Course | Fit / check traces | Check windows | Mean before → after | P90 before → after |
+|---|---:|---:|---:|---:|
+| [Twisty](../benchmarks/physics_20261221/twisty.json) | 16 / 16 | 1,605 | 2.27 → 2.14 | 5.01 → 4.64 |
+| [Sweet Sweet](../benchmarks/physics_20261221/sweet-sweet.json) | 8 / 8 | 1,196 | 2.97 → 2.77 | 7.54 → 7.29 |
+| [Center before Bowser](../benchmarks/physics_20261221/center.json) | 1 / 2 | 5,653 | 1.43 → 1.35 | 3.87 → 3.71 |
+
+The Wii profiles adjust mechanism phase and movement together. Each also
+improved mean and P90 error at 1, 5 and 15 controls. Twisty still has
+regressions on jumps and supported descents. On [prism windows](../benchmarks/physics_20261221/prisms.json)
+the five-control error fell from 0.45 to 0.16 m after loss of support
+and from 0.51 to 0.33 m after abrupt stops, but increased from 0.49 to
+0.54 m while descending on a surface. Sweet Sweet's one-second fall
+error increased from 3.83 to 3.86 m.
+
+The DS diagnostic now follows recorded Y presses and excludes frozen
+clock intervals. On [two DS traces](../benchmarks/physics_20261221/ttc-run.json)
+with 940 run controls, reproducing those presses reduced the mean error
+from 1.11 to 1.01 m over 5,193 windows. This change affects the offline
+probe only. Moving the [clock](../benchmarks/physics_20261221/ttc.json)
+by two controls worsened validation. Adjusting the [upper hand](../benchmarks/physics_20261221/ttc-hand.json)
+did not improve the fit. The DS level retains its existing timing.
+
+To reconstruct a private Wii profile, supply the matching original
+level and a fresh output folder. The exporter checks the level hash and
+rejects changes that increase the mean or P90 at one second or fail to
+lower the combined score. Set `MARIO_RL_TRANSFER_PROFILE` to the output
+folder in the evaluation process. Use a library built with
+`turn_on_long_jump` support for Sweet Sweet. The profile changes the
+simulator mirror and leaves any running training process untouched.
+
+```sh
+python tools/export_transfer_profile.py benchmarks/physics_20261221/twisty.json local_assets/calibrated_levels/twisty_retail.json runs/retail/twisty-eval
+```
+
+## Final Sweet Sweet network and transfer checks, 21 December 2026
+
+The [measurements](../benchmarks/transfer_20261221.json) cover the final
+checkpoint of `sim-sweet-g` at update 800. Every Dolphin start used the
+original checkpoint and its training physics. Neither mode completed the
+course. The best reductions in straight-line distance to the goal were
+93.77 m for greedy selection and 14.64 m for sampling with seed 7.
+
+| Evaluation from spawn | Greedy | Sampled |
+|---|---:|---:|
+| Trainer's final evaluation | 0/16 | 15/16 |
+| CPU with simulated camera and eight directions | 49/64 | 56/64 |
+| Same camera test with spin speed tolerance | 49/64 | 56/64 |
+| Same test with optional turn at long jump | 46/64 | 58/64 |
+| Dolphin, eight matched delays | 0/8 | 0/8 |
+
+`tools/evaluate_camera_transfer.py CHECKPOINT TRAINING_LEVEL scenario_1`
+uses the level copy next to the checkpoint, including phase randomization.
+Pass the level path explicitly. The evaluator rotates the stick into an
+initially random camera frame, rounds to eight directions, carries the
+residual and varies yaw by a Gaussian increment each decision. It checks
+the simulator's success flag. The trainer's evaluation uses a different
+input distribution. The scores are not interchangeable.
+
+`tools/check_launch_transfer.py RETAIL_LEVEL scenario_1 TRACES...` replays
+the delivered controls from spawn on the calibrated level. Enabling
+`player_physics.ground_response.turn.swing.turn_on_long_jump` continues
+the preceding stick for one 60 Hz turn at takeoff. The following errors
+use the emulator's launch and landing times. The camera tests above used
+the same weights throughout. The optional setting is off by default.
+
+| Opening jump in Dolphin | Heading error | Position error after 15 controls | Position error at landing |
+|---|---:|---:|---:|
+| Final checkpoint, 8 starts | 14.51° → 7.80° | 1.01 → 0.40 m | 3.34 → 2.29 m |
+| Earlier checkpoint, 8 starts | 8.27° → 4.60° | 0.88 → 0.60 m | 2.17 → 1.80 m |
+
+Only four earlier starts landed. Repeated starts can share the same
+opening controls. The tests describe this jump and cannot establish a
+general improvement across courses.
+
+`tools/check_prism_transfer.py PROBE TWISTY_LEVEL TRACES...` uses the
+`probe_dynamics` example on 32 existing Twisty traces. It groups windows
+near rotating meshes by observed motion. Windows can overlap and do not
+identify the exact collision face. Disabling both ledge reach and coast
+reduced mean five-control position error on 37 abrupt horizontal stops
+from 0.49 to 0.30 m. On 21 losses of support, the first horizontal
+velocity error increased from 0.23 to 4.43 m/s. On 361 descending
+grounded windows the position error increased from 0.71 to 0.74 m.
+Both settings remain unchanged.
+
 ## Physics and controller checks, 20 December 2026
 
 The [calibration report](../benchmarks/transfer_physics_20261220.json)
@@ -361,8 +495,27 @@ GPU replay would only have had starting points in the first 40% of the
 course. `--explore-cpu-replay` now replays the route on the host side of
 the same library and uploads each starting point to the GPU. The Center
 run resumed from the update-4,869 weights with this option. Its first
-starting point is at control 7,177. The swing split itself is not fixed
-yet.
+starting point is at control 7,177. After 6,000 updates, the curriculum
+had reached control 5,188 and recorded no win in 29,911 spawn episodes.
+
+The spin speed cap now tolerates rounding after a projection on a slope.
+Crossing the cap by one floating-point increment used to skip steering.
+The old 8,388-control sequence falls on both backends at control 936
+under this change. It cannot test the original split directly.
+
+A fresh search with seed 0, 512 environments and a 160,000-cell limit
+found a 7,802-control route to the entrance after 10,743,562 transitions.
+The CPU and GPU positions agreed at every control. Both reported success.
+The local feedback controller trained on that route also finished on CPU.
+It died in Dolphin after 319 and 290 decisions at delays 0 and 21.
+These runs used the spin fix with the optional launch turn disabled.
+The [report](../benchmarks/transfer_20261221.json) includes the route
+and library fingerprints. The local route is `runs/retail/center27_explore.json`.
+
+The DS simulator replay also succeeded on both backends in 2,664 controls.
+The separate final `sim-ttc-d` network with contact recovery timed out in
+DeSmuME at 4,000 decisions in all three starts (delays 0, 1, 8). Its
+training evaluation had zero wins from spawn in both selection modes.
 
 ### Walk speed from the decompilation, 21 December 2026
 

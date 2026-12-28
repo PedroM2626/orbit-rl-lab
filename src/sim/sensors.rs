@@ -425,9 +425,9 @@ impl State {
                 test(shape, local, ray, place)
             });
         });
-        if self.cloud_form {
+        if delta.dot(self.up) <= 0.0 {
             for cloud in &self.cloud_platforms {
-                if !cloud.cloud_solid() {
+                if !cloud.cloud_solid() || (!self.cloud_form && cloud.source.is_none()) {
                     continue;
                 }
                 test(

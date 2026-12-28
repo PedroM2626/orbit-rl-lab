@@ -639,7 +639,9 @@ him straight up burning, as in `lava_boost`'s Galaxy reaction. `fire` needs `gal
 is read at his feet and at a point `centre` above them. If the two differ, the one nearer to the
 last gravity counts, so he enters a new field only when both points are in it. A turn of
 `turn_degrees` or more in one frame takes his rise and fall away and half of his level speed. For the next
-`turn_frames` that gravity stays, he barely falls and the stick does nothing in the air. Use
+`turn_frames` that gravity stays, he barely falls and the stick does nothing in the air. With
+`head_pivot` (off by default), the 80 cm `mHeadVec` pivot push (`MarioActorGravity.cpp:339-348`)
+displaces him along the new gravity while above 1.6 m. Use
 it in levels where gravity changes direction suddenly.
 
 `galaxy_foot.stance` is optional; `{}` takes the game's constants. Three rays,
@@ -677,8 +679,10 @@ on a tilted floor; other directions keep their level heading. It replaces
 With `galaxy_air.frame_law` a ground pound never starts from a long jump without a spin,
 nor less than 1 m above a floor. With `galaxy_moves.pound_fall_frame` it falls at up to
 99 m/s, past `terminal_speed`, and ends in a landing that holds him still on any slope: the
-jump button frees him after 5 frames, the stick after 15 (45 when the pound began in a
-spin, `pound_spin_fall_frame`). If the floor vanishes meanwhile, the pound goes on.
+jump button frees him after 5 frames (launching at double-jump height `26.0 u/f = 15.6 m/s`
+when `galaxy_moves.pound_jump_double` is set, matching Petari `MarioJump.cpp:1776-1785`), the
+stick after 15 (45 when the pound began in a spin, `pound_spin_fall_frame`). If the floor vanishes
+meanwhile, the pound goes on.
 With `frame_law` a backflip also faces ahead and obeys the air control, and
 `galaxy_moves.backflip_decay` no longer applies. With `galaxy_walk.turn` too, a stick
 pulled back within `near_floor` of a floor makes him land slipping, for up to
@@ -702,6 +706,21 @@ down the slope it takes the slide along. Facing up with the stick downhill it is
 first jump without the spin in the air. Any other one leaves at `weak_jump` with
 `weak_run` of his run, without the spin, and crouching does not change it. `weak_slide` (0 by default, 1 in the game)
 adds the slide he already has down the slope, less the part that presses him into the floor.
+`stops_walk` (off by default) zeroes `mWalkSpeed` and `mTargetWalkSpeedIndex` on every sliding
+frame (`MarioMove.cpp:23-28`). `world_pad_down` (off by default) tests downhill running with
+horizontal `worldPadDir` and `mFrontVec` (`MarioSlip.cpp:146-152`).
+
+`galaxy_foot.hang` (off by default) enables Super Mario Galaxy 1/2 front-, back-, and side-wall
+ledge hang with moving-wall tracking (`MarioHang.cpp`, `SB4E01 0x803ecb50..0x803ed650`): grab while
+falling against a ledge (`1.5 m` grab reach, `2.25 m` ground height), normal climb (`18`-frame wait,
+`3.6 m/s`), fast A-press slip-up (`5`-frame windup → `7.2 m/s` up + `3.0 m/s` forward), back-stick
+`-1.0 m` drop, and `120`-frame cooldown.
+
+`player_physics.galaxy_powers` (off by default) enables Petari/SB4E01 Bee Mario (`3.0 m/s` rise,
+`2.0 s` meter, `4.8 m/s` air cap, `-3.0 m/s` glide), Boo Mario (`6.0 m/s` float, `90`-frame spin
+vanish), Fire Mario (`18.0 m/s` bouncing `FireMarioBall` with `0.9` restitution, max `2` active,
+`20.0 s`), Spring Mario (`13.2 m/s` auto-hop, `36.0 m/s` super jump, `6.0 m/s` cap), Ice Mario
+(`20.0 s`, water-freeze skating inertia), and Rainbow Mario (`20.0 s`, `1.5×` speed).
 
 `player_physics.galaxy_luigi` is optional; `{}` takes the constants of Galaxy 1.
 It turns the measured laws of Mario into Luigi's when the avatar is Luigi. He
@@ -1081,7 +1100,7 @@ A Galaxy collectible with `kind: "cloud_flower"` grants the configured number of
 
 An airborne spin press creates one stationary cloud aligned to local gravity, consumes one charge and stops vertical velocity. Holding spin does not repeatedly create platforms. Only Cloud Mario can stand on their upper surfaces; they expire after `lifetime`. Damage or water removes the transformation, and checkpoint respawn clears its platforms. Recollecting the flower refills charges. `respawn_steps: 0` (the default) makes it a one-time item; positive values are supported only for directly placed Cloud Flowers. The nearby collectible type is 0.6, distinct from stars; the 64-float vector has no charge counter, so use `StateFeatures(include_cloud=True)` or pixels for power-up experiments.
 
-Three charges, airborne spins, temporary clouds and damage or water cancellation follow the Nintendo manual. `measured_spawn` enables a timed appearance and support window. `fade_seconds` sets the final shrink interval, `stationary_jump` gives the power-up its own stationary launch and rise, and `fall_gravity_scale` overrides gravity during descent. The optional Twisty import settings populate these fields from measurements. [Nintendo manual](https://m1.nintendo.net/docvc/RVL/USA/SB4E/SB4E_E.pdf). [Twisty measurements](IMPORT_GALAXY.md#cloud-flower-and-electric-rails).
+Three charges, airborne spins, temporary clouds and damage or water cancellation follow the Nintendo manual. `measured_spawn` enables a timed appearance and support window. `fade_seconds` sets the final shrink interval, `stationary_jump` gives the power-up its own stationary launch and rise, `fall_gravity_scale` overrides gravity during descent, and `source_laws` (off by default) enables the full Ghidra-decompiled SMG2 (`SB4E01`) Cloud Mario and `SpinCloudBlock` state machine (`24.0` u/f single jump, `0.5×` descent gravity, `79`-frame multi-spin cooldown, `16`-cloud pool, `1.6 m` rise, `301`-frame wait, `61`-frame cosine disperse, `SpringValue` landing bounce, enemy-overlap destruction, and optional horizontal `cloud.wind` drift). The optional Twisty import settings populate these fields from measurements. [Nintendo manual](https://m1.nintendo.net/docvc/RVL/USA/SB4E/SB4E_E.pdf). [Twisty measurements](IMPORT_GALAXY.md#cloud-flower-and-electric-rails).
 
 `hazards` accepts `kind: "electric_rail"` with `electric_rail: {"path": [[x,y,z],...], "posts": [[x,y,z],...], "layers": 1, "radius": 0.3}`. Paths and posts use world coordinates. Each wire layer is one metre above the preceding one, following current local gravity. An optional `up` fixes an explicit upward axis; alternatively, `gravity_origin: [x,y,z]` samples the initial native gravity at that world point and freezes the resulting axis. Specifying both is rejected. Post layers keep their initial placements, including when the wire layers follow changing gravity. Wires damage unless the player is grounded and crouching; posts have a separate 0.35 m sensor and still damage while crouching. A `sleep_signal` gates the actor; `electric_rail.disable_signal` permanently disables it after that stage bit turns on.
 
@@ -1133,7 +1152,11 @@ effects are visual work, not another source contact-damage mechanism.
   `yoshi_egg` collectible. Spin mounts, held jump flutters once per jump,
   crouch+jump dismounts and damage removes the mount. `measured_flutter` enables
   the Twisty vertical response. `measured_tongue` times the untargeted mounted
-  action and exposes `yoshi_tongue_phase`. Optional `panic` uses its `speed`
+  action and exposes `yoshi_tongue_phase`. `source_laws` (off by default) enables
+  the Ghidra-decompiled SMG2 (`SB4E01`) laws: closed-form 60 Hz flutter (`0x803b12b0`),
+  `MarioConstTable[2]` `10.8 m/s` walk speed, Dash Pepper `1.8×` (`19.44 m/s`, `0.9`
+  inertia), 2-jump combo cap (`13.2 / 15.6 m/s`), and midair dismount jump (`15.6 m/s`
+  up, `2.1 m/s` lateral). Optional `panic` uses its `speed`
   and `seconds` for the reference escape and return to the egg after damage.
 - `launchers`: `id`, `position`, `radius`, sampled `path`, `flight_seconds`,
   `charge_seconds`, `uniform_parameter` and variant masks. Spin binds the player

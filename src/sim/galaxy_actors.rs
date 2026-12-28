@@ -189,6 +189,7 @@ impl State {
     }
 
     /// One frame of every enemy, then what they and he do to each other.
+    #[inline(never)]
     pub(super) fn step_galaxy_actors(&mut self, c: &CompiledLevel, jump_held: bool) {
         self.blow_presses(c);
         for k in 0..self.galaxy_actors.len() {

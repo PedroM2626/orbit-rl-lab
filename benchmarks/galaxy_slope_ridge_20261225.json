@@ -1,0 +1,38 @@
+{
+  "benchmark": "galaxy_slope_ridge_and_roof_calibration",
+  "date": "2026-12-25",
+  "sources": [
+    "Petari SMG1 MarioMove.cpp:23-28 (mMovementStates._23 -> mTargetWalkSpeedIndex=0, mWalkSpeed=0.0f)",
+    "Petari SMG1 MarioCollision.cpp:354-366 (calcDistToCeil non-press below-feet ignore)",
+    "SB4E01 Ghidra 0x8038ffc0 (calcDistToCeil__5MarioFb)"
+  ],
+  "trace": "runs/retail/petari-live/twisty-tw27-f5/w2/d654_n0.0_s0.jsonl",
+  "level": "local_assets/petari_train/twisty/twisty_retail.json",
+  "variant": "spinning_spinning",
+  "slide_exit_window_i1272": {
+    "before_stops_walk_false": {
+      "pos_err_m": 0.259,
+      "vel_err_mps": [-0.53, -3.50, -5.61]
+    },
+    "after_stops_walk_true": {
+      "pos_err_m": 0.105,
+      "vel_err_mps": [-1.71, -0.15, 1.34]
+    },
+    "pos_err_reduction_pct": 59.5
+  },
+  "full_trace_d654_stride5": {
+    "before_stops_walk_false": {
+      "1s": {"median_m": 0.0206, "p90_m": 0.0673, "mean_m": 0.0279, "max_m": 0.350},
+      "5s": {"median_m": 0.0356, "p90_m": 0.2677, "mean_m": 0.1020, "max_m": 2.579},
+      "15s": {"median_m": 0.0883, "p90_m": 0.9880, "mean_m": 0.3334, "max_m": 8.322},
+      "30s": {"median_m": 0.2352, "p90_m": 2.1924, "mean_m": 0.7876, "max_m": 18.803}
+    },
+    "after_stops_walk_true": {
+      "1s": {"median_m": 0.0206, "p90_m": 0.0673, "mean_m": 0.0281, "max_m": 0.350},
+      "5s": {"median_m": 0.0356, "p90_m": 0.2639, "mean_m": 0.1052, "max_m": 2.579},
+      "15s": {"median_m": 0.0883, "p90_m": 0.9893, "mean_m": 0.3456, "max_m": 8.309},
+      "30s": {"median_m": 0.2352, "p90_m": 2.5571, "mean_m": 0.8272, "max_m": 18.515}
+    }
+  },
+  "diagnosis": "GalaxySlope::stops_walk faithfully ports MarioMove.cpp:23-28 and cuts the slide-exit velocity/position spike by 59.5% (0.259 m -> 0.105 m at i=1272). On full d654, however, the simulator briefly enters a false slide on i=1268..1271 while Dolphin is still running downhill (8.60..8.99 m/s -> 7.80 m/s), so zeroing mWalkSpeed during false slides slightly increases 30s p90 (2.19 m -> 2.56 m). Kept strictly opt-in (stops_walk: false by default) until slide-entry hysteresis on rotating prisms is further tightened."
+}

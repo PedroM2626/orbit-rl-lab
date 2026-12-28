@@ -3,7 +3,7 @@
 // lighting, shadows, particles, trail and sensor overlays. Nothing here changes
 // level data or simulation state; it only decides how a frame is drawn.
 import * as THREE from './vendor/three.module.min.js';
-import { COLLISION_COLORS, STYLES, VIEW_MODES, materialKind, renderPlan, resolveStyle, resolveView } from './looks.mjs';
+import { COLLISION_COLORS, STYLES, VIEW_MODES, materialKind, renderPlan, resolveStyle, resolveTheme, resolveView } from './looks.mjs';
 
 const PACK_URL = '/visual_pack/';
 const HELPER_GROUPS = new Set(['gravity_fields', 'waypoints', 'switches']);
@@ -146,8 +146,9 @@ export class Look {
   constructor({ scene, renderer, camera, ambient, sun, fill }) {
     Object.assign(this, { scene, renderer, camera, ambient, sun, fill });
     this.style = STYLES.standard; this.view = VIEW_MODES.shaded; this.quality = 1;
+    this.themeId = 'auto'; this.activeTheme = 'day'; this.levelRef = null;
     this.pack = { installed: false }; this.manifest = null; this.textureSets = new Map(); this.cache = new Map();
-    this.skyTexture = null; this.environmentTexture = null; this.particles = null; this.waterNormal = null;
+    this.skyTexture = null; this.skyTextures = new Map(); this.environmentTexture = null; this.particles = null; this.waterNormal = null;
     this.defaults = { ambient: ambient.intensity, sun: sun.intensity, fill: fill.intensity, fog: scene.fog, exposure: renderer.toneMappingExposure };
     this.trail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd479, transparent: true, opacity: 0.85 }));
     this.trail.frustumCulled = false; this.trail.visible = false; this.trailPoints = []; scene.add(this.trail);
@@ -192,44 +193,99 @@ export class Look {
   setStyle(id) { this.style = resolveStyle(id); this.clearCache(); this.applyEnvironment(); }
   setView(id) { this.view = resolveView(id); this.clearCache(); }
   setQuality(value) { this.quality = value; }
+  setTheme(id, level = this.levelRef) {
+    this.themeId = id || 'auto';
+    this.levelRef = level || this.levelRef;
+    this.activeTheme = resolveTheme(this.themeId, this.levelRef);
+    this.applyEnvironment();
+  }
 
   applyEnvironment() {
     const { renderer, scene, style } = this;
     const plan = this.plan();
+    const theme = resolveTheme(this.themeId, this.levelRef);
+    this.activeTheme = theme;
     renderer.setPixelRatio(plan.pixelRatio);
     renderer.shadowMap.enabled = style.shadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.sun.castShadow = style.shadows;
     if (style.shadows) { this.sun.shadow.mapSize.set(plan.shadowMapSize, plan.shadowMapSize); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04; this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
     renderer.toneMapping = style.id === 'detailed' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-    renderer.toneMappingExposure = style.id === 'detailed' ? 1.05 : this.defaults.exposure;
+    renderer.toneMappingExposure = style.id === 'detailed' ? (theme === 'lava' ? 1.15 : theme === 'space' ? 1.12 : 1.05) : this.defaults.exposure;
     const detailed = style.id === 'detailed';
-    this.ambient.intensity = detailed ? 1.5 : this.defaults.ambient;
-    this.sun.intensity = detailed ? 3.2 : this.defaults.sun;
-    this.fill.intensity = detailed ? 0.9 : this.defaults.fill;
+    if (theme === 'lava') {
+      this.ambient.color.setHex(0xffc79e); this.ambient.groundColor.setHex(0x4a1608);
+      this.ambient.intensity = detailed ? 1.25 : 2.1;
+      this.sun.color.setHex(0xffd2a6); this.sun.intensity = detailed ? 2.6 : 2.9;
+      this.fill.color.setHex(0xff5e28); this.fill.intensity = detailed ? 1.6 : 1.3;
+    } else if (theme === 'space') {
+      this.ambient.color.setHex(0x9bc8ff); this.ambient.groundColor.setHex(0x131b35);
+      this.ambient.intensity = detailed ? 1.15 : 2.2;
+      this.sun.color.setHex(0xdde8ff); this.sun.intensity = detailed ? 2.5 : 2.9;
+      this.fill.color.setHex(0x6388ff); this.fill.intensity = detailed ? 1.2 : 1.4;
+    } else {
+      this.ambient.color.setHex(0xd6edff); this.ambient.groundColor.setHex(0x192e39);
+      this.ambient.intensity = detailed ? 1.5 : this.defaults.ambient;
+      this.sun.color.setHex(0xffedcd); this.sun.intensity = detailed ? 3.2 : this.defaults.sun;
+      this.fill.color.setHex(0x83b9ff); this.fill.intensity = detailed ? 0.9 : this.defaults.fill;
+    }
     scene.fog = style.fog ? this.defaults.fog : null;
-    if (style.sky === 'sky') this.applySky();
+    if (scene.fog) scene.fog.color.setHex(theme === 'lava' ? 0x220d08 : theme === 'space' ? 0x060b18 : 0x0b121c);
+    if (style.sky === 'sky' || (style.sky === 'gradient' && theme !== 'day')) this.applySky(theme);
     else {
       scene.background = null; scene.environment = null;
-      renderer.setClearColor(style.sky === 'plain' ? 0x0b121c : 0x09111e, style.sky === 'plain' ? 1 : 0);
+      renderer.setClearColor(style.sky === 'plain' ? 0x0b121c : (theme === 'lava' ? 0x160705 : theme === 'space' ? 0x040712 : 0x09111e), 1);
     }
     if (style.particles) this.ensureParticles(); else this.particles?.forEach(pool => pool.clear());
     for (const pool of this.particles || []) pool.points.visible = style.particles;
   }
 
-  applySky() {
+  applySky(theme = this.activeTheme) {
     const { scene, renderer } = this;
     const finish = texture => {
       texture.mapping = THREE.EquirectangularReflectionMapping; texture.colorSpace = THREE.SRGBColorSpace;
-      this.skyTexture = texture;
+      this.skyTextures.set(theme, texture);
+      if (theme === 'day') this.skyTexture = texture;
       const generator = new THREE.PMREMGenerator(renderer);
       this.environmentTexture?.dispose();
       this.environmentTexture = generator.fromEquirectangular(texture).texture; generator.dispose();
-      if (this.style.sky !== 'sky') return;
-      scene.background = texture; scene.environment = this.environmentTexture; scene.environmentIntensity = 0.7;
-      if (scene.fog) scene.fog.color.set(0xbcd9ee);
+      if (this.activeTheme !== theme) return;
+      scene.background = texture;
+      if (this.style.sky === 'sky') { scene.environment = this.environmentTexture; scene.environmentIntensity = theme === 'day' ? 0.7 : 0.85; }
+      if (scene.fog) scene.fog.color.setHex(theme === 'lava' ? 0x2a1009 : theme === 'space' ? 0x070d1e : 0xbcd9ee);
     };
-    if (this.skyTexture) return finish(this.skyTexture);
+    if (this.skyTextures.has(theme)) return finish(this.skyTextures.get(theme));
+    if (theme === 'space' || theme === 'lava') {
+      return finish(canvasTexture(512, (g, size) => {
+        const gradient = g.createLinearGradient(0, 0, 0, size);
+        if (theme === 'lava') {
+          gradient.addColorStop(0, '#070510'); gradient.addColorStop(0.32, '#1d0d1c');
+          gradient.addColorStop(0.54, '#4c160c'); gradient.addColorStop(0.66, '#a33210');
+          gradient.addColorStop(0.85, '#3b1008'); gradient.addColorStop(1, '#180502');
+        } else {
+          gradient.addColorStop(0, '#02040d'); gradient.addColorStop(0.45, '#071128');
+          gradient.addColorStop(0.65, '#0d1a3a'); gradient.addColorStop(1, '#04060f');
+        }
+        g.fillStyle = gradient; g.fillRect(0, 0, size, size);
+        const nebColors = theme === 'lava' ? ['rgba(255,95,30,.12)', 'rgba(190,40,90,.08)'] : ['rgba(65,135,255,.14)', 'rgba(145,70,240,.11)', 'rgba(50,210,230,.08)'];
+        for (let i = 0; i < 6; i++) {
+          const cx = ((i * 97 + 41) % size), cy = ((i * 73 + 53) % (size * 0.55));
+          const rad = 70 + (i % 3) * 45;
+          const rg = g.createRadialGradient(cx, cy, 4, cx, cy, rad);
+          rg.addColorStop(0, nebColors[i % nebColors.length]); rg.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = rg; g.fillRect(0, 0, size, size);
+        }
+        let seed = theme === 'lava' ? 1337 : 4242;
+        const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+        const starCount = theme === 'lava' ? 180 : 380;
+        for (let i = 0; i < starCount; i++) {
+          const x = rand() * size, y = rand() * (theme === 'lava' ? size * 0.52 : size);
+          const r = 0.5 + rand() * 1.4, a = 0.4 + rand() * 0.6;
+          g.fillStyle = i % 9 === 0 ? `rgba(180,220,255,${a})` : i % 13 === 0 ? `rgba(255,220,170,${a})` : `rgba(255,255,255,${a})`;
+          g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        }
+      }));
+    }
     if (this.packReady && this.manifest.sky?.day) {
       new THREE.TextureLoader().load(PACK_URL + this.manifest.sky.day, finish);
       scene.background = new THREE.Color(0x7fb4e6);
@@ -353,13 +409,16 @@ export class Look {
     });
     if (style.glow && !collision && ['collectibles', 'waypoints', 'launchers', 'refills', 'hearts'].includes(entry.group)) this.addGlow(node, entry);
   }
+  glowSprite(color = 0x70e8ff, radius = 4, opacity = 0.5) {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sprite('glow'), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity }));
+    sprite.scale.setScalar(radius); sprite.userData.glow = true; sprite.renderOrder = 25; sprite.raycast = () => {};
+    return sprite;
+  }
   addGlow(node, entry) {
     const radius = Math.max(0.35, entry.object.radius || 0.4) * 3.2;
     const colors = { red_coin: 0xff6b5e, purple_coin: 0xb88cf5, blue_coin: 0x58aaff, star: 0xffe27a, grand_star: 0xffe27a, waypoint: 0xb59cf5 };
     const kind = entry.group === 'waypoints' ? 'waypoint' : entry.object.kind;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sprite('glow'), color: colors[kind] || 0xffd978, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
-    sprite.scale.setScalar(radius); sprite.userData.glow = true; sprite.renderOrder = 25; sprite.raycast = () => {};
-    node.add(sprite);
+    node.add(this.glowSprite(colors[kind] || 0xffd978, radius, 0.55));
   }
   waterSurface(geometry) {
     const style = this.style;

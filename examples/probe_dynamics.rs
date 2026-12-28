@@ -25,6 +25,9 @@ struct Sample {
     /// Health in the game. Without it, hits that only the simulator gives add up along the route.
     #[serde(default)]
     health: Option<u32>,
+    /// DS Y button, independent of the five shared controls.
+    #[serde(default)]
+    ds_run: bool,
     /// Scripted motion in the game, such as a cutscene. Copies do not cross it.
     #[serde(default)]
     skip: bool,
@@ -110,6 +113,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect::<Result<_, _>>()?;
     let longest = *horizons.iter().max().ok_or("no horizon")?;
     let samples: Vec<Sample> = serde_json::from_reader(io::stdin().lock())?;
+    let running = if samples.iter().any(|s| s.ds_run) {
+        let mut alternate = Level::load(&args[1])?;
+        let config = alternate
+            .player_physics
+            .as_mut()
+            .ok_or("Missing DS physics")?;
+        if !config.ds_motion || !config.ds_walk_only {
+            return Err("DS run samples require a walk-only DS base level".into());
+        }
+        config.ds_walk_only = false;
+        Some(CompiledLevel::new(alternate, &args[2])?)
+    } else {
+        None
+    };
+    let physics = |sample: &Sample| {
+        if sample.ds_run {
+            running.as_ref().unwrap()
+        } else {
+            &level
+        }
+    };
     let mut state = State::new(&level, 0);
     for _ in 0..preroll {
         // Only the mechanisms run on: a Mario who dies while waiting would stop their clock.
@@ -128,7 +152,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut copy = state.clone();
             let mut errors = Vec::new();
             for (k, pair) in window.windows(2).enumerate() {
-                copy.step(&level, &pair[0].action);
+                copy.step(physics(&pair[0]), &pair[0].action);
                 if horizons.contains(&(k + 1)) {
                     let target = &pair[1];
                     errors.push(serde_json::json!({
@@ -148,7 +172,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             writeln!(out, "{record}")?;
         }
-        state.step(&level, &samples[i].action);
+        state.step(physics(&samples[i]), &samples[i].action);
     }
     Ok(())
 }

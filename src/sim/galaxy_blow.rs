@@ -154,6 +154,9 @@ impl State {
         if self.galaxy_burn.is_some_and(|burn| differs(burn.rises())) {
             self.galaxy_burn = None;
         }
+        if self.galaxy_hang.is_active() && self.velocity.length() > WALKS {
+            self.galaxy_hang.clear();
+        }
         let ends = match self.galaxy_blow {
             Some(Blow::Thrown { velocity, .. }) if self.grounded => {
                 let level = velocity - self.up * velocity.dot(self.up);

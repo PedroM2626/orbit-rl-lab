@@ -21,19 +21,44 @@ pub(super) struct Roof {
 }
 
 impl State {
+    fn is_press_support(c: &CompiledLevel, support: Option<super::Support>) -> bool {
+        match support {
+            Some(super::Support::Platform(i)) => c.level.platforms[i].motion.is_some(),
+            Some(super::Support::Mesh(j)) => {
+                c.level.meshes[c.moving_meshes[j].mesh].motion.is_some()
+            }
+            _ => false,
+        }
+    }
+
     fn low_roof(&self, c: &CompiledLevel, body: Vec3, room: f32) -> bool {
-        // Mario::calcDistToCeil starts below his feet, and a moving map part (one that can press
-        // him) counts there too: where it is thin near an edge, its own underside is a roof.
+        // Mario::calcDistToCeil (`MarioCollision.cpp:354-366`, SB4E01 `0x8038ffc0`) starts 30 cm
+        // below his feet, and a moving map part (one that can press him) counts there too: where it
+        // is thin near an edge, its own underside is a roof. When neither the hit surface nor the
+        // ground is a press/moving object, a hit at or below Mario's feet is ignored.
         const BELOW: f32 = 0.3;
         const INSIDE: f32 = 1e-4;
+        let press_ground = self.grounded && Self::is_press_support(c, self.support);
         let above = |below: f32| {
             let from = body - self.up * (self.body_radius() + below);
             self.surface_hit(c, from, self.up * (room + below))
         };
         // The game's floors are shells, which a line from inside leaves freely. A line that starts
         // in a solid box looks from the feet instead.
+        let non_press_filter = self
+            .foot_rules
+            .and_then(|foot| foot.slope)
+            .is_some_and(|slope| slope.stops_walk);
         match above(BELOW) {
             Some(hit) if hit.distance < INSIDE => above(-INSIDE).is_some(),
+            Some(hit)
+                if non_press_filter
+                    && hit.distance <= BELOW
+                    && !press_ground
+                    && !Self::is_press_support(c, hit.support) =>
+            {
+                false
+            }
             hit => hit.is_some(),
         }
     }

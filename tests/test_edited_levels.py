@@ -163,6 +163,56 @@ class EditedLevelTests(unittest.TestCase):
         with mock.patch.object(module, "edited_tool", lambda: None), Served(module) as server:
             self.assertEqual(server.call("/api/edited")[1], {"stages": []})
 
+    def test_apply_player_physics_scales_orbit_fields(self):
+        level = {
+            "player_physics": {
+                "run_speed": 10.0,
+                "jump_speeds": [10.0, 12.0, 15.0],
+                "air_gravity_scale": 1.0,
+                "long_jump_gravity_scale": 1.0,
+                "stationary_jump_response": {"gravity_scale": 1.0},
+                "running_jump_response": {"vertical": {"gravity_scale": 2.0}},
+            }
+        }
+        notes = edited.apply_player_physics(level, {"gravityScale": 0.5, "jumpScale": 1.5, "runScale": 1.2})
+        pp = level["player_physics"]
+        self.assertEqual(pp["air_gravity_scale"], 0.5)
+        self.assertEqual(pp["long_jump_gravity_scale"], 0.5)
+        self.assertEqual(pp["stationary_jump_response"]["gravity_scale"], 0.5)
+        self.assertEqual(pp["running_jump_response"]["vertical"]["gravity_scale"], 1.0)
+        self.assertEqual(pp["jump_speeds"], [15.0, 18.0, 22.5])
+        self.assertEqual(pp["run_speed"], 12.0)
+        self.assertEqual(len(notes), 3)
+
+    def test_import_batch_writes_variants_and_orbit_manifest(self):
+        batch_dir = self.root / "batch_exp"
+        (batch_dir / "step-001").mkdir(parents=True)
+        (batch_dir / "step-002").mkdir(parents=True)
+        (batch_dir / "step-001/project.json").write_text('{"game":"galaxy"}', encoding="utf-8")
+        (batch_dir / "step-002/project.json").write_text('{"game":"galaxy"}', encoding="utf-8")
+        manifest = {
+            "format": "mle-rl-batch",
+            "version": 1,
+            "game": "galaxy",
+            "base": "Toy",
+            "kind": "curriculum",
+            "count": 2,
+            "variants": [
+                {"id": "step-001", "projectFile": "step-001/project.json", "params": {"modes": {"platforms": 1.0}}},
+                {"id": "step-002", "projectFile": "step-002/project.json", "params": {"modes": {"platforms": 2.0}}},
+            ],
+        }
+        (batch_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        @contextmanager
+        def batch_written(_, saved):
+            yield ({"game": json.loads(saved.read_text(encoding="utf-8")).get("game", "galaxy"), "base": "Toy", "name": "My stage", "notes": [], "changes": []}, self.root)
+        with mock.patch.object(edited, "stage_data", batch_written):
+            res = edited.import_batch(self.levels, batch_dir, editor=self.editor)
+        self.assertEqual((res["format"], res["count"], len(res["failed"])), ("orbit-edited-batch", 2, 0))
+        self.assertTrue((self.levels / "edited/batch_exp/manifest.json").is_file())
+        self.assertTrue((self.levels / "edited/batch_exp/step-001_original.json").is_file())
+        self.assertTrue((self.levels / "edited/batch_exp/step-002_original.json").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

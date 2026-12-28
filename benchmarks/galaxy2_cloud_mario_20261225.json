@@ -1,0 +1,274 @@
+{
+  "branches": {
+    "air_spin_rapid": {
+      "after": {
+        "air_mean_dy_err_m": 0.006000000052154064,
+        "frames_60hz": 199,
+        "game_charges_end": 0,
+        "max_dy_err_m": 1.590000033378601,
+        "mean_dy_err_m": 0.3840000033378601,
+        "peak_from_takeoff_err_m": 0.12099999934434891,
+        "peak_from_takeoff_game_m": 8.057999610900879,
+        "peak_from_takeoff_sim_m": 8.178999900817871,
+        "peak_game_m": 8.057999610900879,
+        "peak_sim_m": 8.178999900817871,
+        "sim_charges_end": 0
+      },
+      "before": {
+        "air_mean_dy_err_m": 1.1629999876022339,
+        "frames_60hz": 199,
+        "game_charges_end": 0,
+        "max_dy_err_m": 8.057999610900879,
+        "mean_dy_err_m": 5.040999889373779,
+        "peak_from_takeoff_err_m": 4.90500020980835,
+        "peak_from_takeoff_game_m": 8.057999610900879,
+        "peak_from_takeoff_sim_m": 3.1530001163482666,
+        "peak_game_m": 8.057999610900879,
+        "peak_sim_m": 3.1530001163482666,
+        "sim_charges_end": 1
+      }
+    },
+    "air_spin_single": {
+      "after": {
+        "air_mean_dy_err_m": 0.01600000075995922,
+        "frames_60hz": 445,
+        "game_charges_end": 2,
+        "max_dy_err_m": 0.21400000154972076,
+        "mean_dy_err_m": 0.04800000041723251,
+        "peak_from_takeoff_err_m": 0.007000000216066837,
+        "peak_from_takeoff_game_m": 5.418000221252441,
+        "peak_from_takeoff_sim_m": 5.425000190734863,
+        "peak_game_m": 5.418000221252441,
+        "peak_sim_m": 5.425000190734863,
+        "sim_charges_end": 2
+      },
+      "before": {
+        "air_mean_dy_err_m": 2.25600004196167,
+        "frames_60hz": 445,
+        "game_charges_end": 2,
+        "max_dy_err_m": 5.251999855041504,
+        "mean_dy_err_m": 4.560999870300293,
+        "peak_from_takeoff_err_m": 2.1449999809265137,
+        "peak_from_takeoff_game_m": 5.418000221252441,
+        "peak_from_takeoff_sim_m": 3.2730000019073486,
+        "peak_game_m": 5.418000221252441,
+        "peak_sim_m": 3.2730000019073486,
+        "sim_charges_end": 2
+      }
+    },
+    "air_spin_triple": {
+      "after": {
+        "air_mean_dy_err_m": 0.006000000052154064,
+        "frames_60hz": 305,
+        "game_charges_end": 0,
+        "max_dy_err_m": 0.25200000405311584,
+        "mean_dy_err_m": 0.05900000035762787,
+        "peak_from_takeoff_err_m": 0.052000001072883606,
+        "peak_from_takeoff_game_m": 8.154000282287598,
+        "peak_from_takeoff_sim_m": 8.102999687194824,
+        "peak_game_m": 8.154000282287598,
+        "peak_sim_m": 8.102999687194824,
+        "sim_charges_end": 0
+      },
+      "before": {
+        "air_mean_dy_err_m": 1.1629999876022339,
+        "frames_60hz": 305,
+        "game_charges_end": 0,
+        "max_dy_err_m": 8.154000282287598,
+        "mean_dy_err_m": 5.730000019073486,
+        "peak_from_takeoff_err_m": 5.000999927520752,
+        "peak_from_takeoff_game_m": 8.154000282287598,
+        "peak_from_takeoff_sim_m": 3.1530001163482666,
+        "peak_game_m": 8.154000282287598,
+        "peak_sim_m": 3.1530001163482666,
+        "sim_charges_end": 2
+      }
+    },
+    "backflip": {
+      "after": {
+        "air_mean_dy_err_m": 2.121999979019165,
+        "frames_60hz": 145,
+        "game_charges_end": 3,
+        "max_dy_err_m": 12.982000350952148,
+        "mean_dy_err_m": 1.9210000038146973,
+        "peak_from_takeoff_err_m": 0.007000000216066837,
+        "peak_from_takeoff_game_m": 5.8429999351501465,
+        "peak_from_takeoff_sim_m": 5.849999904632568,
+        "peak_game_m": 5.743000030517578,
+        "peak_sim_m": 5.849999904632568,
+        "sim_charges_end": 3
+      },
+      "before": {
+        "air_mean_dy_err_m": 2.121999979019165,
+        "frames_60hz": 145,
+        "game_charges_end": 3,
+        "max_dy_err_m": 12.982000350952148,
+        "mean_dy_err_m": 1.9210000038146973,
+        "peak_from_takeoff_err_m": 0.007000000216066837,
+        "peak_from_takeoff_game_m": 5.8429999351501465,
+        "peak_from_takeoff_sim_m": 5.849999904632568,
+        "peak_game_m": 5.743000030517578,
+        "peak_sim_m": 5.849999904632568,
+        "sim_charges_end": 3
+      }
+    },
+    "ground_spin": {
+      "after": {
+        "air_mean_dy_err_m": 0.054999999701976776,
+        "frames_60hz": 123,
+        "game_charges_end": 2,
+        "max_dy_err_m": 0.3160000145435333,
+        "mean_dy_err_m": 0.054999999701976776,
+        "peak_from_takeoff_err_m": 0.027000000700354576,
+        "peak_from_takeoff_game_m": 1.753999948501587,
+        "peak_from_takeoff_sim_m": 1.781000018119812,
+        "peak_game_m": 1.753999948501587,
+        "peak_sim_m": 1.781000018119812,
+        "sim_charges_end": 2
+      },
+      "before": {
+        "air_mean_dy_err_m": 1.3819999694824219,
+        "frames_60hz": 123,
+        "game_charges_end": 2,
+        "max_dy_err_m": 1.753999948501587,
+        "mean_dy_err_m": 1.3819999694824219,
+        "peak_from_takeoff_err_m": 1.753999948501587,
+        "peak_from_takeoff_game_m": 1.753999948501587,
+        "peak_from_takeoff_sim_m": 0.0,
+        "peak_game_m": 1.753999948501587,
+        "peak_sim_m": 0.0,
+        "sim_charges_end": 3
+      }
+    },
+    "jump_from_cloud": {
+      "after": {
+        "air_mean_dy_err_m": 0.0729999989271164,
+        "frames_60hz": 256,
+        "game_charges_end": 2,
+        "max_dy_err_m": 0.24799999594688416,
+        "mean_dy_err_m": 0.0689999982714653,
+        "peak_from_takeoff_err_m": 0.07100000232458115,
+        "peak_from_takeoff_game_m": 8.225000381469727,
+        "peak_from_takeoff_sim_m": 8.154999732971191,
+        "peak_game_m": 8.225000381469727,
+        "peak_sim_m": 8.154999732971191,
+        "sim_charges_end": 2
+      },
+      "before": {
+        "air_mean_dy_err_m": 3.2679998874664307,
+        "frames_60hz": 256,
+        "game_charges_end": 2,
+        "max_dy_err_m": 5.081999778747559,
+        "mean_dy_err_m": 4.093999862670898,
+        "peak_from_takeoff_err_m": 4.9039998054504395,
+        "peak_from_takeoff_game_m": 8.225000381469727,
+        "peak_from_takeoff_sim_m": 3.321000099182129,
+        "peak_game_m": 8.225000381469727,
+        "peak_sim_m": 3.321000099182129,
+        "sim_charges_end": 2
+      }
+    },
+    "long_jump": {
+      "after": {
+        "air_mean_dy_err_m": 0.2029999941587448,
+        "frames_60hz": 129,
+        "game_charges_end": 3,
+        "max_dy_err_m": 1.0230000019073486,
+        "mean_dy_err_m": 0.2800000011920929,
+        "peak_from_takeoff_err_m": 0.01899999938905239,
+        "peak_from_takeoff_game_m": 2.421999931335449,
+        "peak_from_takeoff_sim_m": 2.440999984741211,
+        "peak_game_m": 2.240999937057495,
+        "peak_sim_m": 2.440999984741211,
+        "sim_charges_end": 3
+      },
+      "before": {
+        "air_mean_dy_err_m": 0.2029999941587448,
+        "frames_60hz": 129,
+        "game_charges_end": 3,
+        "max_dy_err_m": 1.0230000019073486,
+        "mean_dy_err_m": 0.2800000011920929,
+        "peak_from_takeoff_err_m": 0.01899999938905239,
+        "peak_from_takeoff_game_m": 2.421999931335449,
+        "peak_from_takeoff_sim_m": 2.440999984741211,
+        "peak_game_m": 2.240999937057495,
+        "peak_sim_m": 2.440999984741211,
+        "sim_charges_end": 3
+      }
+    },
+    "single_jump_hold": {
+      "after": {
+        "air_mean_dy_err_m": 0.01899999938905239,
+        "frames_60hz": 131,
+        "game_charges_end": 3,
+        "max_dy_err_m": 1.253000020980835,
+        "mean_dy_err_m": 0.43799999356269836,
+        "peak_from_takeoff_err_m": 0.007000000216066837,
+        "peak_from_takeoff_game_m": 3.313999891281128,
+        "peak_from_takeoff_sim_m": 3.321000099182129,
+        "peak_game_m": 3.313999891281128,
+        "peak_sim_m": 3.321000099182129,
+        "sim_charges_end": 3
+      },
+      "before": {
+        "air_mean_dy_err_m": 0.01899999938905239,
+        "frames_60hz": 131,
+        "game_charges_end": 3,
+        "max_dy_err_m": 1.253000020980835,
+        "mean_dy_err_m": 0.43799999356269836,
+        "peak_from_takeoff_err_m": 0.007000000216066837,
+        "peak_from_takeoff_game_m": 3.313999891281128,
+        "peak_from_takeoff_sim_m": 3.321000099182129,
+        "peak_game_m": 3.313999891281128,
+        "peak_sim_m": 3.321000099182129,
+        "sim_charges_end": 3
+      }
+    },
+    "single_jump_tap": {
+      "after": {
+        "air_mean_dy_err_m": 0.009999999776482582,
+        "frames_60hz": 121,
+        "game_charges_end": 3,
+        "max_dy_err_m": 1.1319999694824219,
+        "mean_dy_err_m": 0.46399998664855957,
+        "peak_from_takeoff_err_m": 0.007000000216066837,
+        "peak_from_takeoff_game_m": 1.9459999799728394,
+        "peak_from_takeoff_sim_m": 1.9529999494552612,
+        "peak_game_m": 1.9459999799728394,
+        "peak_sim_m": 1.9529999494552612,
+        "sim_charges_end": 3
+      },
+      "before": {
+        "air_mean_dy_err_m": 0.009999999776482582,
+        "frames_60hz": 121,
+        "game_charges_end": 3,
+        "max_dy_err_m": 1.1319999694824219,
+        "mean_dy_err_m": 0.46399998664855957,
+        "peak_from_takeoff_err_m": 0.007000000216066837,
+        "peak_from_takeoff_game_m": 1.9459999799728394,
+        "peak_from_takeoff_sim_m": 1.9529999494552612,
+        "peak_game_m": 1.9459999799728394,
+        "peak_sim_m": 1.9529999494552612,
+        "sim_charges_end": 3
+      }
+    }
+  },
+  "course": "Twisty Trials (Spinning and Spinning and Spinning)",
+  "date": "2026-12-25",
+  "decompiled_functions": {
+    "Mario::getJumpGravity (fn_8039A810)": "0x8039a810 (descent gravity * 0.5 via r2+0xcec = 0x807df98c)",
+    "Mario::getJumpPower (fn_803B1BA0)": "0x803b1ba0 (jump_type 0 = 24.0 u/frame = 14.4 m/s; other jumps unchanged)",
+    "MarioActor::updateSwingAction": "0x803c2d10 (keeps 79-frame spin wait in air and clears air-spin-used bit while charges > 0)",
+    "SpinCloudBlock::__ct": "0x80309a70 (SpringValue k=0.03, damp=0.93, limit=60 cm)",
+    "SpinCloudBlock::exeDisperse (fn_8030A790)": "0x8030a790 (61 frames cosine ease-in scale 1.0 -> 0.1)",
+    "SpinCloudBlock::exeTransform (fn_8030A130)": "0x8030a130 (30 frames; +10 cm/frame rise up to 160 cm; 10 cm/frame horizontal tracking while airborne)",
+    "SpinCloudBlock::exeWait (fn_8030A380)": "0x8030a380 (301 frames at scale 1.0)",
+    "SpinCloudBlock::receiveOtherMsg": "0x80309fd0 (+8.0 cm/frame spring impulse with 10-frame touch cooldown; non-Cloud/non-Bee touch destroys cloud)",
+    "SpinCloudBlockGroup::__ct": "0x8030acc0 (pool of 16 SpinCloudBlock actors)",
+    "SpinCloudBlockGroup::movement": "0x8030ae10 (20-frame spawn cooldown; spawns on both ground and air spins at MR::getPlayerPos)",
+    "isPlayerModeCloud__11MarioModuleCFv": "0x803ee860 (mPlayerMode == 12)"
+  },
+  "game": "SB4E01",
+  "note": "In Dolphin SB4E01.s01 the starting island at (1261, -1136, -9802) drifts down at -0.66 cm/frame, while the simulator arena uses a static flat floor; peak_from_takeoff_* removes that pre-takeoff drift for pure flight jumps, while cloud-spin branches are independent of the island once Mario rides his spawned clouds.",
+  "subject": "Super Mario Galaxy 2 Cloud Mario (CloudConfig::source_laws) paired validation against live 60 Hz Dolphin traces"
+}

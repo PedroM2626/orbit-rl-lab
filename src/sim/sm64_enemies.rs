@@ -200,6 +200,7 @@ impl SmallBully {
 }
 
 impl State {
+    #[inline(never)]
     pub(super) fn advance_sm64_enemies(&mut self, c: &CompiledLevel) {
         let mario_feet = self.position - self.up * self.body_radius();
         let mut bullies = std::mem::take(&mut self.sm64_bullies);
@@ -229,10 +230,12 @@ impl State {
                 bully.forward_vel = BULLY_KB_SPEED;
                 bully.bump_cooldown = 10;
 
-                // Push Mario back horizontally without losing health.
+                // Push Mario back horizontally without losing health (`INTERACT_BULLY`).
                 let mario_away = -forward_xz(push_yaw);
-                let vert = self.up * self.velocity.dot(self.up);
-                self.velocity = mario_away * 6.0 + vert;
+                if !self.n64_struck(mario_away, 0) {
+                    let vert = self.up * self.velocity.dot(self.up);
+                    self.velocity = mario_away * 6.0 + vert;
+                }
             }
 
             let home_dist_mario = Vec3::new(

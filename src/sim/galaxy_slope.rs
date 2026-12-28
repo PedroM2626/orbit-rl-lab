@@ -178,8 +178,9 @@ impl State {
 
     /// Whether the stick and the run point down the slope as the camera sees it
     /// (`galaxy_foot.view`): the game takes the height of the picture out of the slope, not that of
-    /// the world.
-    fn runs_down(&self, down: Vec3, run: Vec3, stick: Vec3) -> bool {
+    /// the world. With `rule.world_pad_down`, follows `MarioSlip.cpp:146-152` verbatim by dotting
+    /// horizontal `worldPadDir` (`stick`) and `mFrontVec` (`self.facing`) directly with `seen`.
+    fn runs_down(&self, down: Vec3, run: Vec3, stick: Vec3, world_pad_down: bool) -> bool {
         let up = self.up;
         let level = |v: Vec3| (v - up * v.dot(up)).normalize_or_zero();
         let Some(view) = self.foot_rules.and_then(|foot| foot.view) else {
@@ -187,6 +188,9 @@ impl State {
         };
         let top = (up - view * up.dot(view)).normalize_or_zero();
         let seen = down - top * down.dot(top);
+        if world_pad_down {
+            return stick.dot(seen) > 0.0 && self.facing.dot(seen) > 0.0;
+        }
         let ahead = level(view);
         // The stick in the picture whose shadow on the ground is `stick`.
         let pad = stick + (view / view.dot(ahead).max(0.1) - ahead) * stick.dot(ahead);
@@ -300,7 +304,7 @@ impl State {
         let [here, before] = self.slope.places;
         // The stick acts one frame late.
         let stick = self.slope.stick.replace(stick).unwrap_or(stick);
-        let runs_down = self.runs_down(down, run, stick);
+        let runs_down = self.runs_down(down, run, stick, rule.world_pad_down);
         let pushed = stick.length_squared() > 1e-4;
         let slope = &mut self.slope;
         if !steep || slope.slides || !runs_down {
@@ -407,8 +411,16 @@ impl State {
         if speed > top {
             slope.slide *= (0.8 * speed + 0.2 * top) / speed;
         }
-        slope.run = run;
+        let sliding = slope.slides;
+        slope.run = if sliding && rule.stops_walk {
+            Vec3::ZERO
+        } else {
+            run
+        };
         slope.out = Some(velocity);
+        if sliding && rule.stops_walk {
+            self.galaxy_walk.stops_on_slide();
+        }
         Some(velocity)
     }
 }

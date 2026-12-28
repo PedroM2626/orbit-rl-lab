@@ -361,10 +361,9 @@ impl State {
             }
         }
     }
-    pub(super) fn spray_water(&mut self, c: &CompiledLevel) {
-        if !self.spraying {
-            return;
-        }
+    /// Compute the FLUDD spray segment (`spray_origin`, `spray_end`) clipped against static,
+    /// collapsing, and moving geometry, returning `(origin, delta, hit_fraction)`.
+    pub(super) fn update_spray_ray(&mut self, c: &CompiledLevel) -> (Vec3, Vec3, f32) {
         let length = c.level.fludd.as_ref().map_or(0.0, |f| f.spray_range);
         let origin = self.position + self.up * 0.2;
         let delta = (self.facing * self.aim_pitch.cos() + self.up * self.aim_pitch.sin()) * length;
@@ -419,6 +418,14 @@ impl State {
         }
         self.spray_origin = origin;
         self.spray_end = origin + delta * fraction;
+        (origin, delta, fraction)
+    }
+
+    pub(super) fn spray_water(&mut self, c: &CompiledLevel) {
+        if !self.spraying {
+            return;
+        }
+        let (origin, delta, fraction) = self.update_spray_ray(c);
         for (j, moving) in c.moving_meshes.iter().enumerate() {
             let Some(spec) = c.level.meshes[moving.mesh]
                 .motion

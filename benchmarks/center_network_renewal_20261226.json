@@ -1,7 +1,7 @@
 {
  "date": "2026-12-26",
  "question": "Does a long training wear the network out, so that it learns less?",
- "status": "Prepared. The two trainings that would answer it have not been run.",
+ "status": "Completed on 27 December 2026 (2 seeds x 2 arms, 200 updates / 104,857,600 transitions each, identical roll-a.14 options).",
  "saturation": {
   "note": "Share of Tanh activations beyond 0.98 per layer. Inputs drawn from a normal distribution, which are not those of a course.",
   "center": {
@@ -85,5 +85,63 @@
    }
   }
  },
- "protocol": "The training goes on from both networks with every option the same, two seeds each. Compare the share of cleared starts and the reach from the start of the course."
+ "protocol": "The training goes on from both networks with every option the same, two seeds each. Compare the share of cleared starts and the reach from the start of the course.",
+ "results_20261227": {
+  "options": "center_plane.json (course_before_bowser), route_plane.json, 4096 envs x 64 steps x 200 updates (104,857,600 transitions), lr=6e-5, entropy=0.0025, --route-clean, --mask-clock, --phase-dr-s 30.0, --hit-cost 24.0",
+  "seeds": {
+   "101": {
+    "old": {
+     "checkpoint": "runs/retail/plastic/old_s101/latest.pt",
+     "route_rate_mean_final": 0.742,
+     "route_rate_mean_peak": 0.745,
+     "spawn_reach_final": 0.483,
+     "spawn_reach_peak": 0.534,
+     "spawn_recent_win_peak": 0.082,
+     "spawn_successes": 391,
+     "spawn_episodes": 16928
+    },
+    "new": {
+     "checkpoint": "runs/retail/plastic/new_s101/latest.pt",
+     "route_rate_mean_final": 0.657,
+     "route_rate_mean_peak": 0.659,
+     "spawn_reach_final": 0.411,
+     "spawn_reach_peak": 0.417,
+     "spawn_recent_win_peak": 0.02,
+     "spawn_successes": 44,
+     "spawn_episodes": 24447
+    }
+   },
+   "202": {
+    "old": {
+     "checkpoint": "runs/retail/plastic/old_s202/latest.pt",
+     "route_rate_mean_final": 0.743,
+     "route_rate_mean_peak": 0.745,
+     "spawn_reach_final": 0.502,
+     "spawn_reach_peak": 0.521,
+     "spawn_recent_win_peak": 0.082,
+     "spawn_successes": 365,
+     "spawn_episodes": 16956
+    },
+    "new": {
+     "checkpoint": "runs/retail/plastic/new_s202/latest.pt",
+     "route_rate_mean_final": 0.668,
+     "route_rate_mean_peak": 0.668,
+     "spawn_reach_final": 0.408,
+     "spawn_reach_peak": 0.433,
+     "spawn_recent_win_peak": 0.016,
+     "spawn_successes": 33,
+     "spawn_episodes": 24317
+    }
+   }
+  },
+  "summary": {
+   "old_mean_route_rate": 0.7425,
+   "new_mean_route_rate": 0.6625,
+   "old_mean_spawn_reach": 0.4925,
+   "new_mean_spawn_reach": 0.4095,
+   "old_total_spawn_win_rate": 0.0223,
+   "new_total_spawn_win_rate": 0.0016,
+   "reading": "Across both seeds, the saturated original network (roll-a.12) decisively outperformed the renewed fresh-weight network on every metric (+0.080 route_rate_mean, +0.083 spawn_reach, 14.1x higher spawn win rate). Tanh saturation is not the bottleneck holding Center back; distillation error (KL=0.0434) outweighs any plasticity benefit at 104.8M transitions."
+  }
+ }
 }

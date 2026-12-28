@@ -1,5 +1,97 @@
 # Implemented content and fidelity limits
 
+## 26 December 2026
+
+- **Center of the Universe (`KoopaBattleVs3Galaxy`, `course_before_bowser`) live Dolphin progression:**
+  - Added live `Dossun` (Thwomp) phase sync in `tools/dolphin_policies.py` (`Turning.show` reading
+    `state["moving"]` → `mirror.set_mesh_clock(mid, frame / 60.0)`) and updated all four
+    `LavaGeyser` hazards in `center_plane.json` to exact `LavaGeyser.arc` measurements
+    (`range = 10.442 m`, `grow_seconds = shrink_seconds = 59/60`).
+  - Best live `Dolphin.exe` run to date (`runs/retail/roll-a.14/latest.pt`, `3/36` trials clearing
+    the entire `PlaneModeCube` 2D wall-jump shaft + all three FireBar clusters hitless): `d3`
+    reached **`progress = 364.28`** (`[384.86, 231.96, 1356.40]`, `y = 232 m`, two jumps below the
+    final Launch Star), `d13` `320.01`, `d32` `319.44` (`0/36` full completions yet).
+  - Follow-up fine-tuning (`roll-a.20` `772` simulator spawn wins; `roll-a.20-b0` / `roll-a.20-b12`
+    specialists + `roll-a.21` reintegration) eliminated the `[276.4, 98.0, 1381.5]` FireBar death
+    in live Dolphin (`9/24 → 0/24` in `roll-a21-u150`), though `0/24` full completions so far.
+- **Supreme Challenge (`levels/supreme_challenge_original.json`, variant `main`, `15,545`-control lineage):**
+  - Added per-part `"lead_library"` support to `RouteStarts._replay` (`python/mario_rl/route_training.py`)
+    so the `15,545`-control lineage route replays bit-exactly via `target/release/mario_rl.dll`
+    while training on `target/see8/release/mario_rl.dll`, and resolved the control `3054` truncation
+    by passing `--idle-steps 20000`.
+  - Identified that `supreme_challenge_original.json` uses `physics_profile = "galaxy"` where channel
+    `4` (Spin / Launch Star activation / air-spin lift) is used on `8.5%` (`1,318/15,545`) of
+    controls; enabling `--spin-actions --hold-jump` plus specialists pushed
+    `supreme_route_v6 → v15` (`hidden = 512`) to **`route_rate_mean = 0.617`** (bucket `22`
+    `0.63`, bucket `23` `0.42`, `spawn_reach = 0.387`, `spawn_reach_best = 0.432`,
+    `closest_landing_m = 2.55 m`). After identifying capacity interference between buckets at
+    `hidden = 512`, expanded `v15` via exact function-preserving Net2WiderNet (`512 → 1024`,
+    `max |logit diff| = 0.0`, `max |value diff| = 0.0`) into `supreme_route_v16_h1024` →
+    `v20_h1024`, reaching **`route_rate_mean = 0.678`** (`24/24` buckets `0.21–0.91`, `22/24`
+    at `0.43–0.91`, Sub-course 4 `rico_ex1` `[0.86, 0.69, 0.78, 0.70]`). Clean 128-env
+    spawn-only eval of `v20_h1024` cleared Sub-course 1 `Sweet Sweet` **`128/128` (`100%`)**
+    and exposed the exact spawn wall at `[1529.0, 265.5, 193.9]` (`dec ≈ 2844`, `47.7%`).
+    Death-cause telemetry on `v22_h1024` (`128/128` past Sweet Sweet, `route_own = 154`) and
+    `v23_clean` (`route_rate_mean = 0.640` hitless across `23/24` buckets, `hp = 8.0`) proved
+    that `lineage_decisions.json` itself takes two `-2 HP` hits inside bucket `11` (`steps 7226`
+    and `7474`), making strict `--route-clean` infeasible on bucket `11` while zero `--hit-cost`
+    left `v22` arriving with `hp = 1.0`. `supreme_route_v24_hp` now trains from `v23_clean` with
+    `--hit-cost 6.0 --heal-pay 2.0` (no `--route-clean`) so Mario arrives with `hp = 6–8` and
+    survives bucket `11` into `Tick Tock Clock` and `rico_ex1`.
+
+## 25 December 2026
+
+- **SMG2 Cloud Mario & `SpinCloudBlock`** ([details](REVERSE_ENGINEERING.md#cloud-mario-and-spincloudblock-sb4e01-25-december-2026),
+  `cloud.source_laws`, `src/sim/galaxy_cloud.rs`, [benchmark](../benchmarks/galaxy2_cloud_mario_20261225.json)):
+  ported from Ghidra decompilation of `SB4E01` (`46` functions) and verified against live 60 Hz
+  Dolphin traces in Twisty Trials. Mean vertical error over uncorrected `2–7.4 s` cloud-spin
+  branches fell from `1.38–5.73 m` to `0.048–0.069 m` (`0.384 m` under rapid mashing); `SpringValue`
+  matches Dolphin to `< 0.001 cm`.
+- **SMG2 Yoshi (`yoshi.source_laws`), SMG1/2 Ledge Hang (`galaxy_foot.hang`), Slope-Exit/Roof, Center Gravity-Turn & Sunshine `sun_body` Enemies**
+  ([details](REVERSE_ENGINEERING.md#yoshi-sb4e01-ledge-hang-mariohang-slope-exit-ceiling-and-gravity-turn-refinements-25-december-2026),
+  [Sunshine details](IMPORT_SUNSHINE.md#lock-step-sun_body-enemy-interactions-25-december-2026)):
+  - **Yoshi (`src/sim/galaxy_yoshi.rs`, [benchmark](../benchmarks/galaxy2_yoshi_source_20261225.json)):**
+    closed-form `SB4E01` 60 Hz flutter (`0x803b12b0`, `max_err = 0.00050 / 0.00054 u/frame` vs.
+    Dolphin `FLUTTER_HELD` / `FLUTTER_REPRESS`), `MarioConstTable[2]` (`10.8 m/s` walk), Dash
+    Pepper `1.8×` (`19.44 m/s`, `0.9` inertia), 2-jump combo cap (`13.2 / 15.6 m/s`), and midair
+    dismount jump (`15.6 m/s` up, `2.1 m/s` lateral).
+  - **SMG1/2 Ledge Hang (`src/sim/galaxy_hang.rs`, `tests/galaxy_hang.rs` `9/9`):** front-, back-,
+    and side-wall ledge grabs (`2.25 m` ground height, `1.50 m` grab height), moving-wall pose
+    tracking, normal climb (`18`-frame wait, `3.6 m/s`), A-press fast slip-up (`5`-frame windup →
+    `7.2 m/s` up + `3.0 m/s` forward), back-stick `-1.0 m` drop, and `120`-frame `mHangTimer` cooldown.
+  - **SMG1/2 Power-ups (`player_physics.galaxy_powers`), SMG1 post-pound jump (`pound_jump_double`),
+    Cloud wind/enemy hits & CUDA GPU PTX parity (`src/sim/galaxy_powers.rs`, `src/sim/galaxy_cloud.rs`,
+    `tests/galaxy_powers.rs` `6/6`, `tests/galaxy_jump.rs` `9/9`, `tests/cloud.rs` `13/13`):**
+    opt-in `galaxy_powers` ports Petari Bee Mario (`3.0 m/s` rise, `2.0 s` meter, `-3.0 m/s` glide),
+    Boo Mario (`6.0 m/s` float, `90`-frame spin vanish), Fire Mario (`18.0 m/s` bouncing
+    `FireMarioBall`, max `2` active, `20.0 s`), Spring Mario (`13.2 m/s` auto-hop, `36.0 m/s` super
+    jump, `6.0 m/s` cap), Ice Mario (`20.0 s`, water-freeze + ice inertia), and Rainbow Mario
+    (`20.0 s`, `1.5×` speed = `11.7 m/s`); `galaxy_moves.pound_jump_double` ports SMG1's `26.0 u/f`
+    (`15.6 m/s`) jump out of a ground-pound landing (`MarioJump.cpp:1776-1785`); `SpinCloudBlock`
+    adds optional `cloud.wind` drift carrying grounded riders and enemy-overlap destruction. All
+    new opt-in laws are compiled into `mario_rl_device.ptx` and `target/gpu/release/mario_rl.dll`
+    via `tools/build.ps1 -Gpu`.
+  - **Slide-exit, roof & Center gravity-turn ([slope benchmark](../benchmarks/galaxy_slope_ridge_20261225.json),
+    [center benchmark](../benchmarks/center_gravity_fire_20261225.json)):** opt-in `stops_walk`
+    (`MarioMove.cpp:23-28`, `-59.5%` error at `d654` `i = 1272`), `world_pad_down` (`MarioSlip.cpp:146-152`),
+    `calcDistToCeil` non-press below-feet ignore (`src/sim/galaxy_roof.rs`), and opt-in `head_pivot`
+    (`MarioActorGravity.cpp:339-348`, `-54.1%` vertical error at Center `d21` `i = 858`).
+  - **Sunshine `sun_body` & SM64 `n64_body` enemy interactions (`src/sim/sun_body.rs`, `src/sim/sms_enemies.rs`,
+    `src/sim/sm64_enemies.rs`, `tests/sunshine_body.rs` `7/7`, `tests/n64_body.rs` `7/7`):**
+    1:1 lock-step `TMario::tick()` / `advance_sms_enemies` stepping, per-tick FLUDD `update_spray_ray`,
+    `HIP_DROP` ground-pound crushes without stomp tunneling, and `n64_body` `SmallBully` (`INTERACT_BULLY`)
+    zero-damage knockback via `n64_struck(away, 0)`.
+  - **Center of the Universe `PlaneModeCube` (`PlaneArea`) & `AssemblyBlock` `1.40 m` spin-rebound
+    (`src/level.rs`, `src/sim.rs`, `tools/import_galaxy.py`, `tests/galaxy_jump.rs` `10/10`):**
+    ported the 2D plane constraint (`PlaneModeCube` / `PlaneModeArea`) with Dolphin-measured
+    `0.60 m/s` (`1.0 cm/frame`) linear pull toward `loc_z = 0.0` outside Launch Star flight, plus
+    `SPIN_REACH = 1.40 m` for overhead `AssemblyBlock` ground spin-rebounds (`1.28 m` gap). In
+    live Dolphin (`RMGE01`), this broke the long-standing `x = 281.5 m` bridge stall: `8/24`
+    `roll-a.12` runs climbed the entire 2D `KoopaBattleVs3BZone` wall-jump shaft to
+    `[296.96, 86.51, 1370.58]` (`0/24` full completions so far; `--route-clean` fine-tuning
+    `roll-a.14` in progress).
+  All new Galaxy rules remain opt-in (`false` by default) so committed levels stay bit-identical.
+
 ## 24 December 2026
 
 A network trained only in the simulator [finishes Tick Tock Clock in the real Super Mario 64 DS](EMULATOR_COMPLETIONS.md#tick-tock-clock-in-super-mario-64-ds-24-december-2026):
@@ -68,6 +160,14 @@ finished none of eight Dolphin starts, but it got up to 206 m closer to the
 star. The best earlier simulator-only run got about 105 m closer.
 Center training restarted on the fixed pound, with starting points along
 a new 8,388-control route that is replayed on the CPU.
+
+The [next transfer checks](../benchmarks/transfer_20261221.json) recorded
+zero finishes in 16 Sweet Sweet and two Center starts in Dolphin, plus
+three DS starts in DeSmuME. Center training reached update 6,000 with
+no win from spawn. A tolerance at the ground spin speed cap changed the
+route. Both CPU and GPU finished a fresh 7,802-control discovery and
+the 2,664-control clock replay. The long-jump turn option improved the
+opening jump on Sweet Sweet and remains off by default.
 
 The [walk speed from the Petari decompilation](EMULATOR_COMPLETIONS.md#walk-speed-from-the-decompilation-21-december-2026)
 matched every checked frame of a Sweet Sweet and a Twisty trace exactly. As

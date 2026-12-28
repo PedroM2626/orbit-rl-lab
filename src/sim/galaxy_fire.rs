@@ -58,6 +58,7 @@ impl State {
         floor
     }
 
+    #[inline(never)]
     pub(super) fn find_galaxy_fire_floor(
         &mut self,
         c: &CompiledLevel,

@@ -1,0 +1,775 @@
+{
+ "setup": {
+  "level": "levels\\twisty_trials_original.json",
+  "variant": "spinning_spinning",
+  "route": "examples\\sequences\\twisty_spinning_spinning.json",
+  "library": "D:/3D-obstacles-env/target/see8/release/mario_rl.dll",
+  "starts": "route",
+  "controls": 10000000.0,
+  "seconds": 600.0,
+  "tests": 8,
+  "episodes": 32,
+  "wait": 30,
+  "cap": 2500,
+  "envs": 0,
+  "hidden": 512,
+  "lr": 0.0003,
+  "gamma": 0.995,
+  "reward_scale": 0.125,
+  "replay": 300000,
+  "replay_ratio": 1.0,
+  "warmup": 20000,
+  "anchors": 60,
+  "ahead": 16,
+  "radius": 2.0,
+  "stray": 15.0,
+  "stall": 300,
+  "pay": 0.2,
+  "device": "cuda",
+  "max_steps": 18000,
+  "goal": [
+   -28.288368225097656,
+   -0.3008999824523926,
+   -371.3808288574219
+  ]
+ },
+ "arms": {
+  "btr_official": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 17566,
+   "stretches_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.0261,
+    0.0088,
+    0.0434
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.0156,
+    0.0,
+    0.0312
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0292,
+    0.011,
+    0.0474
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.0208,
+    0.0047,
+    0.0368
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.0156,
+    0.0,
+    0.0312
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.024,
+    0.0047,
+    0.0432
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "btr_smg_ds:lr=1e-4+ratio=2": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 7193,
+   "stretches_greedy_at_equal_controls": [
+    0.0937,
+    0.0312,
+    0.1562
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.0416,
+    0.0087,
+    0.0746
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.0781,
+    0.0,
+    0.1562
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0449,
+    0.0076,
+    0.0822
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.005,
+    0.0049,
+    0.0052
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.0053,
+    0.0048,
+    0.0058
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "btr_smg_ds:lr=1e-4": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 10856,
+   "stretches_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.0217,
+    0.0071,
+    0.0363
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0233,
+    0.0104,
+    0.0363
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.0045,
+    0.0043,
+    0.0047
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.0044,
+    0.0043,
+    0.0045
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "btr_smg_ds:shared": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 20428,
+   "stretches_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.0723,
+    0.0526,
+    0.092
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.0469,
+    0.0,
+    0.0938
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0787,
+    0.0531,
+    0.1043
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.0469,
+    0.0312,
+    0.0625
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.0663,
+    0.0442,
+    0.0884
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.0469,
+    0.0312,
+    0.0625
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.0638,
+    0.0345,
+    0.093
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "btr_smg_ds": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 12571,
+   "stretches_greedy_at_equal_controls": [
+    0.0156,
+    0.0,
+    0.0312
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.0517,
+    0.0329,
+    0.0706
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.0781,
+    0.0625,
+    0.0938
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0659,
+    0.0483,
+    0.0834
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.0186,
+    0.0043,
+    0.0329
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.0312,
+    0.0,
+    0.0625
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.0263,
+    0.0043,
+    0.0483
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "iqn:layer_norm": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 26523,
+   "stretches_greedy_at_equal_controls": [
+    0.3281,
+    0.3125,
+    0.3438
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.1683,
+    0.1464,
+    0.1903
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.2812,
+    0.1875,
+    0.375
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.158,
+    0.1118,
+    0.2042
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.5,
+    0.2812,
+    0.7188
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.2285,
+    0.1273,
+    0.3298
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0156,
+    0.0,
+    0.0312
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.4688,
+    0.3125,
+    0.625
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.1506,
+    0.1017,
+    0.1995
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0156,
+    0.0,
+    0.0312
+   ]
+  },
+  "iqn:munchausen": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 17030,
+   "stretches_greedy_at_equal_controls": [
+    0.4219,
+    0.4062,
+    0.4375
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.1006,
+    0.0858,
+    0.1154
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.2344,
+    0.2188,
+    0.25
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0943,
+    0.0775,
+    0.1112
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.2812,
+    0.2812,
+    0.2812
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.0875,
+    0.0767,
+    0.0983
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.2812,
+    0.25,
+    0.3125
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.0763,
+    0.0666,
+    0.086
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "iqn:noisy": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 14788,
+   "stretches_greedy_at_equal_controls": [
+    0.1562,
+    0.125,
+    0.1875
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.0908,
+    0.0813,
+    0.1003
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.2656,
+    0.1875,
+    0.3438
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0961,
+    0.087,
+    0.1053
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.1094,
+    0.0312,
+    0.1875
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.0825,
+    0.062,
+    0.1031
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.1875,
+    0.0938,
+    0.2812
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.114,
+    0.0951,
+    0.1329
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "iqn": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 18007,
+   "stretches_greedy_at_equal_controls": [
+    0.3594,
+    0.3438,
+    0.375
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.1825,
+    0.1789,
+    0.1862
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.3125,
+    0.1875,
+    0.4375
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.165,
+    0.1487,
+    0.1813
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.5156,
+    0.4375,
+    0.5938
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.1814,
+    0.0352,
+    0.3276
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.3594,
+    0.2812,
+    0.4375
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.1208,
+    0.0578,
+    0.1838
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "ppo": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 109410,
+   "stretches_greedy_at_equal_controls": [
+    0.0625,
+    0.0312,
+    0.0938
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.0835,
+    0.0788,
+    0.0883
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.1094,
+    0.0625,
+    0.1562
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0565,
+    0.036,
+    0.0769
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.9219,
+    0.8438,
+    1.0
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.5463,
+    0.2889,
+    0.8036
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.3906,
+    0.0625,
+    0.7188
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.8594,
+    0.8125,
+    0.9062
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.548,
+    0.3573,
+    0.7387
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.3594,
+    0.125,
+    0.5938
+   ]
+  },
+  "qrdqn": {
+   "seeds": [
+    0,
+    1
+   ],
+   "controls_per_second": 31736,
+   "stretches_greedy_at_equal_controls": [
+    0.3438,
+    0.3438,
+    0.3438
+   ],
+   "reach_greedy_at_equal_controls": [
+    0.1078,
+    0.0845,
+    0.131
+   ],
+   "wins_greedy_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_controls": [
+    0.25,
+    0.1875,
+    0.3125
+   ],
+   "reach_sampled_at_equal_controls": [
+    0.0905,
+    0.0778,
+    0.1031
+   ],
+   "wins_sampled_at_equal_controls": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_greedy_at_equal_seconds": [
+    0.3594,
+    0.2188,
+    0.5
+   ],
+   "reach_greedy_at_equal_seconds": [
+    0.1667,
+    0.0937,
+    0.2396
+   ],
+   "wins_greedy_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stretches_sampled_at_equal_seconds": [
+    0.2344,
+    0.1875,
+    0.2812
+   ],
+   "reach_sampled_at_equal_seconds": [
+    0.1024,
+    0.0781,
+    0.1268
+   ],
+   "wins_sampled_at_equal_seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

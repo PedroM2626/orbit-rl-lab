@@ -91,7 +91,16 @@ last saved, and from then on it is a stage like the others. The command line doe
 ```powershell
 python tools/edited_levels.py --list
 python tools/edited_levels.py galaxy/my-stage.json
+python tools/edited_levels.py --batch PATH_TO_MLE_RL_BATCH
+python tools/mle_eval.py --game galaxy --policy module:factory:arg --trials 16 --output runs/mle_eval
 ```
+
+The level editor runs on port `8770` by default (side-by-side with Orbit on `8765`), provides a **Send to Orbit** button,
+exports newly created rails (`newRails` / `railInsertions`) in Galaxy `stage-data.js`, includes aggregate
+`playerPhysics` scales (`gravityScale`, `jumpScale`, `runScale`) which `edited_levels.py` maps onto `player_physics`,
+and exposes a pure read-only sim-to-real validation bridge (`/api/eval/*`) consumed by `tools/mle_eval.py` (full
+telemetry + virtual controller injection + reset for Galaxy/Nebula and SM64/`sm64coopdx`; read-only position telemetry
+for SM64 DS and Sunshine).
 
 The level editor writes the game's own data with the edits in it, and the importers here read that data as they read the
 original. So an object moved, added or removed there is moved, added or removed here, with the same limits as any import:
@@ -106,7 +115,7 @@ original. So an object moved, added or removed there is moved, added or removed 
   the start.
 - **Named in the dialog after reading**: edited objects these importers do not simulate, and a stage with no star to end
   at (about a quarter of them, unedited). Add a star to it in the level editor to join it.
-- **Not carried over**: painting, new models, lights, and a character's changed numbers.
+- **Not carried over**: painting, new models, and lights. (Aggregate character `gravityScale`, `jumpScale`, and `runScale` are mapped onto `player_physics`, though measured jump response structs keep their own per-frame curve unless removed.)
 
 It needs Node.js and the level editor in `mario-level-editor` beside this project or in Downloads; elsewhere, set
 `MARIO_LEVEL_EDITOR` to its folder. The levels hold game data, so Git ignores `levels/edited/`.

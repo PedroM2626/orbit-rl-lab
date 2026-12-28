@@ -44,7 +44,19 @@ impl State {
                 Character::Yoshi => PowerUp::Fire,
             };
         }
-        let duration = c.level.powerups.duration(power, &c.level.physics_profile);
+        let mut duration = c.level.powerups.duration(power, &c.level.physics_profile);
+        if c.level.physics_profile == "galaxy"
+            && c.level
+                .player_physics
+                .is_some_and(|p| p.galaxy_powers)
+        {
+            match power {
+                PowerUp::Fire => duration = super::galaxy_powers::FIRE_MODE_SECONDS,
+                PowerUp::Ice => duration = super::galaxy_powers::ICE_MODE_SECONDS,
+                PowerUp::Rainbow => duration = super::galaxy_powers::RAINBOW_MODE_SECONDS,
+                _ => {}
+            }
+        }
         if c.level.physics_profile == "mario64" || power == PowerUp::Wing {
             if c.level.physics_profile == "mario64_ds" {
                 self.avatar.clear_power();
@@ -131,6 +143,7 @@ impl State {
         }
     }
 
+    #[inline(never)]
     pub(super) fn ability_begin(&mut self, c: &CompiledLevel, action: &[f32]) -> f32 {
         let pressed = action[4] > 0.5 && !self.avatar.ability_held;
         self.avatar.ability_held = action[4] > 0.5;
@@ -160,14 +173,41 @@ impl State {
             self.avatar.clear_power();
         }
         if pressed && self.avatar.cooldown == 0.0 {
+            let galaxy_powers = c
+                .level
+                .player_physics
+                .is_some_and(|p| p.galaxy_powers)
+                && c.level.physics_profile == "galaxy";
             match self.avatar.power {
-                PowerUp::Fire if self.avatar.projectiles.len() < 8 => {
+                PowerUp::Fire
+                    if self.avatar.projectiles.len()
+                        < if galaxy_powers {
+                            super::galaxy_powers::FIREBALL_MAX_ACTIVE
+                        } else {
+                            8
+                        } =>
+                {
+                    let (spawn_pos, speed, lifetime) = if galaxy_powers {
+                        (
+                            // Spawn at Mario's hand height (~0.90 m above feet) so `FireMarioBall`
+                            // (`cBinderRadius = 0.50 m`) arcs downward and bounces cleanly off floors.
+                            self.position + self.up * 0.45 + self.facing * 0.7,
+                            super::galaxy_powers::FIREBALL_THROW_SPEED,
+                            super::galaxy_powers::FIREBALL_LIFETIME_S,
+                        )
+                    } else {
+                        (self.position + self.facing * 0.7, 22.0, 2.0)
+                    };
                     self.avatar.projectiles.push(Projectile {
-                        position: self.position + self.facing * 0.7,
-                        velocity: self.facing * 22.0,
-                        seconds_left: 2.0,
+                        position: spawn_pos,
+                        velocity: self.facing * speed,
+                        seconds_left: lifetime,
                     });
                     self.avatar.cooldown = 0.3;
+                }
+                PowerUp::Boo if galaxy_powers => {
+                    // `MarioConst.cpp:439`: `mTeresaWallThroughTime = 90` frames (1.5 s).
+                    self.avatar.ability_seconds = super::galaxy_powers::TERESA_WALL_THROUGH_SECONDS;
                 }
                 PowerUp::Rock => self.avatar.ability_seconds = 4.0,
                 PowerUp::Drill if !self.grounded => self.avatar.ability_seconds = 1.0,
@@ -193,18 +233,70 @@ impl State {
                 self.tongue_contact(c, 2.3, false, &mut reward);
             }
         }
+        let galaxy_fireball = c
+            .level
+            .player_physics
+            .is_some_and(|p| p.galaxy_powers)
+            && c.level.physics_profile == "galaxy"
+            && self.avatar.power == PowerUp::Fire;
         for j in 0..self.avatar.projectiles.len() {
             let mut projectile = self.avatar.projectiles[j].clone();
             projectile.seconds_left -= CONTROL_DT;
+            let hit_radius = if galaxy_fireball {
+                super::galaxy_powers::FIREBALL_SENSOR_RADIUS
+            } else {
+                0.2
+            };
+            let binder_radius = if galaxy_fireball {
+                super::galaxy_powers::FIREBALL_BINDER_RADIUS
+            } else {
+                0.2
+            };
             // Subdivide the swept path to avoid tunnelling through thin walls.
             for _ in 0..4 {
+                if galaxy_fireball {
+                    // `FireMarioBall::exeThrow`: accelerates along local gravity (`2.0 u/f²`).
+                    let down = c
+                        .gravity_with(projectile.position, &self.field_active, &self.field_offset)
+                        .normalize_or(-self.up);
+                    projectile.velocity += down * (super::galaxy_powers::FIREBALL_GRAVITY_ACC * DT);
+                }
                 projectile.position += projectile.velocity * (CONTROL_DT / 4.0);
+                if galaxy_fireball
+                    && projectile.position.distance(self.position)
+                        > super::galaxy_powers::FIREBALL_MAX_DIST
+                {
+                    projectile.seconds_left = 0.0;
+                    break;
+                }
+                let mut wall_hit = false;
+                let mut bounce_normal: Option<Vec3> = None;
                 c.bvh
-                    .query(Aabb::sphere(projectile.position, 0.2), |shape| {
-                        if shape.contact(projectile.position, 0.2).is_some() {
-                            projectile.seconds_left = 0.0;
+                    .query(Aabb::sphere(projectile.position, binder_radius), |shape| {
+                        if let Some((normal, depth)) =
+                            shape.contact(projectile.position, binder_radius)
+                        {
+                            if galaxy_fireball && normal.dot(self.up).abs() > 0.55 {
+                                projectile.position += normal * depth;
+                                bounce_normal = Some(normal);
+                            } else {
+                                wall_hit = true;
+                            }
                         }
                     });
+                if let Some(n) = bounce_normal {
+                    // `FireMarioBall::exeThrow`: reflects velocity component along floor/roof normal
+                    // with `cBoundReduction = 0.9`.
+                    let into = projectile.velocity.dot(n);
+                    if into < 0.0 {
+                        projectile.velocity -=
+                            n * (into * (1.0 + super::galaxy_powers::FIREBALL_BOUND_REDUCTION));
+                    }
+                }
+                if wall_hit {
+                    projectile.seconds_left = 0.0;
+                    break;
+                }
                 if projectile.seconds_left <= 0.0 {
                     break;
                 }
@@ -215,7 +307,7 @@ impl State {
                         && self
                             .enemy_position(c, i, self.time * c.time_scale)
                             .distance_squared(projectile.position)
-                            < (enemy.radius + 0.2).powi(2)
+                            < (enemy.radius + hit_radius).powi(2)
                     {
                         self.enemy_health[i] = self.enemy_health[i].saturating_sub(1);
                         if self.enemy_health[i] == 0 {
@@ -232,10 +324,13 @@ impl State {
         self.avatar.projectiles.retain(|p| p.seconds_left > 0.0);
         reward
     }
+    #[inline(never)]
     pub(super) fn ability_motion(
         &mut self,
         action: &[f32; 5],
         desired: Vec3,
+        yoshi_source_laws: bool,
+        galaxy_powers: bool,
         planar: &mut Vec3,
         vertical: &mut Vec3,
         gravity_scale: &mut f32,
@@ -275,9 +370,43 @@ impl State {
                     };
                 *planar = desired * 3.5;
             }
+            PowerUp::Bee if galaxy_powers && !self.grounded => {
+                // Petari `MarioConst.cpp:385-408`: 2.0 s flight meter (`120` frames),
+                // rise capped at `3.0 m/s`, horizontal air speed capped at `4.8 m/s`,
+                // free glide descent capped at `-3.0 m/s` (`mBeeFreeDropAcc = 3.6 m/s²`).
+                *planar = planar.clamp_length_max(super::galaxy_powers::BEE_AIR_WALK_LIMIT);
+                let vy = vertical.dot(self.up);
+                if held && self.avatar.energy > 0.0 {
+                    self.avatar.energy =
+                        (self.avatar.energy - DT / super::galaxy_powers::BEE_FLY_SECONDS).max(0.0);
+                    let next_vy = (vy + 18.0 * DT).min(super::galaxy_powers::BEE_UP_SPEED_MAX);
+                    *vertical = self.up * next_vy;
+                    *gravity_scale = 0.0;
+                } else {
+                    let next_vy = (vy - super::galaxy_powers::BEE_FREE_DROP_ACC * DT)
+                        .max(-super::galaxy_powers::BEE_FREE_DROP_MAX);
+                    *vertical = self.up * next_vy;
+                    *gravity_scale = 0.0;
+                }
+            }
             PowerUp::Bee if held && self.avatar.energy > 0.0 && !self.grounded => {
                 self.avatar.energy = (self.avatar.energy - DT / 4.0).max(0.0);
                 *vertical = self.up * 4.0;
+                *gravity_scale = 0.0;
+            }
+            PowerUp::Boo if galaxy_powers => {
+                // Petari `MarioConst.cpp:435-462`: `mTeresaHorizontalSpeedMax = 6.0 m/s`,
+                // `mTeresaUpInertia = 0.96`, `mTeresaRiseSpeedMax = 0.48 m/s`.
+                *planar = (desired * super::galaxy_powers::TERESA_HORIZ_MAX)
+                    .clamp_length_max(super::galaxy_powers::TERESA_HORIZ_MAX);
+                let mut vy = vertical.dot(self.up) * super::galaxy_powers::TERESA_UP_INERTIA_SUBSTEP;
+                if held {
+                    vy = (vy + super::galaxy_powers::TERESA_RISE_STEP)
+                        .min(super::galaxy_powers::TERESA_FLOAT_MAX_UP);
+                } else {
+                    vy = (vy - 0.15).max(-super::galaxy_powers::TERESA_FLOAT_MAX_DOWN);
+                }
+                *vertical = self.up * vy;
                 *gravity_scale = 0.0;
             }
             PowerUp::Boo => {
@@ -286,10 +415,46 @@ impl State {
                     *vertical = self.up * 3.5;
                 }
             }
+            PowerUp::Spring if galaxy_powers => {
+                // Petari `MarioConst.cpp:421-434` (`PlayerMode_Hopper`):
+                // horizontal cap `6.0 m/s`, auto-hop `13.2 m/s` or super coil jump `36.0 m/s`
+                // when A is held on bounce, with distinct rise/drop gravity ratios.
+                *planar = planar.clamp_length_max(super::galaxy_powers::HOPPER_MOVE_SPEED);
+                if self.grounded {
+                    let launch = if held {
+                        self.avatar.ability_seconds = 1.0;
+                        super::galaxy_powers::HOPPER_SUPER_JUMP
+                    } else {
+                        self.avatar.ability_seconds = 0.0;
+                        super::galaxy_powers::HOPPER_FIRST_JUMP
+                    };
+                    *vertical = self.up * launch;
+                    self.grounded = false;
+                    self.support = None;
+                } else {
+                    let rising = vertical.dot(self.up) > 0.0;
+                    let super_hop = self.avatar.ability_seconds > 0.0;
+                    *gravity_scale = match (super_hop, rising) {
+                        (true, true) => super::galaxy_powers::HOPPER_GRAVITY_RISE2,
+                        (true, false) => super::galaxy_powers::HOPPER_GRAVITY_DROP2,
+                        (false, true) => super::galaxy_powers::HOPPER_GRAVITY_RISE,
+                        (false, false) => super::galaxy_powers::HOPPER_GRAVITY_DROP,
+                    };
+                }
+            }
             PowerUp::Spring if self.grounded => {
                 *vertical = self.up * if held { 22.0 } else { 10.0 };
                 self.grounded = false;
                 self.support = None;
+            }
+            PowerUp::Ice if galaxy_powers && self.grounded => {
+                // Petari `MarioConst.cpp:151-155`: ice skating inertia (`0.992` stop / `0.995` max).
+                let inertia = if desired.length_squared() < 0.01 {
+                    super::galaxy_powers::ICE_INERTIA_STOP_SUBSTEP
+                } else {
+                    super::galaxy_powers::ICE_INERTIA_MAX_SUBSTEP
+                };
+                *planar = *planar * inertia + desired * (7.8 * (1.0 - inertia));
             }
             PowerUp::Flying if ability && !self.grounded => {
                 *gravity_scale = 0.0;
@@ -314,7 +479,27 @@ impl State {
                 *vertical = -self.up * 20.0;
                 *gravity_scale = 0.0;
             }
-            PowerUp::Dash => *planar = self.facing * 22.0,
+            PowerUp::Dash => {
+                if yoshi_source_laws {
+                    // `SB4E01 0x803ae800, 0x8040f180, 0x807dfa18`: Dash Pepper drives walk speed
+                    // toward `1.8 * 10.8 = 19.44 m/s` with `0.9` inertia per 60 Hz frame
+                    // (`sqrt(0.9) ≈ 0.9486833` per 120 Hz substep).
+                    const SUBSTEP_INERTIA: f32 = 0.948_683_3;
+                    let target = self.facing
+                        * (super::galaxy_yoshi::YOSHI_WALK_SPEED
+                            * super::galaxy_yoshi::YOSHI_DASH_MULT);
+                    *planar = *planar * SUBSTEP_INERTIA + target * (1.0 - SUBSTEP_INERTIA);
+                } else {
+                    *planar = self.facing * 22.0;
+                }
+            }
+            PowerUp::Rainbow if galaxy_powers => {
+                // Petari `MarioMove.cpp`: Invincible / Rainbow Mario forces `1.5×` top run (`11.7 m/s`).
+                if desired.length_squared() > 0.01 {
+                    let target = desired.normalize() * super::galaxy_powers::RAINBOW_RUN_SPEED;
+                    *planar = planar.lerp(target, 0.5);
+                }
+            }
             PowerUp::Rainbow | PowerUp::Mega => *planar *= 1.0 + DT * 0.6,
             _ => {}
         }
@@ -340,6 +525,7 @@ impl State {
                 && self.avatar.ability_seconds > 0.0)
             || (props.ability_mask & 4 != 0 && self.avatar.power != PowerUp::Bulb)
     }
+    #[inline(never)]
     pub(super) fn ability_breakables(&mut self, c: &CompiledLevel) {
         for (j, &i) in c.breakables.iter().enumerate() {
             if self.broken_breakables[i] {

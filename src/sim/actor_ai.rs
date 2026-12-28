@@ -91,6 +91,7 @@ pub const BEHAVIORS: &[&str] = &[
     "kameck",
     "homing_killer",
     "magnum_killer",
+    "kuribo",
     "yumbo",
     "surf_geso",
     "lamp_trap",
@@ -117,10 +118,11 @@ pub fn known(name: &str) -> bool {
 pub fn dedicated(name: &str) -> bool {
     matches!(
         name,
-        "telesa" | "kameck" | "homing_killer" | "magnum_killer"
+        "telesa" | "kameck" | "homing_killer" | "magnum_killer" | "kuribo"
     )
 }
 
+#[inline(never)]
 pub fn tick(s: &mut State, c: &CompiledLevel, index: usize, spin: bool, pound: bool) -> f32 {
     let actor = &s.galaxy_enemies[index];
     let i = actor.enemy;

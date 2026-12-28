@@ -1,6 +1,42 @@
-//! Measured 60 Hz vertical response for a mounted jump in Twisty Trials.
+//! Super Mario Galaxy 2 (`SB4E01`) Yoshi movement, tongue, and flutter physics.
+//!
+//! Legacy `measured_flutter` interpolates two 60-frame Dolphin captures from Double Time.
+//! Opt-in `source_laws` implements the exact Ghidra-decompiled `SB4E01` equations:
+//! - `Mario::procYoshiFlutter` (`0x803b12b0`) & `YoshiHolder` getters (`0x8041bae0..0x8041bdb0`):
+//!   `timer = 60..1`, `rate = timer / 60`, `v *= 0.95 * rate`, and for `rate < 0.65`,
+//!   `v += ((0.65 - rate) / 0.65) * 13.0`, followed by `procJump` gravity (`0.9` / `1.8`).
+//!   Reproduces both Dolphin captures to `< 0.0006 u/frame` (`< 0.0004 m/s`) and generalizes to
+//!   arbitrary fall entry speeds.
+//! - `MarioConstTable[2]` (`0x8072ac18` vs Mario `0x80729c68`): `mWalkSpeed = 18.0 u/f` (`10.8 m/s`),
+//!   `mInertiaSquat = 0.90`, `mInertiaTurnSlip = 0.95`, `mInertiaTurning = 0.50`,
+//!   `mSpinJumpHeight = 4.0`, `mSpinJumpGravity = 0.01`.
+//! - Dash Pepper (`0x803ae800`, `0x8040f180`): target walk multiplier `1.8` (`19.44 m/s`),
+//!   inertia `0.9` (`0x807dfa18`), landing speed cap `2.0` (`21.6 m/s`, `0x803a02f0`).
+//! - Jump combo (`0x80399e60`): capped at 2 jumps (`22.0 u/f = 13.2 m/s`, `26.0 u/f = 15.6 m/s`).
+//! - Midair dismount jump (`0x803b0ef0`, `0x8041bd80`, `0x8041bd90`): `26.0 u/f = 15.6 m/s` up
+//!   plus `3.5 u/f = 2.1 m/s` lateral kick.
 
 use glam::Vec3;
+
+/// `MarioConstTable[2]+0x224`: `mWalkSpeed = 18.0 u/f` (`10.8 m/s`).
+pub(super) const YOSHI_WALK_SPEED: f32 = 18.0 * 0.6;
+/// `0x8040f180`: Dash Pepper walk speed multiplier (`1.8 * 10.8 = 19.44 m/s`).
+pub(super) const YOSHI_DASH_MULT: f32 = 1.8;
+/// `0x80399e60`: Yoshi single jump (`22.0 u/f = 13.2 m/s`) and double jump (`26.0 u/f = 15.6 m/s`).
+pub(super) const YOSHI_SINGLE_JUMP: f32 = 22.0;
+pub(super) const YOSHI_DOUBLE_JUMP: f32 = 26.0;
+/// `0x803b0ef0`, `0x8041bd80`, `0x8041bd90`: midair dismount jump (`15.6 m/s` up, `2.1 m/s` lateral).
+pub(super) const YOSHI_DISMOUNT_UP: f32 = 26.0 * 0.6;
+pub(super) const YOSHI_DISMOUNT_LATERAL: f32 = 3.5 * 0.6;
+
+/// `0x8041bae0`: 60 Hz frames of Yoshi flutter.
+const FLUTTER_FRAMES: u8 = 60;
+/// `0x803b12b0`: per-frame speed damping multiplier (`0.95 * rate`).
+const FLUTTER_DECAY: f32 = 0.95;
+/// `0x807e0788`: `rate` threshold below which upward flutter lift activates (`0.65`).
+const FLUTTER_THRESHOLD: f32 = 0.65;
+/// `0x807e0784`: peak upward flutter lift constant (`13.0 u/frame`).
+const FLUTTER_LIFT_MAX: f32 = 13.0;
 
 #[derive(Clone, Copy)]
 pub(super) struct Panic {
@@ -74,11 +110,43 @@ pub(super) struct Flight {
     flutter_used: bool,
     held_frames: u8,
     released_ascent: bool,
+    /// Closed-form `SB4E01` mode (`YoshiConfig::source_laws`).
+    source_laws: bool,
+    /// Takeoff speed in source units/frame (`22.0` single, `26.0` double).
+    launch: f32,
+    /// True if entered by walking off a ledge rather than jumping.
+    from_fall: bool,
+    /// Remaining 60 Hz flutter frames (`60..=1`, `0` when inactive).
+    source_timer: u8,
 }
 
 impl Flight {
+    /// Start a `source_laws` jump (`22.0 u/f` single or `26.0 u/f` double).
+    pub(super) fn new_source(double_jump: bool) -> Self {
+        Self {
+            source_laws: true,
+            launch: if double_jump {
+                YOSHI_DOUBLE_JUMP
+            } else {
+                YOSHI_SINGLE_JUMP
+            },
+            ..Self::default()
+        }
+    }
+
+    /// Start a `source_laws` airborne state from walking off a ledge (enables midair flutter).
+    pub(super) fn from_fall_source(vertical_mps: f32) -> Self {
+        Self {
+            frame: 3,
+            speed: (vertical_mps / 0.6).clamp(-50.0, 50.0),
+            source_laws: true,
+            from_fall: true,
+            ..Self::default()
+        }
+    }
+
     pub(super) fn landed(self, grounded: bool) -> bool {
-        grounded && self.frame > 2 && self.speed <= 0.0
+        grounded && (self.frame > 2 || self.from_fall) && self.speed <= 0.0
     }
 
     pub(super) fn advance(&mut self, held: bool) -> f32 {
@@ -88,8 +156,11 @@ impl Flight {
         } else {
             0
         };
+        if self.source_laws {
+            return self.advance_source(held);
+        }
         if self.frame == 2 {
-            self.speed = 22.0;
+            self.speed = YOSHI_SINGLE_JUMP;
         } else if self.frame > 2 {
             self.released_ascent |= self.speed > 0.0 && !held;
             if self.speed < 0.0 && self.held_frames >= 3 && !self.flutter_used {
@@ -122,9 +193,112 @@ impl Flight {
         self.speed * 0.6
     }
 
+    /// Exact closed-form 60 Hz step from `SB4E01` `Mario::procYoshiFlutter` (`0x803b12b0`)
+    /// and `YoshiHolder` getters (`0x8041bae0..0x8041bdb0`).
+    fn advance_source(&mut self, held: bool) -> f32 {
+        if self.frame == 2 && !self.from_fall {
+            self.speed = self.launch;
+            return self.speed * 0.6;
+        }
+        if self.frame > 2 || self.from_fall {
+            self.released_ascent |= self.speed > 0.0 && !held;
+            if self.speed < 0.0 && self.held_frames >= 3 && !self.flutter_used {
+                self.source_timer = FLUTTER_FRAMES;
+                self.flutter_used = true;
+            }
+            if self.source_timer > 0 && held {
+                let rate = self.source_timer as f32 / FLUTTER_FRAMES as f32;
+                self.speed *= FLUTTER_DECAY * rate;
+                if rate < FLUTTER_THRESHOLD {
+                    self.speed += ((FLUTTER_THRESHOLD - rate) / FLUTTER_THRESHOLD) * FLUTTER_LIFT_MAX;
+                }
+                let out = self.speed;
+                let gravity = if self.speed > 0.0 && self.released_ascent {
+                    1.8
+                } else {
+                    0.9
+                };
+                self.speed = (self.speed - gravity).max(-50.0);
+                self.source_timer -= 1;
+                return out * 0.6;
+            }
+            self.source_timer = 0;
+            let gravity = if (self.frame > 3 || self.from_fall)
+                && self.speed > 0.0
+                && self.released_ascent
+            {
+                1.8
+            } else {
+                0.9
+            };
+            self.speed = (self.speed - gravity).max(-50.0);
+        }
+        self.speed * 0.6
+    }
+
     pub(super) fn remaining_seconds(self) -> f32 {
+        if self.source_laws {
+            return self.source_timer as f32 / 60.0;
+        }
         self.flutter.map_or(0.0, |state| {
             (FLUTTER_HELD.len() - state.frame) as f32 / 60.0
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run_flutter_equation(v0: f32, released_ascent: bool) -> [f32; 60] {
+        let mut f = Flight {
+            frame: 10,
+            speed: v0,
+            held_frames: 2,
+            released_ascent,
+            source_laws: true,
+            from_fall: true,
+            ..Flight::default()
+        };
+        let mut out = [0.0; 60];
+        for slot in &mut out {
+            *slot = f.advance(true) / 0.6;
+        }
+        out
+    }
+
+    #[test]
+    fn source_flutter_matches_dolphin_held_table_to_sub_millimetre() {
+        let sim = run_flutter_equation(-1.4, false);
+        let max_err = sim
+            .iter()
+            .zip(FLUTTER_HELD.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            max_err < 0.001,
+            "FLUTTER_HELD max_err={max_err} u/frame (expected < 0.001)"
+        );
+    }
+
+    #[test]
+    fn source_flutter_matches_dolphin_repress_table_to_sub_millimetre() {
+        let sim = run_flutter_equation(-5.9, true);
+        let max_err = sim
+            .iter()
+            .zip(FLUTTER_REPRESS.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            max_err < 0.001,
+            "FLUTTER_REPRESS max_err={max_err} u/frame (expected < 0.001)"
+        );
+    }
+
+    #[test]
+    fn source_flutter_generalizes_to_arbitrary_fall_entry_speeds() {
+        // Falling fast (-20 u/frame = -12 m/s) off a ledge still converges smoothly to ~+12.8 u/frame.
+        let sim = run_flutter_equation(-20.0, false);
+        assert!(sim[0] < -15.0 && sim[59] > 12.0 && sim[59] < 13.5, "{:?}", (sim[0], sim[59]));
     }
 }

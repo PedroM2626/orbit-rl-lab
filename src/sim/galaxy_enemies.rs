@@ -68,6 +68,7 @@ pub fn all(c: &CompiledLevel) -> Vec<GalaxyEnemy> {
         .collect()
 }
 
+#[inline(never)]
 pub fn step_all(state: &mut State, c: &CompiledLevel, spin: bool, crouch: bool, sub: usize) -> f32 {
     if state.galaxy_enemies.is_empty() {
         return 0.0;
@@ -180,6 +181,34 @@ pub fn step_all(state: &mut State, c: &CompiledLevel, spin: bool, crouch: bool, 
                     g.proj_vel = to_player.normalize() * 9.5;
                     g.proj_ttl = 3.2;
                     g.cooldown = 3.5;
+                }
+            }
+            "kuribo" => {
+                // Petari `Kuribo` (SMG1 Goomba): wanders at `1.2 m/s`, pauses `15` frames (`0.25 s`)
+                // on spotting Mario within `detect_radius` (`12.0 m`), then chases at `speed` (`3.9 m/s`)
+                // along the local tangent plane until Mario exceeds `detect_radius * 1.33`.
+                let tangent_player = to_player - up * to_player.dot(up);
+                let lose_dist = g.detect_radius * 1.33;
+                if !g.active && dist_player < g.detect_radius {
+                    g.active = true;
+                    g.cooldown = 15.0 / 60.0;
+                } else if g.active && dist_player > lose_dist {
+                    g.active = false;
+                }
+                if g.active {
+                    if g.cooldown <= 0.0 && tangent_player.length_squared() > 0.04 {
+                        g.position += tangent_player.normalize() * g.speed * DT;
+                    }
+                } else if g.patrol_radius > 0.0 {
+                    let (t1, t2) = super::tangent(up);
+                    let target = g.home
+                        + t1 * (g.phase * 0.7).cos() * g.patrol_radius
+                        + t2 * (g.phase * 0.7).sin() * g.patrol_radius;
+                    let diff = target - g.position;
+                    let diff = diff - up * diff.dot(up);
+                    if diff.length() > 0.05 {
+                        g.position += diff.normalize() * (1.2f32).min(diff.length() / DT) * DT;
+                    }
                 }
             }
             _ => unreachable!("unknown dedicated actor"),
@@ -326,5 +355,60 @@ mod tests {
             s.step(&c, &[0.0; 5]);
         }
         assert!(s.galaxy_enemies[0].proj_pos.is_some());
+    }
+
+    #[test]
+    fn kuribo_pauses_15_frames_then_chases_player() {
+        let lvl = base_level_with_enemy("kuribo", Vec3::new(8.0, 1.0, 0.0));
+        let c = CompiledLevel::new(lvl, "").unwrap();
+        let mut s = State::new(&c, 0);
+        let x0 = s.galaxy_enemies[0].position.x;
+        // During the 15-frame (0.25 s = 7.5 controls) surprise pause, Kuribo stands still.
+        for _ in 0..6 {
+            s.step(&c, &[0.0; 5]);
+        }
+        assert!((s.galaxy_enemies[0].position.x - x0).abs() < 1e-3);
+        // After the pause, Kuribo chases toward Mario at x = 0.
+        for _ in 0..18 {
+            s.step(&c, &[0.0; 5]);
+        }
+        assert!(s.galaxy_enemies[0].position.x < x0 - 1.0);
+    }
+
+    #[test]
+    fn lava_steam_tip_sphere_hits_above_3_3m_shaft() {
+        let mut lvl = base_level_with_enemy("kuribo", Vec3::new(30.0, 1.0, 0.0));
+        lvl.hazards.push(serde_json::from_value(serde_json::json!({
+            "id": "steam_1",
+            "kind": "flame_jet",
+            "position": [0.0, 0.0, 0.0],
+            "size": [1.0, 1.0, 1.0],
+            "flame_jet": {
+                "range": 3.3,
+                "radius": 0.10,
+                "tip_offset": 4.0,
+                "tip_radius": 0.70,
+                "trigger_distance": 40.0,
+                "grow_seconds": 0.03,
+                "full_seconds": 1.47,
+                "shrink_seconds": 0.03,
+                "rest_seconds": 3.5,
+                "angular_speed": 0.0,
+                "direction": [0.0, 1.0, 0.0]
+            }
+        }))
+        .unwrap());
+        let c = CompiledLevel::new(lvl, "").unwrap();
+        let mut s = State::new(&c, 0);
+        // Position Mario at y = 4.5 m (above the 3.3 m shaft, inside the 0.70 m tip ball at 4.0 m).
+        s.position = Vec3::new(0.0, 4.5, 0.0);
+        let hp0 = s.health;
+        for _ in 0..4 {
+            s.step(&c, &[0.0; 5]);
+            if s.health < hp0 {
+                break;
+            }
+        }
+        assert!(s.health < hp0, "LavaSteam detached 0.70 m tip sphere at 4.0 m must hit Mario");
     }
 }
