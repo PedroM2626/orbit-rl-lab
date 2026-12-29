@@ -1,15 +1,19 @@
 # Known Pending Work
 
-Updated on 25 December 2026.
+Updated on 29 December 2026.
 
 Open since the bricks of DS Tick Tock Clock became solid, as in the game (23 December): recorded routes that
 walk through one no longer replayed. All of them were recorded again on 26 December ([how](IMPORT_DS.md#plans-recorded-again-around-the-solid-bricks-26-december-2026)).
 Still open there: a jump from below breaks an item block in the game and not in the simulator. The older
-reports stand for the level before the bricks. In Center of the Universe, simulator-only
-policies (`roll-a.2`..`roll-a.13`) now complete the course from spawn in the simulator (`1,198`–`5,361`
-full-start completions) and climb the entire 2D `PlaneModeCube` wall-jump shaft in live Dolphin
-(`8/24` `roll-a.12` runs reaching `[296.96, 86.51, 1370.58]`), but no network finishes Center of the
-Universe in Dolphin yet (`0/24`; `--route-clean` fine-tuning `roll-a.14` in progress).
+reports stand for the level before the bricks. **Center of the Universe (`KoopaBattleVs3Galaxy`, `course_before_bowser`)
+was completed live in `Dolphin.exe` on 29 December 2026** by `runs/retail/roll-a.32/latest.pt` via
+`dolphin_policies:CenterSimulatorPolicy` (`delay = 56`, `6,828` decisions, `2/3 HP`, `0` errors, all three
+`CenterCourse` gates passed; [report](EMULATOR_COMPLETIONS.md#center-of-the-universe-in-super-mario-galaxy-29-december-2026)).
+Pure neural `roll-a.32` drove from spawn through the final Launch Star and stair landing (and autonomously past
+Gate 1 without `StairClimb`); a purely neural climb of the final straight stairs without `StairClimb` remains
+optional. The active remaining RL target is **Supreme Challenge** (`levels/supreme_challenge_original.json`,
+variant `main`), paused at `runs/pure_rl_galaxy/supreme_route_v33_noclk/` (update `446`, `route_rate_mean = 0.681`,
+`spawn_successes = 0`).
 
 This is the consolidated ledger: **implementation and validation work remains open**.
 An item leaves this list only when backed by proper implementation and evidence.

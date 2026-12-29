@@ -140,7 +140,16 @@ impl State {
                 normal.dot(self.up) < 0.0 && crosses(start, self.up * TALL, vertices)
             });
             if under {
-                self.blow_lands(Blow::Pressed { frames: 0 });
+                let fatal = c
+                    .level
+                    .player_physics
+                    .as_ref()
+                    .and_then(|p| p.galaxy_blow.as_ref())
+                    .is_some_and(|rule| rule.press_fatal);
+                if self.blow_lands(Blow::Pressed { frames: 0 }) && fatal {
+                    self.health = 0;
+                    self.terminated = true;
+                }
                 return;
             }
         }

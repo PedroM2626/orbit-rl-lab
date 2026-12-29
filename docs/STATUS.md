@@ -1,5 +1,33 @@
 # Implemented content and fidelity limits
 
+## 29 December 2026
+
+- **Center of the Universe (`KoopaBattleVs3Galaxy`, `course_before_bowser`) COMPLETED live in `Dolphin.exe`**
+  ([completion report](EMULATOR_COMPLETIONS.md#center-of-the-universe-in-super-mario-galaxy-29-december-2026),
+  [completion JSON](../benchmarks/center_dolphin_completion_20261229.json)):
+  - `runs/retail/roll-a.32/latest.pt` via `dolphin_policies:CenterSimulatorPolicy` finished delay `56`
+    (`noise = 0.0`, `seed = 0`, `6,828` decisions, `2/3 HP`, `0` errors, `0` assists), clearing all three
+    `CenterCourse` gates (`t = 6508`, `6664`, `6828`) and reaching the final boss entrance switch
+    (`[606.09, 353.97, 1299.50]`). Local video recorded to `runs/live/center_completion.mp4` (`146,287,352` bytes,
+    kept out of the repository).
+  - **Attribution:** pure neural `roll-a.32` drove from spawn through the mid-course, 2D `PlaneModeCube` shaft,
+    `dossun_615`, spiral tower, final Launch Star (`t = 5451`), and stair landing; `tools/center_course.py:StairClimb`
+    was used strictly for the preview dialogue acknowledgement and final straight stairs. Without `StairClimb`,
+    pure neural `roll-a.32` still dismissed the dialogue via the frozen-clock guard and climbed autonomously past
+    Gate 1 (`[555.09, 339.86, 1299.63]`).
+  - **Fidelity fixes verified in Dolphin:**
+    - Opt-in `GalaxyBlow.press_fatal: bool` (default `false`) in `src/level.rs` / `src/sim/galaxy_blow.rs`
+      (`tests/galaxy_actors.rs` `17/17` passing; `target/see8/release/mario_rl.dll` rebuilt, SHA256
+      `83d952c05fa43a66e4c413f5a2d8ecc32acb1a9901bbb980936e0731b298c47f`), driving live `dossun_615` survival from
+      `1/8` (`12.5%`) to `70/70` (`100.0%`) across `roll-a.25/27/29/30/31`
+      ([ablation JSON](../benchmarks/center_dossun_press_fatal_20261228.json)).
+    - `LavaGeyser` `full_seconds` fix in `tools/import_galaxy.py` (`(59 + keep) / 60.0 = 119/60 s`, `+59` frames
+      matching Dolphin) and `LavaSteam` exact `LavaSteam.cpp` shaft+tip geometry in `center_plane.json`
+      ([calibration JSON](../benchmarks/center_jets_calibration_20261228.json)).
+- **Supreme Challenge (`levels/supreme_challenge_original.json`, variant `main`):** next active RL target,
+  paused at `runs/pure_rl_galaxy/supreme_route_v33_noclk/` (update `446`, `467,664,896` transitions,
+  `route_rate_mean = 0.681`, `spawn_reach_best = 0.420`, `spawn_successes = 0 / 65,920`).
+
 ## 26 December 2026
 
 - **Center of the Universe (`KoopaBattleVs3Galaxy`, `course_before_bowser`) live Dolphin progression:**

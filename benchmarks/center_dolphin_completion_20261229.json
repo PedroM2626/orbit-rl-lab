@@ -1,0 +1,44 @@
+{
+  "experiment": "center_of_the_universe_live_dolphin_completion",
+  "date": "2026-12-29",
+  "course": "KoopaBattleVs3Galaxy",
+  "variant": "course_before_bowser",
+  "goal_definition": "tools/center_course.py:CenterCourse (3 sequential gates: climb + final boss entrance switch)",
+  "policy": "dolphin_policies:CenterSimulatorPolicy:runs/retail/roll-a.32/latest.pt",
+  "model_sha256": "2d7b93a1fb8962add94cc5559de22f30502bd1157d9c248805f68c63605ea631",
+  "library": "target/see8/release/mario_rl.dll",
+  "library_sha256": "83d952c05fa43a66e4c413f5a2d8ecc32acb1a9901bbb980936e0731b298c47f",
+  "trial": {
+    "delay": 56,
+    "noise": 0.0,
+    "seed": 0,
+    "character": "mario",
+    "decisions": 6828,
+    "errors": 0,
+    "assisted": 0,
+    "complete": true,
+    "game_complete": false,
+    "dead": false,
+    "health": 2,
+    "max_health": 3,
+    "final_position_game_units": [60608.625, 35397.4609375, 129950.078125],
+    "trace_path": "runs/live/roll-a32-d56-stairs-win/w0/d56_n0.0_s0.jsonl",
+    "trace_sha256": "484ed41800aa611c13f8659e70ab3934c527a3d8d140a80bb84d0d209b46548e",
+    "recording_local_only": "runs/live/center_completion.mp4"
+  },
+  "gates_verified": [
+    {"gate": 1, "step": 6508, "pos_m": [545.34, 339.72, 1299.93]},
+    {"gate": 2, "step": 6664, "pos_m": [582.56, 350.41, 1300.27]},
+    {"gate": 3, "step": 6828, "pos_m": [606.09, 353.97, 1299.5]}
+  ],
+  "control_attribution": {
+    "neural_policy_segment": "Spawn [149.5, -40.35, 1150.0] through mid-course, Part 9 2D shaft, dossun_615ceb75cf57, entire spiral tower, final Launch Star (superspindriver_3c33b45347b9 at t=5451), and landing on final stairs [504.76, 334.54, 1299.45] with 2/3 HP, 0 errors, 0 assists.",
+    "pure_neural_stairs_check": "Without StairClimb (runs/live/roll-a32-d56-win/w0/d56_n0.0_s0.jsonl), pure neural roll-a.32 dismissed the preview dialogue via the frozen-clock dialogue guard and climbed autonomously to [555.09, 339.86, 1299.63] (past Gate 1 at 545.34 m) before falling at t=6832.",
+    "stair_climb_helper": "CenterSimulatorPolicy reuses the existing tools/center_course.py:StairClimb helper strictly for the preview dialogue acknowledgement and the final straight stairs after landing."
+  },
+  "fidelity_fixes_enabled": [
+    "GalaxyBlow.press_fatal = true (MarioActor.cpp:2784-2796; drove live Dolphin dossun_615 survival from 1/8 = 12.5% to 70/70 = 100.0% across roll-a.25/27/29/30/31)",
+    "LavaGeyser full_seconds = 119/60 = 1.983333 s (+59 frames matching Dolphin up=59/keep=60/down=59)",
+    "LavaSteam exact shaft+tip geometry (range=3.3 m, r=0.10 m + 0.70 m sphere at 4.0 m per LavaSteam.cpp)"
+  ]
+}

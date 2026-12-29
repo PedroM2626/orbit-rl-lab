@@ -359,6 +359,13 @@ class SimulatorPolicy:
         if state.get("stage") == "ttc" and state.get("state") == "0x210758c":
             self.paused_controls += 1
             return ["A"] if self.paused_controls % 12 == 0 else []
+        # In Center of the Universe, the final launch star preview temporarily snaps Mario to
+        # the boss entrance pose while waiting for dialogue acknowledgement (release between presses).
+        # Do not advance the network or mirror while the preview dialogue is open.
+        if (state.get("stage") == "KoopaBattleVs3Galaxy" and state.get("scenario") == 1
+                and math.dist(state["position"], (60608.625, 35397.46, 129950.08)) < 50):
+            self.paused_controls += 1
+            return ["jump"] if (self.paused_controls - 1) % 17 < 3 else []
         self.paused_controls = 0
         idle = np.zeros((1, 5), np.float32)
         if not self.started:
@@ -826,6 +833,22 @@ class CenterDefender(Defender):
     def reset(self, section=0):
         from center_course import StairClimb
         super().reset(section)
+        self.stairs = StairClimb()
+
+    def __call__(self, state):
+        keys = self.stairs.control(state)
+        if keys is None:
+            return super().__call__(state)
+        self.progress = min(.999, .95 + .05 * max(0., (state["position"][0] - 50244) / 10365))
+        return keys
+
+
+class CenterSimulatorPolicy(SimulatorPolicy):
+    """Use SimulatorPolicy through the launch, then StairClimb on the final straight stairs."""
+
+    def reset(self):
+        from center_course import StairClimb
+        super().reset()
         self.stairs = StairClimb()
 
     def __call__(self, state):

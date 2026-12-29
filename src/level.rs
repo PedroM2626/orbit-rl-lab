@@ -3239,6 +3239,10 @@ pub struct GalaxyBlow {
     pub hop_rise: f32,
     /// Frames he lies flat after a Thwomp fell on him.
     pub press_frames: u32,
+    /// When true, a Thwomp crush kills immediately instead of dealing one hit, matching
+    /// `MarioActor::damage` press damage (`for idx in 0..6 { decLife(0); }` in Petari
+    /// `MarioActor.cpp:2784-2796`). Defaults to false to keep existing level expectations intact.
+    pub press_fatal: bool,
     /// Lava floors and fire bars throw him straight up and set him on fire.
     pub fire: bool,
 }
@@ -3261,6 +3265,7 @@ impl Default for GalaxyBlow {
             hop: 9.0,
             hop_rise: 6.0,
             press_frames: 240,
+            press_fatal: false,
             fire: true,
         }
     }

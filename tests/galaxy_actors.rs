@@ -351,6 +351,23 @@ fn a_thwomp_presses_him_flat_for_four_seconds() {
     assert_eq!(s.health, s.max_health - 1);
 }
 #[test]
+fn a_fatal_thwomp_press_kills_immediately() {
+    let c = arena(|level| {
+        let mut mesh = block("thwomp", [0., 1.5, 0.], [1.5, 1.5, 1.5]);
+        mesh["motion"] =
+            json!({"kind": "ping_pong", "axis": [0., 1., 0.], "speed": 0., "drop_cycle": CYCLE});
+        level["meshes"].as_array_mut().unwrap().push(mesh);
+        level["player_physics"]["galaxy_blow"]["press_fatal"] = json!(true);
+    });
+    let mut s = settled(&c);
+    let killed = (0..120).find(|_| {
+        s.step(&c, &REST);
+        s.terminated
+    });
+    assert!(killed.is_some());
+    assert_eq!(s.health, 0);
+}
+#[test]
 fn beside_a_thwomp_nothing_happens() {
     let c = thwomp([4., 1.5, 0.]);
     let mut s = settled(&c);

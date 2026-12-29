@@ -1082,7 +1082,7 @@ class GalaxyImporter:
                 scale_y = float(row.get("scale_y", 1.0) or 1.0)
                 hazards.append({**base, "kind": "flame_jet", "size": [1.0, 1.0, 1.0], "rotation": euler_xyz(obj["rotation"]),
                                 "flame_jet": {"range": 10.442 * scale_y, "radius": 1.0 * scale_y, "trigger_distance": 60.0,
-                                              "grow_seconds": 59.0 / 60.0, "full_seconds": keep / 60.0,
+                                              "grow_seconds": 59.0 / 60.0, "full_seconds": (59 + keep) / 60.0,
                                               "shrink_seconds": 59.0 / 60.0, "rest_seconds": (wait + 90) / 60.0,
                                               "angular_speed": 0.0, "direction": [0.0, 1.0, 0.0]},
                                 "source": {"class": name, "classification": "source_timing_and_bck_height",

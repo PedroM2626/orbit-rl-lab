@@ -1,0 +1,49 @@
+{
+  "experiment": "center_lavageyser_lavasteam_calibration",
+  "date": "2026-12-28",
+  "course": "KoopaBattleVs3Galaxy",
+  "variant": "course_before_bowser",
+  "source_references": [
+    "local_assets/petari/LavaGeyser.cpp",
+    "tools/import_galaxy.py:1077-1103",
+    "tools/dolphin_policies.py:155-158",
+    "src/sim.rs:10190-10225"
+  ],
+  "live_dolphin_measured_frames": {
+    "LavaGeyser": {
+      "up": 59,
+      "keep": 60,
+      "down": 59,
+      "sign": 90,
+      "wait": 1,
+      "switch": 375
+    },
+    "LavaSteam": {
+      "burn": 90,
+      "end": 90,
+      "wait": 120
+    }
+  },
+  "bugs_found_and_fixed": {
+    "LavaGeyser_full_seconds": {
+      "before": 1.0,
+      "after": 1.9833333333333334,
+      "delta_frames": "+59 frames (+0.983 s)",
+      "root_cause": "src/sim.rs and tools/dolphin_policies.py treat flame_jet.full_seconds as (grow_frames + keep_frames), not keep_frames alone. With full_seconds=1.0 and grow_seconds=59/60, LavaGeyser held full height for only 1 frame instead of 60 frames and turned off 59 frames too early in both simulator and Dolphin mirror.",
+      "files_updated": [
+        "tools/import_galaxy.py",
+        "local_assets/petari_train/center/center_plane.json"
+      ]
+    },
+    "LavaSteam_geometry": {
+      "before": {"range": 4.2, "radius": 0.3, "tip_offset": null, "tip_radius": null},
+      "after": {"range": 3.3, "radius": 0.1, "tip_offset": 4.0, "tip_radius": 0.7},
+      "root_cause": "local_assets/petari_train/center/center_plane.json was stale and predated the Petari LavaSteam.cpp shaft+tip geometry already present in tools/import_galaxy.py and src/sim.rs.",
+      "files_updated": [
+        "local_assets/petari_train/center/center_plane.json"
+      ]
+    }
+  },
+  "dll_rebuild_required": false,
+  "library_sha256": "83d952c05fa43a66e4c413f5a2d8ecc32acb1a9901bbb980936e0731b298c47f"
+}

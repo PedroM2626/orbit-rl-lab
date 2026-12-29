@@ -1,5 +1,45 @@
 # Retail emulator replays
 
+## Center of the Universe in Super Mario Galaxy, 29 December 2026
+
+A network trained only in the simulator (`roll-a.32`, frozen before the run) cleared Center of the Universe
+(`KoopaBattleVs3Galaxy`, `course_before_bowser`) live in `Dolphin.exe` on delay `56` (`noise = 0.0`, `seed = 0`,
+`6,828` decisions, `2/3 HP`, `0` errors, `0` assists), passing all three `CenterCourse` gates and reaching the
+final boss entrance switch (`[606.09, 353.97, 1299.50]`).
+
+- **Control attribution (transparent).** `dolphin_policies:CenterSimulatorPolicy` runs the pure neural
+  `roll-a.32` policy from spawn (`[149.50, -40.35, 1150.00]`) through the mid-course, the `PlaneModeCube` 2D
+  wall-jump shaft, `dossun_615ceb75cf57`, the entire spiral tower, the final Launch Star
+  (`superspindriver_3c33b45347b9` at `t = 5451`), and landing on the final stairs (`[504.76, 334.54, 1299.45]`).
+  It invokes the existing `tools/center_course.py:StairClimb` helper strictly for the preview dialogue
+  acknowledgement and the final straight stairs after landing.
+- **Pure-neural stairs check.** Without `StairClimb` (`runs/live/roll-a32-d56-win/w0/d56_n0.0_s0.jsonl`),
+  pure neural `roll-a.32` dismissed the preview dialogue via the frozen-clock guard in
+  `tools/dolphin_policies.py` and climbed autonomously to `[555.09, 339.86, 1299.63]` (past Gate 1 at `545.34 m`)
+  before falling at `t = 6832`.
+- **Sequential `CenterCourse` gates verified.**
+  - Gate 1: `t = 6508`, `[545.34, 339.72, 1299.93]`
+  - Gate 2: `t = 6664`, `[582.56, 350.41, 1300.27]`
+  - Gate 3: `t = 6828`, `[606.09, 353.97, 1299.50]`
+- **Artifacts and hashes.** Model `runs/retail/roll-a.32/latest.pt`
+  (SHA256 `2d7b93a1fb8962add94cc5559de22f30502bd1157d9c248805f68c63605ea631`),
+  library `target/see8/release/mario_rl.dll`
+  (SHA256 `83d952c05fa43a66e4c413f5a2d8ecc32acb1a9901bbb980936e0731b298c47f`),
+  trace `runs/live/roll-a32-d56-stairs-win/w0/d56_n0.0_s0.jsonl`
+  (SHA256 `484ed41800aa611c13f8659e70ab3934c527a3d8d140a80bb84d0d209b46548e`).
+  The local recording `runs/live/center_completion.mp4` (`146,287,352` bytes) stays out of the repository.
+- **Fidelity fixes behind the completion.**
+  1. Opt-in `GalaxyBlow.press_fatal = true` (`MarioActor.cpp:2784-2796`): live Dolphin `dossun_615` survival rose
+     from **`1/8` (`12.5%`)** in `roll-a.24` (`press_fatal: false`) to **`3/5` (`60.0%`)** in the single-variable
+     ablation `roll-a.26`, and **`70/70` (`100.0%`)** combined across `roll-a.25/27/29/30/31`
+     ([ablation JSON](../benchmarks/center_dossun_press_fatal_20261228.json)).
+  2. `LavaGeyser` `full_seconds` fix in `tools/import_galaxy.py`: changed from `keep / 60.0` to `(59 + keep) / 60.0`
+     (`119/60 = 1.983333 s`), matching live Dolphin measured frames (`up=59, keep=60, down=59, sign=90, wait=1`).
+  3. `LavaSteam` geometry sync to `LavaSteam.cpp`: shaft `range = 3.3 m`, `radius = 0.10 m`, plus tip sphere
+     `tip_offset = 4.0 m`, `tip_radius = 0.70 m`
+     ([calibration JSON](../benchmarks/center_jets_calibration_20261228.json)).
+- **Completion JSON:** [center_dolphin_completion_20261229.json](../benchmarks/center_dolphin_completion_20261229.json).
+
 ## Tick Tock Clock in Super Mario 64 DS, 24 December 2026
 
 A network that learned only in the simulator (`ttc-35`) climbs the clock and takes star 4, Stomp on the Thwomp, in the real game
