@@ -8,6 +8,7 @@ active project.
 # Distribution
 
 The owner made this repository public on 27 December 2026. Never commit ROMs, disc
-images, savestates, recordings of the games or levels imported from them, also not
-inside archives. Do not add AI co-author lines to commits. Publish a new SDK release
+images, savestates, full recordings of the games or levels imported from them,
+also not inside archives. Short demonstration GIFs referenced by `README.md` are
+allowed. Do not add AI co-author lines to commits. Publish a new SDK release
 only when the user asks for it.
