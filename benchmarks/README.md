@@ -6,6 +6,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 ## December 2026
 
 - [DS Tick Tock Clock: item blocks and Vanish Luigi tried in the original game](ttc_ds_blocks_vanish_in_game_20261226.json)
+- [DS Tick Tock Clock: all 176 recordings finish with raw controls](ttc_ds_all_recordings_raw_20261230.json)
 - [DS Tick Tock Clock: 37 plans recorded again after coin blocks began to break from below](ttc_ds_coin_blocks_rerouted_plans_20261230.json)
 - [DS Tick Tock Clock: the 100 coins recorded again, and the coin blocks that no pound could break](ttc_ds_hundred_coins_rerouted_plans_20261226.json)
 - [DS Tick Tock Clock: star 7 and four red coin plans recorded again around the solid bricks](ttc_ds_red_coins_star7_rerouted_plans_20261226.json)

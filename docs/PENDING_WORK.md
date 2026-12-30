@@ -13,8 +13,8 @@ was completed live in `Dolphin.exe` on 29 December 2026** by `runs/retail/roll-a
 Pure neural `roll-a.32` drove from spawn through the final Launch Star and stair landing (and autonomously past
 Gate 1 without `StairClimb`); a purely neural climb of the final straight stairs without `StairClimb` remains
 optional. The active remaining RL target is **Supreme Challenge** (`levels/supreme_challenge_original.json`,
-variant `main`), paused at `runs/pure_rl_galaxy/supreme_route_v33_noclk/` (update `446`, `route_rate_mean = 0.681`,
-`spawn_successes = 0`).
+variant `main`), stopped since 30 December at `runs/pure_rl_galaxy/supreme_route_v56_bold/` (update `802`, `route_rate_mean = 0.732`).
+It wins from training starts along the route, but **never yet from the spawn: 0 of 92,433 episodes**.
 
 This is the consolidated ledger: **implementation and validation work remains open**.
 An item leaves this list only when backed by proper implementation and evidence.

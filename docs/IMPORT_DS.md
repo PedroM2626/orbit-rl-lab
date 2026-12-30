@@ -839,7 +839,9 @@ the 100 coins, `ttc_ds_luigi_star_4_random_seed6` and `ttc_ds_red_coins_random_s
 day. 31 come from 11 plans searched again; the other 6 are the older plans with the corrections of their feedback trace,
 saved as raw controls. All 37 finish from the spawn with raw controls, eight health points and no death, those of the fixed
 clocks with eight seeds ([replays](../benchmarks/ttc_ds_coin_blocks_rerouted_plans_20261230.json)), and all 176 pass the check
-of `tools/verify_replay_corpus.py` for one seed each. Of the 139 left as they were, 67 finish only with their feedback trace.
+of `tools/verify_replay_corpus.py` for one seed each. Of the other 139, 67 finished only with their feedback trace. Those
+corrections were then saved in their controls, so that **all 176 recordings finish with raw controls**
+([replays](../benchmarks/ttc_ds_all_recordings_raw_20261230.json)).
 
 The same day all nine coin blocks and the three power blocks were tried there, and the pound on top breaks each of them. Luigi, with the flower of the
 block below star 5, was pushed at the wall of the star 5 room: with the power the wall does not slow him, without it he is turned aside. The floor of that
