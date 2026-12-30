@@ -4,8 +4,8 @@ Updated on 30 December 2026.
 
 Open since the bricks of DS Tick Tock Clock became solid, as in the game (23 December): recorded routes that
 walk through one no longer replayed. All of them were recorded again on 26 December ([how](IMPORT_DS.md#plans-recorded-again-around-the-solid-bricks-26-december-2026)).
-Since 30 December a jump from below breaks a coin block, as in the game. **Open: 37 of the 176 recorded routes no longer
-finish because of it and have to be searched again** ([which](IMPORT_DS.md#coin-blocks-that-no-pound-could-break-23-to-26-december-2026)). The older
+Since 30 December a jump from below breaks a coin block, as in the game, and the 37 of the 176
+recorded routes that it broke were recorded again ([how](IMPORT_DS.md#coin-blocks-that-no-pound-could-break-23-to-26-december-2026)). The older
 reports stand for the level before the bricks. **Center of the Universe (`KoopaBattleVs3Galaxy`, `course_before_bowser`)
 was completed live in `Dolphin.exe` on 29 December 2026** by `runs/retail/roll-a.32/latest.pt` via
 `dolphin_policies:CenterSimulatorPolicy` (`delay = 56`, `6,828` decisions, `2/3 HP`, `0` errors, all three

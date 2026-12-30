@@ -20,11 +20,13 @@ DS_STAR4_CURRENT_REPORTS = (
     "benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json",
 )
 # Plans that walked through a brick and were recorded again on 26 December, when the bricks had become solid.
+# On 30 December some again, when a hit from below began to break the coin blocks.
 DS_REROUTED_REPORTS = (
     "benchmarks/ttc_ds_star4_rerouted_plans_20261226.json",
     "benchmarks/ttc_ds_star4_star5_rerouted_plans_20261226.json",
     "benchmarks/ttc_ds_red_coins_star7_rerouted_plans_20261226.json",
     "benchmarks/ttc_ds_hundred_coins_rerouted_plans_20261226.json",
+    "benchmarks/ttc_ds_coin_blocks_rerouted_plans_20261230.json",
 )
 
 

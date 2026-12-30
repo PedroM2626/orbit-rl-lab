@@ -834,9 +834,12 @@ Now it does: the body has to rise with its centre a quarter of its width or more
 nothing ([tests](../tests/test_ds_coin_block.py)). How near the head has to come was not measured in the game.
 
 The level was imported again with this on 30 December; only the nine coin blocks changed. They now break some controls
-earlier in many recorded runs, which then drift: of the 176 recordings of the level, 139 still finish as recorded and **37
-do not** (35 of the 100 coins, `ttc_ds_luigi_star_4_random_seed6` and `ttc_ds_red_coins_random_seed0`). They have to be
-searched again with `tools/reroute_recording.py`.
+earlier in many recorded runs, which then drift: 37 of the 176 recordings of the level no longer ended as recorded (35 of
+the 100 coins, `ttc_ds_luigi_star_4_random_seed6` and `ttc_ds_red_coins_random_seed0`). They were recorded again the same
+day. 31 come from 11 plans searched again; the other 6 are the older plans with the corrections of their feedback trace,
+saved as raw controls. All 37 finish from the spawn with raw controls, eight health points and no death, those of the fixed
+clocks with eight seeds ([replays](../benchmarks/ttc_ds_coin_blocks_rerouted_plans_20261230.json)), and all 176 pass the check
+of `tools/verify_replay_corpus.py` for one seed each. Of the 139 left as they were, 67 finish only with their feedback trace.
 
 The same day all nine coin blocks and the three power blocks were tried there, and the pound on top breaks each of them. Luigi, with the flower of the
 block below star 5, was pushed at the wall of the star 5 room: with the power the wall does not slow him, without it he is turned aside. The floor of that
