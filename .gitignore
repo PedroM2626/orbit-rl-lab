@@ -28,3 +28,4 @@ __pycache__/
 # Courses joined from local imports hold game data.
 levels/joined/
 levels/edited/
+levels/generated/

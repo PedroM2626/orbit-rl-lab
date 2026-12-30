@@ -227,3 +227,24 @@ dialog.wide{width:min(720px,92vw);max-width:none}
 #join-list li>div{display:flex;gap:6px;align-items:center}
 #join-list span{flex:1;min-width:0;overflow-wrap:anywhere}
 .join-actions{display:flex;justify-content:flex-end;gap:8px}
+
+/* Generate dialog and course check */
+#generate-dialog form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#generate-dialog p{margin:0;color:#8fa3b8;font-size:12px}
+.generate-options,#generate-gravity{display:flex;font-size:12px;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#generate-gravity[hidden]{display:none}
+#generate-dialog :is(input,select,output){font-size:12px}
+#generate-dialog input[type=number]{width:84px}
+#generate-modules{display:flex;flex-wrap:wrap;gap:4px 12px}
+#generate-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;max-height:46vh;overflow:auto}
+#generate-list article{display:grid;gap:5px;padding:9px;background:#101e2c;border:1px solid #263a50;border-radius:7px;font-size:12px;align-content:start}
+#generate-list svg{width:100%;background:#0b141f;border-radius:4px}
+#generate-list span{color:#a9bed2;min-height:2.6em}
+#generate-list [data-status=completed] span{color:#9fe5d0}
+#generate-list [data-status=not_found] span{color:#ffc857}
+#generate-message{min-height:1.2em;font-size:12px}
+#check-report{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px;padding-left:10px;border-left:3px solid #ffc857}
+#check-report[hidden]{display:none}
+#check-report[data-status=completed]{border-color:#7ee7c7}
+#check-report span{display:block;font-size:10px;color:#8fa3b8}
+#check-report b{font-weight:500;color:#d8e8f7}

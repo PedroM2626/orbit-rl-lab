@@ -59,6 +59,23 @@ last 300 steps for the page session and is separate from the mesh-modeling undo
 described below. **Ctrl+C / Ctrl+V** copy and paste objects, and **Ctrl+D**
 duplicates.
 
+## Generate a course and check it
+
+**File / Generate course…** makes up to eight candidates and shows a plan of each: gravity courses with the kinds of
+section you choose, coin courses, or harder versions of the open level (unsaved edits included). Each is then measured
+in the background; you can open one before that ends. The same seed and settings give the same course. **Save level**
+keeps an opened one in `levels/generated/`, which Git ignores because a harder version of an import holds game data.
+
+**Can it be finished?** searches the open level and variant for a route to the star, for about 30 s. The Route tab
+shows the result and the route opens in the route viewer, where **Run from here** hands you control at any frame. In the scene,
+red marks the hardest section and orange the tightest jump. If no route is found, red marks where the best
+attempt stopped; that is not proof that the level is impossible.
+
+The difficulty is an upper bound from simulated, imperfect players:
+[how it is measured](PROCEDURAL.md#measured-difficulty-toolscourse_difficultypy). Stars that need coins or an event
+are not measured. Both need the compiled library and NumPy, and run in a separate process with a quarter of the
+processor's threads. They use `tools/`, which the SDK archive does not include.
+
 ## Join stages of several games
 
 **File / Join stages…** makes one course out of stages of Mario 64, Mario 64 DS, Sunshine and Galaxy 1 and 2, in
@@ -397,6 +414,9 @@ the same server instance.
 | `GET /api/levels` | List of files, IDs and names |
 | `GET /api/levels/<name>.json` | Full document |
 | `PUT /api/levels/<name>.json` | Save a JSON document |
+| `POST /api/generate`, `POST /api/measure` | Start making candidates, or checking `{ "level", "variant", "seconds" }`; replaces the previous run |
+| `GET` on the same two | Progress: `{ "running", "events", "error" }`; `POST …/stop` ends the run |
+| `GET /api/generate/<index>` | The level of one candidate |
 | `POST /api/sim/start` | `{ "level": <document>, "variant": "id" }` |
 | `POST /api/sim/step` | `{ "actions": [x,z,jump,crouch,spin], "steps": 1 }` |
 | `POST /api/sim/reload` | `{ "level": <document>, "variant": "id" }`: swap the running instance for one built from the edited level, carrying progress over (`adopted` reports whether it did) |

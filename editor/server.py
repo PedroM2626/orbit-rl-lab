@@ -382,6 +382,71 @@ class VisualPack:
 VISUALS = VisualPack()
 
 
+class CourseJob:
+    """One background run of tools/editor_courses.py. A new request replaces the one before it."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.job = {"id": 0, "running": False, "events": [], "levels": {}, "error": None, "process": None}
+
+    def start(self, request):
+        script = EDITOR.parent / "tools" / "editor_courses.py"
+        if not script.is_file():
+            raise ValueError("tools/editor_courses.py is missing from this installation")
+        body = json.dumps(request, allow_nan=False).encode("utf-8")
+        with self.lock:
+            self._kill()
+            process = subprocess.Popen([sys.executable, str(script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                       stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            job = {"id": self.job["id"] + 1, "running": True, "events": [], "levels": {}, "error": None, "process": process}
+            self.job = job
+        threading.Thread(target=self._read, args=(job, body), daemon=True).start()
+        return self.status()
+
+    @staticmethod
+    def _read(job, body):
+        process, last = job["process"], ""
+        try:
+            process.stdin.write(body)
+            process.stdin.close()
+        except OSError:
+            pass  # the process ended early; its output says why
+        for line in process.stdout:
+            try:
+                event = json.loads(line)
+                kind = event["type"]
+            except (ValueError, KeyError, TypeError):
+                last = line.decode("utf-8", errors="replace").strip() or last
+                continue
+            if kind == "error":
+                job["error"] = event["error"]
+            else:
+                if kind == "candidate":
+                    job["levels"][event["index"]] = event.pop("level")
+                job["events"].append(event)
+        if process.wait() and not job["error"] and not job.get("stopped"):
+            job["error"] = last or "The course tool ended unexpectedly"
+        job["running"] = False
+
+    def _kill(self):
+        if self.job["running"] and self.job["process"].poll() is None:
+            self.job["stopped"] = True
+            self.job["process"].kill()
+
+    def stop(self):
+        with self.lock:
+            self._kill()
+        return self.status()
+
+    def status(self):
+        job = self.job
+        # Read the flag first: events that arrive later are then in the next answer.
+        running = job["running"]
+        return {"id": job["id"], "running": running, "stopped": bool(job.get("stopped")), "error": job["error"], "events": list(job["events"])}
+
+
+COURSES = {"/api/generate": CourseJob(), "/api/measure": CourseJob()}
+
+
 def training_summary(path):
     """Expose only numeric metrics, never checkpoints, paths or trainer arguments."""
     keys = ("update", "sps", "transitions", "best_m", "highest_landing_m", "frontier", "archive_cells",
@@ -486,6 +551,11 @@ class EditorHandler(SimpleHTTPRequestHandler):
             return self.json_response(200, {"stages": tool.listing(tool.editor_folder()) if tool else []})
         if route == "/api/visual":
             return self.json_response(200, VISUALS.status())
+        if route in COURSES:
+            return self.json_response(200, COURSES[route].status())
+        if route.startswith("/api/generate/"):
+            level = COURSES["/api/generate"].job["levels"].get(int(route.rpartition("/")[2]) if route.rpartition("/")[2].isdecimal() else -1)
+            return self.json_response(200, level) if level else self.json_response(404, {"error": "Unknown candidate"})
         if route.startswith("/api/levels/"):
             try:
                 return self.json_response(200, json.loads(self.level_path().read_text(encoding="utf-8")))
@@ -531,6 +601,10 @@ class EditorHandler(SimpleHTTPRequestHandler):
             if route == "/api/visual/build":
                 VISUALS.build(data.get("resolution", 1024))
                 return self.json_response(200, VISUALS.status())
+            if route in COURSES:
+                return self.json_response(200, COURSES[route].start({**data, "mode": route.rpartition("/")[2]}))
+            if route.removesuffix("/stop") in COURSES:
+                return self.json_response(200, COURSES[route.removesuffix("/stop")].stop())
             if route == "/api/join":
                 try:
                     file, stages = join_tool().join_files(self.levels_dir, data["stages"], data.get("name", ""),
@@ -594,6 +668,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        for job in COURSES.values():
+            job.stop()
         with SIMULATION.lock:
             SIMULATION.close()
         server.server_close()

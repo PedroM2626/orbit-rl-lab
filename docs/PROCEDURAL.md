@@ -183,3 +183,193 @@ Measure again:
 ```
 
 Checkpoints and run folders stay local.
+
+## General-purpose difficulty escalator (`tools/escalate_difficulty.py`)
+
+Added 29 December 2026. Unlike `tools/coin_courses.py` (which synthesizes Purple Coin Chaos-style
+courses from scratch in a fixed Galaxy action frame), [`tools/escalate_difficulty.py`](../tools/escalate_difficulty.py)
+transforms **any existing level JSON** (authored box/sphere courses such as `tutorial.json` or
+`sweet_sweet.json`, and imported mesh courses) along a continuous difficulty parameter
+$d \in [0, 1]$ (or named presets: `easy=0.15`, `normal=0.35`, `hard=0.60`, `extreme=0.85`,
+`kaizo=1.00`).
+
+### Orthogonal mutation axes
+
+All mutations map strictly onto native simulator fields documented in [`docs/LEVELS.md`](LEVELS.md)
+and record their exact counts and parameters under `metadata.escalation`:
+
+| Axis | Flag to toggle | Target | Scaling with $d \in [0, 1]$ |
+| --- | --- | --- | --- |
+| Temporal pressure | `--no-time` | `variants[].time_scale`, `max_steps` | `time_scale *= (1 + 0.85 d)`; `max_steps *= (1 - 0.35 d)` (floor `300`) |
+| Spatial precision | `--no-shrink` | Non-protected box `platforms` | Horizontal axes scaled by `(1 - 0.42 d)` (floor `--min-platform-size`, default `1.6 m`) |
+| Dynamic motion | `--no-motion` | Moving platforms/meshes & static mid-course boxes | Existing `speed *= (1 + 0.60 d)`, `ping_pong` `amplitude *= (1 + 0.25 d)`; for $d \ge 0.35$, static non-protected boxes may receive `ping_pong` motion with probability $\min(0.45, 0.55(d - 0.30))$ |
+| Ephemeral floors | `--no-collapse` | Static non-protected `meshes` | For $d \ge 0.20$, attaches `collapse: {seconds: max(0.75, 2.8 - 1.7 d), shrink_to: 0.3}` with probability $\min(0.75, 0.85(d - 0.15))$; skipped on moving, assembly, and signal-gated meshes |
+| Adversarial clones | `--no-clones`, `--kill-clones` | `clones` | For $d \ge 0.35$, adds 1 ($d < 0.60$), 2 ($0.60 \le d \le 0.85$), or 3 ($d > 0.85$) replay clones with base delay $\max(2.2, 5.5 - 2.8 d)$ s (`+1.8 s` stagger); `damage` unless `--kill-clones` or $d \approx 1$ |
+| Enemy speed | `--no-enemies` | `enemies[].speed` | `speed *= (1 + 0.75 d)` along existing patrol paths |
+| Surface friction | `--ice` (opt-in) | Non-protected `meshes` | Rewrites non-lethal triangle labels to `SURFACE_SLIPPERY` ($d < 0.70$) or `SURFACE_VERY_SLIPPERY` ($d \ge 0.70$); preserves lethal labels (`SURFACE_BURNING`, `SURFACE_SINK_DEATH_MUD`, `SURFACE_DEATH_PLANE`, `SURFACE_INSTANT_QUICKSAND`) |
+| Gravity scaling | `--gravity` (opt-in) | `gravity.vector`, `gravity_fields` | Multiplies vector/strength by `(1 + 0.20 d)` |
+| Checkpoint stripping | `--strip-checkpoints` (opt-in) | Non-spawn `waypoints` | Sets `respawn: false` on waypoints where `spawn` is not true |
+
+### Safety invariants and honest limits
+
+- **Protected spawn and goal geometry:** World-space AABBs containing `spawn`, variant spawns,
+  `spawn_waypoint` positions, or goal stars (`star`, `grand_star`, `finish`) are excluded from
+  shrinking, new motion, collapse, and icing.
+- **Box vs. mesh contract:** The Rust simulator only applies `collapse` and per-triangle `surfaces`
+  to `meshes`. When run on box-only courses (such as the bundled authored levels), the tool logs
+  this honestly in `metadata.escalation.notes` rather than emitting ignored fields.
+- **No formal solvability guarantee:** Passing `--validate` verifies only that the escalated JSON
+  loads in the Rust `BatchEnv` simulator and steps without panics or non-finite values. It does
+  **not** prove reachability or policy solvability at high $d$. Formal reachability requires a
+  separate search/planner pass (e.g., `tools/plan_course.py` or `mario-rl explore`).
+- **Deterministic provenance:** Given `(level, difficulty, seed)`, output is deterministic and
+  self-contained. Do not commit escalated outputs derived from `*_original.json` game imports.
+
+### Usage and verification
+
+```powershell
+# Single escalated level with Rust BatchEnv smoke check
+.venv\Scripts\python.exe tools\escalate_difficulty.py levels\tutorial.json --difficulty 0.6 --output runs\tutorial_hard.json --validate
+
+# Named preset with opt-in gravity and no checkpoints
+.venv\Scripts\python.exe tools\escalate_difficulty.py levels\sweet_sweet.json --preset extreme --gravity --strip-checkpoints --output runs\sweet_extreme.json --validate
+
+# Curriculum ladder + manifest.json
+.venv\Scripts\python.exe tools\escalate_difficulty.py levels\tutorial.json --ladder 0.25,0.6,1.0 --out-dir runs\tutorial_ladder --validate
+```
+
+Unit and simulator integration tests live in [`tests/test_escalate_difficulty.py`](../tests/test_escalate_difficulty.py).
+
+## Procedural gravity courses (`tools/gravity_courses.py`)
+
+Added 29 December 2026. Inspired by *Center of the Universe*, [`tools/gravity_courses.py`](../tools/gravity_courses.py)
+generates deterministic 3D obstacle courses combining local/radial gravity fields, moving platforms,
+patrolling enemies, and hazards between a fixed start pad and a stabilizing goal arena.
+
+### Module catalog
+
+Every course guarantees at least one `planetoid` (segment 0) and one `mover_gauntlet` (segment 1),
+followed by weighted draws from five module families:
+
+| Module | Geometry & gravity | Moving platforms / enemies / hazards |
+| --- | --- | --- |
+| `planetoid` | Spherical platform with radial `point` gravity field (`priority` incremented per segment) | Arc of coins, optional patrolling `goomba`, optional offset `spike` |
+| `mover_gauntlet` | Fixed entry/exit docks | 2–3 moving boxes (`ferry`, `slider`, `lift`, or `rotate` spinner), coins, optional dock `spike` |
+| `gravity_flip` | Metal slab inside a tilted local `uniform` gravity zone | Oscillating moving obstacle, coin line, lateral `spike` strip |
+| `enemy_bridge` | Elevated stone/metal bridge | 1–3 patrolling `goomba` enemies, coins, offset `spike` |
+| `mixed_orbit` | Smaller central planetoid (`point` gravity) | Adjacent vertical `ping_pong` shuttle + patrolling `goomba` + coins |
+
+Final arena: flat pad inside a stabilizing downward `uniform` gravity field (highest priority),
+optional guard `goomba` at $d \ge 0.65$, and `main_star`.
+
+```powershell
+.venv\Scripts\python.exe tools\gravity_courses.py --seed 7 --difficulty 0.6 --segments 5 --output runs\gravity_demo_7.json --validate
+```
+
+Observed demo output (`runs\gravity_demo_7.json`): `12` platforms, `5` gravity fields, `4` moving
+platforms, `3` enemies, `2` hazards, `15` coins, `6` waypoints (`planetoid`, `mover_gauntlet`,
+`planetoid`, `gravity_flip`, `planetoid`), Rust `BatchEnv` smoke validation `ok: true` (`40` steps,
+`obs_shape: [4, 64]`).
+
+## Measured difficulty (`tools/course_difficulty.py`)
+
+Added 29 December 2026. The `difficulty` given to a generator is a request. This tool measures the result:
+
+1. **Search.** A best-first search over simulator snapshots looks for the star, fast first and then for routes
+   with few button presses. A route counts only after a clean replay from a reset. No route means `not_found`,
+   never "impossible".
+2. **Imperfect players.** The route is cut at each landing. In every section, 192 simulated players start from its
+   exact state with a wandering heading, early or late presses and some hesitation, at three levels of clumsiness.
+   A section passes without a death or damage. `expected_failures` adds up the failures of a player who retries each
+   section until it works, and `difficulty = F / (F + 5)`.
+3. **Jump windows.** Each jump is moved alone, one control (33 ms) at a time. `tightest_jump` is the narrowest window.
+
+```powershell
+.venv\Scripts\python.exe tools\course_difficulty.py levels\tutorial.json --output runs\tutorial_measure.json
+```
+
+Gravity courses with four sections, two search seeds each, 30 s per measurement:
+
+| Course | Measured, seed 0 / 10 |
+| --- | --- |
+| Tutorial | 0.06 / 0.12 |
+| Asked 0.0, generator seeds 0 and 2 | 0.34 / 0.29 and 0.26 / 0.32 |
+| Asked 0.25, generator seeds 1 and 2 | 0.73 / 0.67 and 0.36 / 0.38 |
+| Asked 0.5, generator seeds 1 and 3 | 0.51 / 0.64 and 0.74 / 0.52 |
+| Asked 0.9, generator seed 1 | 0.87 / 0.89 |
+
+- **It is an upper bound.** The score belongs to the easiest route found; an easier one would lower it. Two search
+  seeds differed by up to 0.22. `standard_error` covers only the simulated players, not the choice of route.
+- The players are a model with chosen error sizes, not people or trained agents. Compare courses with it; do not read
+  it as a success rate.
+- Searches have a time budget, so a busy computer can find fewer routes and give a higher score.
+- Missions whose star needs coins, or appears after an event, are reported as `not_measured`. That includes every
+  course of `coin_courses.py`.
+
+The editor offers both the generators and this check: see [Generate a course](EDITOR.md#generate-a-course-and-check-it).
+
+## POET-inspired solvability + mutation loop with MAP-Elites (`tools/poet_map_elites.py`)
+
+Added 29 December 2026. Implements a Quality-Diversity loop inspired by POET and MAP-Elites:
+
+1. **Candidate generation:** either mutates an existing elite via `escalate_level` (`--source escalate`)
+   or alternates fresh `generate_gravity_course` courses with elite mutations (`--source gravity`).
+2. **Real simulator solvability filter:** runs a parallelized Beam Search over Rust `BatchEnv`
+   snapshots (`snapshot` + `restore_many`, with automatic fallback to masked `restore` when the
+   compiled native DLL does not export `mrl_restore_many`). Macros are oriented toward the active
+   waypoint ID (`state["next_waypoint"]`) or final goal star.
+3. **Clean replay verification:** any candidate reaching `success=True` is replayed from a clean
+   `reset(seed=0)` environment. Only replay-verified `(level.json, replay.json)` pairs are accepted;
+   unsolved candidates are rejected and logged honestly as `rejected_unsolvable`.
+4. **2D MAP-Elites archive:** cells are indexed by `(difficulty_bin, complexity_bin)`, where
+   `complexity_raw = gravity_fields + moving_platforms + enemies + hazards + clones`. Within each
+   cell, the elite maximizing
+   $$f = 100 d + 1.5 c_{\text{raw}} - 10\,\text{deaths} + 0.25\,\text{coins} - 0.005\,\text{steps}$$
+   is retained alongside its verified replay actions.
+
+**Measured difficulty** is the default of the command line: `--measure-seconds 15` replaces the beam search with
+[the measurement above](#measured-difficulty-toolscourse_difficultypy), and `d` in the cell and in the fitness is then
+the measured value (`requested_difficulty` keeps the other). `--measure-seconds 0` restores the beam search and the
+requested value, which the pilots below used. In the tutorial pilot, courses asked for at 0.00 to 0.34 were all solved
+in the same 84 steps. A six-course pilot with measurement (`--source gravity --segments 2 --measure-seconds 12
+--seed 7`) accepted 6 of 6 and filled 5 of 25 cells; a course asked for at 0.36 was filed in the hardest column and
+one at 0.24 in the middle one. Because the score is an upper bound, the fitness can favour a course whose easy route
+was missed.
+
+### Observed pilot results (29 December 2026)
+
+| Run | Mode | Budget | Accepted / Rejected | Archive coverage | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `runs\poet_tutorial_demo` | `--source escalate` (`levels\tutorial.json`) | 6 iters, beam 6, horizon 22 | `6 / 0` | `2/25` (`8.00%`), `qd_score=48.39` | All 6 accepted levels replay-verified in `84` steps |
+| `runs\poet_gravity_demo` (before fix) | `--source gravity` (`--segments 2`) | 4 iters, beam 8, horizon 26 | `0 / 4` | `0/25` (`0.00%`), `qd_score=0.00` | Radial gravity trap (`r + 5.5 + 1.5 d`) overlapped the exit dock and held the player in orbit |
+| `runs\poet_gravity_v2` (dense waypoints only) | `--source gravity` (`--segments 2`) | 6 iters, beam 10, horizon 48 | `0 / 6` | `0/25` (`0.00%`), `qd_score=0.00` | Reached `best=128.7–136.9`, still trapped by the oversized radial gravity field |
+| `runs\poet_gravity_v3` (after calibration) | `--source gravity` (`--segments 2`) | 6 iters, beam 10, horizon 32 | `6 / 0` | `5/25` (`20.00%`), `qd_score=349.78` | Filled `d1_c1`, `d2_c1`, `d2_c2`, `d3_c3`, `d4_c3` (up to $d=0.91$, `125–202` steps, `24 s` total wall time) |
+
+### Root-cause diagnosis and calibration (29 December 2026)
+
+Tracing a straight run on `seed=70001` ($d=0.49$) revealed why the initial gravity courses were
+unsolved: `planet_0`'s `point` gravity sphere (`radius = r + 5.5 + 1.5 d = 10.2 m`) extended past
+`dock_in_1` (`x = 21.58`), pulling the player backward and trapping them in orbit near `x ≈ 18.0`,
+`y ≈ -3.11` from tick `60` to `165`.
+
+Three targeted fixes resolved this:
+1. Tightened radial gravity radius on `planetoid` and `mixed_orbit` to `r + 3.0` and raised the
+   planetoid exit cursor from `py + 0.55 r` to `py + 0.75 r`.
+2. Added a higher-priority downward `uniform` gravity zone on `mover_gauntlet` entry docks
+   (mirroring *Center of the Universe*'s stabilizing `arena_gravity`) to cleanly release radial
+   pull between segments, plus an entry-dock waypoint (`wp_{s+1:02d}_dock_in`).
+3. Added a grounded bonus (`+1.5`), grounded beam quota (`max(2, beam_width // 3)`), and grounded
+   bucket flag inside `poet_map_elites.py` so midair overshoot leaps do not crowd out safe waiting
+   states on moving platforms, plus fixed the `elif elite_levels:` fallback branch when
+   `--source gravity` mutates elites.
+
+### Limitations
+
+- **Rejected $\ne$ impossible:** rejection means the candidate was not solved within the fixed beam
+  width, horizon, and macro-action primitives. On multi-segment `gravity_courses.py` levels, longer
+  horizons, richer air/turn primitives, or a learned policy inside the loop are needed.
+- **Native `restore_many` fallback:** the current Windows DLL build does not export
+  `mrl_restore_many`, so the tool automatically falls back to masked `restore` per unique snapshot.
+- **Unit & integration tests:** [`tests/test_gravity_and_poet.py`](../tests/test_gravity_and_poet.py)
+  covers determinism, richness, Rust smoke validation, tutorial solving + replay verification,
+  impossible-level rejection, and end-to-end MAP-Elites archiving (4/4 passing).

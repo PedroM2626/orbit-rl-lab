@@ -395,7 +395,8 @@ All in the simulator.
   slides, Rainbow Ride star 3 and the original Center course.
   [Record](TWO_TRACK_BENCHMARK.md#native-rust-mario-rl-explore-zero-route-sweep-twisty-trials-galaxy-all-6-n64ds-slides-rainbow-ride-n64-and-rainbow-cruise-ds).
 - **Simulator on the GPU**, from the same Rust sources as the CPU build. [GPU](GPU.md).
-- **Editor** rebuilt: run, pause and live edits, render styles and recorded routes. [Editor](EDITOR.md).
+- **Editor** rebuilt: run, pause and live edits, render styles and recorded routes. Since 29 December it also
+  generates candidate courses, measures their difficulty and searches a level for a route. [Editor](EDITOR.md).
 - A first draft of the [composed "supreme challenge" course](ROADMAP.md#planned-course-supreme-challenge)
   loads; nobody has completed it.
 - Hosted CI has not passed since 5 December ([CI](CI.md#hosted-runs-since-5-december-2026)).

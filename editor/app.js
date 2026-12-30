@@ -1,4 +1,5 @@
 import { createJoinDialog } from './join.mjs';
+import { createGenerateDialog, createPoller, reportLines, routeText } from './courses.mjs';
 import { makeRig, addEnemyFeet, contactShadow } from './rig.mjs';
 import { analyzeRoute } from './analysis.mjs';
 import { setupTraining } from './training.mjs';
@@ -1245,6 +1246,7 @@ function updateVariantOptions() {
   $('variant-select').value = variant;
 }
 function useLevel() {
+  clearCheck();
   dirty = false; elapsed = 0; selected = null;
   $('coordinates').textContent = 'Y ↑';
   $('save-button').textContent = 'Save level';
@@ -2192,7 +2194,61 @@ const joinDialog = createJoinDialog({ api, onJoined: async (file, stages) => {
   await loadLevel(file);
   for (const s of stages) if (s.lost.length) logLine('warn', `${s.name || s.id}: ${s.lost.join('; ')}`);
 } });
+const generateDialog = createGenerateDialog({ api, current: () => ({ level, variant }), onOpen: async (document, seed) => {
+  if (dirty && !window.confirm('Open the generated course and lose the unsaved changes of this level?')) return false;
+  if (sim) await stopSimulation();
+  if (route) await closeRoute();
+  loadToken += 1;
+  const slug = String(document.id || 'course').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 60);
+  // Saving must not replace an earlier course that has the same seed and other settings.
+  const taken = new Set([...$('level-select').options].map(option => option.value)), base = `generated/${slug}_s${seed}`;
+  let name = `${base}.json`;
+  for (let n = 2; taken.has(name); n++) name = `${base}_${n}.json`;
+  level = document; filename = name; useLevel(); markDirty({ track: false });
+  notify('Generated course opened. Save level keeps it in levels/generated.');
+  return true;
+} });
+
+// ---- "Can it be finished?": the report shows in the Route tab, its route in the route viewer
+const checker = createPoller(api, '/api/measure');
+let checking = false, checkMarks = null;
+function clearCheck() {
+  if (checking) { checking = false; checker.stop().catch(error => logLine('error', error.message)); }
+  $('check-button').textContent = 'Can it be finished?'; $('check-report').hidden = true;
+  if (checkMarks) { scene.remove(checkMarks); checkMarks.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); }); checkMarks = null; markDirtyRender(); }
+}
+function markCheck(position, color) {
+  checkMarks ??= scene.add(new THREE.Group()).children.at(-1);
+  const ring = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8), new THREE.MeshBasicMaterial({ color, wireframe: true, transparent: true, opacity: .7, depthTest: false }));
+  ring.position.set(...position); ring.renderOrder = 6; checkMarks.add(ring); markDirtyRender();
+}
+async function checkCourse() {
+  if (!level) return;
+  if (checking) { clearCheck(); notify('Check stopped.'); return; }
+  clearCheck(); checking = true;
+  $('check-button').textContent = '■ Stop check';
+  const checked = level, name = level.name || level.id || 'level';
+  notify('Searching for a route to the star… up to about 30 s.', false, 30000);
+  try {
+    const ended = await checker.start({ level, variant, seconds: 30 }, () => {});
+    if (!ended || level !== checked) return;
+    checking = false; clearCheck();
+    if (ended.error) throw new Error(ended.error);
+    const { report, frames } = ended.events.find(event => event.type === 'report');
+    if (frames.length > 1) await loadRouteFile(new File([routeText(frames)], report.status === 'completed' ? 'found route' : 'furthest attempt'));
+    else document.querySelector('.dock-tabs [data-tab="route"]').click();
+    $('check-report').replaceChildren(...reportLines(report).map(([label, value]) => routeStatText(label, value)));
+    $('check-report').dataset.status = report.status; $('check-report').hidden = false;
+    if (report.status === 'completed') { markCheck(report.hardest_section.position, 0xff6b5e); if (report.tightest_jump) markCheck(report.tightest_jump.position, 0xffa94d); }
+    else if (report.stopped_at) markCheck(report.stopped_at, 0xff6b5e);
+    const text = report.status === 'completed' ? `can be finished; measured difficulty at most ${report.difficulty.toFixed(2)}. Red marks the hardest section, orange the tightest jump.`
+      : report.status === 'not_found' ? 'no route found in the time given. That does not prove it is impossible. Red marks where the best attempt stopped.' : report.reason;
+    notify(`${name}: ${text}`, false, 9000);
+  } catch (error) { checking = false; clearCheck(); notify(error.message, true, 9000); }
+}
+$('check-button').addEventListener('click', checkCourse);
 const actions = {
+  generate: () => generateDialog.open(),
   open: () => $('file-input').click(), save: () => save().catch(error => notify(error.message, true)), export: exportLevel,
   undo: () => applyHistory(false), redo: () => applyHistory(true), copy: copySelection, paste: pasteClipboard,
   duplicate: () => $('duplicate-button').click(), delete: deleteSelected, frame: frameAll, focus: focusSelection,

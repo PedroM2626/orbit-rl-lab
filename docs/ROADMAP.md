@@ -90,6 +90,9 @@ Results of 7 to 11 December 2026, all in the simulator:
   stages with the star: Chaos in 94.5 s of 120 s and SMG1 in 98.4 s of 180 s (12 December).
   Open: repeats with more search seeds, a policy that needs no search, and the Dolphin transfer of
   the physics-jittered agent.
+- Generated courses have a [measured difficulty](PROCEDURAL.md#measured-difficulty-toolscourse_difficultypy)
+  (29 December). Open: train on the measured archive, preferring courses the agent wins only sometimes, and
+  test it on real stages as well as generated ones.
 - Luigi's Purple Coin Chaos is completed in 102.47 s and SMG1's Purple Coins in 101.47 s, by a
   go-to-coin policy plus a search over simulator snapshots
   ([record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)).
