@@ -133,6 +133,12 @@ def test_editor_server_generates_measures_and_stops():
         assert server.call("/api/generate/9")[0] == 404
         assert "kind" in finish(server, "/api/generate", {"kind": "x"})["error"]
 
+        course = build({"kind": "gravity", "seed": 2, "segments": 3}, 0)[0]
+        job = finish(server, "/api/section", {"level": course, "section": 1, "kind": "enemy_bridge", "difficulty": 0.1, "seed": 4})
+        assert not job["error"], job["error"]
+        assert [s["kind"] for s in job["events"][0]["level"]["metadata"]["sections"]][1] == "enemy_bridge"
+        assert "no recorded sections" in finish(server, "/api/section", {"level": gaps(1.0), "section": 0})["error"]
+
         level = gaps(1.0, 1)
         job = finish(server, "/api/measure", {"level": level, "variant": "main", "seconds": 20})
         assert not job["error"], job["error"]

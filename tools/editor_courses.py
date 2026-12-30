@@ -6,6 +6,7 @@ with one JSON object per line, so each candidate shows as soon as it exists.
     {"mode": "generate", "kind": "gravity" | "coins" | "escalate", "seed": 1, "difficulty": 0.4,
      "count": 4, "segments": 4, "modules": ["planetoid"], "level": {...}, "variant": ""}
     {"mode": "measure", "level": {...}, "variant": "main", "seconds": 30}
+    {"mode": "section", "level": {...}, "section": 0, "seed": 5, "kind": "planetoid", "difficulty": 0.4}
 """
 
 from __future__ import annotations
@@ -110,6 +111,13 @@ def main() -> int:
                 report, frames = check(request["level"], str(request.get("variant", "")), Path(folder),
                                        seconds=float(_number(request, "seconds", 30, 1, 300)))
                 emit(type="report", report=report, frames=frames)
+                return 0
+            if request["mode"] == "section":
+                from regenerate_section import regenerate
+
+                level = regenerate(request["level"], request.get("section"), int(_number(request, "seed", 1, 0, 2**31)),
+                                   request.get("kind"), _number(request, "difficulty", 0.4, 0, 1))
+                emit(type="section", level=level)
                 return 0
             levels = []
             for index in range(int(_number(request, "count", 4, 1, MAX_CANDIDATES))):

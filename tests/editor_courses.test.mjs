@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPoller, planView, reportLines, routeText, shortReport } from '../editor/courses.mjs';
+import { createPoller, planView, reportLines, routeText, sectionOf, shortReport } from '../editor/courses.mjs';
 import { parseRoute } from '../editor/route.mjs';
 
 const completed = { status: 'completed', difficulty: .31, expected_failures: 2.2, route_seconds: 5.5, jumps: [{}, {}],
@@ -39,4 +39,10 @@ test('a found route opens in the route viewer', () => {
   const route = parseRoute(routeText([{ type: 'start', level: 'a', variant: 'main', state }, { type: 'step', action: [1, 0, 0, 0, 0], state }]));
   assert.equal(route.frames.length, 2);
   assert.ok(route.hasStart);
+});
+
+test('an object leads to its section', () => {
+  const level = { metadata: { sections: [{ ids: ['a'] }, { ids: ['b', 'c'] }] } };
+  assert.deepEqual([{ id: 'c' }, { id: 'goal' }, null].map(object => sectionOf(level, object)), [1, -1, -1]);
+  assert.equal(sectionOf({}, { id: 'a' }), -1);
 });

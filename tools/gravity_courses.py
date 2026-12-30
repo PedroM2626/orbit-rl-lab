@@ -33,6 +33,8 @@ NOTE = (
 )
 
 MODULE_KINDS = ("planetoid", "mover_gauntlet", "gravity_flip", "enemy_bridge", "mixed_orbit")
+COUNTERS = ("priority", "coin", "enemy", "hazard", "mover")
+SECTION_GROUPS = ("platforms", "gravity_fields", "waypoints", "collectibles", "enemies", "hazards")
 
 
 def _vec(values: list[float] | tuple[float, ...]) -> list[float]:
@@ -184,6 +186,228 @@ def _add_waypoint(
     })
 
 
+def _add_section(
+    level: dict[str, Any],
+    rng: np.random.Generator,
+    s: int,
+    kind: str,
+    d: float,
+    cursor: tuple[float, float, float],
+    counters: dict[str, int],
+    gravity_strength: float,
+    with_checkpoints: bool,
+) -> tuple[float, float, float]:
+    """Append one module after `cursor`, the end of the solid before it, and return its own end."""
+    cx, cy, cz = cursor
+    priority, coin_idx, enemy_idx, haz_idx, mov_idx = (counters[k] for k in COUNTERS)
+    gap = float(rng.uniform(1.6, 2.6) + 2.2 * d)
+    dz = float(rng.uniform(-2.5, 2.5) * (0.4 + 0.6 * d))
+    dy = float(rng.uniform(-1.0, 1.2) * (0.4 + 0.6 * d))
+    if abs(cy + dy) > 8.0:
+        dy = -dy * 0.6
+    if abs(cz + dz) > 12.0:
+        dz = -dz * 0.6
+
+    if kind == "planetoid":
+        r = float(rng.uniform(3.8, 5.2) - 0.8 * d)
+        px = cx + min(gap, 2.4) + r
+        py = cy + dy - r + 0.5  # top of sphere stays near path height
+        pz = cz + dz
+        _add_sphere(level, f"planet_{s}", [px, py, pz], r, material="planet")
+        g_str = gravity_strength * float(rng.uniform(0.92, 1.12))
+        _add_point_gravity(level, f"grav_planet_{s}", [px, py, pz], r + 3.0, g_str, priority)
+        priority += 1
+
+        # Coins along the top arc
+        for off in (-1.2, 0.0, 1.2):
+            angle = off / max(r, 1.0)
+            _add_coin(
+                level,
+                f"coin_{coin_idx:03d}",
+                [px + r * math.sin(angle), py + (r + 0.75) * math.cos(angle), pz],
+            )
+            coin_idx += 1
+
+        # Optional hazard offset laterally
+        if d >= 0.25 and rng.random() < 0.45 + 0.45 * d:
+            side = 1.0 if rng.random() < 0.5 else -1.0
+            _add_hazard(level, f"haz_{haz_idx:03d}", [px, py + r + 0.2, pz + side * r * 0.48], [1.1, 0.6, 1.1], "spike")
+            haz_idx += 1
+
+        # Optional patrolling enemy near top
+        if d >= 0.20 and rng.random() < 0.5 + 0.4 * d:
+            spd = 1.0 + 1.4 * d
+            _add_enemy(
+                level,
+                f"enemy_{enemy_idx:03d}",
+                [px, py + r + 0.55, pz - 0.8],
+                [[px - 1.2, py + r + 0.55, pz - 0.8], [px + 1.2, py + r + 0.55, pz - 0.8]],
+                speed=spd,
+            )
+            enemy_idx += 1
+
+        _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [px, py + r + 0.9, pz], reward=0.5, respawn=with_checkpoints)
+        cx, cy, cz = px + r, py + r * 0.75, pz
+
+    elif kind == "mover_gauntlet":
+        # Entry dock with stabilizing downward gravity field (releases radial planetoid pull)
+        dock_w = max(2.8, 4.4 - 1.0 * d)
+        dx0 = cx + min(gap, 2.2) + dock_w * 0.5
+        y0 = cy + dy
+        z0 = cz + dz
+        _add_box(level, f"dock_in_{s}", [dx0, y0 - 0.5, z0], [dock_w, 1.0, max(3.6, 5.0 - d)], material="stone")
+        _add_uniform_gravity(level, f"grav_dock_in_{s}", [dx0, y0 + 1.5, z0], dock_w * 0.95 + 1.2, [0.0, -float(gravity_strength), 0.0], priority)
+        priority += 1
+        _add_waypoint(level, f"wp_{s+1:02d}_dock_in", [dx0, y0 + 0.9, z0], reward=0.25, respawn=with_checkpoints)
+        cx = dx0 + dock_w * 0.5
+
+        n_movers = 2 if d < 0.55 else 3
+        for m in range(n_movers):
+            mw = max(2.4, 4.2 - 1.3 * d)
+            ml = max(2.4, 4.2 - 1.3 * d)
+            mx = cx + 1.2 + 1.0 * d + mw * 0.5
+            mode = str(rng.choice(("ferry", "lift", "slider", "spinner")))
+            speed = float(rng.uniform(0.7, 1.3) + 1.1 * d)
+            phase = float(rng.uniform(0.0, 2.0 * math.pi))
+            if mode == "ferry":
+                motion = {"kind": "ping_pong", "axis": [1.0, 0.0, 0.0], "amplitude": round(1.0 + 1.2 * d, 3), "speed": round(speed, 4), "phase": round(phase, 4)}
+            elif mode == "slider":
+                motion = {"kind": "ping_pong", "axis": [0.0, 0.0, 1.0], "amplitude": round(1.2 + 1.6 * d, 3), "speed": round(speed, 4), "phase": round(phase, 4)}
+            elif mode == "lift":
+                motion = {"kind": "ping_pong", "axis": [0.0, 1.0, 0.0], "amplitude": round(0.8 + 1.3 * d, 3), "speed": round(speed, 4), "phase": round(phase, 4)}
+            else:
+                motion = {"kind": "rotate", "axis": [0.0, 1.0, 0.0], "speed": round((0.6 + 0.9 * d) * (1.0 if rng.random() < 0.5 else -1.0), 4), "phase": round(phase, 4)}
+                mw = max(4.2, 5.4 - 0.8 * d)
+                ml = max(2.4, 3.2 - 0.7 * d)
+
+            _add_box(level, f"mover_{mov_idx:03d}", [mx, y0 - 0.4, z0], [mw, 0.8, ml], material="clockwork", motion=motion)
+            _add_coin(level, f"coin_{coin_idx:03d}", [mx, y0 + 0.9, z0])
+            coin_idx += 1
+            mov_idx += 1
+            cx = mx + mw * 0.5
+
+        # Exit dock with optional hazard
+        dx1 = cx + 1.3 + 0.8 * d + dock_w * 0.5
+        _add_box(level, f"dock_out_{s}", [dx1, y0 - 0.5, z0], [dock_w, 1.0, max(3.6, 5.0 - d)], material="stone")
+        if d >= 0.35 and rng.random() < 0.65:
+            _add_hazard(level, f"haz_{haz_idx:03d}", [dx1, y0 + 0.25, z0 + 1.1], [1.1, 0.5, 1.1], "spike")
+            haz_idx += 1
+        _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [dx1, y0 + 0.9, z0], reward=0.5, respawn=with_checkpoints)
+        cx, cy, cz = dx1 + dock_w * 0.5, y0, z0
+
+    elif kind == "gravity_flip":
+        # Uniform sideways or mild tilted local gravity zone with solid platform & overhead/side guide
+        slab_len = float(rng.uniform(8.0, 12.0))
+        slab_w = max(4.0, 6.2 - 1.5 * d)
+        sx = cx + min(gap, 2.5) + slab_len * 0.5
+        sy = cy + dy
+        sz = cz + dz
+        _add_box(level, f"grav_slab_{s}", [sx, sy - 0.5, sz], [slab_len, 1.0, slab_w], material="metal")
+
+        # Alternate between slight lateral tilt gravity and strong downward-sideways pull
+        side_sign = 1.0 if rng.random() < 0.5 else -1.0
+        lat_mag = round(gravity_strength * (0.28 + 0.28 * d), 3)
+        g_vec = [0.0, -round(gravity_strength * 0.92, 3), side_sign * lat_mag]
+        _add_uniform_gravity(level, f"grav_zone_{s}", [sx, sy + 2.0, sz], slab_len * 0.65, g_vec, priority)
+        priority += 1
+
+        # Moving obstacle/bridge across the middle of the tilted zone
+        _add_box(
+            level,
+            f"mover_{mov_idx:03d}",
+            [sx, sy + 1.6, sz],
+            [1.8, 1.6, max(1.6, slab_w * 0.35)],
+            material="clockwork",
+            motion={"kind": "ping_pong", "axis": [0.0, 0.0, 1.0], "amplitude": round(slab_w * 0.35, 3), "speed": round(0.9 + 1.2 * d, 4), "phase": 0.0},
+        )
+        mov_idx += 1
+
+        for frac in (-0.3, 0.0, 0.3):
+            _add_coin(level, f"coin_{coin_idx:03d}", [sx + slab_len * frac, sy + 0.7, sz])
+            coin_idx += 1
+
+        _add_hazard(level, f"haz_{haz_idx:03d}", [sx, sy + 0.25, sz + side_sign * (slab_w * 0.34)], [slab_len * 0.55, 0.5, 0.9], "spike")
+        haz_idx += 1
+        _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [sx + slab_len * 0.38, sy + 0.9, sz], reward=0.5, respawn=with_checkpoints)
+        cx, cy, cz = sx + slab_len * 0.5, sy, sz
+
+    elif kind == "enemy_bridge":
+        blen = float(rng.uniform(10.0, 15.0))
+        bw = max(3.6, 5.8 - 1.6 * d)
+        bx = cx + min(gap, 2.8) + blen * 0.5
+        by = cy + dy
+        bz = cz + dz
+        _add_box(level, f"bridge_{s}", [bx, by - 0.5, bz], [blen, 1.0, bw], material="stone")
+
+        n_enemies = 1 if d < 0.45 else (2 if d < 0.85 else 3)
+        for e in range(n_enemies):
+            frac = -0.3 + 0.6 * (e / max(1, n_enemies - 1)) if n_enemies > 1 else 0.0
+            ex = bx + blen * frac
+            ez_span = max(0.8, bw * 0.34)
+            _add_enemy(
+                level,
+                f"enemy_{enemy_idx:03d}",
+                [ex, by + 0.55, bz],
+                [[ex, by + 0.55, bz - ez_span], [ex, by + 0.55, bz + ez_span]],
+                speed=1.1 + 1.5 * d,
+            )
+            enemy_idx += 1
+            _add_coin(level, f"coin_{coin_idx:03d}", [ex, by + 0.85, bz])
+            coin_idx += 1
+
+        _add_hazard(level, f"haz_{haz_idx:03d}", [bx, by + 0.25, bz + (bw * 0.35 if rng.random() < 0.5 else -bw * 0.35)], [1.4, 0.5, 1.0], "spike")
+        haz_idx += 1
+        _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [bx + blen * 0.4, by + 0.9, bz], reward=0.5, respawn=with_checkpoints)
+        cx, cy, cz = bx + blen * 0.5, by, bz
+
+    else:  # mixed_orbit: planetoid flanked by a moving shuttle and patrolling enemy
+        r = float(rng.uniform(3.5, 4.6) - 0.5 * d)
+        px = cx + min(gap, 2.4) + r
+        py = cy + dy - r + 0.5
+        pz = cz + dz
+        _add_sphere(level, f"orbit_planet_{s}", [px, py, pz], r, material="planet")
+        _add_point_gravity(level, f"grav_orbit_{s}", [px, py, pz], r + 3.0, gravity_strength * 1.05, priority)
+        priority += 1
+
+        shuttle_x = px + r + 2.8 + 1.0 * d
+        shuttle_y = py + r * 0.55
+        _add_box(
+            level,
+            f"mover_{mov_idx:03d}",
+            [shuttle_x, shuttle_y - 0.4, pz],
+            [max(2.6, 3.8 - d), 0.8, max(2.6, 3.8 - d)],
+            material="clockwork",
+            motion={"kind": "ping_pong", "axis": [0.0, 1.0, 0.0], "amplitude": round(1.2 + 1.0 * d, 3), "speed": round(0.9 + 1.0 * d, 4), "phase": 0.0},
+        )
+        mov_idx += 1
+
+        _add_enemy(
+            level,
+            f"enemy_{enemy_idx:03d}",
+            [px, py + r + 0.55, pz],
+            [[px - 1.3, py + r + 0.55, pz], [px + 1.3, py + r + 0.55, pz]],
+            speed=1.0 + 1.3 * d,
+        )
+        enemy_idx += 1
+        _add_coin(level, f"coin_{coin_idx:03d}", [px, py + r + 0.9, pz])
+        coin_idx += 1
+        _add_coin(level, f"coin_{coin_idx:03d}", [shuttle_x, shuttle_y + 0.9, pz])
+        coin_idx += 1
+
+        _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [shuttle_x, shuttle_y + 1.0, pz], reward=0.5, respawn=with_checkpoints)
+        cx, cy, cz = shuttle_x + 2.0, shuttle_y, pz
+
+    counters.update(zip(COUNTERS, (priority, coin_idx, enemy_idx, haz_idx, mov_idx)))
+    return cx, cy, cz
+
+
+def _new_ids(level: dict[str, Any], seen: set[str]) -> list[str]:
+    """Names added to the level since the last call."""
+    fresh = [o["id"] for group in SECTION_GROUPS for o in level[group] if o["id"] not in seen]
+    seen.update(fresh)
+    return fresh
+
+
 def generate_gravity_course(
     seed: int,
     difficulty: float = 0.5,
@@ -255,11 +479,10 @@ def generate_gravity_course(
 
     # Cursor tracks the front edge (x, y_top, z) of the previous solid surface.
     cx, cy, cz = 7.0, 0.0, 0.0
-    priority = 10
-    coin_idx = 0
-    enemy_idx = 0
-    haz_idx = 0
-    mov_idx = 0
+    counters = {**dict.fromkeys(COUNTERS, 0), "priority": 10}
+    sections: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    _new_ids(level, seen)
 
     # Prepare module selection probabilities (guarantee gravity & movers appear)
     if module_weights:
@@ -280,203 +503,12 @@ def generate_gravity_course(
             kind = str(rng.choice(MODULE_KINDS, p=probs))
         chosen_modules.append(kind)
 
-        gap = float(rng.uniform(1.6, 2.6) + 2.2 * d)
-        dz = float(rng.uniform(-2.5, 2.5) * (0.4 + 0.6 * d))
-        dy = float(rng.uniform(-1.0, 1.2) * (0.4 + 0.6 * d))
-        if abs(cy + dy) > 8.0:
-            dy = -dy * 0.6
-        if abs(cz + dz) > 12.0:
-            dz = -dz * 0.6
+        entry = (cx, cy, cz)
+        cx, cy, cz = _add_section(level, rng, s, kind, d, entry, counters, gravity_strength, with_checkpoints)
+        sections.append({"kind": kind, "difficulty": round(d, 4), "entry": _vec(entry), "exit": _vec((cx, cy, cz)),
+                         "ids": _new_ids(level, seen)})
 
-        if kind == "planetoid":
-            r = float(rng.uniform(3.8, 5.2) - 0.8 * d)
-            px = cx + min(gap, 2.4) + r
-            py = cy + dy - r + 0.5  # top of sphere stays near path height
-            pz = cz + dz
-            _add_sphere(level, f"planet_{s}", [px, py, pz], r, material="planet")
-            g_str = gravity_strength * float(rng.uniform(0.92, 1.12))
-            _add_point_gravity(level, f"grav_planet_{s}", [px, py, pz], r + 3.0, g_str, priority)
-            priority += 1
-
-            # Coins along the top arc
-            for off in (-1.2, 0.0, 1.2):
-                angle = off / max(r, 1.0)
-                _add_coin(
-                    level,
-                    f"coin_{coin_idx:03d}",
-                    [px + r * math.sin(angle), py + (r + 0.75) * math.cos(angle), pz],
-                )
-                coin_idx += 1
-
-            # Optional hazard offset laterally
-            if d >= 0.25 and rng.random() < 0.45 + 0.45 * d:
-                side = 1.0 if rng.random() < 0.5 else -1.0
-                _add_hazard(level, f"haz_{haz_idx:03d}", [px, py + r + 0.2, pz + side * r * 0.48], [1.1, 0.6, 1.1], "spike")
-                haz_idx += 1
-
-            # Optional patrolling enemy near top
-            if d >= 0.20 and rng.random() < 0.5 + 0.4 * d:
-                spd = 1.0 + 1.4 * d
-                _add_enemy(
-                    level,
-                    f"enemy_{enemy_idx:03d}",
-                    [px, py + r + 0.55, pz - 0.8],
-                    [[px - 1.2, py + r + 0.55, pz - 0.8], [px + 1.2, py + r + 0.55, pz - 0.8]],
-                    speed=spd,
-                )
-                enemy_idx += 1
-
-            _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [px, py + r + 0.9, pz], reward=0.5, respawn=with_checkpoints)
-            cx, cy, cz = px + r, py + r * 0.75, pz
-
-        elif kind == "mover_gauntlet":
-            # Entry dock with stabilizing downward gravity field (releases radial planetoid pull)
-            dock_w = max(2.8, 4.4 - 1.0 * d)
-            dx0 = cx + min(gap, 2.2) + dock_w * 0.5
-            y0 = cy + dy
-            z0 = cz + dz
-            _add_box(level, f"dock_in_{s}", [dx0, y0 - 0.5, z0], [dock_w, 1.0, max(3.6, 5.0 - d)], material="stone")
-            _add_uniform_gravity(level, f"grav_dock_in_{s}", [dx0, y0 + 1.5, z0], dock_w * 0.95 + 1.2, [0.0, -float(gravity_strength), 0.0], priority)
-            priority += 1
-            _add_waypoint(level, f"wp_{s+1:02d}_dock_in", [dx0, y0 + 0.9, z0], reward=0.25, respawn=with_checkpoints)
-            cx = dx0 + dock_w * 0.5
-
-            n_movers = 2 if d < 0.55 else 3
-            for m in range(n_movers):
-                mw = max(2.4, 4.2 - 1.3 * d)
-                ml = max(2.4, 4.2 - 1.3 * d)
-                mx = cx + 1.2 + 1.0 * d + mw * 0.5
-                mode = str(rng.choice(("ferry", "lift", "slider", "spinner")))
-                speed = float(rng.uniform(0.7, 1.3) + 1.1 * d)
-                phase = float(rng.uniform(0.0, 2.0 * math.pi))
-                if mode == "ferry":
-                    motion = {"kind": "ping_pong", "axis": [1.0, 0.0, 0.0], "amplitude": round(1.0 + 1.2 * d, 3), "speed": round(speed, 4), "phase": round(phase, 4)}
-                elif mode == "slider":
-                    motion = {"kind": "ping_pong", "axis": [0.0, 0.0, 1.0], "amplitude": round(1.2 + 1.6 * d, 3), "speed": round(speed, 4), "phase": round(phase, 4)}
-                elif mode == "lift":
-                    motion = {"kind": "ping_pong", "axis": [0.0, 1.0, 0.0], "amplitude": round(0.8 + 1.3 * d, 3), "speed": round(speed, 4), "phase": round(phase, 4)}
-                else:
-                    motion = {"kind": "rotate", "axis": [0.0, 1.0, 0.0], "speed": round((0.6 + 0.9 * d) * (1.0 if rng.random() < 0.5 else -1.0), 4), "phase": round(phase, 4)}
-                    mw = max(4.2, 5.4 - 0.8 * d)
-                    ml = max(2.4, 3.2 - 0.7 * d)
-
-                _add_box(level, f"mover_{mov_idx:03d}", [mx, y0 - 0.4, z0], [mw, 0.8, ml], material="clockwork", motion=motion)
-                _add_coin(level, f"coin_{coin_idx:03d}", [mx, y0 + 0.9, z0])
-                coin_idx += 1
-                mov_idx += 1
-                cx = mx + mw * 0.5
-
-            # Exit dock with optional hazard
-            dx1 = cx + 1.3 + 0.8 * d + dock_w * 0.5
-            _add_box(level, f"dock_out_{s}", [dx1, y0 - 0.5, z0], [dock_w, 1.0, max(3.6, 5.0 - d)], material="stone")
-            if d >= 0.35 and rng.random() < 0.65:
-                _add_hazard(level, f"haz_{haz_idx:03d}", [dx1, y0 + 0.25, z0 + 1.1], [1.1, 0.5, 1.1], "spike")
-                haz_idx += 1
-            _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [dx1, y0 + 0.9, z0], reward=0.5, respawn=with_checkpoints)
-            cx, cy, cz = dx1 + dock_w * 0.5, y0, z0
-
-        elif kind == "gravity_flip":
-            # Uniform sideways or mild tilted local gravity zone with solid platform & overhead/side guide
-            slab_len = float(rng.uniform(8.0, 12.0))
-            slab_w = max(4.0, 6.2 - 1.5 * d)
-            sx = cx + min(gap, 2.5) + slab_len * 0.5
-            sy = cy + dy
-            sz = cz + dz
-            _add_box(level, f"grav_slab_{s}", [sx, sy - 0.5, sz], [slab_len, 1.0, slab_w], material="metal")
-
-            # Alternate between slight lateral tilt gravity and strong downward-sideways pull
-            side_sign = 1.0 if rng.random() < 0.5 else -1.0
-            lat_mag = round(gravity_strength * (0.28 + 0.28 * d), 3)
-            g_vec = [0.0, -round(gravity_strength * 0.92, 3), side_sign * lat_mag]
-            _add_uniform_gravity(level, f"grav_zone_{s}", [sx, sy + 2.0, sz], slab_len * 0.65, g_vec, priority)
-            priority += 1
-
-            # Moving obstacle/bridge across the middle of the tilted zone
-            _add_box(
-                level,
-                f"mover_{mov_idx:03d}",
-                [sx, sy + 1.6, sz],
-                [1.8, 1.6, max(1.6, slab_w * 0.35)],
-                material="clockwork",
-                motion={"kind": "ping_pong", "axis": [0.0, 0.0, 1.0], "amplitude": round(slab_w * 0.35, 3), "speed": round(0.9 + 1.2 * d, 4), "phase": 0.0},
-            )
-            mov_idx += 1
-
-            for frac in (-0.3, 0.0, 0.3):
-                _add_coin(level, f"coin_{coin_idx:03d}", [sx + slab_len * frac, sy + 0.7, sz])
-                coin_idx += 1
-
-            _add_hazard(level, f"haz_{haz_idx:03d}", [sx, sy + 0.25, sz + side_sign * (slab_w * 0.34)], [slab_len * 0.55, 0.5, 0.9], "spike")
-            haz_idx += 1
-            _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [sx + slab_len * 0.38, sy + 0.9, sz], reward=0.5, respawn=with_checkpoints)
-            cx, cy, cz = sx + slab_len * 0.5, sy, sz
-
-        elif kind == "enemy_bridge":
-            blen = float(rng.uniform(10.0, 15.0))
-            bw = max(3.6, 5.8 - 1.6 * d)
-            bx = cx + min(gap, 2.8) + blen * 0.5
-            by = cy + dy
-            bz = cz + dz
-            _add_box(level, f"bridge_{s}", [bx, by - 0.5, bz], [blen, 1.0, bw], material="stone")
-
-            n_enemies = 1 if d < 0.45 else (2 if d < 0.85 else 3)
-            for e in range(n_enemies):
-                frac = -0.3 + 0.6 * (e / max(1, n_enemies - 1)) if n_enemies > 1 else 0.0
-                ex = bx + blen * frac
-                ez_span = max(0.8, bw * 0.34)
-                _add_enemy(
-                    level,
-                    f"enemy_{enemy_idx:03d}",
-                    [ex, by + 0.55, bz],
-                    [[ex, by + 0.55, bz - ez_span], [ex, by + 0.55, bz + ez_span]],
-                    speed=1.1 + 1.5 * d,
-                )
-                enemy_idx += 1
-                _add_coin(level, f"coin_{coin_idx:03d}", [ex, by + 0.85, bz])
-                coin_idx += 1
-
-            _add_hazard(level, f"haz_{haz_idx:03d}", [bx, by + 0.25, bz + (bw * 0.35 if rng.random() < 0.5 else -bw * 0.35)], [1.4, 0.5, 1.0], "spike")
-            haz_idx += 1
-            _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [bx + blen * 0.4, by + 0.9, bz], reward=0.5, respawn=with_checkpoints)
-            cx, cy, cz = bx + blen * 0.5, by, bz
-
-        else:  # mixed_orbit: planetoid flanked by a moving shuttle and patrolling enemy
-            r = float(rng.uniform(3.5, 4.6) - 0.5 * d)
-            px = cx + min(gap, 2.4) + r
-            py = cy + dy - r + 0.5
-            pz = cz + dz
-            _add_sphere(level, f"orbit_planet_{s}", [px, py, pz], r, material="planet")
-            _add_point_gravity(level, f"grav_orbit_{s}", [px, py, pz], r + 3.0, gravity_strength * 1.05, priority)
-            priority += 1
-
-            shuttle_x = px + r + 2.8 + 1.0 * d
-            shuttle_y = py + r * 0.55
-            _add_box(
-                level,
-                f"mover_{mov_idx:03d}",
-                [shuttle_x, shuttle_y - 0.4, pz],
-                [max(2.6, 3.8 - d), 0.8, max(2.6, 3.8 - d)],
-                material="clockwork",
-                motion={"kind": "ping_pong", "axis": [0.0, 1.0, 0.0], "amplitude": round(1.2 + 1.0 * d, 3), "speed": round(0.9 + 1.0 * d, 4), "phase": 0.0},
-            )
-            mov_idx += 1
-
-            _add_enemy(
-                level,
-                f"enemy_{enemy_idx:03d}",
-                [px, py + r + 0.55, pz],
-                [[px - 1.3, py + r + 0.55, pz], [px + 1.3, py + r + 0.55, pz]],
-                speed=1.0 + 1.3 * d,
-            )
-            enemy_idx += 1
-            _add_coin(level, f"coin_{coin_idx:03d}", [px, py + r + 0.9, pz])
-            coin_idx += 1
-            _add_coin(level, f"coin_{coin_idx:03d}", [shuttle_x, shuttle_y + 0.9, pz])
-            coin_idx += 1
-
-            _add_waypoint(level, f"wp_{s+1:02d}_{kind}", [shuttle_x, shuttle_y + 1.0, pz], reward=0.5, respawn=with_checkpoints)
-            cx, cy, cz = shuttle_x + 2.0, shuttle_y, pz
-
+    priority, coin_idx, enemy_idx = counters["priority"], counters["coin"], counters["enemy"]
     # Final stabilizing arena + star
     arena_w = 10.0
     ax = cx + 2.8 + arena_w * 0.5
@@ -521,6 +553,7 @@ def generate_gravity_course(
         "max": _vec((arr.max(axis=0) + pad).tolist()),
     }
     level["metadata"]["modules"] = chosen_modules
+    level["metadata"]["sections"] = sections
     level["metadata"]["counts"] = {
         "platforms": len(level["platforms"]),
         "gravity_fields": len(level["gravity_fields"]),

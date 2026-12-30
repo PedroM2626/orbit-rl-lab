@@ -777,9 +777,9 @@ automatically a gameplay TODO list.
   visual styles, route playback, training heatmaps) and expanded on 12 December with
   articulated skinned characters, mounts, contact shadows, surface materials, and
   obstacle-avoiding follow camera. On 29 December it gained course generation with a
-  [measured difficulty](PROCEDURAL.md#measured-difficulty-toolscourse_difficultypy). Open: regenerate one
-  section while keeping the rest, measure missions that need coins or events, multiple selection and
-  reusable blocks.
+  [measured difficulty](PROCEDURAL.md#measured-difficulty-toolscourse_difficultypy). One
+  section can be regenerated while the rest is kept. Open: measure missions that need coins or events,
+  sections in coin courses, multiple selection and reusable blocks.
 
 ## 10. Composite stage: Supreme Challenge
 

@@ -228,6 +228,12 @@ dialog.wide{width:min(720px,92vw);max-width:none}
 #join-list span{flex:1;min-width:0;overflow-wrap:anywhere}
 .join-actions{display:flex;justify-content:flex-end;gap:8px}
 
+/* Sections of a generated course */
+.section-tools{margin:14px 0}
+.section-tools label{display:block;margin-top:9px;font-size:11px;color:#8fa3b8}
+.section-tools :is(select,input){display:block;width:100%;margin-top:4px;font-size:12px}
+.section-tools button{margin-top:11px}
+
 /* Generate dialog and course check */
 #generate-dialog form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 #generate-dialog p{margin:0;color:#8fa3b8;font-size:12px}

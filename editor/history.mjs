@@ -57,6 +57,7 @@ export function label(op) {
   if (op.type === 'insert') return `Add ${op.group}`;
   if (op.type === 'remove') return `Delete ${op.group}`;
   if (op.type === 'root') return `Edit ${op.key}`;
+  if (op.type === 'level') return op.name;
   return op.type;
 }
 
@@ -70,7 +71,23 @@ function apply(level, op, reverse) {
   } else if (op.type === 'root') {
     const value = reverse ? op.before : op.after;
     if (value === undefined) delete level[op.key]; else level[op.key] = clone(value);
+  } else if (op.type === 'level') {
+    for (const [key, value] of Object.entries(reverse ? op.before : op.after)) if (value === undefined) delete level[key]; else level[key] = clone(value);
   } else throw new Error(`Unknown history operation ${op.type}`);
+}
+
+// Replaces the content of `level` by that of `next` as one undo step. Only the keys that differ are kept.
+export function replaceLevel(history, level, next, name) {
+  const before = {}, after = {};
+  for (const key of new Set([...Object.keys(level), ...Object.keys(next)])) {
+    if (JSON.stringify(level[key]) === JSON.stringify(next[key])) continue;
+    before[key] = clone(level[key]); after[key] = clone(next[key]);
+  }
+  if (!Object.keys(after).length) return false;
+  const op = { type: 'level', name, before, after };
+  apply(level, op, false);
+  history.record(op);
+  return true;
 }
 
 // Selection to restore after applying an operation: the object that changed.

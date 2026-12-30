@@ -444,7 +444,7 @@ class CourseJob:
         return {"id": job["id"], "running": running, "stopped": bool(job.get("stopped")), "error": job["error"], "events": list(job["events"])}
 
 
-COURSES = {"/api/generate": CourseJob(), "/api/measure": CourseJob()}
+COURSES = {"/api/generate": CourseJob(), "/api/measure": CourseJob(), "/api/section": CourseJob()}
 
 
 def training_summary(path):

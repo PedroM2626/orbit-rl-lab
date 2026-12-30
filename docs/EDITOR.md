@@ -71,6 +71,11 @@ shows the result and the route opens in the route viewer, where **Run from here*
 red marks the hardest section and orange the tightest jump. If no route is found, red marks where the best
 attempt stopped; that is not proof that the level is impossible.
 
+**Course sections**, in the inspector of a generated gravity course, makes one section anew: choose it in the list or
+select one of its objects, then its new kind and difficulty. The other sections keep their shape and your edits, and
+Undo brings the old section back in one step. Edits inside the replaced section are lost
+([the rules](PROCEDURAL.md#regenerate-one-section-toolsregenerate_sectionpy)). Check the course again afterwards.
+
 The difficulty is an upper bound from simulated, imperfect players:
 [how it is measured](PROCEDURAL.md#measured-difficulty-toolscourse_difficultypy). Stars that need coins or an event
 are not measured. Both need the compiled library and NumPy, and run in a separate process with a quarter of the
@@ -416,6 +421,7 @@ the same server instance.
 | `PUT /api/levels/<name>.json` | Save a JSON document |
 | `POST /api/generate`, `POST /api/measure` | Start making candidates, or checking `{ "level", "variant", "seconds" }`; replaces the previous run |
 | `GET` on the same two | Progress: `{ "running", "events", "error" }`; `POST …/stop` ends the run |
+| `POST /api/section` | Start remaking a section: `{ "level", "section", "seed", "kind", "difficulty" }`, counted from 0; same `GET` and stop |
 | `GET /api/generate/<index>` | The level of one candidate |
 | `POST /api/sim/start` | `{ "level": <document>, "variant": "id" }` |
 | `POST /api/sim/step` | `{ "actions": [x,z,jump,crouch,spin], "steps": 1 }` |

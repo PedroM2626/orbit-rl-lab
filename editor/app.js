@@ -1,5 +1,5 @@
 import { createJoinDialog } from './join.mjs';
-import { createGenerateDialog, createPoller, reportLines, routeText } from './courses.mjs';
+import { createGenerateDialog, createPoller, MODULES, reportLines, routeText, sectionOf } from './courses.mjs';
 import { makeRig, addEnemyFeet, contactShadow } from './rig.mjs';
 import { analyzeRoute } from './analysis.mjs';
 import { setupTraining } from './training.mjs';
@@ -9,7 +9,7 @@ import { TransformControls } from './vendor/TransformControls.js';
 import { collectibleVisible, runtimeEffects, RouteRecording, characterChoices, powerupItems, facingHeading, avatarPose, avatarStatus } from './runtime.mjs';
 import {waterBox, moveWater, waterRectangle} from './authoring.mjs';
 import {meshPrimitive, meshSetVertex, meshAddVertex, meshRemoveVertex, meshSetFace, meshAddFace, meshRemoveFace, meshScale, meshExtrude} from './mesh_authoring.mjs';
-import { History, ChangeTracker, selectionAfter, OBJECT_GROUPS } from './history.mjs';
+import { History, ChangeTracker, replaceLevel, selectionAfter, OBJECT_GROUPS } from './history.mjs';
 import { Playback, SPEEDS, batches, speedLabel } from './playback.mjs';
 import { Reloader } from './reloader.mjs';
 import { STYLES, STYLE_ORDER, VIEW_MODES, VIEW_ORDER, CAMERA_MODES, CAMERA_ORDER, OVERLAYS, ENV_THEMES, ENV_THEME_ORDER, resolveStyle, resolveTheme } from './looks.mjs';
@@ -867,7 +867,7 @@ function applyHistory(redo) {
     syncTracker(); rebuildScene();
   } finally { applyingHistory = false; }
   markDirty({ track: false });
-  logLine('edit', `${redo ? 'Redo' : 'Undo'}: ${op.type === 'set' ? `edit ${op.group}[${op.index}]` : op.type === 'root' ? `edit ${op.key}` : `${op.type} ${op.group}`}`);
+  logLine('edit', `${redo ? 'Redo' : 'Undo'}: ${op.type === 'set' ? `edit ${op.group}[${op.index}]` : op.type === 'root' ? `edit ${op.key}` : op.type === 'level' ? op.name : `${op.type} ${op.group}`}`);
 }
 
 function makeField(label, value, onChange, options = {}) {
@@ -949,6 +949,48 @@ function meshTools(panel, object) {
   field('Scale local geometry · factors',state.scale,next=>{state.scale=next;});
   button('Apply geometry scale',()=>edit(()=>meshScale(object,state.scale)));
   button('Undo mesh edit',()=>{const before=state.undo.pop();if(before){restore(before);markDirty();rebuildScene();}},!state.undo.length);
+}
+
+// The sections of a generated course: pick one, and make it anew while the rest is kept.
+const sectionMaker = createPoller(api, '/api/section', { interval: 100 });
+let sectionPick = 0, sectionBusy = false;
+function sectionTools(panel) {
+  const sections = level.metadata?.sections;
+  if (!Array.isArray(sections) || !sections.length) return;
+  const owner = sectionOf(level, selectedObject());
+  if (selected && owner < 0) return;
+  if (owner >= 0) sectionPick = owner;
+  sectionPick = Math.min(sectionPick, sections.length - 1);
+  const details = el('details', { className: 'json-panel section-tools', open: true }, el('summary', { textContent: 'Course sections' }));
+  const which = el('select', { ariaLabel: 'Section', disabled: owner >= 0 }), kind = el('select', { ariaLabel: 'New kind of section' });
+  sections.forEach((section, i) => which.append(el('option', { value: String(i), textContent: `${i + 1} · ${MODULES[section.kind] || section.kind}` })));
+  for (const [id, label] of Object.entries(MODULES)) kind.append(el('option', { value: id, textContent: label }));
+  const difficulty = el('input', { type: 'range', min: 0, max: 1, step: .05, ariaLabel: 'Difficulty asked' }), shown = el('output');
+  const show = () => { shown.textContent = Number(difficulty.value).toFixed(2); };
+  const fill = () => { which.value = String(sectionPick); kind.value = sections[sectionPick].kind; difficulty.value = sections[sectionPick].difficulty; show(); };
+  which.addEventListener('change', () => { sectionPick = Number(which.value); fill(); });
+  difficulty.addEventListener('input', show);
+  const make = el('button', { textContent: sectionBusy ? 'Making…' : 'Regenerate this section', disabled: sectionBusy, title: 'The other sections keep their shape and your edits. Undo brings the old section back.' });
+  make.addEventListener('click', () => regenerateSection(sectionPick, kind.value, Number(difficulty.value)));
+  details.append(el('label', {}, 'Section', which), el('label', {}, 'New kind', kind), el('label', {}, 'Difficulty asked ', shown, difficulty), make);
+  panel.append(details); fill();
+}
+async function regenerateSection(section, kind, difficulty) {
+  if (sectionBusy) return;
+  sectionBusy = true; updateInspector();
+  const target = level, sent = JSON.stringify(level), seed = 1 + Math.floor(Math.random() * 1e9);
+  try {
+    const ended = await sectionMaker.start({ level, section, kind, difficulty, seed }, () => {});
+    if (!ended || level !== target) return;
+    if (ended.error) throw new Error(ended.error);
+    if (JSON.stringify(level) !== sent) throw new Error('The level changed meanwhile, so the new section was not used. Try again.');
+    clearCheck(); if (route) await closeRoute();
+    selected = null; sectionPick = section;
+    replaceLevel(history, level, ended.events.find(event => event.type === 'section').level, `Regenerate section ${section + 1}`);
+    syncTracker(); rebuildScene(); markDirty({ track: false });
+    notify(`Section ${section + 1} is new (seed ${seed}). Regenerate again for another, or undo.`);
+  } catch (error) { notify(error.message, true, 9000); }
+  finally { sectionBusy = false; updateInspector(); }
 }
 
 function environmentTools(panel) {
@@ -1073,6 +1115,7 @@ function updateInspector() {
   if (!level) return;
   if (sim) { const note = document.createElement('p'); note.className = 'live-note'; note.textContent = playback.paused ? 'Paused · edits apply live. Press Step or Resume to continue.' : 'Live edit · changes rebuild the simulation and keep the character where it is.'; panel.append(note); }
   const heading = document.createElement('h2'); heading.textContent = object?.id || level.name; panel.append(heading);
+  sectionTools(panel);
   if (level.meshes?.length && (!object || selected.group === 'meshes')) {
     const button = document.createElement('button'); button.textContent = '◇ Inspect mesh interior'; button.classList.toggle('active', meshXray); button.style.marginBottom = '20px';
     button.addEventListener('click', () => { meshXray = !meshXray; rebuildScene(); }); panel.append(button);

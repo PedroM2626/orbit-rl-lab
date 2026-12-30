@@ -42,6 +42,9 @@ export function planView(outline, width = 200, height = 90, margin = 6) {
   };
 }
 
+// Which section of a generated course an object belongs to; -1 without one.
+export function sectionOf(level, object) { return (level?.metadata?.sections || []).findIndex(section => section.ids.includes(object?.id)); }
+
 export function routeText(frames) { return frames.map(frame => JSON.stringify(frame)).join('\n'); }
 
 // Asks for a job's events until it ends. A later run of the same poller, or another job on the server, ends this one.

@@ -271,6 +271,24 @@ platforms, `3` enemies, `2` hazards, `15` coins, `6` waypoints (`planetoid`, `mo
 `planetoid`, `gravity_flip`, `planetoid`), Rust `BatchEnv` smoke validation `ok: true` (`40` steps,
 `obs_shape: [4, 64]`).
 
+### Regenerate one section (`tools/regenerate_section.py`)
+
+Gravity courses record their sections in `metadata.sections`: kind, difficulty asked, where each starts and ends, and
+the names of its objects. This tool makes one of them anew, with another seed, kind or difficulty:
+
+```powershell
+.venv\Scripts\python.exe tools\regenerate_section.py runs\gravity_demo_7.json --section 3 --seed 5 --kind enemy_bridge --difficulty 0.2 --output runs\gravity_demo_7b.json
+```
+
+- The new section starts where the old one did. What comes after moves as a whole to meet its end, so edits to other
+  sections keep their shape. The order of waypoints and the priority of gravity fields are kept.
+- Edits to the regenerated section are lost. Objects added by hand belong to no section: past its end they move with
+  the rest, inside it they stay where they are.
+- Only gravity courses made since 29 December 2026 have sections, and harder versions of them keep these. Coin
+  courses and other levels are refused.
+- A new section does not guarantee a course that can be finished. In a check of five courses (asked 0.3, four
+  sections), each with each section replaced once, a route was found in all 20.
+
 ## Measured difficulty (`tools/course_difficulty.py`)
 
 Added 29 December 2026. The `difficulty` given to a generator is a request. This tool measures the result:

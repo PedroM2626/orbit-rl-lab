@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { History, ChangeTracker, selectionAfter } from '../editor/history.mjs';
+import { History, ChangeTracker, replaceLevel, selectionAfter } from '../editor/history.mjs';
 
 const level = () => ({ name: 'a', platforms: [{ id: 'p0', position: [0, 0, 0] }, { id: 'p1', position: [1, 0, 0] }], collectibles: [] });
 
@@ -85,4 +85,20 @@ test('selectionAfter points at the object that changed', () => {
   assert.deepEqual(selectionAfter({ type: 'set', group: 'g', index: 2 }, true), { group: 'g', index: 2 });
   assert.equal(selectionAfter({ type: 'insert', group: 'g', index: 2 }, true), null);
   assert.deepEqual(selectionAfter({ type: 'remove', group: 'g', index: 2 }, true), { group: 'g', index: 2 });
+});
+
+test('a whole-level change is one undo step and leaves untouched keys alone', () => {
+  const doc = level(), kept = doc.collectibles, history = new History();
+  const original = structuredClone(doc);
+  const next = { ...structuredClone(doc), platforms: [{ id: 'new' }], metadata: { a: 1 } };
+  assert.ok(replaceLevel(history, doc, next, 'Regenerate'));
+  assert.deepEqual(doc, next);
+  assert.equal(doc.collectibles, kept);
+  assert.equal(history.describe(), 'Regenerate');
+  history.undo(doc);
+  assert.deepEqual(doc, original);
+  assert.ok(!('metadata' in doc));
+  history.redo(doc);
+  assert.deepEqual(doc, next);
+  assert.equal(replaceLevel(history, doc, structuredClone(doc), 'Same'), false);
 });
