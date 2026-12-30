@@ -378,26 +378,28 @@ mod tests {
     #[test]
     fn lava_steam_tip_sphere_hits_above_3_3m_shaft() {
         let mut lvl = base_level_with_enemy("kuribo", Vec3::new(30.0, 1.0, 0.0));
-        lvl.hazards.push(serde_json::from_value(serde_json::json!({
-            "id": "steam_1",
-            "kind": "flame_jet",
-            "position": [0.0, 0.0, 0.0],
-            "size": [1.0, 1.0, 1.0],
-            "flame_jet": {
-                "range": 3.3,
-                "radius": 0.10,
-                "tip_offset": 4.0,
-                "tip_radius": 0.70,
-                "trigger_distance": 40.0,
-                "grow_seconds": 0.03,
-                "full_seconds": 1.47,
-                "shrink_seconds": 0.03,
-                "rest_seconds": 3.5,
-                "angular_speed": 0.0,
-                "direction": [0.0, 1.0, 0.0]
-            }
-        }))
-        .unwrap());
+        lvl.hazards.push(
+            serde_json::from_value(serde_json::json!({
+                "id": "steam_1",
+                "kind": "flame_jet",
+                "position": [0.0, 0.0, 0.0],
+                "size": [1.0, 1.0, 1.0],
+                "flame_jet": {
+                    "range": 3.3,
+                    "radius": 0.10,
+                    "tip_offset": 4.0,
+                    "tip_radius": 0.70,
+                    "trigger_distance": 40.0,
+                    "grow_seconds": 0.03,
+                    "full_seconds": 1.47,
+                    "shrink_seconds": 0.03,
+                    "rest_seconds": 3.5,
+                    "angular_speed": 0.0,
+                    "direction": [0.0, 1.0, 0.0]
+                }
+            }))
+            .unwrap(),
+        );
         let c = CompiledLevel::new(lvl, "").unwrap();
         let mut s = State::new(&c, 0);
         // Position Mario at y = 4.5 m (above the 3.3 m shaft, inside the 0.70 m tip ball at 4.0 m).
@@ -409,6 +411,9 @@ mod tests {
                 break;
             }
         }
-        assert!(s.health < hp0, "LavaSteam detached 0.70 m tip sphere at 4.0 m must hit Mario");
+        assert!(
+            s.health < hp0,
+            "LavaSteam detached 0.70 m tip sphere at 4.0 m must hit Mario"
+        );
     }
 }

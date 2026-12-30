@@ -388,7 +388,11 @@ fn source_laws_cloud_wind_drifts_cloud_and_carries_rider_and_enemy_destroys_clou
         s.step(&c, &[0.0; 5]);
     }
     assert_eq!(s.cloud_platforms.len(), 1);
-    assert!(s.grounded && s.position.y > 1.5, "expected rider lifted onto cloud, pos={}", s.position);
+    assert!(
+        s.grounded && s.position.y > 1.5,
+        "expected rider lifted onto cloud, pos={}",
+        s.position
+    );
     let x0 = s.position.x;
     for _ in 0..30 {
         s.step(&c, &[0.0; 5]);

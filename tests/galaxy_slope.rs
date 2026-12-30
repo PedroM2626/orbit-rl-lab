@@ -368,8 +368,13 @@ fn stops_walk_zeroes_run_speed_during_slide_as_in_mario_move() {
     // of the residual slide velocity at exit; with `stops_walk` (`MarioMove.cpp:23-28`), walk
     // speed is zeroed during the slide and accelerates cleanly from rest on exit.
     let exit_speed = |stops_walk: bool| {
-        let c = try_bent([50., 0.], json!({"stops_walk": stops_walk}), walk(), Value::Null)
-            .unwrap();
+        let c = try_bent(
+            [50., 0.],
+            json!({"stops_walk": stops_walk}),
+            walk(),
+            Value::Null,
+        )
+        .unwrap();
         let mut s = State::new(&c, 0);
         // Start slightly uphill of the bend on the 50-degree slope.
         let (fall, run) = 50f32.to_radians().sin_cos();
@@ -398,5 +403,8 @@ fn stops_walk_zeroes_run_speed_during_slide_as_in_mario_move() {
         source + 2.0 < legacy,
         "expected stops_walk exit sideways speed ({source}) to be much lower than legacy ({legacy})"
     );
-    assert!(source < 2.5, "expected smooth ramp from 0 on slide exit, got {source}");
+    assert!(
+        source < 2.5,
+        "expected smooth ramp from 0 on slide exit, got {source}"
+    );
 }

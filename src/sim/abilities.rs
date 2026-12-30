@@ -46,9 +46,7 @@ impl State {
         }
         let mut duration = c.level.powerups.duration(power, &c.level.physics_profile);
         if c.level.physics_profile == "galaxy"
-            && c.level
-                .player_physics
-                .is_some_and(|p| p.galaxy_powers)
+            && c.level.player_physics.is_some_and(|p| p.galaxy_powers)
         {
             match power {
                 PowerUp::Fire => duration = super::galaxy_powers::FIRE_MODE_SECONDS,
@@ -173,10 +171,7 @@ impl State {
             self.avatar.clear_power();
         }
         if pressed && self.avatar.cooldown == 0.0 {
-            let galaxy_powers = c
-                .level
-                .player_physics
-                .is_some_and(|p| p.galaxy_powers)
+            let galaxy_powers = c.level.player_physics.is_some_and(|p| p.galaxy_powers)
                 && c.level.physics_profile == "galaxy";
             match self.avatar.power {
                 PowerUp::Fire
@@ -233,10 +228,7 @@ impl State {
                 self.tongue_contact(c, 2.3, false, &mut reward);
             }
         }
-        let galaxy_fireball = c
-            .level
-            .player_physics
-            .is_some_and(|p| p.galaxy_powers)
+        let galaxy_fireball = c.level.player_physics.is_some_and(|p| p.galaxy_powers)
             && c.level.physics_profile == "galaxy"
             && self.avatar.power == PowerUp::Fire;
         for j in 0..self.avatar.projectiles.len() {
@@ -325,6 +317,7 @@ impl State {
         reward
     }
     #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn ability_motion(
         &mut self,
         action: &[f32; 5],
@@ -399,7 +392,8 @@ impl State {
                 // `mTeresaUpInertia = 0.96`, `mTeresaRiseSpeedMax = 0.48 m/s`.
                 *planar = (desired * super::galaxy_powers::TERESA_HORIZ_MAX)
                     .clamp_length_max(super::galaxy_powers::TERESA_HORIZ_MAX);
-                let mut vy = vertical.dot(self.up) * super::galaxy_powers::TERESA_UP_INERTIA_SUBSTEP;
+                let mut vy =
+                    vertical.dot(self.up) * super::galaxy_powers::TERESA_UP_INERTIA_SUBSTEP;
                 if held {
                     vy = (vy + super::galaxy_powers::TERESA_RISE_STEP)
                         .min(super::galaxy_powers::TERESA_FLOAT_MAX_UP);

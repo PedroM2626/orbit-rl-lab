@@ -183,8 +183,14 @@ fn sun_body_fludd_spray_flips_hamukuri_and_kick_defeats_it() {
             break;
         }
     }
-    assert!(defeated, "kicking flipped THamuKuri under sun_body must defeat it");
-    assert_eq!(s.health, hp_before, "kicking flipped THamuKuri must not hurt Mario");
+    assert!(
+        defeated,
+        "kicking flipped THamuKuri under sun_body must defeat it"
+    );
+    assert_eq!(
+        s.health, hp_before,
+        "kicking flipped THamuKuri must not hurt Mario"
+    );
 }
 
 #[test]
@@ -221,7 +227,10 @@ fn sun_body_stomp_and_hip_drop_defeat_hamukuri_lockstep() {
         json!(false),
         "lock-step stomp under sun_body must defeat THamuKuri"
     );
-    assert!(bounced, "normal stomp under sun_body must trigger sun_tramples bounce");
+    assert!(
+        bounced,
+        "normal stomp under sun_body must trigger sun_tramples bounce"
+    );
     assert_eq!(s.health, hp_before, "clean stomp must not hurt Mario");
 
     // 2. Ground pound (`HIP_DROP`, action[3] = L button midair) crushes THamuKuri without hurt.
@@ -241,7 +250,10 @@ fn sun_body_stomp_and_hip_drop_defeat_hamukuri_lockstep() {
         json!(false),
         "HIP_DROP under sun_body must crush THamuKuri"
     );
-    assert_eq!(s_pound.health, hp_pound, "HIP_DROP crush must not hurt Mario");
+    assert_eq!(
+        s_pound.health, hp_pound,
+        "HIP_DROP crush must not hurt Mario"
+    );
 }
 
 #[test]
@@ -255,10 +267,12 @@ fn sun_body_fludd_knocks_sambo_head_into_wall_and_freezes_hana_sambo() {
         "spray_range": 9.0,
         "nozzles": {"spray": {"drain_fraction_per_second": 0.05}}
     });
-    level["meshes"]
-        .as_array_mut()
-        .unwrap()
-        .push(block("wall", [0.0, 2.0, 5.2], [6.0, 3.0, 0.5], "SMS_BG_0x0000"));
+    level["meshes"].as_array_mut().unwrap().push(block(
+        "wall",
+        [0.0, 2.0, 5.2],
+        [6.0, 3.0, 0.5],
+        "SMS_BG_0x0000",
+    ));
     level["enemies"] = json!([
         {
             "id": "sambo_1",
@@ -296,5 +310,8 @@ fn sun_body_fludd_knocks_sambo_head_into_wall_and_freezes_hana_sambo() {
         }
     }
     assert!(hana_froze, "sun_body FLUDD spray must freeze THanaSambo");
-    assert!(sambo_died, "sun_body FLUDD spray must knock TSamboHead into wall to kill it");
+    assert!(
+        sambo_died,
+        "sun_body FLUDD spray must knock TSamboHead into wall to kill it"
+    );
 }

@@ -46,9 +46,21 @@ fn bee_mario_rises_at_3mps_for_2s_and_glides_at_3mps() {
     for _ in 0..30 {
         s.step(&c, &[1.0, 0.0, 1.0, 0.0, 0.0]);
     }
-    assert!((s.velocity.y - 3.0).abs() < 0.2, "expected 3.0 m/s Bee rise, got {}", s.velocity.y);
-    assert!(s.velocity.x <= 4.85, "expected Bee air speed <= 4.8 m/s, got {}", s.velocity.x);
-    assert!((s.avatar.energy - 0.5).abs() < 0.08, "expected ~0.5 Bee meter after 1 s, got {}", s.avatar.energy);
+    assert!(
+        (s.velocity.y - 3.0).abs() < 0.2,
+        "expected 3.0 m/s Bee rise, got {}",
+        s.velocity.y
+    );
+    assert!(
+        s.velocity.x <= 4.85,
+        "expected Bee air speed <= 4.8 m/s, got {}",
+        s.velocity.x
+    );
+    assert!(
+        (s.avatar.energy - 0.5).abs() < 0.08,
+        "expected ~0.5 Bee meter after 1 s, got {}",
+        s.avatar.energy
+    );
     // Release A -> free glide descent caps at -3.0 m/s (`mBeeFreeDropMaxSpd`), NOT -21 m/s.
     for _ in 0..45 {
         s.step(&c, &REST);
@@ -82,7 +94,11 @@ fn boo_mario_floats_within_6mps_and_vanishes_for_90_frames_on_spin() {
         "expected Boo horizontal cap 6.0 m/s, got {}",
         s.velocity.x
     );
-    assert!(s.velocity.y > 1.0, "expected Boo upward float, got {}", s.velocity.y);
+    assert!(
+        s.velocity.y > 1.0,
+        "expected Boo upward float, got {}",
+        s.velocity.y
+    );
 }
 
 #[test]
@@ -99,7 +115,10 @@ fn fire_mario_throws_bouncing_18mps_fireballs_capped_at_two_that_defeat_enemies(
     s.step(&c, &[0.0, 0.0, 0.0, 0.0, 1.0]);
     assert_eq!(s.avatar.projectiles.len(), 1);
     let vx0 = s.avatar.projectiles[0].velocity.x;
-    assert!((vx0 - 18.0).abs() < 0.5, "expected FireMarioBall 18.0 m/s, got {vx0}");
+    assert!(
+        (vx0 - 18.0).abs() < 0.5,
+        "expected FireMarioBall 18.0 m/s, got {vx0}"
+    );
     // Let fireball bounce along the floor (`cBoundReduction = 0.9`) and kill the goomba at x = 8.0!
     let mut bounced_up = false;
     for _ in 0..25 {
@@ -113,8 +132,14 @@ fn fire_mario_throws_bouncing_18mps_fireballs_capped_at_two_that_defeat_enemies(
             break;
         }
     }
-    assert!(bounced_up, "FireMarioBall must bounce upward off the floor instead of dying");
-    assert_eq!(s.enemy_kills, 1, "bouncing FireMarioBall must defeat enemy at x=8");
+    assert!(
+        bounced_up,
+        "FireMarioBall must bounce upward off the floor instead of dying"
+    );
+    assert_eq!(
+        s.enemy_kills, 1,
+        "bouncing FireMarioBall must defeat enemy at x=8"
+    );
 
     // Verify 2-fireball cap (`FIREBALL_MAX_ACTIVE = 2`).
     for _ in 0..3 {
@@ -161,8 +186,14 @@ fn spring_mario_auto_hops_at_13_2_and_super_jumps_at_36_0_with_hopper_speed_cap(
         normal_peak = normal_peak.max(s.position.y);
         max_vx = max_vx.max(s.velocity.x.abs());
     }
-    assert!(normal_peak > 2.5 && normal_peak < 5.0, "expected normal Spring hop peak ~3.5 m, got {normal_peak}");
-    assert!(max_vx <= 6.1, "expected Spring horizontal cap 6.0 m/s, got {max_vx}");
+    assert!(
+        normal_peak > 2.5 && normal_peak < 5.0,
+        "expected normal Spring hop peak ~3.5 m, got {normal_peak}"
+    );
+    assert!(
+        max_vx <= 6.1,
+        "expected Spring horizontal cap 6.0 m/s, got {max_vx}"
+    );
 
     // Hold A across landing: super coil jump launches at 36.0 m/s (60.0 u/f) -> much higher peak.
     let mut super_peak = 0.0f32;
@@ -198,7 +229,11 @@ fn ice_and_rainbow_mario_use_petari_durations_and_speeds() {
     let mut s = State::new(&c, 0);
     s.step(&c, &REST);
     assert_eq!(s.avatar.power, PowerUp::Ice);
-    assert!((s.avatar.seconds_left - 20.0).abs() < 0.2, "expected 20 s Ice timer, got {}", s.avatar.seconds_left);
+    assert!(
+        (s.avatar.seconds_left - 20.0).abs() < 0.2,
+        "expected 20 s Ice timer, got {}",
+        s.avatar.seconds_left
+    );
 
     level.collectibles[0].position = Vec3::new(-20.0, 0.5, 0.0);
     level.collectibles[1].position = Vec3::new(0.0, 0.5, 0.0);
@@ -206,7 +241,11 @@ fn ice_and_rainbow_mario_use_petari_durations_and_speeds() {
     let mut s2 = State::new(&c2, 0);
     s2.step(&c2, &REST);
     assert_eq!(s2.avatar.power, PowerUp::Rainbow);
-    assert!((s2.avatar.seconds_left - 20.0).abs() < 0.2, "expected 20 s Rainbow timer, got {}", s2.avatar.seconds_left);
+    assert!(
+        (s2.avatar.seconds_left - 20.0).abs() < 0.2,
+        "expected 20 s Rainbow timer, got {}",
+        s2.avatar.seconds_left
+    );
     for _ in 0..25 {
         s2.step(&c2, &[1.0, 0.0, 0.0, 0.0, 0.0]);
     }

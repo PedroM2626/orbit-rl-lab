@@ -210,7 +210,8 @@ impl Flight {
                 let rate = self.source_timer as f32 / FLUTTER_FRAMES as f32;
                 self.speed *= FLUTTER_DECAY * rate;
                 if rate < FLUTTER_THRESHOLD {
-                    self.speed += ((FLUTTER_THRESHOLD - rate) / FLUTTER_THRESHOLD) * FLUTTER_LIFT_MAX;
+                    self.speed +=
+                        ((FLUTTER_THRESHOLD - rate) / FLUTTER_THRESHOLD) * FLUTTER_LIFT_MAX;
                 }
                 let out = self.speed;
                 let gravity = if self.speed > 0.0 && self.released_ascent {
@@ -223,14 +224,12 @@ impl Flight {
                 return out * 0.6;
             }
             self.source_timer = 0;
-            let gravity = if (self.frame > 3 || self.from_fall)
-                && self.speed > 0.0
-                && self.released_ascent
-            {
-                1.8
-            } else {
-                0.9
-            };
+            let gravity =
+                if (self.frame > 3 || self.from_fall) && self.speed > 0.0 && self.released_ascent {
+                    1.8
+                } else {
+                    0.9
+                };
             self.speed = (self.speed - gravity).max(-50.0);
         }
         self.speed * 0.6
@@ -299,6 +298,10 @@ mod tests {
     fn source_flutter_generalizes_to_arbitrary_fall_entry_speeds() {
         // Falling fast (-20 u/frame = -12 m/s) off a ledge still converges smoothly to ~+12.8 u/frame.
         let sim = run_flutter_equation(-20.0, false);
-        assert!(sim[0] < -15.0 && sim[59] > 12.0 && sim[59] < 13.5, "{:?}", (sim[0], sim[59]));
+        assert!(
+            sim[0] < -15.0 && sim[59] > 12.0 && sim[59] < 13.5,
+            "{:?}",
+            (sim[0], sim[59])
+        );
     }
 }

@@ -164,12 +164,7 @@ impl State {
     }
 
     /// Attempt to grab a ledge along probe direction `probe_dir`.
-    fn try_grab_along(
-        &mut self,
-        c: &CompiledLevel,
-        probe_dir: Vec3,
-        allow_slip_up: bool,
-    ) -> bool {
+    fn try_grab_along(&mut self, c: &CompiledLevel, probe_dir: Vec3, allow_slip_up: bool) -> bool {
         let up = self.up;
         let body = self.body_radius();
         let feet = self.position - up * body;
@@ -215,7 +210,10 @@ impl State {
         }
         // Forward clearance above the ledge lip (`MarioHang.cpp:154`).
         let clear_start = lip - front * CLEARANCE_BACK + up * CLEARANCE_UP;
-        if self.surface_hit(c, clear_start, front * CLEARANCE_LEN).is_some() {
+        if self
+            .surface_hit(c, clear_start, front * CLEARANCE_LEN)
+            .is_some()
+        {
             return false;
         }
         // Head ceiling clearance (`MarioHang.cpp:647`).
@@ -316,12 +314,8 @@ impl State {
             return true;
         }
         let side = up.cross(facing).normalize_or_zero();
-        if side != Vec3::ZERO {
-            if self.try_grab_along(c, side, false) || self.try_grab_along(c, -side, false) {
-                return true;
-            }
-        }
-        false
+        side != Vec3::ZERO
+            && (self.try_grab_along(c, side, false) || self.try_grab_along(c, -side, false))
     }
 
     fn galaxy_hang_can_climb(&self, c: &CompiledLevel, hang: ActiveHang) -> bool {
@@ -402,8 +396,8 @@ impl State {
                         .foot_rules
                         .and_then(|foot| foot.stance)
                         .map_or(body, |stance| stance.body_radius);
-                    self.position = hang.ledge - hang.front * (wall_standoff + 0.02)
-                        + up * (body - 0.15);
+                    self.position =
+                        hang.ledge - hang.front * (wall_standoff + 0.02) + up * (body - 0.15);
                 } else {
                     self.position += delta;
                 }

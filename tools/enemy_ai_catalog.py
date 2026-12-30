@@ -36,6 +36,15 @@ BEHAVIOR_SPECS: dict[str, dict] = {
         "turn_rate": 3.0,
         "stompable": True,
     },
+    # Super Mario Galaxy's own Goomba, with the values that import_galaxy.py gives it.
+    "kuribo": {
+        "behavior": "kuribo",
+        "speed": 3.9,
+        "detect_radius": 12.0,
+        "patrol_radius": 2.5,
+        "turn_rate": 2.0,
+        "stompable": True,
+    },
     "koopa": {
         "behavior": "koopa",
         "speed": 3.6,

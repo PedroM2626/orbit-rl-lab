@@ -78,7 +78,11 @@ fn grabs_tall_front_ledge_while_falling_and_holds_zero_velocity() {
     s.step(&c, &REST);
     let j = s.json(&c);
     assert_eq!(j["galaxy_hang"]["hanging"], json!(true), "{j}");
-    assert!(s.velocity.length() < 1e-4, "expected zero velocity while hanging, got {}", s.velocity);
+    assert!(
+        s.velocity.length() < 1e-4,
+        "expected zero velocity while hanging, got {}",
+        s.velocity
+    );
     let pos0 = s.position;
     for _ in 0..8 {
         s.step(&c, &REST);
@@ -124,7 +128,11 @@ fn forward_stick_climbs_onto_ledge_after_18_frames() {
         s.step(&c, &[1.0, 0.0, 0.0, 0.0, 0.0]);
     }
     assert_eq!(s.json(&c)["galaxy_hang"]["hanging"], json!(false));
-    assert!(s.grounded, "expected Mario grounded on top of ledge, pos={}", s.position);
+    assert!(
+        s.grounded,
+        "expected Mario grounded on top of ledge, pos={}",
+        s.position
+    );
     assert!(
         s.position.x > 2.05 && (s.position.y - 4.45).abs() < 0.25,
         "expected Mario standing on top of 4.0 m ledge, got {}",
@@ -173,7 +181,10 @@ fn back_stick_drops_mario_and_sets_120_frame_cooldown() {
         s.position.x
     );
     let cooldown = j["galaxy_hang"]["cooldown"].as_u64().unwrap_or(0);
-    assert!(cooldown >= 115, "expected ~120-frame mHangTimer cooldown, got {cooldown}");
+    assert!(
+        cooldown >= 115,
+        "expected ~120-frame mHangTimer cooldown, got {cooldown}"
+    );
 }
 
 #[test]
@@ -220,8 +231,16 @@ fn back_hang_and_side_hang_catch_cliff_edge_when_stepping_off_slowly() {
     s_back.facing = Vec3::NEG_X;
     s_back.grounded = false;
     s_back.step(&c, &REST);
-    assert_eq!(s_back.json(&c)["galaxy_hang"]["hanging"], json!(true), "back-hang should grab cliff");
-    assert!(s_back.facing.x > 0.9, "back-hang must face back into cliff (+x), got {}", s_back.facing);
+    assert_eq!(
+        s_back.json(&c)["galaxy_hang"]["hanging"],
+        json!(true),
+        "back-hang should grab cliff"
+    );
+    assert!(
+        s_back.facing.x > 0.9,
+        "back-hang must face back into cliff (+x), got {}",
+        s_back.facing
+    );
 
     // Side-hang: facing +Z parallel to cliff edge, stepping off to -X catches cliff facing +X.
     let mut s_side = State::new(&c, 0);
@@ -234,8 +253,16 @@ fn back_hang_and_side_hang_catch_cliff_edge_when_stepping_off_slowly() {
     s_side.facing = Vec3::Z;
     s_side.grounded = false;
     s_side.step(&c, &REST);
-    assert_eq!(s_side.json(&c)["galaxy_hang"]["hanging"], json!(true), "side-hang should grab cliff");
-    assert!(s_side.facing.x > 0.9, "side-hang must face back into cliff (+x), got {}", s_side.facing);
+    assert_eq!(
+        s_side.json(&c)["galaxy_hang"]["hanging"],
+        json!(true),
+        "side-hang should grab cliff"
+    );
+    assert!(
+        s_side.facing.x > 0.9,
+        "side-hang must face back into cliff (+x), got {}",
+        s_side.facing
+    );
 }
 
 #[test]

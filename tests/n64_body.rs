@@ -255,7 +255,16 @@ fn n64_body_small_bully_knocks_back_without_damage() {
             break;
         }
     }
-    assert!(bully_kb, "SmallBully must enter knockback on contact under n64_body");
-    assert!(pushed_back, "INTERACT_BULLY under n64_body must knock Mario backward");
-    assert_eq!(s.health, hp_before, "SmallBully knockback must not deal health damage");
+    assert!(
+        bully_kb,
+        "SmallBully must enter knockback on contact under n64_body"
+    );
+    assert!(
+        pushed_back,
+        "INTERACT_BULLY under n64_body must knock Mario backward"
+    );
+    assert_eq!(
+        s.health, hp_before,
+        "SmallBully knockback must not deal health damage"
+    );
 }

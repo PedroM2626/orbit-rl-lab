@@ -112,8 +112,9 @@ impl State {
         let new_head = blend_sphere(old_head, target_up, rate);
         turn.head = new_head;
         if rule.head_pivot && (active_now > 0 || was_active > 0) {
-            let height = self.ray_distance(c, self.position, down, HEAD_PIVOT_MIN_HEIGHT + body + 0.2)
-                - body;
+            let height =
+                self.ray_distance(c, self.position, down, HEAD_PIVOT_MIN_HEIGHT + body + 0.2)
+                    - body;
             if height > HEAD_PIVOT_MIN_HEIGHT {
                 let displacement = (old_head - new_head) * HEAD_PIVOT_LEN;
                 let push = displacement.dot(down);
@@ -169,7 +170,10 @@ mod tests {
         for _ in 0..15 {
             let new_head = blend_sphere(head, target_up, 0.1);
             let push = ((head - new_head) * 0.80).dot(down);
-            assert!(push > 0.0 && push < prev_push, "push={push}, prev={prev_push}");
+            assert!(
+                push > 0.0 && push < prev_push,
+                "push={push}, prev={prev_push}"
+            );
             total_push += push;
             prev_push = push;
             head = new_head;
@@ -177,6 +181,9 @@ mod tests {
         // Over 15 frames of 0.1 sphere-blend, head rotates by (1 - 0.9^15) * 90° ≈ 71.47° ->
         // total downward push = 0.80 * sin(71.47°) ≈ 0.7585 m.
         let expected = 0.80 * (std::f32::consts::FRAC_PI_2 * (1.0 - 0.9_f32.powi(15))).sin();
-        assert!((total_push - expected).abs() < 1e-3, "total_push={total_push} vs {expected}");
+        assert!(
+            (total_push - expected).abs() < 1e-3,
+            "total_push={total_push} vs {expected}"
+        );
     }
 }

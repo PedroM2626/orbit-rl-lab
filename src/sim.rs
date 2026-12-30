@@ -33,8 +33,8 @@ mod galaxy_enemies;
 mod galaxy_fire;
 mod galaxy_flight;
 mod galaxy_gravity;
-mod galaxy_head;
 mod galaxy_hang;
+mod galaxy_head;
 mod galaxy_jump;
 mod galaxy_powers;
 mod galaxy_roof;
@@ -3610,9 +3610,9 @@ impl State {
                 let local = rot.conjugate() * (centre - pos) / scale;
                 let max_s = scale.x.max(scale.y).max(scale.z).max(1e-4);
                 let mut hit = false;
-                c.moving_meshes[j]
-                    .local_bvh
-                    .query(Aabb::sphere(local, SPIN_REACH / max_s), |shape| {
+                c.moving_meshes[j].local_bvh.query(
+                    Aabb::sphere(local, SPIN_REACH / max_s),
+                    |shape| {
                         if !hit
                             && shape
                                 .scaled_triangle_contact(local * scale, SPIN_REACH, scale)
@@ -3620,7 +3620,8 @@ impl State {
                         {
                             hit = true;
                         }
-                    });
+                    },
+                );
                 if hit {
                     let away = centre - pos;
                     let flat = (away - self.up * away.dot(self.up))
@@ -4616,10 +4617,7 @@ impl State {
             self.galaxy_walk.gets_up(stick);
         }
         if jumps {
-            if physics
-                .galaxy_moves
-                .is_some_and(|m| m.pound_jump_double)
-            {
+            if physics.galaxy_moves.is_some_and(|m| m.pound_jump_double) {
                 // Petari `MarioJump.cpp:1776-1785` + `144`: jumping out of a ground-pound landing
                 // enters `tryJump()` with `mMovementStates._5` active, incrementing `_430` to `1`
                 // (double jump height `26.0 u/f = 15.6 m/s`).
@@ -7795,13 +7793,7 @@ impl State {
                                 self.cloud_platforms[i].seconds_left = 0.0;
                                 continue;
                             }
-                            self.resolve(
-                                normal,
-                                depth,
-                                None,
-                                Vec3::ZERO,
-                                SurfaceProps::default(),
-                            );
+                            self.resolve(normal, depth, None, Vec3::ZERO, SurfaceProps::default());
                         }
                     }
                 }

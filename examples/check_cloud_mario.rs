@@ -92,7 +92,7 @@ fn eval_branch(c: &CompiledLevel, rows: &[Value], verbose: bool) -> Value {
         if !game_grounded {
             air_errs.push(err);
         }
-        if verbose && idx >= 48 && idx <= 170 {
+        if verbose && (48..=170).contains(&idx) {
             let game_ch = rows[idx]["charges"].as_u64().unwrap();
             println!(
                 "    f={idx:3} sim_dy={sdy:6.3} game_dy={gdy:6.3} err={err:5.3} sim_vy={:5.2} sim_g={} game_g={} sim_ch={} game_ch={} sim_cl={}",
