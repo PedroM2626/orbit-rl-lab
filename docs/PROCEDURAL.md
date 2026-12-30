@@ -324,7 +324,9 @@ Gravity courses with four sections, two search seeds each, 30 s per measurement:
 - Missions whose star needs coins, or appears after an event, are reported as `not_measured`. That includes every
   course of `coin_courses.py`.
 
-The editor offers both the generators and this check: see [Generate a course](EDITOR.md#generate-a-course-and-check-it).
+The editor offers both the generators and this check via the background JSON-lines worker
+[`tools/editor_courses.py`](../tools/editor_courses.py) (`generate`, `measure`, and `section` modes):
+see [Generate a course](EDITOR.md#generate-a-course-and-check-it).
 
 ## POET-inspired solvability + mutation loop with MAP-Elites (`tools/poet_map_elites.py`)
 

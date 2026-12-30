@@ -78,8 +78,9 @@ Undo brings the old section back in one step. Edits inside the replaced section 
 
 The difficulty is an upper bound from simulated, imperfect players:
 [how it is measured](PROCEDURAL.md#measured-difficulty-toolscourse_difficultypy). Stars that need coins or an event
-are not measured. Both need the compiled library and NumPy, and run in a separate process with a quarter of the
-processor's threads. They use `tools/`, which the SDK archive does not include.
+are not measured. Both need the compiled library and NumPy, and run in a separate process
+([`tools/editor_courses.py`](../tools/editor_courses.py)) with a quarter of the processor's threads,
+answering JSON lines (`generate`, `measure`, `section`). They use `tools/`, which the SDK archive does not include.
 
 ## Join stages of several games
 

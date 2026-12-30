@@ -90,6 +90,21 @@ range. Directions are normalized. `BatchEnv.sense()` constructs twelve rays in
 the avatar's right/up/facing frame: eight horizontal, down, forward/down and
 left/right/down. These queries do not advance physics or consume episode RNG.
 
+## Additional helper modules
+
+- **`mario_rl.gpu_raster` (`TorchRasterizer`):** opt-in PyTorch CUDA triangle rasterization with
+  bounded pairwise work buffers (`max_pairs`, `triangle_chunk`). Scene extraction, lighting, camera
+  setup and near clipping stay on the host; this is a reference GPU backend rather than a claim of
+  faster batched rendering than `BatchEnv.render`.
+- **`mario_rl.observation_randomization` (`VisualRandomization`, `PixelRandomizer`):** seeded
+  per-episode visual domain randomization (`brightness`, `contrast`, `color_bias`, `noise_std`)
+  applied before frame stacking. It alters only the camera sensor appearance, never physics,
+  rewards or geometry, and keeps parameters fixed until an environment resets.
+- **`mario_rl.training_state` (`read_state`, `check_settings`, `write_state`):** durable optimizer
+  checkpoint helpers (`training_format = 1`) for accelerated PPO runs. `check_settings` validates
+  training dimensions, `reward_scale`, and the SHA-256 hash of the level file on resume;
+  `write_state` writes atomically via `latest.pt.tmp`. Environments restart at spawn on recovery.
+
 The geometric sensor covers active static/moving/scaled/collapsing meshes and
 platforms, including current cloud platforms. It measures both sides of surfaces,
 ignores player-specific pass-through rules, and excludes non-solid water,
