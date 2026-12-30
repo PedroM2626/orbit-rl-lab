@@ -579,7 +579,7 @@ that changes 187 inputs per run after the raw replays fail.
 | Star 7 | star sphere (type 6) | requires 5 Silver Stars |
 | 100-coin star | runtime STAR `0x20`, not an object-table record | requires 100 coins and a separate pickup; available through the corresponding `hundred_coins_*` objectives |
 | 5 Silver Stars | framework stars, **not a goal** | nominal dry type-1 bounce and pickup delay; reference contacts and sphere gating; limits below |
-| 9 coin blocks | `! Block` with content 0 | Solid 1.4 x 1.5 x 1.4 m box broken by a ground pound that touches it + the block's coins |
+| 9 coin blocks | `! Block` with content 0 | Solid 1.4 x 1.5 x 1.4 m box broken by a hit from below or a ground pound that touches it + the block's coins |
 | 5 Goombas, 1 Bob-omb | position and type | stationary; the original AI is not reproduced |
 | 1 Thwomp | own KCL, source load scale/yaw and nominal untriggered cycle | moving mesh; original crush/egg/mega/clipping/global RNG remain unported |
 | 150 mechanism meshes | see above | |
@@ -829,7 +829,14 @@ exactly at its side, which does not count as a touch, so no coin block could be 
 pounds around the first block none broke it. The importer now makes that box 2 cm larger on each side, and 32 of the same 480 break it.
 
 The first block was tried in the original game too (DeSmuME, with Mario's position written in a temporary copy). Standing on it does nothing, a
-ground pound on top breaks it, and so does a jump from below. The simulator does not model the hit from below.
+ground pound on top breaks it, and so does a jump from below. Until 30 December the simulator did not model the hit from below.
+Now it does: the body has to rise with its centre a quarter of its width or more under the block, so a jump beside it breaks
+nothing ([tests](../tests/test_ds_coin_block.py)). How near the head has to come was not measured in the game.
+
+The level was imported again with this on 30 December; only the nine coin blocks changed. They now break some controls
+earlier in many recorded runs, which then drift: of the 176 recordings of the level, 139 still finish as recorded and **37
+do not** (35 of the 100 coins, `ttc_ds_luigi_star_4_random_seed6` and `ttc_ds_red_coins_random_seed0`). They have to be
+searched again with `tools/reroute_recording.py`.
 
 The same day all nine coin blocks and the three power blocks were tried there, and the pound on top breaks each of them. Luigi, with the flower of the
 block below star 5, was pushed at the wall of the star 5 room: with the power the wall does not slow him, without it he is turned aside. The floor of that

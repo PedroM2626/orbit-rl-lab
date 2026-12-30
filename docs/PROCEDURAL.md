@@ -442,8 +442,9 @@ Verified directly against local decompilations (`local_assets/petari/CollapsePla
    - Fix: `tools/import_sm64ds.py` now sets `"attack": "head_hit"` on coin blocks, and
      `interact_ground_pound` in `src/sim.rs` also breaks `"head_hit"` blocks when
      `physics_profile == "mario64_ds"` so **both** head-hit from below and ground-pound from above
-     work. (Re-import local DS levels to pick up the new field; `levels/ttc_ds_original.json` is
-     git-ignored game data.)
+     work. The hit counts only from under the block, not beside it (30 December). Re-import local
+     DS levels to pick up the new field; doing so breaks 37 recorded routes
+     ([which](IMPORT_DS.md#coin-blocks-that-no-pound-could-break-23-to-26-december-2026)).
 2. **Galaxy `CollapsePlane::exeDPDStop` star-pointer pause (ported state hook):**
    - Matches `local_assets/petari/CollapsePlane.cpp:74-87`: added `collapse_paused: Vec<bool>` on
      `State` with `set_collapse_paused(index, bool)` and `collapse_paused(index)` so standing on a

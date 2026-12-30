@@ -34,14 +34,15 @@ def level_before_solid_bricks(current, rom_path=None):
     """The level before 23 December 2026, when a brick was a smaller target half its height too low and nobody hit it.
 
     That step gave each brick a solid mesh and a signal, its size, and the place of its middle. Since 26 December the size also
-    reaches a little outside the mesh, so that a pound on the solid brick breaks it. Undoing both needs no archive.
+    reaches a little outside the mesh, so that a pound on the solid brick breaks it. Since 30 December a coin block also breaks when hit from below, which its import
+    record says. Undoing all three needs no archive.
     """
     solid = {block["id"] + "_solid" for block in current.get("breakables", [])}
     halves = {mesh["id"]: max(v[1] for v in mesh["vertices"]) for mesh in current["meshes"] if mesh["id"] in solid}
     if not solid or solid != set(halves):
         return current
     level = {**current, "meshes": [mesh for mesh in current["meshes"] if mesh["id"] not in solid]}
-    for key in ("breakables", "collectibles", "provenance"):
+    for key in ("breakables", "collectibles", "provenance", "metadata"):
         level[key] = json.loads(json.dumps(current[key]))
     lowered = {}
     for block in level["breakables"]:
@@ -49,6 +50,11 @@ def level_before_solid_bricks(current, rom_path=None):
         lowered[x, y, z] = [x, round(y - halves[block["id"] + "_solid"], 6), z]
         block["position"], block["size"] = lowered[x, y, z], [1.5] * 3
         block.pop("break_signal")
+        if block.get("attack") == "head_hit":
+            block.pop("attack")
+    for record in level["metadata"].get("import_report", {}).get("mapped_records", []):
+        record["reason"] = record["reason"].replace("; broken by a head hit from below or ground pound from above.",
+                                                    "; broken by a ground pound in the framework.")
     for coin in level["collectibles"]:
         if "_block_coins_" in coin["id"]:
             coin["position"] = lowered.get(tuple(coin["position"]), coin["position"])

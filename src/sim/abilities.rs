@@ -534,10 +534,12 @@ impl State {
             let b = &c.level.breakables[i];
             let offset = self.position - b.position;
             let attack = b.attack.as_str();
+            // Only from below: a jump beside the block does not break it.
+            let below = self.velocity.dot(self.up) > 1.0
+                && offset.dot(self.up) + 0.5 * self.body_radius() < -0.5 * b.size.y;
             let head = c.level.physics_profile == "mario64_ds"
                 && matches!(attack, "head_hit" | "any")
-                && self.velocity.dot(self.up) > 1.0
-                && offset.dot(self.up) < 0.0;
+                && below;
             let strong = self.avatar.power == PowerUp::Mega
                 || (self.avatar.power == PowerUp::Rock
                     && self.avatar.ability_seconds > 0.0
@@ -545,10 +547,7 @@ impl State {
                 || (self.avatar.metal() && matches!(attack, "metal" | "any"));
             // TBrickBlock::receiveMessage dies only to marioHeadAttack: a rising
             // Mario whose head meets the underside.
-            let brick = c.sunshine
-                && attack == "head_hit"
-                && self.velocity.dot(self.up) > 1.0
-                && offset.dot(self.up) + 0.5 * self.body_radius() < -0.5 * b.size.y;
+            let brick = c.sunshine && attack == "head_hit" && below;
             if (head || brick || strong)
                 && c.breakable_shapes[j]
                     .contact(self.position, self.body_radius() + 0.05)
