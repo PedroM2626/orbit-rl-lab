@@ -157,6 +157,42 @@ def _horizontal_axes(up_idx: int) -> tuple[int, int]:
     return tuple(i for i in (0, 1, 2) if i != up_idx)  # type: ignore[return-value]
 
 
+def _box_to_mesh(plat: dict[str, Any]) -> dict[str, Any]:
+    """Convert an axis-aligned or rotated box platform into an equivalent 12-triangle mesh."""
+    sx, sy, sz = (float(v) for v in plat.get("size", [1.0, 1.0, 1.0]))
+    hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
+    vertices = [
+        [-hx, -hy, -hz],
+        [hx, -hy, -hz],
+        [hx, hy, -hz],
+        [-hx, hy, -hz],
+        [-hx, -hy, hz],
+        [hx, -hy, hz],
+        [hx, hy, hz],
+        [-hx, hy, hz],
+    ]
+    # Outward-facing CCW triangles for all 6 box faces.
+    triangles = [
+        [0, 2, 1], [0, 3, 2],  # -Z
+        [4, 5, 6], [4, 6, 7],  # +Z
+        [0, 4, 7], [0, 7, 3],  # -X
+        [1, 2, 6], [1, 6, 5],  # +X
+        [0, 1, 5], [0, 5, 4],  # -Y
+        [3, 7, 6], [3, 6, 2],  # +Y
+    ]
+    mesh: dict[str, Any] = {
+        "id": f"{plat.get('id', 'box')}_mesh",
+        "position": list(plat.get("position", [0.0, 0.0, 0.0])),
+        "rotation": list(plat.get("rotation", [0.0, 0.0, 0.0])),
+        "vertices": [[round(c, 4) for c in v] for v in vertices],
+        "triangles": triangles,
+        "material": plat.get("material", "stone"),
+    }
+    if plat.get("variants"):
+        mesh["variants"] = list(plat["variants"])
+    return mesh
+
+
 def escalate_level(
     level: dict[str, Any],
     difficulty: float,
@@ -170,6 +206,7 @@ def escalate_level(
     enable_enemies: bool = True,
     enable_ice: bool = False,
     enable_gravity: bool = False,
+    boxes_to_meshes: bool = False,
     strip_checkpoints: bool = False,
     kill_clones: bool = False,
     min_platform_size: float = 1.6,
@@ -194,6 +231,7 @@ def escalate_level(
         "platforms_shrunk": 0,
         "platforms_accelerated": 0,
         "platforms_animated": 0,
+        "boxes_converted_to_meshes": 0,
         "meshes_collapsed": 0,
         "meshes_iced": 0,
         "enemies_accelerated": 0,
@@ -280,11 +318,32 @@ def escalate_level(
             }
             stats["platforms_animated"] += 1
 
-    # 3. Meshes: collapse countdowns and optional slippery/ice surface labels.
-    meshes = out.get("meshes", [])
+    # 3. Optional box -> mesh conversion so authored box courses can use collapse/ice.
+    meshes = list(out.get("meshes") or [])
+    if boxes_to_meshes and out.get("platforms"):
+        remaining_platforms: list[dict[str, Any]] = []
+        for plat in out["platforms"]:
+            if not isinstance(plat, dict):
+                continue
+            lo, hi = _platform_aabb(plat)
+            is_protected = _aabb_contains_any(lo, hi, protected)
+            if (
+                not is_protected
+                and not plat.get("motion")
+                and plat.get("shape", "box") == "box"
+                and isinstance(plat.get("size"), list)
+            ):
+                meshes.append(_box_to_mesh(plat))
+                stats["boxes_converted_to_meshes"] += 1
+            else:
+                remaining_platforms.append(plat)
+        out["platforms"] = remaining_platforms
+        out["meshes"] = meshes
+
+    # 4. Meshes: collapse countdowns and optional slippery/ice surface labels.
     if enable_collapse and not meshes and out.get("platforms"):
         stats["notes"].append(
-            "Level uses box platforms (no meshes); 'collapse' only applies to meshes in the simulator."
+            "Level uses box platforms (no meshes); pass --boxes-to-meshes to enable 'collapse'/'--ice' on static boxes."
         )
 
     collapse_prob = 0.0 if d < 0.2 else min(0.75, 0.85 * (d - 0.15))
@@ -432,6 +491,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--no-clones", action="store_true", help="Disable replay clone spawning.")
     parser.add_argument("--no-enemies", action="store_true", help="Disable enemy speed scaling.")
     parser.add_argument("--ice", action="store_true", help="Apply slippery surface labels to non-protected meshes.")
+    parser.add_argument("--boxes-to-meshes", action="store_true", help="Convert eligible static non-protected box platforms to 12-triangle meshes so collapse/ice apply.")
     parser.add_argument("--gravity", action="store_true", help="Increase gravity strength with difficulty.")
     parser.add_argument("--strip-checkpoints", action="store_true", help="Disable non-spawn respawn waypoints.")
     parser.add_argument("--kill-clones", action="store_true", help="Make added clones lethal instead of damaging.")
@@ -458,6 +518,7 @@ def main() -> None:
         enable_clones=not args.no_clones,
         enable_enemies=not args.no_enemies,
         enable_ice=args.ice,
+        boxes_to_meshes=args.boxes_to_meshes,
         enable_gravity=args.gravity,
         strip_checkpoints=args.strip_checkpoints,
         kill_clones=args.kill_clones,

@@ -64,18 +64,64 @@ def targets(level: dict[str, Any], variant: str = "") -> np.ndarray:
     return np.asarray([*points, star["position"]], dtype=np.float64)
 
 
-def unsupported(level: dict[str, Any], variant: str = "") -> str:
-    """Why the search cannot judge a mission, or nothing. It only walks to waypoints and the star."""
+COIN_REQ_MAP = {
+    "coins": {"coin", "red_coin", "blue_coin", "purple_coin"},
+    "purple_coins": {"purple_coin"},
+    "red_coins": {"red_coin"},
+    "blue_coins": {"blue_coin"},
+}
+
+
+def _mission_star(level: dict[str, Any], variant: str = "") -> tuple[str, dict[str, Any], dict[str, Any] | None]:
     wanted, mission = _variant(level, variant)
     stars = [c for c in level.get("collectibles") or []
              if c.get("kind") in GOALS and (not c.get("variants") or wanted in c["variants"])]
     star = next((c for c in stars if c.get("id") == mission.get("goal_star")), stars[0] if stars else None)
+    return wanted, mission, star
+
+
+def _coin_gate_spec(star: dict[str, Any] | None) -> tuple[str, int] | None:
+    if star is None:
+        return None
+    req = star.get("requires") or {}
+    for key in ("purple_coins", "red_coins", "blue_coins", "coins"):
+        val = int(req.get(key) or 0)
+        if val > 0:
+            return key, val
+    return None
+
+
+def _coin_targets(level: dict[str, Any], wanted: str, mission: dict[str, Any], star: dict[str, Any], key: str, count: int) -> np.ndarray:
+    """Nearest-neighbor ordering of required coins starting at spawn, ending at the star."""
+    spawn_pos = np.asarray((mission.get("spawn") or level["spawn"])["position"], dtype=np.float64)
+    allowed_kinds = COIN_REQ_MAP[key]
+    pool = [
+        np.asarray(c["position"], dtype=np.float64)
+        for c in level.get("collectibles") or []
+        if c.get("kind") in allowed_kinds and (not c.get("variants") or wanted in c["variants"])
+    ]
+    ordered: list[np.ndarray] = []
+    cur = spawn_pos
+    remaining = list(pool)
+    while remaining and len(ordered) < count:
+        dists = [float(np.linalg.norm(p - cur)) for p in remaining]
+        idx = int(np.argmin(dists))
+        cur = remaining.pop(idx)
+        ordered.append(cur)
+    ordered.append(np.asarray(star["position"], dtype=np.float64))
+    return np.asarray(ordered, dtype=np.float64)
+
+
+def unsupported(level: dict[str, Any], variant: str = "") -> str:
+    """Why the search cannot judge a mission, or nothing. Supports waypoints and coin-gated stars."""
+    _, _, star = _mission_star(level, variant)
     if star is None:
         return "This mission has no star to reach."
-    asked = sorted(k for k, v in (star.get("requires") or {}).items() if v and k != "waypoints")
+    asked = sorted(k for k, v in (star.get("requires") or {}).items() if v and k != "waypoints" and k not in COIN_REQ_MAP)
     if asked:
         return f"The star asks for {', '.join(asked).replace('_', ' ')} first, which the search does not collect."
-    if star.get("spawn"):
+    spawn = star.get("spawn")
+    if spawn and spawn.get("trigger") != "requirements":
         return "The star only appears after an event, which the search does not trigger."
     return ""
 
@@ -140,8 +186,14 @@ def replay(path: Path, variant: str, actions: np.ndarray, states: bool = False) 
 def search(path: Path, level: dict[str, Any], variant: str = "", *, seconds: float = 15.0, seed: int = 0,
            press_cost: float = 0.0, width: int = 48, max_nodes: int = 60_000) -> dict[str, Any]:
     """Best-first search over an archive of snapshots, one per place, target and second of the clock."""
-    points = targets(level, variant)
-    legs = np.linalg.norm(np.diff(points, axis=0), axis=1)
+    wanted, mission, star = _mission_star(level, variant)
+    coin_gate = _coin_gate_spec(star)
+    coin_gated = coin_gate is not None
+    if coin_gated and star is not None:
+        points = _coin_targets(level, wanted, mission, star, coin_gate[0], coin_gate[1])
+    else:
+        points = targets(level, variant)
+    legs = np.linalg.norm(np.diff(points, axis=0), axis=1) if len(points) > 1 else np.zeros(0, dtype=np.float64)
     after = np.append(np.cumsum(legs[::-1])[::-1], 0.0)
     turns, first, later = _macros()
     rng, moves = np.random.default_rng(seed), len(turns)
@@ -150,7 +202,13 @@ def search(path: Path, level: dict[str, Any], variant: str = "", *, seconds: flo
     timed = any(o.get("motion") for g in ("platforms", "meshes") for o in level.get(g) or []) or bool(level.get("enemies"))
     with BatchEnv(path, variant, count) as env:
         obs, _ = env.reset(0)
-        reached, left = _progress(obs[:1], np.zeros(1, int), points, after)
+        if coin_gated:
+            pos0 = obs[0, :3] * 50.0
+            d0 = float(np.linalg.norm(points[0] - pos0))
+            reached = np.zeros(1, int)
+            left = np.array([d0 + after[0]], dtype=np.float64)
+        else:
+            reached, left = _progress(obs[:1], np.zeros(1, int), points, after)
         total = float(left[0])
         nodes: list[tuple] = [(env.snapshot(0), -1, None, int(reached[0]), 0, float(left[0]), obs[0].copy(), 0.0)]
         priority, visits, cells = [float(left[0])], [0], {}
@@ -169,7 +227,14 @@ def search(path: Path, level: dict[str, Any], variant: str = "", *, seconds: flo
                 visits[node] += 1
                 priority[node] = priority[node] + 2.5 if visits[node] < 12 else np.inf
             before = np.stack([nodes[p][6] for p in parents])
-            angle = _headings(before) + np.tile(turns[:, 0], width) + rng.normal(0, 0.15, count)
+            if coin_gated:
+                p_reached = np.array([nodes[p][3] for p in parents])
+                tgt = points[np.minimum(p_reached, len(points) - 1)]
+                delta_w = tgt - before[:, :3] * 50.0
+                base_angle = np.arctan2(delta_w[:, 2], delta_w[:, 0])
+            else:
+                base_angle = _headings(before)
+            angle = base_angle + np.tile(turns[:, 0], width) + rng.normal(0, 0.15, count)
             speed = np.tile(turns[:, 1], width)
             move = np.stack([np.cos(angle) * speed, np.sin(angle) * speed], 1).astype(np.float32)
             starts = np.concatenate([move, np.tile(first, (width, 1))], 1)
@@ -186,7 +251,17 @@ def search(path: Path, level: dict[str, Any], variant: str = "", *, seconds: flo
                 if run["clean"]:
                     return {"found": True, "route": run, "expanded": expanded, "seconds": time.perf_counter() - began}
             alive = ~(terminated | truncated) & (reward > -4)
-            reached, left = _progress(obs, np.array([nodes[p][3] for p in parents]), points, after)
+            if coin_gated:
+                p_reached = np.array([nodes[p][3] for p in parents])
+                pos_now = obs[:, :3] * 50.0
+                tgt_now = points[np.minimum(p_reached, len(points) - 1)]
+                dist_now = np.linalg.norm(tgt_now - pos_now, axis=1)
+                adv = (dist_now < 1.35) & (p_reached < len(points) - 1)
+                reached = p_reached + adv.astype(int)
+                tgt_next = points[np.minimum(reached, len(points) - 1)]
+                left = np.linalg.norm(tgt_next - pos_now, axis=1) + after[reached]
+            else:
+                reached, left = _progress(obs, np.array([nodes[p][3] for p in parents]), points, after)
             hurt = np.maximum(0, before[:, 13] - obs[:, 13]) * 40
             steps = np.array([nodes[p][4] for p in parents]) + HOLD
             effort = np.array([nodes[p][7] for p in parents]) + press_cost * (starts[:, 2:] > 0.5).any(1)

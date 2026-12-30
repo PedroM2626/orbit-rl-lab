@@ -208,6 +208,7 @@ and record their exact counts and parameters under `metadata.escalation`:
 | Enemy speed | `--no-enemies` | `enemies[].speed` | `speed *= (1 + 0.75 d)` along existing patrol paths |
 | Surface friction | `--ice` (opt-in) | Non-protected `meshes` | Rewrites non-lethal triangle labels to `SURFACE_SLIPPERY` ($d < 0.70$) or `SURFACE_VERY_SLIPPERY` ($d \ge 0.70$); preserves lethal labels (`SURFACE_BURNING`, `SURFACE_SINK_DEATH_MUD`, `SURFACE_DEATH_PLANE`, `SURFACE_INSTANT_QUICKSAND`) |
 | Gravity scaling | `--gravity` (opt-in) | `gravity.vector`, `gravity_fields` | Multiplies vector/strength by `(1 + 0.20 d)` |
+| Box-to-mesh conversion | `--boxes-to-meshes` (opt-in) | Static non-protected box `platforms` | Converts each eligible box into a 12-triangle outward-facing mesh so `collapse` and `--ice` apply natively to box-based courses |
 | Checkpoint stripping | `--strip-checkpoints` (opt-in) | Non-spawn `waypoints` | Sets `respawn: false` on waypoints where `spawn` is not true |
 
 ### Safety invariants and honest limits
@@ -321,8 +322,14 @@ Gravity courses with four sections, two search seeds each, 30 s per measurement:
 - The players are a model with chosen error sizes, not people or trained agents. Compare courses with it; do not read
   it as a success rate.
 - Searches have a time budget, so a busy computer can find fewer routes and give a higher score.
-- Missions whose star needs coins, or appears after an event, are reported as `not_measured`. That includes every
-  course of `coin_courses.py`.
+- Missions requiring `coins`, `purple_coins`, `red_coins`, or `blue_coins` (including `tutorial.json`
+  `coin_route` and `coin_courses.py`, when `spawn.trigger == "requirements"`) are now supported via a
+  greedy nearest-neighbor coin waypoint sequence ending at the star. On `levels\tutorial.json`
+  (`--variant coin_route`, 15 s budget), measurement completed with `difficulty = 0.1705 ± 0.0134`,
+  `routes_found = 3`, `expected_failures = 1.03`, `tightest_jump = 267 ms` (`83` steps). On a
+  47-tile / 51-coin `coin_courses.py` course (`seed = 3, d = 0.2`), the search explored `118,272`
+  decisions and covered `56.9%` of the route within 15 s (`status: "not_found"`). Other event-gated
+  stars remain `not_measured`.
 
 The editor offers both the generators and this check via the background JSON-lines worker
 [`tools/editor_courses.py`](../tools/editor_courses.py) (`generate`, `measure`, and `section` modes):
@@ -393,3 +400,32 @@ Three targeted fixes resolved this:
 - **Unit & integration tests:** [`tests/test_gravity_and_poet.py`](../tests/test_gravity_and_poet.py)
   covers determinism, richness, Rust smoke validation, tutorial solving + replay verification,
   impossible-level rejection, and end-to-end MAP-Elites archiving (4/4 passing).
+
+## Prioritized Level Replay (PLR) PPO over a MAP-Elites archive (`tools/train_poet_plr.py`)
+
+Added 29 December 2026. Trains a shared PyTorch Actor-Critic (PPO) policy across verified solvable
+levels produced by `tools/poet_map_elites.py`, prioritizing levels near the agent's learning
+frontier via a regret/uncertainty + staleness mixture:
+
+$$\text{score}_i = (1 - \beta)\,\widehat{r}_i + \beta\,\widehat{s}_i, \qquad r_i = \max(0.08,\; 4 p_i (1 - p_i))$$
+
+where $p_i$ is the EMA success rate on level $i$ (peaking at $p_i = 0.5$), and $s_i = \ln(1 + \text{age}_i)$.
+Unseen levels start with $r_i = 0.75$.
+
+```powershell
+.venv\Scripts\python.exe tools\train_poet_plr.py --archive runs\poet_gravity_v3 --updates 8 --num-envs 16 --steps 48 --out-dir runs\poet_plr_demo --seed 0
+```
+
+Observed smoke run (`runs\poet_plr_demo`): `6,144` transitions in `6.92 s` on CUDA, dynamically
+sampling all 5 archive cells (`d1_c1`, `d2_c1`, `d2_c2`, `d3_c3`, `d4_c3`) and saving `policy.pt`,
+`metrics.jsonl`, and `summary.json`. Unit and integration tests live in
+[`tests/test_group1_tools.py`](../tests/test_group1_tools.py).
+
+## Group 3 retail-fidelity scope note (29 December 2026)
+
+Retail-game fidelity gaps from `PENDING_WORK.md` / `ROADMAP.md` (Sunshine `Yumbo` full AI and
+Dolphin enemy trajectory calibration, Galaxy 2 missing actors and `CollapsePlane` star-pointer
+pause, faithful clone AI, and SM64 DS `ds_motion`/item-block parity) require original-game binary
+verification, savestates, or dedicated reverse-engineering sessions. They were deliberately **not**
+approximated or fabricated here. Note from source inspection: `src/sim/abilities.rs:537` already
+handles `mario64_ds` `head_hit` breakable blocks for rising contact beneath the block.
