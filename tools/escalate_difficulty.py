@@ -158,7 +158,10 @@ def _horizontal_axes(up_idx: int) -> tuple[int, int]:
 
 
 def _box_to_mesh(plat: dict[str, Any]) -> dict[str, Any]:
-    """Convert an axis-aligned or rotated box platform into an equivalent 12-triangle mesh."""
+    """Convert an axis-aligned or rotated box platform into an equivalent 12-triangle mesh.
+
+    It keeps its name, which the sections of a generated course use to find it.
+    """
     sx, sy, sz = (float(v) for v in plat.get("size", [1.0, 1.0, 1.0]))
     hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
     vertices = [
@@ -181,7 +184,7 @@ def _box_to_mesh(plat: dict[str, Any]) -> dict[str, Any]:
         [3, 7, 6], [3, 6, 2],  # +Y
     ]
     mesh: dict[str, Any] = {
-        "id": f"{plat.get('id', 'box')}_mesh",
+        "id": plat.get("id", "box"),
         "position": list(plat.get("position", [0.0, 0.0, 0.0])),
         "rotation": list(plat.get("rotation", [0.0, 0.0, 0.0])),
         "vertices": [[round(c, 4) for c in v] for v in vertices],

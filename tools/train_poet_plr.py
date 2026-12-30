@@ -10,6 +10,11 @@ an uncertainty/regret score:
 where ``p_i`` is the exponential moving average (EMA) success rate on level ``i``
 (peaking at ``p_i = 0.5``) and ``staleness_i`` increases while level ``i`` is not sampled.
 
+The environments are split into slots, each playing one level. Episodes go on from one update to the next, and a slot
+moves to another level only when each of its environments has ended an episode there. The success rate counts the
+first episode of each environment, so short failures do not outnumber long successes. An episode cut by the time limit
+is not a success, but its value is estimated from its last observation instead of being taken as zero.
+
 Examples:
     python tools/train_poet_plr.py --archive runs/poet_gravity_v3 --updates 16 --num-envs 16 --steps 64 --out-dir runs/plr_demo
 """
@@ -34,6 +39,31 @@ if str(ROOT / "python") not in sys.path:
     sys.path.insert(0, str(ROOT / "python"))
 
 from mario_rl import BatchEnv
+
+
+class Slot:
+    """Some environments on one level, kept until each has ended an episode."""
+
+    def __init__(self, count: int):
+        self.count = count
+        self.env: BatchEnv | None = None
+
+    def open(self, entry: dict[str, Any], seed: int) -> None:
+        self.close()
+        self.entry = entry
+        self.env = BatchEnv(str(entry["level_path"]), num_envs=self.count)
+        self.obs = self.env.reset(seed=seed)[0].copy()
+        self.first = np.full(self.count, -1)  # result of each environment's first episode: 1 for a success
+        self.returns = np.zeros(self.count, dtype=np.float32)
+
+    def close(self) -> None:
+        if self.env is not None:
+            self.env.close()
+            self.env = None
+
+    @property
+    def finished(self) -> bool:
+        return bool((self.first >= 0).all())
 
 
 class ActorCritic(nn.Module):
@@ -132,6 +162,8 @@ def train_poet_plr(
     entropy_coef: float = 0.01,
     plr_beta: float = 0.25,
     ema_alpha: float = 0.2,
+    slots: int = 4,
+    reward_scale: float = 0.1,
     hidden: int = 128,
     device_name: str = "auto",
     seed: int = 0,
@@ -158,67 +190,81 @@ def train_poet_plr(
     history: list[dict[str, Any]] = []
     total_transitions = 0
     started = time.perf_counter()
+    count = max(1, min(slots, num_envs, len(entries)))
+    pool = [Slot(len(part)) for part in np.array_split(np.arange(num_envs), count)]
+    ranges = np.cumsum([0, *(slot.count for slot in pool)])
+    visits = 0
 
     with metrics_path.open("w", encoding="utf-8") as mf:
         for upd in range(updates):
-            probs = compute_plr_probs(entries, upd, beta=plr_beta)
-            chosen_idx = int(rng.choice(len(entries), p=probs))
-            entry = entries[chosen_idx]
-            entry["last_seen"] = upd
+            for slot in pool:
+                if slot.env is not None and not slot.finished:
+                    continue
+                probs = compute_plr_probs(entries, upd, beta=plr_beta)
+                # No level in two slots at once.
+                for other in pool:
+                    if other.env is not None and other is not slot:
+                        probs[next(i for i, e in enumerate(entries) if e is other.entry)] = 0.0
+                chosen = entries[int(rng.choice(len(entries), p=probs / probs.sum()))]
+                visits += 1
+                slot.open(chosen, seed * 100_000 + visits)
+            for slot in pool:
+                slot.entry["last_seen"] = upd
 
             obs_buf = np.zeros((steps, num_envs, obs_dim), dtype=np.float32)
             raw_buf = np.zeros((steps, num_envs, act_dim), dtype=np.float32)
             logp_buf = np.zeros((steps, num_envs), dtype=np.float32)
             val_buf = np.zeros((steps, num_envs), dtype=np.float32)
             rew_buf = np.zeros((steps, num_envs), dtype=np.float32)
+            boot_buf = np.zeros((steps, num_envs), dtype=np.float32)
             done_buf = np.zeros((steps, num_envs), dtype=np.float32)
-
-            ep_count = 0
-            ep_wins = 0
-            ep_returns = np.zeros(num_envs, dtype=np.float32)
+            ep_count = ep_wins = 0
             completed_returns: list[float] = []
 
-            with BatchEnv(str(entry["level_path"]), num_envs=num_envs) as env:
-                obs, _ = env.reset(seed=int(seed * 1000 + upd))
-                obs_cur = obs.copy()
-                for t in range(steps):
-                    obs_buf[t] = obs_cur
-                    obs_t = torch.from_numpy(obs_cur).to(device)
-                    with torch.no_grad():
-                        act_t, raw_t, logp_t, val_t = policy.act(obs_t)
-                    act_np = act_t.cpu().numpy()
-                    raw_buf[t] = raw_t.cpu().numpy()
-                    logp_buf[t] = logp_t.cpu().numpy()
-                    val_buf[t] = val_t.cpu().numpy()
-
-                    next_obs, reward, terminated, truncated, _ = env.step(act_np)
-                    rew_buf[t] = reward
-                    done = terminated | truncated
-                    done_buf[t] = done.astype(np.float32)
-                    ep_returns += reward
-
-                    if done.any():
-                        for i in np.flatnonzero(done):
-                            ep_count += 1
-                            completed_returns.append(float(ep_returns[i]))
-                            ep_returns[i] = 0.0
-                            if bool(env.state(int(i)).get("success")):
-                                ep_wins += 1
-                        next_obs, _ = env.reset_done(done, seed=int(seed * 10_000 + upd * 100 + t))
-                    obs_cur = next_obs.copy()
-
+            for t in range(steps):
+                obs_cur = np.concatenate([slot.obs for slot in pool])
+                obs_buf[t] = obs_cur
                 with torch.no_grad():
-                    _, _, last_val_t = policy(torch.from_numpy(obs_cur).to(device))
-                    last_val = last_val_t.cpu().numpy()
+                    act_t, raw_t, logp_t, val_t = policy.act(torch.from_numpy(obs_cur).to(device))
+                actions = act_t.cpu().numpy()
+                raw_buf[t] = raw_t.cpu().numpy()
+                logp_buf[t] = logp_t.cpu().numpy()
+                val_buf[t] = val_t.cpu().numpy()
 
-            # Update per-level EMA success rate.
-            batch_sr = (ep_wins / ep_count) if ep_count > 0 else 0.0
-            if ep_count > 0:
-                if entry["episodes"] == 0:
-                    entry["ema_success"] = batch_sr
-                else:
-                    entry["ema_success"] = (1.0 - ema_alpha) * entry["ema_success"] + ema_alpha * batch_sr
-                entry["episodes"] += ep_count
+                for slot, start in zip(pool, ranges):
+                    part = slice(start, start + slot.count)
+                    next_obs, reward, terminated, truncated, _ = slot.env.step(actions[part])
+                    done = terminated | truncated
+                    rew_buf[t, part] = reward * reward_scale
+                    done_buf[t, part] = done
+                    slot.returns += reward
+                    if done.any():
+                        cut = np.flatnonzero(truncated & ~terminated)
+                        if len(cut):
+                            with torch.no_grad():
+                                last = policy(torch.from_numpy(next_obs[cut].copy()).to(device))[2].cpu().numpy()
+                            boot_buf[t, start + cut] = last
+                        for i in np.flatnonzero(done):
+                            win = bool(slot.env.state(int(i)).get("success"))
+                            ep_count += 1
+                            ep_wins += win
+                            completed_returns.append(float(slot.returns[i]))
+                            slot.returns[i] = 0.0
+                            if slot.first[i] < 0:
+                                slot.first[i] = win
+                        next_obs, _ = slot.env.reset_done(done.copy(), seed=int(seed * 10_000 + upd * steps + t))
+                    slot.obs = next_obs.copy()
+
+            with torch.no_grad():
+                last_val = policy(torch.from_numpy(np.concatenate([slot.obs for slot in pool])).to(device))[2].cpu().numpy()
+
+            measured = []
+            for slot in pool:
+                if slot.finished:
+                    entry, rate = slot.entry, float(slot.first.mean())
+                    entry["ema_success"] = rate if entry["episodes"] == 0 else (1 - ema_alpha) * entry["ema_success"] + ema_alpha * rate
+                    entry["episodes"] += slot.count
+                    measured.append({"cell": entry["cell"], "success_rate": round(rate, 4), "ema_success": round(entry["ema_success"], 4)})
 
             # GAE
             adv_buf = np.zeros_like(rew_buf)
@@ -226,7 +272,7 @@ def train_poet_plr(
             for t in reversed(range(steps)):
                 next_non_term = 1.0 - done_buf[t]
                 next_val = last_val if t == steps - 1 else val_buf[t + 1]
-                delta = rew_buf[t] + gamma * next_val * next_non_term - val_buf[t]
+                delta = rew_buf[t] + gamma * (next_val * next_non_term + boot_buf[t]) - val_buf[t]
                 gae = delta + gamma * gae_lambda * next_non_term * gae
                 adv_buf[t] = gae
             ret_buf = adv_buf + val_buf
@@ -268,14 +314,11 @@ def train_poet_plr(
 
             rec = {
                 "update": upd,
-                "cell": entry["cell"],
-                "level_id": entry["level_id"],
-                "sample_prob": round(float(probs[chosen_idx]), 4),
+                "cells": [slot.entry["cell"] for slot in pool],
                 "episodes": ep_count,
                 "wins": ep_wins,
-                "batch_success_rate": round(float(batch_sr), 4),
-                "ema_success": round(float(entry["ema_success"]), 4),
-                "mean_step_reward": round(float(rew_buf.mean()), 4),
+                "measured": measured,
+                "mean_step_reward": round(float(rew_buf.mean()) / reward_scale, 4),
                 "mean_ep_return": round(float(np.mean(completed_returns)), 4) if completed_returns else None,
                 "pg_loss": round(float(np.mean(pg_losses)), 5),
                 "vf_loss": round(float(np.mean(vf_losses)), 5),
@@ -286,11 +329,14 @@ def train_poet_plr(
             mf.write(json.dumps(rec) + "\n")
             mf.flush()
             print(
-                f"[upd {upd:03d}] cell={rec['cell']} p={rec['sample_prob']:.2f} "
-                f"ep={ep_count} wins={ep_wins} sr={rec['batch_success_rate']:.2f} "
-                f"ema={rec['ema_success']:.2f} rew={rec['mean_step_reward']:+.3f}",
+                f"[upd {upd:03d}] cells={','.join(rec['cells'])} ep={ep_count} wins={ep_wins} "
+                f"rew={rec['mean_step_reward']:+.3f} "
+                + " ".join(f"{m['cell']}:sr={m['success_rate']:.2f},ema={m['ema_success']:.2f}" for m in measured),
                 flush=True,
             )
+
+    for slot in pool:
+        slot.close()
 
     ckpt_path = out_dir / "policy.pt"
     torch.save({
@@ -310,6 +356,7 @@ def train_poet_plr(
         "device": str(device),
         "updates": updates,
         "transitions": total_transitions,
+        "visits": visits,
         "elapsed_seconds": round(time.perf_counter() - started, 2),
         "checkpoint": str(ckpt_path),
         "metrics_path": str(metrics_path),
@@ -339,6 +386,8 @@ def main() -> None:
     parser.add_argument("--minibatch", type=int, default=128)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--plr-beta", type=float, default=0.25)
+    parser.add_argument("--slots", type=int, default=4, help="Levels played at the same time; the environments are split among them.")
+    parser.add_argument("--reward-scale", type=float, default=0.1, help="Factor on the rewards PPO learns from.")
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
@@ -353,6 +402,8 @@ def main() -> None:
         minibatch=args.minibatch,
         lr=args.lr,
         plr_beta=args.plr_beta,
+        slots=args.slots,
+        reward_scale=args.reward_scale,
         device_name=args.device,
         seed=args.seed,
     )

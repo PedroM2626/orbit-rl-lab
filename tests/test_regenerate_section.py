@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
 
+from escalate_difficulty import escalate_level
 from gravity_courses import MODULE_KINDS, SECTION_GROUPS, generate_gravity_course
 from mario_rl import BatchEnv
 from regenerate_section import regenerate
@@ -85,6 +86,15 @@ def test_edits_and_added_objects_elsewhere_stay():
     np.testing.assert_allclose(place(now[moved["id"]]), np.add(moved["position"], offset), atol=2e-4)
     np.testing.assert_allclose(made["meshes"][0]["position"], np.add([far, 0, 0], offset), atol=2e-4)
     assert made["meshes"][0]["vertices"] == level["meshes"][0]["vertices"]
+
+
+def test_boxes_turned_into_meshes_still_belong_to_their_section():
+    level = generate_gravity_course(2, 0.3, segments=4)
+    harder = escalate_level(level, 0.5, seed=0, boxes_to_meshes=True)
+    old = set(harder["metadata"]["sections"][1]["ids"])
+    assert old & {m["id"] for m in harder["meshes"]}
+    made = regenerate(harder, 1, seed=9, kind="planetoid")
+    assert not old & {o["id"] for g in ("platforms", "meshes") for o in made[g]}
 
 
 def test_bad_requests_are_refused():

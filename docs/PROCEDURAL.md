@@ -208,7 +208,7 @@ and record their exact counts and parameters under `metadata.escalation`:
 | Enemy speed | `--no-enemies` | `enemies[].speed` | `speed *= (1 + 0.75 d)` along existing patrol paths |
 | Surface friction | `--ice` (opt-in) | Non-protected `meshes` | Rewrites non-lethal triangle labels to `SURFACE_SLIPPERY` ($d < 0.70$) or `SURFACE_VERY_SLIPPERY` ($d \ge 0.70$); preserves lethal labels (`SURFACE_BURNING`, `SURFACE_SINK_DEATH_MUD`, `SURFACE_DEATH_PLANE`, `SURFACE_INSTANT_QUICKSAND`) |
 | Gravity scaling | `--gravity` (opt-in) | `gravity.vector`, `gravity_fields` | Multiplies vector/strength by `(1 + 0.20 d)` |
-| Box-to-mesh conversion | `--boxes-to-meshes` (opt-in) | Static non-protected box `platforms` | Converts each eligible box into a 12-triangle outward-facing mesh so `collapse` and `--ice` apply natively to box-based courses |
+| Box-to-mesh conversion | `--boxes-to-meshes` (opt-in) | Static non-protected box `platforms` | Converts each eligible box into a 12-triangle outward-facing mesh with the same ID, so `collapse` and `--ice` apply natively to box-based courses |
 | Checkpoint stripping | `--strip-checkpoints` (opt-in) | Non-spawn `waypoints` | Sets `respawn: false` on waypoints where `spawn` is not true |
 
 ### Safety invariants and honest limits
@@ -413,13 +413,22 @@ where $p_i$ is the EMA success rate on level $i$ (peaking at $p_i = 0.5$), and $
 Unseen levels start with $r_i = 0.75$.
 
 ```powershell
-.venv\Scripts\python.exe tools\train_poet_plr.py --archive runs\poet_gravity_v3 --updates 8 --num-envs 16 --steps 48 --out-dir runs\poet_plr_demo --seed 0
+.venv\Scripts\python.exe tools\train_poet_plr.py --archive runs\poet_gravity_v3 --updates 200 --num-envs 64 --steps 256 --out-dir runs\poet_plr --seed 0
 ```
 
-Observed smoke run (`runs\poet_plr_demo`): `6,144` transitions in `6.92 s` on CUDA, dynamically
-sampling all 5 archive cells (`d1_c1`, `d2_c1`, `d2_c2`, `d3_c3`, `d4_c3`) and saving `policy.pt`,
-`metrics.jsonl`, and `summary.json`. Unit and integration tests live in
-[`tests/test_group1_tools.py`](../tests/test_group1_tools.py).
+- The environments are split into `--slots` groups (4), each on one level. Episodes go on between updates, and a group
+  changes level only after each of its environments has ended an episode. Until 30 December every update restarted the
+  level, so no episode ever ended and the success rates stayed at zero.
+- The success rate counts the first episode of each environment in a visit; otherwise short failures would outnumber
+  long successes. An episode cut by the time limit is not a success, but its value is bootstrapped.
+- `--reward-scale` (0.1) multiplies the rewards PPO learns from. On three flat levels (star at 4 m, at 8 m and out of
+  reach; 107,520 transitions), wins in the last fifth of training were 74%, 90% and 91% of episodes with 0.1 and 30%,
+  55% and 64% with 1.0, for seeds 1, 2 and 3. The mix of levels in that fifth differs between runs.
+- On the real archive only the mechanics were checked: 81,920 transitions on the CPU ended episodes on four of the five
+  levels, all without a win. Its episodes last up to 4,366 steps, so useful training needs far more steps. **No policy
+  trained on the archive has finished a course yet.**
+
+Tests: [`tests/test_group1_tools.py`](../tests/test_group1_tools.py).
 
 ## Group 3 retail-fidelity work (29 December 2026)
 

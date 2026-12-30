@@ -70,7 +70,11 @@ def test_missions_the_search_cannot_judge_are_named():
     level = gaps(2.0)
     assert unsupported(level) == ""
     level["collectibles"][0]["requires"] = {"coins": 3}
-    assert "coins" in unsupported(level)
+    assert unsupported(level) == ""
+    level["collectibles"][0]["requires"] = {"keys": 1}
+    assert "keys" in unsupported(level)
+    level["collectibles"][0].update(requires={}, spawn={"trigger": "breakable", "source": "box"})
+    assert "event" in unsupported(level)
     level["collectibles"] = []
     assert "no star" in unsupported(level)
     with pytest.raises(ValueError):
@@ -125,10 +129,10 @@ def finish(server, route, body):
 def test_editor_server_generates_measures_and_stops():
     module = load_server()
     with Served(module) as server:
-        job = finish(server, "/api/generate", {"kind": "coins", "count": 1, "difficulty": 0.2, "seed": 3})
+        job = finish(server, "/api/generate", {"kind": "coins", "count": 1, "difficulty": 0.2, "seed": 3, "seconds": 3})
         assert not job["error"], job["error"]
         card, measured = job["events"]
-        assert "level" not in card and measured["report"]["status"] == "not_measured"
+        assert "level" not in card and measured["report"]["status"] in ("completed", "not_found")
         assert server.call("/api/generate/0")[1]["id"] == "coin_course_3"
         assert server.call("/api/generate/9")[0] == 404
         assert "kind" in finish(server, "/api/generate", {"kind": "x"})["error"]

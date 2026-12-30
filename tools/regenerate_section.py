@@ -45,7 +45,7 @@ def _place(item: dict[str, Any]) -> list[float] | None:
 
 
 def _extent(level: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
-    points = np.array([o["position"] for g in ("platforms", "collectibles") for o in level.get(g) or []], float)
+    points = np.array([o["position"] for g in ("platforms", "meshes", "collectibles") for o in level.get(g) or [] if "position" in o], float)
     return points.min(0), points.max(0)
 
 

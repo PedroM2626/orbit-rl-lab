@@ -778,8 +778,9 @@ automatically a gameplay TODO list.
   articulated skinned characters, mounts, contact shadows, surface materials, and
   obstacle-avoiding follow camera. On 29 December it gained course generation with a
   [measured difficulty](PROCEDURAL.md#measured-difficulty-toolscourse_difficultypy). One
-  section can be regenerated while the rest is kept. Open: measure missions that need coins or events,
-  sections in coin courses, multiple selection and reusable blocks.
+  section can be regenerated while the rest is kept. Missions that need coins
+  are measured. Open: missions that need other events, long coin courses (the search did not finish one of 51 coins),
+  a long training over the POET archive, sections in coin courses, multiple selection and reusable blocks.
 
 ## 10. Composite stage: Supreme Challenge
 
