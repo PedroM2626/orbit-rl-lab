@@ -725,13 +725,13 @@ def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_
             box_id = _entity_id("block", record, table, sub)
             position = _block_centre(record, ITEM_BLOCK_SIZE, scale)
             out["breakables"].append({"id": box_id, "kind": "box", "position": position, "size": list(ITEM_BLOCK_SIZE),
-                                      "break_signal": f"{box_id}_broken", "variants": _variants_for(_allowed(sub)), "source": {**_source(record, sub), "fidelity": "reference_approximation"}})
+                                      "attack": "head_hit", "break_signal": f"{box_id}_broken", "variants": _variants_for(_allowed(sub)), "source": {**_source(record, sub), "fidelity": "reference_approximation"}})
             coin_id = _entity_id("block_coins", record, table, sub)
             out["collectibles"].append({"id": coin_id, "kind": "coin", "position": position, "radius": .34,
                                         "value": fields["amount_or_star_id"], "variants": _variants_for(_allowed(sub)),
                                         "spawn": {"trigger": "breakable", "source": box_id, "at": "source"},
                                         "source": {**_source(record, sub), "coin_amount": fields["amount_or_star_id"]}})
-            mapped(base, box_id, f"Coin block ({fields['amount_or_star_id']} coins); broken by a ground pound in the framework.", "reference_approximation")
+            mapped(base, box_id, f"Coin block ({fields['amount_or_star_id']} coins); broken by a head hit from below or ground pound from above.", "reference_approximation")
         elif name == "OBJ_MARIO_CAP" and fields["character"] in (0, 1, 2):
             identifier = _entity_id("cap", record, table, sub)
             out["collectibles"].append({"id":identifier,"kind":("cap_mario","cap_luigi","cap_wario")[fields["character"]],

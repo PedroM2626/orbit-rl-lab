@@ -421,11 +421,31 @@ sampling all 5 archive cells (`d1_c1`, `d2_c1`, `d2_c2`, `d3_c3`, `d4_c3`) and s
 `metrics.jsonl`, and `summary.json`. Unit and integration tests live in
 [`tests/test_group1_tools.py`](../tests/test_group1_tools.py).
 
-## Group 3 retail-fidelity scope note (29 December 2026)
+## Group 3 retail-fidelity work (29 December 2026)
 
-Retail-game fidelity gaps from `PENDING_WORK.md` / `ROADMAP.md` (Sunshine `Yumbo` full AI and
-Dolphin enemy trajectory calibration, Galaxy 2 missing actors and `CollapsePlane` star-pointer
-pause, faithful clone AI, and SM64 DS `ds_motion`/item-block parity) require original-game binary
-verification, savestates, or dedicated reverse-engineering sessions. They were deliberately **not**
-approximated or fabricated here. Note from source inspection: `src/sim/abilities.rs:537` already
-handles `mario64_ds` `head_hit` breakable blocks for rising contact beneath the block.
+Verified directly against local decompilations (`local_assets/petari/CollapsePlane.cpp`,
+`local_assets/sms_src/Yumbo.hpp`) and repository source:
+
+1. **SM64 DS coin `ITEM_BLOCK` / `HATENA_BLOCK` break from below (fixed):**
+   - Root cause: `tools/import_sm64ds.py` emitted coin blocks without `"attack"`, so they defaulted
+     to ground-pound-only and ignored the existing `mario64_ds` `head_hit` check in
+     `src/sim/abilities.rs:537`.
+   - Fix: `tools/import_sm64ds.py` now sets `"attack": "head_hit"` on coin blocks, and
+     `interact_ground_pound` in `src/sim.rs` also breaks `"head_hit"` blocks when
+     `physics_profile == "mario64_ds"` so **both** head-hit from below and ground-pound from above
+     work. (Re-import local DS levels to pick up the new field; `levels/ttc_ds_original.json` is
+     git-ignored game data.)
+2. **Galaxy `CollapsePlane::exeDPDStop` star-pointer pause (ported state hook):**
+   - Matches `local_assets/petari/CollapsePlane.cpp:74-87`: added `collapse_paused: Vec<bool>` on
+     `State` with `set_collapse_paused(index, bool)` and `collapse_paused(index)` so standing on a
+     plane while paused still arms `collapse_timer`, freezes countdown/shrink until released, and
+     resumes cleanly afterward. No unrequested change was made to the 5D/8D RL action vector.
+   - Verified by `dpd_stop_arms_and_freezes_collapse_countdown_until_released` in
+     `tests/collapse_shrink.rs` (`5/5` passed; `tests/ds_interactions.rs` `3/3` passed).
+3. **Sunshine `TYumbo` audit (honest status):**
+   - `src/sim/actor_ai.rs` already implements a reference approximation of `yumbo`'s
+     hiding/appearing/dancing/attack/freeze cycle (tested by
+     `lamp_resets_and_yumbo_hides_and_emerges`).
+   - Only `local_assets/sms_src/Yumbo.hpp` (header) is present locally; `yumbo.cpp` is absent from
+     both `local_assets/sms_src/` and `C:\Users\Acer\Downloads\mario-level-editor`, so exact
+     `yumbo.cpp` binary parity was deliberately **not** fabricated.

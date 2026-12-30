@@ -76,6 +76,33 @@ fn an_edge_loses_support_before_disappearance_while_the_centre_remains_solid() {
 }
 
 #[test]
+fn dpd_stop_arms_and_freezes_collapse_countdown_until_released() {
+    let c = CompiledLevel::new(fixture(0.3, 0., false), "").unwrap();
+    let mut s = State::new(&c, 0);
+    s.set_collapse_paused(0, true);
+    assert!(s.collapse_paused(0));
+    // Stand on the tile for 30 ticks (1.0 s) while paused: timer must not advance or shrink.
+    for _ in 0..30 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert_eq!(scale(&s, &c), Vec3::ONE);
+    assert_eq!(s.json(&c)["collapsed_meshes"], json!([]));
+
+    // Release star-pointer pause: countdown resumes and collapses after 60 ticks (2.0 s).
+    s.set_collapse_paused(0, false);
+    assert!(!s.collapse_paused(0));
+    for _ in 0..30 {
+        s.step(&c, &[0.; 5]);
+    }
+    let mid = scale(&s, &c);
+    assert!(mid.x < 0.7 && mid.x > 0.6, "mid scale={mid:?}");
+    for _ in 0..35 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert_eq!(s.json(&c)["collapsed_meshes"], json!(["tile"]));
+}
+
+#[test]
 fn rays_follow_the_shrunken_geometry_in_rotated_local_axes() {
     for rotated in [false, true] {
         let mut batch = Batch::new(fixture(0.3, 0., rotated), "", 1, 0).unwrap();

@@ -2037,6 +2037,9 @@ pub struct State {
     collapse_timer: Vec<f32>,
     #[serde(skip)]
     collapsed: Vec<bool>,
+    /// Per collapsing mesh: `CollapsePlane::exeDPDStop` star-pointer pause state.
+    #[serde(skip)]
+    collapse_paused: Vec<bool>,
     /// Per moving mesh: motion clock, trigger state machine, seesaw tilt and carpet fall.
     #[serde(skip)]
     mesh_dyn: Vec<MeshDyn>,
@@ -2646,6 +2649,7 @@ impl State {
             sun_slide: None,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
+            collapse_paused: vec![false; c.collapse_meshes.len()],
             mesh_shown: Vec::new(),
             mesh_dyn: c
                 .moving_meshes
@@ -3482,8 +3486,10 @@ impl State {
             if !(matches!(
                 c.level.breakables[i].attack.as_str(),
                 "ground_pound" | "any"
-            ) || (c.level.breakables[i].attack == "wario"
-                && self.avatar.character == crate::avatar::Character::Wario))
+            ) || (c.level.physics_profile == "mario64_ds"
+                && c.level.breakables[i].attack == "head_hit")
+                || (c.level.breakables[i].attack == "wario"
+                    && self.avatar.character == crate::avatar::Character::Wario))
                 || self.broken_breakables[i]
                 || c.breakable_shapes[j]
                     .contact(self.position, BODY_RADIUS)
@@ -7940,7 +7946,8 @@ impl State {
                 }
             }
             for j in 0..self.collapse_timer.len() {
-                if self.collapse_timer[j] >= 0.0 && !self.collapsed[j] {
+                let paused = self.collapse_paused.get(j).copied().unwrap_or(false);
+                if self.collapse_timer[j] >= 0.0 && !self.collapsed[j] && !paused {
                     self.collapse_timer[j] -= DT;
                     if self.collapse_timer[j] <= 0.0 {
                         self.collapsed[j] = true;
@@ -9335,6 +9342,14 @@ impl State {
             row[..3].copy_from_slice(&position.to_array());
             row[3..].copy_from_slice(&rotation.to_array());
         }
+    }
+    pub fn set_collapse_paused(&mut self, index: usize, paused: bool) {
+        if let Some(slot) = self.collapse_paused.get_mut(index) {
+            *slot = paused;
+        }
+    }
+    pub fn collapse_paused(&self, index: usize) -> bool {
+        self.collapse_paused.get(index).copied().unwrap_or(false)
     }
     fn collapse_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat, Vec3) {
         let body = &c.collapse_meshes[j];
