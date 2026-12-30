@@ -15,6 +15,14 @@ GPU; the local RTX 4070 run is separate evidence. Editor runtime, water/mesh
 authoring helper tests and the native authored-mesh integration run in all
 three verification jobs.
 
+Since 30 December 2026 the Python tests run in four processes, with the tests of one
+file in the same process (`pytest -n 4 --dist loadfile`). PyTorch and its MKL and oneDNN
+libraries are limited to AVX2: on 30 December one hosted Windows machine stopped inside
+PyTorch with an illegal instruction (`0xc000001d`) in `test_value_tensor.py`, and the same
+commit passed when the job ran again. The cause is not proven, because the crash was seen
+once and the development computer has no newer instructions than AVX2. Each job prints its
+processor, so that another crash can be compared with it.
+
 ## Local Windows MSVC build on 28 November 2026
 
 The Rust engine at `334796e` was built for `x86_64-pc-windows-msvc` with Rust
