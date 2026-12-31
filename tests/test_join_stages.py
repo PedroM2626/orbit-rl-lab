@@ -66,6 +66,16 @@ class JoinStagesTests(unittest.TestCase):
         self.assertGreaterEqual(notes[1]["start"][0] - notes[0]["end"][0], join_stages.GAP)
         self.assertEqual(source, authored("mario64"))  # the levels given stay as they were
 
+    def test_the_ways_of_dangers_move_with_their_stage(self):
+        for kind, item in (("hazards", {"electric_rail": {"path": [[1, 2, 3]], "posts": [[4, 5, 6]]}}),
+                           ("hazards", {"lava_prominence": {"path": [[1, 2, 3]], "start_direction": [0, 1, 0]}}),
+                           ("enemies", {"galaxy_actor": {"rail": [[1, 2, 3]], "front": [0, 1, 0]}})):
+            (name, rules), = item.items()
+            moved = join_stages.place(kind, {"id": "x", "position": [0, 0, 0], **item}, [16, 0, 32], "")[name]
+            for key, points in rules.items():
+                there = [[x + 16, y, z + 32] for x, y, z in points] if isinstance(points[0], list) else points
+                self.assertEqual(moved[key], there)
+
     def test_each_body_has_its_link_and_only_items_it_can_take(self):
         galaxy, n64 = authored("galaxy"), authored("mario64")
         galaxy["collectibles"].append({"id": "bee", "kind": "bee_mushroom", "position": [8, 5.6, 0]})

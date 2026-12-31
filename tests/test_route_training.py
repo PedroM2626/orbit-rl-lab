@@ -339,6 +339,31 @@ class RouteTrainingTests(unittest.TestCase):
         steps = torch.linalg.vector_norm(starts.path[1:] - starts.path[:-1], dim=1)
         self.assertLess(float(steps.max()), 1.0)  # neither level takes him back to the start
 
+    def test_an_older_route_is_carried_past_a_danger_it_did_not_have(self):
+        from mario_rl.route_training import RouteStarts
+
+        older = self.folder / "older.json"
+        older.write_text(self.level.read_text(encoding="utf-8"), encoding="utf-8")
+        with BatchEnv(self.level, num_envs=1, seed=0) as env:
+            for _ in range(40):
+                env.step(action_table("platformer54").astype(np.float32)[FORWARD][None])
+            there = env.state(0)["position"]
+        level = json.loads(older.read_text(encoding="utf-8"))
+        x, y, z = there
+        wire = dict(path=[[x, y, z - 6 + k / 2] for k in range(25)], posts=[], layers=1, radius=0.3)
+        level["hazards"] = [dict(id="wire", kind="electric_rail", position=list(there), electric_rail=wire)]
+        self.level.write_text(json.dumps(level), encoding="utf-8")
+        joined = self.folder / "joined.json"
+        for kept in (False, True):
+            part = dict(route="route.json", last=self.count, played_on=older.name, kept_healthy=kept)
+            joined.write_text(json.dumps(dict(parts=[part])))
+            starts = RouteStarts(self.env(2), joined, num_anchors=4)
+            self.addCleanup(starts.close)
+            self.assertEqual(len(starts.path), self.count)
+            self.assertEqual(starts.spared > 0, kept)
+            there_again = np.linalg.norm(starts.path.cpu().numpy() - there, axis=1).min()
+            self.assertLess(there_again, 0.3)  # the wire does not turn him away
+
     def test_lessons_hold_what_he_saw_and_pressed_on_the_route(self):
         import torch
         from mario_rl.accelerated import lesson_loss

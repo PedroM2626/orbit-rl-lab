@@ -36,7 +36,7 @@ BODY = ["physics_profile", "player_physics", "fludd", "yoshi", "character", "pow
 POINTS = {("position",), ("center",), ("region_center",), ("end",), ("destination",), ("tag_position",), ("path",),
           ("patrol",), ("motion", "path"), ("follow", "motion", "path"), ("electric_rail", "path"),
           ("electric_rail", "posts"), ("electric_rail", "gravity_origin"), ("lava_prominence", "path"),
-          ("lava_prominence", "rail_frames"), ("panels", "position"), ("motion", "normal_lift", "nodes", "position"),
+          ("lava_prominence", "rail_frames"), ("galaxy_actor", "rail"), ("panels", "position"), ("motion", "normal_lift", "nodes", "position"),
           ("motion", "rail_block", "nodes", "position"), ("motion", "ride_cloud", "rail", "nodes", "position")}
 SIGNALS = {("input",), ("output",)}  # of signal_logic; elsewhere every key that ends in "signal"
 ANYONE = {"coin", "red_coin", "purple_coin", "blue_coin", "one_up", "life_up"}  # items every body takes

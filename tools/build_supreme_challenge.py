@@ -5,18 +5,27 @@ next, and the Shine at the end of the last is the goal. It reads levels imported
 output holds game data and its name ends in `_original.json`, which Git ignores.
 
 A level has one physics profile, so the whole course uses the Galaxy Mario of Center of the Universe.
+`--calibrated` takes Sweet Sweet and Center, with their character, from the private levels calibrated against the
+real games, and puts the electric rails and lava prominences in their places: the first version of the course, on
+which the results of December 2026 were made, leaves their paths where they were before the sections were moved.
 Nothing here was checked for being completable.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 from pathlib import Path
 
 import numpy as np
 
+from join_stages import place
+
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "levels/supreme_challenge_original.json"
+CALIBRATED = ROOT / "levels/supreme_challenge_calibrated_original.json"
+CALIBRATED_SOURCES = {"sweet_sweet": "local_assets/petari_train/sweet_sweet/sweet_sweet_retail.json",
+                      "center": "local_assets/petari_train/center/center_plane.json"}
 SECTIONS = [  # (name, level file, variant)
     ("sweet_sweet", "sweet_sweet_original.json", "scenario_1"),
     ("center", "center_of_the_universe_original.json", "course_before_bowser"),
@@ -77,8 +86,9 @@ def move(o, offset):
                 node["position"] = add(node["position"], offset)
 
 
-def build():
-    out = {key: [] for key in OBJECTS}
+def build(calibrated=False):
+    kinds = OBJECTS + ["plane_areas", "camera_path"] * calibrated
+    out = {key: [] for key in kinds}
     starts, ends, cursor, physics = [], [], 0.0, None
     bounds_lo, bounds_hi = np.full(3, np.inf), np.full(3, -np.inf)
     for name, file, variant_id in SECTIONS:
@@ -104,13 +114,26 @@ def build():
         for mesh in objects["meshes"]:  # a mesh without one sits at the origin, and must move with the rest
             mesh.setdefault("position", [0.0, 0.0, 0.0])
         lo, hi = extent(dict(objects, markers=[{"position": goal["position"]}, {"position": spawn["position"]}]))
+        if calibrated and name in CALIBRATED_SOURCES:
+            # The sections stay where the first version has them, so that its routes keep their places.
+            newer = json.loads((ROOT / CALIBRATED_SOURCES[name]).read_text(encoding="utf-8"))
+            objects = {key: [o for o in newer.get(key, []) if not o.get("variants") or variant_id in o["variants"]]
+                       for key in kinds}
+            objects["collectibles"] = [o for o in objects["collectibles"] if o["kind"] not in ("star", "grand_star", "finish")]
+            objects["gravity_fields"] = [o for o in objects["gravity_fields"] if o.get("region_shape") != "unlimited"]
+            if name == "center":
+                physics = {**newer["player_physics"], "wall_jump_speed": physics["wall_jump_speed"],
+                           "wall_jump_horizontal": physics["wall_jump_horizontal"]}
         offset = [cursor - lo[0], -spawn["position"][1], -spawn["position"][2]]
         cursor += hi[0] - lo[0] + GAP
         bounds_lo, bounds_hi = np.minimum(bounds_lo, lo + offset), np.maximum(bounds_hi, hi + offset)
         for key, items in objects.items():
             for o in items:
-                o.pop("variants", None)
-                move(o, offset)
+                if calibrated:
+                    o = place(key, o, offset, "")
+                else:
+                    o.pop("variants", None)
+                    move(o, offset)
                 out[key].append(o)
         if name == "ttc_n64_fast":
             # N64 TTC imports the Star 4 ("Stomp on the Thwomp") actor as a non-solid
@@ -188,17 +211,22 @@ def build():
     out["collectibles"].append(final)
 
     spawn = {"position": starts[0]["position"], "yaw": starts[0]["yaw"]}
-    level = {"schema_version": 1, "id": "supreme_challenge_original", "name": "Supreme challenge (draft)",
+    output = CALIBRATED if calibrated else OUTPUT
+    level = {"schema_version": 1, "id": output.stem, "name": "Supreme challenge (calibrated)" if calibrated else "Supreme challenge (draft)",
              "description": __doc__.split("\n")[0], "physics_profile": "galaxy", "player_physics": physics,
              "spawn": spawn, "bounds": {"min": (bounds_lo - 60).tolist(), "max": (bounds_hi + 60).tolist()},
              "max_steps": 108000, "default_variant": "main",
              "variants": [{"id": "main", "name": "All four", "goal_star": "supreme_star", "spawn": spawn}],
              "gravity": {"mode": "uniform", "vector": [0, -28, 0], "retain_direction": True}, **out}
-    OUTPUT.write_text(json.dumps(level), encoding="utf-8")
+    if calibrated:  # the networks of the calibrated Center see its dangers and turning platforms
+        level.update(observe_hazards=True, observe_dangers=True, observe_turning=True, observe_third_turning=True)
+    output.write_text(json.dumps(level), encoding="utf-8")
     (ROOT / "runs").mkdir(exist_ok=True)
-    (ROOT / "runs/supreme_challenge_sections.json").write_text(json.dumps({"starts": starts, "ends": ends}))
-    print("wrote", OUTPUT.relative_to(ROOT), f"{OUTPUT.stat().st_size / 1e6:.1f} MB, {len(out['meshes'])} meshes")
+    (ROOT / f"runs/supreme_challenge{'_calibrated' * calibrated}_sections.json").write_text(json.dumps({"starts": starts, "ends": ends}))
+    print("wrote", output.relative_to(ROOT), f"{output.stat().st_size / 1e6:.1f} MB, {len(out['meshes'])} meshes")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--calibrated", action="store_true", help="write the calibrated course to its own file")
+    build(parser.parse_args().calibrated)

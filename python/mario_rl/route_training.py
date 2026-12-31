@@ -30,6 +30,8 @@ def route_parts(route):
     A file may join parts of other files, `{"parts": [{"route": ..., "first": ..., "last": ...}]}`, that meet
     at one place at different times: training needs the places and states of a route, not one continuous run.
     `"played_on"` of a part names an older version of the level, in which its controls still work.
+    `"kept_healthy"` beside it undoes each control in which he is hit and carries him on, for a route through dangers
+    that the older version did not have.
     `start` puts the character elsewhere first, for a route found when the course began at another place.
     """
     route = Path(route)
@@ -163,7 +165,8 @@ class RouteStarts:
         saved = json.loads(Path(route).read_text(encoding="utf-8"))
         older = [part.get("played_on") for part in saved.get("parts", [saved])]
         lead_libs = [part.get("lead_library") for part in saved.get("parts", [saved])]
-        self.led = 0
+        healthy = [part.get("kept_healthy", False) for part in saved.get("parts", [saved])]
+        self.led = self.spared = 0
         for number, (seed, controls, first, last, start) in enumerate(parts):
             cpu.reset(seed=seed)
             lead_level = Path(route).parent / older[number] if older[number] else self.env.level
@@ -197,7 +200,14 @@ class RouteStarts:
                 if self.rays is not None and step >= first and step % 2 == 0 and step + 1 < last:
                     self.seen.append((cpu.observations[0].copy(), cpu.sense_body(self.rays, 12.0)[0].copy(),
                                       controls[step:step + 2, :5].copy()))
+                before = cpu.snapshot(0) if lead and healthy[number] and step < last - 1 else None
+                health = cpu.observations[0, 13]
                 cpu.step(controls[step][None])
+                if before is not None:
+                    if cpu.observations[0, 13] < health or cpu.terminated[0]:
+                        cpu.restore(before)
+                        self.spared += 1
+                    before.close()
                 if lead:
                     # The level was corrected after this part was found. Before it begins the character waits at the
                     # start of the course. Then he goes where the older level has him whenever the two part.

@@ -3,7 +3,7 @@
 ## 31 December 2026
 
 - **Supreme Challenge finished from the start by a network for the first time**, in the simulator: 57 of 128 sampled
-  attempts, and 101 of 128 after 107 more minutes of training ([measurements](../benchmarks/supreme_first_wins_20261231.json)). Three changes led there: rewards scaled by 0.125, shortcuts of up to
+  attempts, and 101 of 128 after 107 more minutes of training ([measurements](../benchmarks/supreme_first_wins_20261231.json)). This is the first version of the course: its movement is older than the calibration of 22 December, and six electric rails and four lava prominences lie away from the course. With the calibrated movement the same network wins 0 of 64; a calibrated course (`tools/build_supreme_challenge.py --calibrated`) is in training. Three changes led there: rewards scaled by 0.125, shortcuts of up to
   48 places accepted by the route tracker, and the coin and star counters hidden (`--mask-counters`), which the network had
   used to tell where it was.
 

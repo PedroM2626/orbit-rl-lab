@@ -109,5 +109,24 @@
         "Sweet Sweet": 1
       }
     }
+  },
+  "limits_found_later": {
+    "movement": "player physics from before the calibration against the real game of 22 December 2026",
+    "hazards_out_of_place": {
+      "electric_rail": 6,
+      "lava_prominence": 4
+    },
+    "cause": "the builder moved the sections but not the paths of these hazards",
+    "v60_with_calibrated_movement": {
+      "physics_of": [
+        "Sweet Sweet",
+        "Center of the Universe"
+      ],
+      "attempts_each": 64,
+      "wins": [
+        0,
+        0
+      ]
+    }
   }
 }
