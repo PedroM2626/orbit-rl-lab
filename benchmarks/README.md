@@ -5,6 +5,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## December 2026
 
+- [Supreme Challenge: the first network to finish it from the start, and the coin counter that stopped the ones before](supreme_first_wins_20261231.json)
 - [DS Tick Tock Clock: item blocks and Vanish Luigi tried in the original game](ttc_ds_blocks_vanish_in_game_20261226.json)
 - [DS Tick Tock Clock: all 176 recordings finish with raw controls](ttc_ds_all_recordings_raw_20261230.json)
 - [DS Tick Tock Clock: 37 plans recorded again after coin blocks began to break from below](ttc_ds_coin_blocks_rerouted_plans_20261230.json)

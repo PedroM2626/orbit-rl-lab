@@ -223,6 +223,7 @@ FEATURE_DIM = 64 + len(RAYS) + 2 * len(PERIODS) + 1
 
 
 MASK = False  # --mask-obs: keep only what a real game's RAM + the level geometry can provide
+MASK_COUNTERS = False  # --mask-counters: zero the coin and star counters (14:17), which tell where on a recorded route a start lies
 MASK_CLOCK = False  # --mask-clock: zero episode-clock (slot 17) and sin/cos phase tail for phase-invariant Dolphin transfer
 
 
@@ -248,6 +249,8 @@ class Featurizer:
         phase = [f(2 * math.pi * seconds / p) for p in PERIODS for f in (np.sin, np.cos)]
         out = np.concatenate([raw, np.clip(self.rays / 12.0, 0, 1), np.stack(phase, 1), (seconds / 60.0)[:, None]],
                              axis=1).astype(np.float32)
+        if MASK_COUNTERS:
+            out[:, 14:17] = 0.0
         if MASK_CLOCK:
             out[:, 17] = 0.0
             out[:, 64 + len(RAYS):] = 0.0
@@ -263,6 +266,8 @@ class Featurizer:
         if MASK:
             result[:, 14:17] = 0
             result[:, 24:64] = 0
+        if MASK_COUNTERS:
+            result[:, 14:17] = 0
         if MASK_CLOCK:
             result[:, 17] = 0
             result[:, 64 + len(RAYS):] = 0

@@ -38,6 +38,15 @@ class StickTests(unittest.TestCase):
         for call in evaluate.call_args_list:
             self.assertEqual(call.kwargs["library"], "matching-build")
 
+    def test_hidden_counters_leave_the_rest_of_the_input_alone(self):
+        raw, rays = torch.rand(3, 64) + 1, torch.rand(3, len(sun.RAYS))
+        shown = sun.Featurizer(3, 100).from_tensors(raw, rays).clone()
+        with patch.object(sun, "MASK_COUNTERS", True):
+            hidden = sun.Featurizer(3, 100).from_tensors(raw, rays)
+        self.assertTrue((hidden[:, 14:17] == 0).all())
+        shown[:, 14:17] = 0
+        self.assertTrue(torch.equal(hidden, shown))
+
     def test_only_the_old_trainers_masked_the_crouch_in_the_air(self):
         self.assertTrue(crouch_masked_in_air({"air_crouch_mask": True}))
         self.assertFalse(crouch_masked_in_air({"air_crouch_mask": True, "mask_clock": False}))

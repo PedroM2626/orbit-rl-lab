@@ -103,6 +103,8 @@ class OwnStart:
 class RouteStarts:
     """Starts all over the route, with what the policy reached by itself kept per stretch."""
 
+    mechanisms = None  # what `turned` moves, read from the level once
+
     def __init__(self, env, route, goal=None, num_anchors=128, seed=0, standing=0, spawn_share=0.2, own_share=0.5,
                  reach_controls=300, bank=4, stray_m=15.0, stall_decisions=400, pay=0.2, radius=2.0, spacing=1.0,
                  lost_cost=1.0, ahead=16, wait=(0, 0), waits=128, turn=False, fall_share=0.0, fall_m=0.0,
@@ -114,7 +116,7 @@ class RouteStarts:
         self.rays, self.seen = rays, []
         # The recorded pass met every fire bar and turning platform at one angle. With `turned`, each start also has this
         # many copies in which they point elsewhere, so that the policy must look when to go.
-        self.turned, self.copies = [], int(turned)
+        self.turned, self.copies, self.stretch = [], int(turned), only
         path, places, behind = self._replay(route, num_anchors, standing, spacing)
         self.spawns = self._wait_at_spawn(*wait, waits, turn) if wait[1] else []
         device, n = env.device, env.num_envs
@@ -187,7 +189,8 @@ class RouteStarts:
                         self.env.upload(0, cpu, 0)
                         self.anchors.append(self.env.snapshot(0))
                         self.anchor_steps.append(len(path))
-                        self.turned.append(self._turn_around(cpu))
+                        wanted_copies = self.stretch is None or self.stretch[0] <= len(path) <= self.stretch[1]
+                        self.turned.append(self._turn_around(cpu) if wanted_copies else [])
                         waiting = False
                     path.append(here.tolist())
                     behind.append(len(places) - 1)
@@ -225,7 +228,10 @@ class RouteStarts:
         """Copies of this state with the fire bars and platforms turned, except those that move or hurt him at once."""
         if not self.copies:
             return []
-        (bars, platforms), copies, idle = self._turning(), [], np.zeros((1, 5), np.float32)
+        if self.mechanisms is None:
+            meshes = json.loads(Path(self.env.level).read_text(encoding="utf-8")).get("meshes", [])
+            self.mechanisms = self._turning(), [m["position"] for m in meshes if "ttc" in (m.get("motion") or {})]
+        ((bars, platforms), clockwork), copies, idle = self.mechanisms, [], np.zeros((1, 5), np.float32)
         with cpu.snapshot(0) as here:
             def follow():
                 for _ in range(12):
@@ -234,10 +240,17 @@ class RouteStarts:
                         return None
                 return cpu.observations[0, :3] * 50.0, cpu.state(0)["health"]
 
+            pose = cpu.state(0)
+            # The machinery of Tick Tock Clock has no angle to set: it runs on while he is held in place.
+            runs = any(math.dist(p, pose["position"]) < 30 for p in clockwork)
+
             stays = follow()
             for _ in range(self.copies if stays else 0):
                 cpu.restore(here)
                 self._turn(cpu, bars, platforms)
+                for _ in range(self.rng.randint(1, 240) if runs else 0):
+                    cpu.step(idle)
+                    cpu.follow(pose["position"], pose["velocity"], pose["grounded"], pose["up"])
                 with cpu.snapshot(0) as turned:
                     now = follow()
                     if now and now[1] == stays[1] and np.linalg.norm(now[0] - stays[0]) < 0.5:

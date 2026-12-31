@@ -77,7 +77,7 @@ We ran six controlled Phase 2 experiments attempting to consolidate a single neu
 | `accel_v4` | Warm-start from `v2` at `stage 579` + `--rnd --overlap`, `600` dense anchors (`~0.66 s` spacing) | `53.6k sps` | `27.92M` | `stage 578 / 600` (`step 11365`, `257.92 m`) | `1.56%` | `stage 579` (`11385`) cleared in `10 s`. `stage 578` (`0.5 s` before sideways ground pound) achieved isolated wins while keeping Stage 4 rehearsals strong, but could not cross the `45%` promotion threshold. |
 | `accel_v5` | Warm-start from `v2` at `stage 578` + `--rnd --overlap`, `512` envs, **`T = 256` (`17.1 s` rollout)** | `16.2k sps` | `2.88M` | `stage 578 / 600` (`step 11365`) | `3.03%` | Eliminated the 7-rollout GAE bootstrap delay (reaching first wins in `4x` fewer transitions), confirming that the ~`1 m` / `0.27°` / `±1`-frame sideways ground-pound sniper window is fundamentally too razor-thin for stochastic single-policy PPO consolidation. |
 
-**Honest Current Status on *Supreme Challenge*:**
+**Status on *Supreme Challenge* when this section was written** (on 31 December a network won 57 of 128 attempts from the start: [measurements](../benchmarks/supreme_first_wins_20261231.json)):
 - **Canonical spawn policy success rate:** `0.0%` (not yet consolidated from Stage 1 spawn to `supreme_star`).
 - **Stage 4 (*Sunshine Rico Ex1*) consolidation:** Solved cleanly in `6.5 min` (`56.7k sps`).
 - **Phase 1 Pure-RL discovery (zero human route, zero external planner):** **Solved end-to-end (`11,818` controls, `replay_ok = True`)**, exposing a genuine cross-stage gravity-leak physics exploit.

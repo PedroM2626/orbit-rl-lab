@@ -59,6 +59,9 @@ def arguments(argv=None):
                    help="native rollout: a pressed jump stays down while the character rises, for the games that cut a "
                         "jump when the button is let go")
     p.add_argument("--mask-obs", action="store_true", help="zero non-RAM simulator slots (14:17, 24:64) for live Dolphin transfer")
+    p.add_argument("--mask-counters", action="store_true",
+                   help="zero the coin and star counters (14:17). With starts from a recorded route they give away the "
+                        "place, and a policy that relies on them is lost when it arrives with another number of coins")
     p.add_argument("--mask-clock", action="store_true", help="zero episode-clock (slot 17) and sin/cos time-phase tail so policies rely on geometry/raycast rather than fixed spawn phase")
     p.add_argument("--obs-noise", type=float, default=0.0, help="RAM-calibrated position/velocity observation noise scale inside NativeRollout CUDA graphs")
     p.add_argument("--yaw-dr-deg", type=float, default=0.0, help="per-env stick yaw domain randomization (+/- deg) inside NativeRollout CUDA graphs")
@@ -348,7 +351,7 @@ def checkpoint(args, actor, first, hold, update, total, intrinsic, progress):
         state.update(actions="compact21", channels=args.stack * (3 if args.rgb else 1), size=args.size, vector_dim=0)
     else:
         state.update(actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
-                     mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock), jump_hold=bool(args.jump_hold),
+                     mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock), mask_counters=bool(args.mask_counters), jump_hold=bool(args.jump_hold),
                      air_crouch_mask=False)
     if intrinsic:
         intrinsic.join()
@@ -426,6 +429,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
     else:
         sun.MASK = bool(args.mask_obs)
         sun.MASK_CLOCK = bool(args.mask_clock)
+        sun.MASK_COUNTERS = bool(args.mask_counters)
         # The native rollout plays a crouch in the air as it is.
         sun.AIR_CROUCH_MASK = False
         first, hold = sun.action_tables(hold_jump=args.hold_jump)
@@ -764,7 +768,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                     best_state = dict(
                         model=actor.model.state_dict(), update=update, transitions=total,
                         actions=first.tolist(), held_actions=hold.tolist(), repeat=2,
-                        mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock), jump_hold=bool(args.jump_hold),
+                        mask_obs=bool(args.mask_obs), mask_clock=bool(args.mask_clock), mask_counters=bool(args.mask_counters), jump_hold=bool(args.jump_hold),
                         air_crouch_mask=False, eval=scores,
                     )
                     tmp = best_path.with_suffix(".pt.tmp")

@@ -241,6 +241,29 @@ class RouteTrainingTests(unittest.TestCase):
         env.step_autoreset(torch.zeros((16, 5)), torch.zeros((16, 5)), 1, 3)
         self.assertGreater(len(set(env.observations[:6, 48].tolist())), 3)
 
+    def test_turned_copies_run_the_machinery_of_tick_tock_clock_while_the_player_is_held(self):
+        from mario_rl.route_training import RouteStarts
+
+        level = json.loads(self.level.read_text(encoding="utf-8"))
+        x, y, z = level["spawn"]["position"]
+        level.update(meshes=[{
+            "id": "prism", "position": [x + 8, y, z], "vertices": [[0, 0, 0], [1, 0, 0], [0, 0, 1]],
+            "triangles": [[0, 2, 1]], "surfaces": ["SURFACE_DEFAULT"],
+            "motion": {"kind": "rotate", "axis": [0, 0, 1], "speed": 0, "amplitude": 1.0,
+                       "ttc": {"actor": "rotating_solid", "clock": "fast", "scale": 0.01, "parameter": 0, "sides": 3}}}])
+        self.level.write_text(json.dumps(level), encoding="utf-8")
+        env = self.env(16)
+        starts = RouteStarts(env, self.route, num_anchors=6, standing=1, spawn_share=0.0, own_share=0.0, turned=9)
+        self.addCleanup(starts.close)
+        copies = starts.turned[1]
+        self.assertGreater(len(copies), 5)
+        env.restore_many({0: starts.anchors[1], **{i + 1: s for i, s in enumerate(copies)}})
+        poses = [env.batch.state(i) for i in range(len(copies) + 1)]
+        self.assertEqual({tuple(p["position"]) for p in poses}, {tuple(poses[0]["position"])})
+        env.step_autoreset(torch.zeros((16, 5)), torch.zeros((16, 5)), 1, 3)
+        rows = {tuple(row) for row in env.observations[:len(copies) + 1, 54:64].tolist()}
+        self.assertGreater(len(rows), 1)
+
     def test_platforms_that_wait_for_the_player_keep_their_angle_in_half_of_the_starts(self):
         import random
 

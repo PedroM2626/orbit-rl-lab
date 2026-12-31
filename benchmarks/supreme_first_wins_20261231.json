@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-31",
+  "level": "levels/supreme_challenge_original.json",
+  "variant": "main",
+  "simulator": {
+    "library": "target/see8/release/mario_rl.dll",
+    "sha256": "83d952c05fa43a66e4c413f5a2d8ecc32acb1a9901bbb980936e0731b298c47f",
+    "device": "CPU"
+  },
+  "note": "Simulator only. Sampled actions from the start of the course, one attempt per environment.",
+  "final_test": {
+    "network": "supreme_route_v59_nocount/latest.pt",
+    "sha256": "1da3a768b2bc67d5363ca7d7119b26bdd1dbf8efb57c2516c378664f7fcc016b",
+    "attempts": 128,
+    "wins": 57,
+    "lost_in": {
+      "Rico": 49,
+      "Center": 17,
+      "Tick Tock Clock": 4,
+      "Sweet Sweet": 1
+    },
+    "seeds": "1 to 8, 16 attempts each"
+  },
+  "training": {
+    "transitions": 838860800,
+    "minutes": 101,
+    "first_win_update": 387,
+    "wins": 5396,
+    "attempts_from_start": 73505,
+    "wins_last_25_updates": [
+      741,
+      1799
+    ]
+  },
+  "earlier_networks_same_start_128_attempts": {
+    "v56 (rewards not scaled)": {
+      "center": 126,
+      "clock": 118,
+      "rico": 0,
+      "wins": 0
+    },
+    "v57 (rewards x0.125, clock only)": {
+      "center": 118,
+      "clock": 54,
+      "rico": 1,
+      "wins": 0
+    },
+    "v58 (whole course, --route-ahead 48)": {
+      "center": 127,
+      "clock": 121,
+      "rico": 2,
+      "wins": 0
+    }
+  },
+  "counters": {
+    "place": "two rotating prisms of Tick Tock Clock, about 102 m up",
+    "network": "v58",
+    "states": 54,
+    "tries_per_state": 16,
+    "states_from": "attempts from the start, on their first standing step at the place",
+    "pass_rate": {
+      "none": 0.014,
+      "coins": 0.469,
+      "stars": 0.042,
+      "both": 0.931,
+      "phase": 0.0
+    },
+    "keys": {
+      "none": "as they are",
+      "coins": "coin counter (slot 14) of the recorded route",
+      "stars": "star counter (slot 15) of the recorded route",
+      "both": "both counters",
+      "phase": "slots 22 and 23 cleared"
+    }
+  }
+}

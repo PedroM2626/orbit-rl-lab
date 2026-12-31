@@ -169,7 +169,9 @@ policy never sees the route.
 | `--route-lessons W` | a loss of weight `W` keeps the actions of the recorded route likely (self-imitation when the policy recorded it) |
 | `--wander S` | exploration without a bonus: half of the environments keep noise of size `S` on the last layer for a whole rollout, and the update sees it |
 | `--pauses SHARE` | exploration without a bonus: this share of the environments leans towards standing still for a whole rollout, and the update sees it; for a policy that is sure to run on where it should wait or be carried. A small loss keeps waiting within its reach: without it the logit of that action fell to 25 below the others, where no lean brings it back |
-| `--route-turned N` | each start also has up to `N` copies in which fire bars and turning platforms point elsewhere, so that the policy learns when to go and not the one moment of the recorded pass |
+| `--mask-counters` | hides the coin and star counters. Starts from one recorded route always have the same counters at one place, and a policy may take them for the place: on Supreme Challenge it passed two prisms from 1.4% of the states that it reached by itself, and from 93% of the same states when shown the counters of the route ([measurements](../benchmarks/supreme_first_wins_20261231.json)) |
+| `--route-ahead N` | how many places a shortcut may skip and still be paid. A shortcut over more than this counts as standing still, and the episode ends with a penalty |
+| `--route-turned N` | each start also has up to `N` copies in which fire bars and turning platforms point elsewhere and the machinery of N64 Tick Tock Clock has run on for up to 8 seconds, so that the policy learns when to go and not the one moment of the recorded pass |
 | `--route-only LOW HIGH` | begin only between these controls of the route, to practise one hard stretch by itself |
 | `--route-hopeless N` | a state of its own from which `N` episodes all failed is dropped, since he may already be lost there |
 | `--route-fall-share`, `--route-fall-m` | the character sometimes goes on from where he fell |
