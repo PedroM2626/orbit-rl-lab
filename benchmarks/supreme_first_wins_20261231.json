@@ -97,6 +97,17 @@
       "minutes": 107,
       "wins": 51273,
       "attempts_from_start": 78150
+    },
+    "test_with_three_health": {
+      "change": "the level gives Mario 3 health and a hit costs 1, as in Super Mario Galaxy, instead of 8 and 2; the network was not trained for it",
+      "attempts": 128,
+      "wins": 93,
+      "lost_in": {
+        "Center": 18,
+        "Rico": 11,
+        "Tick Tock Clock": 5,
+        "Sweet Sweet": 1
+      }
     }
   }
 }

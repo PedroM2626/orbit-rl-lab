@@ -474,7 +474,7 @@ def render_native_rollout(
                 buf = env.render(w, h, 3, fov=fov, distance=distance, lift=lift, far=far, out=buf)
                 frame = buf[0].copy()
                 grounded = bool(env.observations[0, 12] > 0.5)
-                hp = float(env.observations[0, 13]) * 8.0
+                hp = float(env.state(0)["health"])  # the observation holds the share of the most he can have
                 gdist = float(np.linalg.norm(pos - goal_pos)) if goal_pos is not None else None
                 if hud:
                     frame = _draw_hud(
