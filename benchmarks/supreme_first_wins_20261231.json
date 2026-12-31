@@ -72,5 +72,31 @@
       "both": "both counters",
       "phase": "slots 22 and 23 cleared"
     }
+  },
+  "continued_training": {
+    "network": "supreme_route_v60_reliable/latest.pt",
+    "sha256": "bb663a25d1dc8804339157ef4169399f91cda811698e78c2203071c3f74e60ff",
+    "change": "v59 trained on for 1,000 updates, 45% of the episodes from the start instead of 35%, learning rate 5e-5 instead of 6e-5; nothing else but the seed",
+    "test": {
+      "attempts": 128,
+      "wins": 101,
+      "lost_in": {
+        "Center": 12,
+        "Rico": 11,
+        "Tick Tock Clock": 3,
+        "Sweet Sweet": 1
+      },
+      "seeds": "1 to 8, 16 attempts each",
+      "winning_seconds": {
+        "median": 341.3,
+        "fastest": 333.7,
+        "slowest": 453.8
+      }
+    },
+    "training": {
+      "minutes": 107,
+      "wins": 51273,
+      "attempts_from_start": 78150
+    }
   }
 }

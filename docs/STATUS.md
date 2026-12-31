@@ -3,7 +3,7 @@
 ## 31 December 2026
 
 - **Supreme Challenge finished from the start by a network for the first time**, in the simulator: 57 of 128 sampled
-  attempts ([measurements](../benchmarks/supreme_first_wins_20261231.json)). Three changes led there: rewards scaled by 0.125, shortcuts of up to
+  attempts, and 101 of 128 after 107 more minutes of training ([measurements](../benchmarks/supreme_first_wins_20261231.json)). Three changes led there: rewards scaled by 0.125, shortcuts of up to
   48 places accepted by the route tracker, and the coin and star counters hidden (`--mask-counters`), which the network had
   used to tell where it was.
 
