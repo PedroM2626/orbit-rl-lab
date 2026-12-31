@@ -364,6 +364,26 @@ class RouteTrainingTests(unittest.TestCase):
             there_again = np.linalg.norm(starts.path.cpu().numpy() - there, axis=1).min()
             self.assertLess(there_again, 0.3)  # the wire does not turn him away
 
+    def test_a_route_may_follow_poses_recorded_in_another_level(self):
+        from mario_rl.route_training import RouteStarts
+
+        walk, poses = action_table("platformer54").astype(np.float32)[FORWARD][None], []
+        with BatchEnv(self.level, num_envs=1, seed=0) as env:
+            while not env.terminated[0]:
+                env.step(walk)
+                state = env.state(0)
+                poses.append([state[key] for key in ("position", "velocity", "grounded", "up")])
+        columns = dict(zip(("position", "velocity", "grounded", "up"), map(np.array, zip(*poses))))
+        np.savez(self.folder / "poses.npz", **columns)
+        # The controls alone lead nowhere: the poses carry him to the goal.
+        (self.folder / "still.json").write_text(json.dumps(dict(seed=0, controls=np.zeros((self.count, 5)).tolist())))
+        joined = self.folder / "joined.json"
+        joined.write_text(json.dumps(dict(parts=[
+            dict(route="still.json", last=self.count - 1, poses="poses.npz"), dict(route="route.json", last=self.count)])))
+        starts = RouteStarts(self.env(2), joined, num_anchors=4)
+        self.addCleanup(starts.close)
+        np.testing.assert_allclose(starts.path[20].cpu(), columns["position"][19], atol=0.01)
+
     def test_lessons_hold_what_he_saw_and_pressed_on_the_route(self):
         import torch
         from mario_rl.accelerated import lesson_loss

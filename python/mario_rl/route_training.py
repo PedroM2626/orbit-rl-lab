@@ -32,6 +32,8 @@ def route_parts(route):
     `"played_on"` of a part names an older version of the level, in which its controls still work.
     `"kept_healthy"` beside it undoes each control in which he is hit and carries him on, for a route through dangers
     that the older version did not have.
+    `"poses"` names an .npz file with the pose after every control instead of an older level: a pass recorded in the
+    level that a section of a joined course came from.
     `start` puts the character elsewhere first, for a route found when the course began at another place.
     """
     route = Path(route)
@@ -102,6 +104,29 @@ class OwnStart:
         self.snapshot, self.place, self.tries, self.wins = snapshot, place, 0, 0
 
 
+class PoseLead:
+    """Leads the character along recorded poses, one after each control: a pass of the same place in another level."""
+
+    def __init__(self, file):
+        with np.load(file) as saved:
+            self.poses = {key: saved[key] for key in ("position", "velocity", "grounded", "up")}
+        self.at = -1
+
+    def reset(self, seed=0):
+        self.at = -1
+
+    def step(self, controls):
+        self.at += 1
+
+    def follow(self, *_):
+        pass  # `start` moves the character alone
+
+    def state(self, index=0):
+        at = min(max(self.at, 0), len(self.poses["position"]) - 1)
+        return {"position": self.poses["position"][at], "velocity": self.poses["velocity"][at],
+                "grounded": bool(self.poses["grounded"][at]), "up": self.poses["up"][at]}
+
+
 class RouteStarts:
     """Starts all over the route, with what the policy reached by itself kept per stretch."""
 
@@ -170,7 +195,8 @@ class RouteStarts:
         for number, (seed, controls, first, last, start) in enumerate(parts):
             cpu.reset(seed=seed)
             lead_level = Path(route).parent / older[number] if older[number] else self.env.level
-            lead = (older[number] or lead_libs[number]) and BatchEnv(
+            poses = saved.get("parts", [saved])[number].get("poses")
+            lead = PoseLead(Path(route).parent / poses) if poses else (older[number] or lead_libs[number]) and BatchEnv(
                 lead_level, variant=self.env.variant, num_envs=1,
                 library=lead_libs[number] or self.env.library,
             )
