@@ -36,6 +36,16 @@ pub fn clip_near_triangles(triangles: &[f32], colors: &[f32]) -> (Vec<f32>, Vec<
     }
     (out_tris, out_colors)
 }
+/// Colors at or below this mark a see-through triangle: `see_through` encodes them.
+const SEE_THROUGH: f32 = -1.0;
+/// How much of a see-through surface covers what is behind it.
+const COVER: f32 = 0.22;
+
+/// Marks a color as see-through. Such triangles blend over the finished image and hide nothing.
+pub(crate) fn see_through(color: Vec3) -> Vec3 {
+    -color + SEE_THROUGH
+}
+
 pub fn render(
     triangles: &[f32],
     colors: &[f32],
@@ -69,41 +79,48 @@ pub fn render(
     for pixel in out.as_chunks_mut::<3>().0 {
         pixel.copy_from_slice(&SKY_BYTES);
     }
-    for (triangle, color) in triangles
-        .as_chunks::<9>()
-        .0
-        .iter()
-        .zip(colors.as_chunks::<3>().0)
-    {
-        let v = [
-            Vec3::from_slice(&triangle[0..3]),
-            Vec3::from_slice(&triangle[3..6]),
-            Vec3::from_slice(&triangle[6..9]),
-        ];
-        let (clipped, count) = clip(v);
-        for i in 1..count.saturating_sub(1) {
-            let p = Projected::new(
-                [clipped[0], clipped[i], clipped[i + 1]],
-                width,
-                height,
-                focal,
-            );
-            if let Some(bounds) = p.bounds(width, height) {
-                let all = Window {
-                    x0: 0,
-                    y0: 0,
+    // See-through triangles blend over everything else, so they come last.
+    let clear = colors.as_chunks::<3>().0.iter().any(|c| c[0] <= SEE_THROUGH);
+    for last in [false, true].into_iter().take(1 + clear as usize) {
+        for (triangle, color) in triangles
+            .as_chunks::<9>()
+            .0
+            .iter()
+            .zip(colors.as_chunks::<3>().0)
+        {
+            if (color[0] <= SEE_THROUGH) != last {
+                continue;
+            }
+            let v = [
+                Vec3::from_slice(&triangle[0..3]),
+                Vec3::from_slice(&triangle[3..6]),
+                Vec3::from_slice(&triangle[6..9]),
+            ];
+            let (clipped, count) = clip(v);
+            for i in 1..count.saturating_sub(1) {
+                let p = Projected::new(
+                    [clipped[0], clipped[i], clipped[i + 1]],
                     width,
                     height,
-                };
-                draw(
-                    &p,
-                    Vec3::from_slice(color),
-                    far,
-                    bounds,
-                    all,
-                    out,
-                    &mut depth,
+                    focal,
                 );
+                if let Some(bounds) = p.bounds(width, height) {
+                    let all = Window {
+                        x0: 0,
+                        y0: 0,
+                        width,
+                        height,
+                    };
+                    draw(
+                        &p,
+                        Vec3::from_slice(color),
+                        far,
+                        bounds,
+                        all,
+                        out,
+                        &mut depth,
+                    );
+                }
             }
         }
     }
@@ -215,8 +232,16 @@ pub(crate) fn draw(
             if z >= depth[index] {
                 continue;
             }
-            depth[index] = z;
             let fog = (z / far).clamp(0.0, 1.0);
+            if color.x <= SEE_THROUGH {
+                let cover = COVER * (1.0 - fog);
+                let rgb = (SEE_THROUGH - color) * 255.0;
+                for (old, new) in out[index * 3..index * 3 + 3].iter_mut().zip(rgb.to_array()) {
+                    *old = (*old as f32 * (1.0 - cover) + new * cover).clamp(0.0, 255.0) as u8;
+                }
+                continue;
+            }
+            depth[index] = z;
             let rgb = (color * (1.0 - fog) + SKY * fog) * 255.0;
             out[index * 3..index * 3 + 3]
                 .copy_from_slice(&rgb.to_array().map(|c| c.clamp(0.0, 255.0) as u8));
@@ -230,6 +255,25 @@ pub(crate) const SKY_BYTES: [u8; 3] = [107, 153, 219];
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn see_through_surfaces_blend_and_hide_nothing() {
+        let near = [-1., -1., 2., 1., -1., 2., 0., 1., 2.];
+        let far = near.map(|v| v * 2.);
+        let glass = see_through(Vec3::new(0., 0., 1.)).to_array();
+        let draw = |triangles: &[f32], colors: &[f32]| {
+            let mut out = vec![0; 32 * 32 * 3];
+            render(triangles, colors, 32, 32, 1., 60., &mut out).unwrap();
+            out
+        };
+        let red = [1., 0., 0.];
+        let (front, back) = ([near, far].concat(), [far, near].concat());
+        let a = draw(&front, &[glass, red].concat());
+        assert_eq!(a, draw(&back, &[red, glass].concat()));
+        let center = (16 * 32 + 16) * 3;
+        assert!(a[center] > 150 && a[center + 2] > 40, "{:?}", &a[center..center + 3]);
+        // Behind the red surface it does not show.
+        assert_eq!(draw(&front, &[red, glass].concat()), draw(&near, &red));
+    }
     #[test]
     fn clips_near_plane_and_resolves_depth_independently_of_draw_order() {
         let near = [-1., -1., 2., 1., -1., 2., 0., 1., 2.];

@@ -97,6 +97,7 @@ pub unsafe extern "C" fn mrl_gpu_render(
             lift,
             far,
             channels,
+            pose: None,
         };
         batch.as_mut().ok_or("null batch")?.render(&camera, out)
     })

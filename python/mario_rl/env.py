@@ -176,6 +176,18 @@ def _bind(path: Path):
             u8,
         ]
         lib.mrl_render.restype = ct.c_int
+    if hasattr(lib, "mrl_render_from"):
+        lib.mrl_render_from.argtypes = [
+            ct.c_void_p,
+            ct.c_size_t,
+            ct.c_size_t,
+            ct.c_size_t,
+            ct.c_float,
+            ct.c_float,
+            np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS"),
+            u8,
+        ]
+        lib.mrl_render_from.restype = ct.c_int
     if hasattr(lib, "mrl_scene"):
         u32 = np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS")
         lib.mrl_scene.argtypes = [
@@ -505,6 +517,20 @@ class BatchEnv:
                 out,
             )
         )
+        return out
+
+    def render_from(self, eye, target, up, *, width=640, height=360, fov=45.0, far=200.0, index=0):
+        """One environment seen from a camera you place: uint8 `(height, width, 3)`.
+
+        Light beams are drawn at their real width and see-through. `mario_rl.galaxy_camera` gives the poses of
+        Super Mario Galaxy's camera.
+        """
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_render_from"):
+            raise NativeError("Rebuild the native library: mrl_render_from is missing")
+        pose = np.concatenate([np.asarray(v, dtype=np.float32).reshape(3) for v in (eye, target, up)])
+        out = np.empty((int(height), int(width), 3), dtype=np.uint8)
+        self._check(self._lib.mrl_render_from(self._handle, int(index), out.shape[1], out.shape[0], fov, far, pose, out))
         return out
 
     def raycast(self, rays, max_distance=20.0, out=None):

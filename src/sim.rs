@@ -11193,6 +11193,22 @@ impl Batch {
             .get_or_init(|| render::RenderScene::new(&self.compiled));
         render::render_batch(&self.compiled, scene, &self.states, camera, out)
     }
+    /// The image of one environment (used with a camera placed by the caller).
+    pub fn render_from(
+        &self,
+        index: usize,
+        camera: &Camera,
+        out: &mut [u8],
+    ) -> Result<(), String> {
+        let state = self
+            .states
+            .get(index..index + 1)
+            .ok_or("environment index out of range")?;
+        let scene = self
+            .render_scene
+            .get_or_init(|| render::RenderScene::new(&self.compiled));
+        render::render_batch(&self.compiled, scene, state, camera, out)
+    }
     /// Exports near-clipped camera-space lit triangles for every environment into caller buffers.
     pub fn scene(
         &self,

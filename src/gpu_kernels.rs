@@ -372,6 +372,7 @@ pub unsafe extern "gpu-kernel" fn scene(
         lift,
         far,
         channels: 1,
+        pose: None,
     };
     let mut sink = SceneSink {
         out: triangles.add(i * capacity as usize * TRIANGLE_FLOATS),

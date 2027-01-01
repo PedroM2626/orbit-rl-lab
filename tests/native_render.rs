@@ -33,6 +33,7 @@ fn camera(channels: usize) -> Camera {
         lift: 2.2,
         far: 60.0,
         channels,
+        pose: None,
     }
 }
 

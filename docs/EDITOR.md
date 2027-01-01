@@ -444,6 +444,22 @@ During Play, **Record** starts a trajectory at the current state. **End recordin
 
 `python tools/render_video.py --level levels/twisty_trials_original.json --variant spinning_spinning --record path/to/route.jsonl --seconds 90 --output runs/route.mp4` renders those stored states without replaying physics.
 
+### The camera of Super Mario Galaxy
+
+`mario_rl.galaxy_camera.GalaxyCamera` places the camera of a video the way the game does: call it once per control with
+`env.state(0)` and draw with `env.render_from(eye, target, up, fov=fov)`. Give it a line-of-sight function
+(`env.raycast`) and it comes in front of walls.
+
+- Where the real game was recorded, it looks the way the game's camera looked at that place.
+  `tools/galaxy_camera.py` measures this from traces of `tools/dolphin_telemetry.py`. Distance, lens and height come
+  from the stage's camera list if one of its cameras looks the same way (64% of the places of Sweet Sweet, 11% of
+  Center). The other places use an assumed 15 m and 45 degrees, because the traces do not hold the camera's distance.
+- Elsewhere it is an approximation of the game's follow camera: 3 to 12 m away and 10 to 30 degrees above.
+- Jumps do not move the view up until Mario leaves the middle of the picture, as in the game.
+
+`render_from` also draws light beams at their real width and see-through. `render` and the images the policies see are
+unchanged. The measurements come from the game: keep them out of the repository.
+
 The level inspector includes JSON panels for `reward`, `water`, `clones`, `fludd` and `cloud`. **Apply** changes the loaded document and marks it unsaved; native validation runs on Play or the CLI validate command; Save preserves the edited JSON, including work in progress. Cloud Flowers and FLUDD refill markers can be added with **+**. The editor preserves unrecognized source/provenance fields.
 
 In Play, meshes the simulator reports in `hidden_meshes` (assembly parts that are asleep or have vanished) are hidden. Runtime visibility, effect cleanup and immutable route recording have Node tests (`node --test tests/editor_runtime.test.mjs`). The HTTP server explicitly serves `.mjs` with a JavaScript MIME type on Windows.

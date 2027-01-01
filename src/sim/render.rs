@@ -39,12 +39,21 @@ pub struct Camera {
     pub far: f32,
     /// 1 = grayscale, 3 = RGB.
     pub channels: usize,
+    /// Eye, target and up of a camera placed by the caller, for videos; `None` = the chase camera.
+    pub pose: Option<[Vec3; 3]>,
 }
 impl Camera {
     pub fn validate(&self) -> Result<(), String> {
         let finite = [self.fov, self.distance, self.lift, self.far]
             .iter()
             .all(|v| v.is_finite());
+        let placed = self.pose.is_none_or(|[eye, target, up]| {
+            let forward = target - eye;
+            forward.is_finite() && up.is_finite() && forward.cross(up).length_squared() > 1e-8
+        });
+        if !placed {
+            return Err("invalid camera pose: eye, target and up must span a view".into());
+        }
         if !finite
             || self.width == 0
             || self.height == 0
@@ -499,7 +508,16 @@ impl<S: Sink> View<'_, S> {
 }
 
 /// Adds the dynamic triangles of one state (moving meshes, items, enemies, hazards, the character).
-fn dynamic<S: Sink>(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View<'_, S>) {
+///
+/// `wide_beams` draws light beams at their real width and see-through (host images only: the policies'
+/// images keep the thin line they were trained with).
+fn dynamic<S: Sink>(
+    c: &CompiledLevel,
+    scene: &RenderScene,
+    s: &State,
+    view: &mut View<'_, S>,
+    wide_beams: bool,
+) {
     for body in &scene.shrinking {
         let gate = &c.collapse_meshes[body.index];
         if s.collapsed[body.index]
@@ -763,8 +781,14 @@ fn dynamic<S: Sink>(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mu
         let road = &c.level.gravity_roads[compiled.index];
         let end = road.position - compiled.axis * road.length;
         if view.sees((road.position + end) * 0.5, road.length * 0.5 + road.radius) {
-            for t in tube(road.position, end, 0.12) {
-                view.push_shaded(&t, Vec3::new(0.3, 0.85, 1.0));
+            if wide_beams {
+                for t in tube(road.position, end, road.radius) {
+                    view.push(&t, raster::see_through(Vec3::new(0.35, 0.8, 1.0)));
+                }
+            } else {
+                for t in tube(road.position, end, 0.12) {
+                    view.push_shaded(&t, Vec3::new(0.3, 0.85, 1.0));
+                }
             }
         }
     }
@@ -829,7 +853,9 @@ pub(crate) fn emit<S: Sink>(
     } else {
         super::tangent(up).1
     };
-    let (eye, target, zoom) = if let Some(style) = &c.level.game_visuals {
+    let (eye, target, zoom) = if let Some([eye, target, _]) = camera.pose {
+        (eye, target, 1.)
+    } else if let Some(style) = &c.level.game_visuals {
         let (_, eye, target, _) = s.chase_frame(c);
         let zoom = style.camera.map_or(1., |lens| {
             1. / ((lens.fov.to_radians() * 0.5).tan() * focal)
@@ -844,7 +870,9 @@ pub(crate) fn emit<S: Sink>(
     };
     let focal = focal * zoom;
     let forward = (target - eye).normalize_or_zero();
-    let right = forward.cross(up).normalize_or_zero();
+    let right = forward
+        .cross(camera.pose.map_or(up, |pose| pose[2]))
+        .normalize_or_zero();
     let mut view = View {
         zoom,
         eye,
@@ -884,7 +912,7 @@ pub(crate) fn emit<S: Sink>(
             view.push(&scene.tris[k], scene.colors[k]);
         }
     }
-    dynamic(c, scene, s, &mut view);
+    dynamic(c, scene, s, &mut view, camera.pose.is_some());
 }
 
 /// The grayscale value of one RGB pixel.

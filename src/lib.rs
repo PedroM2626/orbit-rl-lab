@@ -124,10 +124,51 @@ pub unsafe extern "C" fn mrl_render(
             lift,
             far,
             channels,
+            pose: None,
         };
         camera.validate()?;
         let len = b.states.len() * width * height * channels;
         b.render(&camera, std::slice::from_raw_parts_mut(out, len))
+    })
+}
+
+/// The RGB image of environment `index` from a camera placed by the caller, for videos.
+///
+/// `pose` holds nine f32 values: eye, target and up, in level coordinates.
+///
+/// # Safety
+/// Valid handle, `pose` of nine values and `out` of `height * width * 3` bytes.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn mrl_render_from(
+    batch: *const Batch,
+    index: usize,
+    width: usize,
+    height: usize,
+    fov_degrees: f32,
+    far: f32,
+    pose: *const f32,
+    out: *mut u8,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        if out.is_null() || pose.is_null() {
+            return Err("null render buffer".into());
+        }
+        let pose = std::slice::from_raw_parts(pose, 9);
+        let camera = sim::Camera {
+            width,
+            height,
+            fov: fov_degrees,
+            distance: 1.0,
+            lift: 0.0,
+            far,
+            channels: 3,
+            pose: Some([0, 3, 6].map(|k| glam::Vec3::from_slice(&pose[k..k + 3]))),
+        };
+        camera.validate()?;
+        let out = std::slice::from_raw_parts_mut(out, width * height * 3);
+        b.render_from(index, &camera, out)
     })
 }
 
@@ -168,6 +209,7 @@ pub unsafe extern "C" fn mrl_scene(
             lift,
             far,
             channels: 3,
+            pose: None,
         };
         camera.validate()?;
         let n = b.states.len();
