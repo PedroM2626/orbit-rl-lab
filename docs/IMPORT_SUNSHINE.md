@@ -53,9 +53,39 @@ What the running game settled:
   wide as the block.
 - **Ceilings.** A ceiling up to 0.78 m below the top of his search still stops his head.
 
-Not ported: wires, revolving fences, things he pulls, Yoshi, crushing blocks and puddles. Enemies keep the reference
-behaviour below. Aiming, poles and fences assume the camera behind him. A palm's crown still makes him land and
-fall in turns. No route or network uses these levels yet.
+Things he pulls exist only as parts of bosses, which the simulator does not have. Enemies keep the reference
+behaviour below. Aiming, poles and fences assume the camera behind him. No route or network uses these levels yet.
+
+### Wires, fences, palms, goop and Yoshi (1 January 2027)
+
+`--game-body` also imports these, and the rules come from the decompilation and, where it follows the Japanese version,
+from the American program (`src/sim/sun_motion/{wires,goop,yoshi}.rs`, `src/sim/sun_part.rs`, `src/sim/sun_goop.rs`).
+The same random buttons were given to the PC build and to the simulator, without correction. The table has the distance
+at the end of each sequence ([every figure](../benchmarks/sunshine_parts_20270101.json)):
+
+| Part | Sequences | Median | Within 5 cm | Over 30 cm |
+|---|---:|---:|---:|---:|
+| Wire, Delfino Plaza | 12 | 0.3 cm | 11 | 0 |
+| Wires, Bianco Hills | 12 | 1.8 cm | 8 | 3 |
+| Palm leaves | 12 | under 0.1 cm | 10 | 1 |
+| Turning fences, Ricco Harbor | 12 | 12.7 cm | 5 | 2 |
+| Rail fences, Pianta Village | 6 | 28.1 cm | 2 | 3 |
+| Yoshi, Delfino Plaza | 14 | 0.2 cm | 11 | 3 |
+| Yoshi, Bianco Hills | 14 | 0.3 cm | 11 | 1 |
+| Yoshi, Sirena Beach | 14 | 1.5 cm | 9 | 2 |
+| Slippery goop, Bianco Hills | 24 | 31 cm | 2 | 12 |
+| Burning goop, Pianta Village | 24 | 42 cm | 4 | 14 |
+| Electric goop, Sirena Beach | 24 | 19 cm | 3 | 9 |
+
+- **Fences.** He grabs a standing panel up to 32 cm from where he does in the game; from his hold on, the median is 5.4 cm.
+  The rail fences agree within 5 cm until the last frame, in which the game has already ended the fall.
+- **Goop** is the loosest part. The states he goes through and his health mostly agree, and the distances add up while he
+  slides. Goop on walls and on water is left out. The water of FLUDD washes it away.
+- **Yoshi.** These figures are for a stick held straight ahead or let go. With other directions the sequences drift apart in
+  turns (median 2.4 m), because the game's camera turns within a control and the replay holds one direction. He waits
+  already hatched where the first egg is: nobody carries fruit to it. Lost or out of time, he is gone for the episode.
+  He does not eat, and his juice has no effect.
+- **Not compared with the game:** fences that water turns, and blocks that crush him. They follow the code only.
 
 On the graphics card (23 December 2026, 64 environments, 240 controls), the observations of `coro_ex0`, `coro_ex1` and
 `mam_ex0` differ from the CPU's by at most 6.4e-7; rewards, images and the control at which every episode ends are equal.

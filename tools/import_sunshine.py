@@ -30,6 +30,9 @@ import sms_timing  # noqa: E402
 
 SCALE = 0.01  # game units -> meters (Mario is ~160 units tall)
 CONTROL_HZ = 30
+WIRE_TABLE = "ワイヤーキューブテーブル"
+FENCE_OBJECTS = {"Fence", "FenceRevolve", "FenceInner", "FenceWaterH", "FenceWaterV", "RailFence"}
+TREE_OBJECTS = {"Palm", "PalmOugi", "PalmSago", "PalmNatume", "BananaTree"}
 BODY_OFFSET = 0.55  # the simulator body is centered above Mario's feet position
 WORLDS = {"bia": "Bianco Hills", "bianco": "Bianco Hills", "rico": "Ricco Harbor", "ricco": "Ricco Harbor",
           "mam": "Gelato Beach", "mamma": "Gelato Beach", "pinna": "Pinna Park",
@@ -400,6 +403,201 @@ def pole_actor(obj):
             "radius": radius * SCALE}
 
 
+def wires(tables):
+    """The wires of a scene: TMapWireManager::load makes one of each box of the wire table."""
+    table = next((n for n in scan_nodes(tables, {"CubeGeneralInfoTable"}) if n["name"] == WIRE_TABLE), None)
+    if table is None:
+        return []
+    found = []
+    for node in scan_nodes(tables, {"CubeGeneralInfo"}):
+        if not table["offset"] < node["offset"] < table["offset"] + table["size"]:
+            continue
+        values = struct.unpack_from(">9f", node["payload"])
+        # TCubeGeneralInfo::load gives the sizes in metres already.
+        size = [abs(v) for v in values[6:9]]
+        if all(math.isfinite(v) for v in values) and min(size) > 0 and size[2] > 2:
+            found.append({"id": f"wire_{node['offset']}", "position": scaled(values[:3]),
+                          "rotation": list(values[3:6]), "size": size})
+    return found
+
+
+# EPollutionType (Map/PollutionLayer.hpp). Of the others, the real courses use none.
+GOOP_KINDS = {1: "fire", 2: "slip", 4: "electric"}
+GOOP_EDGE = 50  # TPollutionManager::mEdgeAlpha
+
+
+def runs(values):
+    """Pairs of how many and which value."""
+    packed = []
+    for value in values:
+        if packed and packed[-1] == value:
+            packed[-2] += 1
+        else:
+            packed += [1, value]
+    return packed
+
+
+def i8_rows(data, width, height):
+    """The rows of an I8 texture, which is stored in blocks of eight by four."""
+    return [data[(z // 4 * (width // 8) + x // 8) * 32 + z % 4 * 8 + x % 8] for z in range(height) for x in range(width)]
+
+
+def goop_stamp(texture):
+    """`clean.bti` or `pollute.bti`: how much of a stamp each of its points puts down."""
+    width, height = struct.unpack_from(">2H", texture, 2)
+    if texture[0] != 1 or (width, height) != (64, 64):
+        raise ImportFailure("the goop stamps are not 64 x 64 I8 textures")
+    return runs(i8_rows(texture[struct.unpack_from(">I", texture, 28)[0]:], width, height))
+
+
+def goop_layers(files):
+    """The goop lying on the ground: TPollutionManager::initPollutionInfo and TPollutionLayer::initTexImage. Goop on walls and
+    on water, of which he takes no harm, is left out."""
+    table, layers = files.get("map/ymap.ymp"), []
+    if table is None:
+        return layers
+    count, start = struct.unpack_from(">HxxI", table)
+    for index in range(count):
+        kind, _, plane, base, cell, left, top, right, bottom, wide, high, _, depths = struct.unpack_from(
+            ">3Hxx6f2HII", table, start + index * 0x2C)
+        picture = files.get(f"map/pollution/pollution{index:02d}.bmp")
+        if plane not in (0, 1) or kind not in GOOP_KINDS or picture is None:
+            continue
+        width, height = 1 << wide, 1 << high
+        depth = i8_rows(table[depths:depths + width * height], width, height)
+        amount = []
+        for z in range(height):
+            for x in range(width):
+                value = picture[0x436 + x + width * (height - 1 - z)]
+                if value and depth[z * width + x] < 0xFF:
+                    edges = sum(0 <= x + dx < width and 0 <= z + dz < height and depth[(z + dz) * width + x + dx] == 0xFF
+                                for dz in (-1, 0, 1) for dx in (-1, 0, 1))
+                    amount.append(value - edges * GOOP_EDGE & 0xFF)
+                else:
+                    amount.append(0)
+        layers.append({"kind": GOOP_KINDS[kind], "min": scaled([left, base, top]), "max": scaled([right, bottom]),
+                       "cell": cell * SCALE, "width": width, "height": height, "depth": runs(depth), "amount": runs(amount)})
+    return layers
+
+
+# Climbed as a pole as wide and high as the last two figures of MapObjInit.cpp's hit data, in units; then the leaves'
+# touch and pound impulses, stiffness and damping (TMapObjTree::initEach), and the radius and height within which the tree
+# hears of him.
+TREES = {"palmNormal": (80, 950, 12, 0.001, 0.006, 0.01, 0.97, 600, 1400),
+         "palmLeaf": (0, 0, 12, 0.001, 0.006, 0.01, 0.97, 600, 300),
+         "palmOugi": (80, 950, 8, 0.001, 0.006, 0.01, 0.97, 530, 1200),
+         "palmSago": (80, 950, 12, 0.001, 0.006, 0.01, 0.97, 750, 1600),
+         "palmNatume": (80, 950, 8, 0.001, 0.006, 0.01, 0.97, 530, 1400),
+         "BananaTree": (80, 700, 8, 0.004, 0.008, 0.03, 0.9, 700, 1600)}
+
+
+def joint_places(model):
+    """Each joint's rotation matrix, place and scale in its model at rest."""
+    from calibrate_motion import section, skeleton
+    joint = section(model, b"JNT1")
+    (start, table) = struct.unpack_from(">2I", joint, 12)
+    found = {}
+    for index, parent in skeleton(model)[1]:
+        entry = start + 64 * struct.unpack_from(">H", joint, table + 2 * index)[0]
+        size, place = struct.unpack_from(">3f", joint, entry + 4), struct.unpack_from(">3f", joint, entry + 24)
+        turn = game_matrix([v * 180 / 32768 for v in struct.unpack_from(">3h", joint, entry + 16)])
+        if parent is not None:
+            over, base, grown = found[parent]
+            place = [base[i] + sum(over[i][k] * grown[k] * place[k] for k in range(3)) for i in range(3)]
+            turn, size = _product(over, turn), [a * b for a, b in zip(grown, size)]
+        found[index] = (turn, list(place), list(size))
+    return found
+
+
+def tree_leaves(obj, files):
+    """The leaves of a `TMapObjTree`, which swing about their joints' X axes under his feet."""
+    _, _, count, touch, pound, stiffness, damping, reach, tall = TREES[obj["key"]]
+    joints = joint_places(files[f"mapobj/{obj['key'].lower()}.bmd"])
+    whole, meshes = game_matrix(obj["rotation"]), []
+    for leaf in range(count):
+        path = f"mapobj/{obj['key'].lower().removesuffix('leaf')}leaf{leaf + 1:02d}.col"
+        vertices, triangles, surfaces, _ = parse_col(files[path], values=True)
+        turn, place, size = joints[count - leaf]
+        size = [a * b for a, b in zip(size, obj["scale"])]
+        at = [obj["position"][i] + sum(whole[i][k] * obj["scale"][k] * place[k] for k in range(3)) for i in range(3)]
+        turn = _product(whole, turn)
+        meshes.append({"id": f"{obj['id']}_leaf{leaf + 1:02d}", "vertices": [[a * b for a, b in zip(v, size)] for v in vertices],
+                       "triangles": triangles, "surfaces": surfaces, "position": scaled(at),
+                       "rotation": native_angles(None, turn),
+                       "motion": {"kind": "rotate", "axis": [1.0, 0.0, 0.0], "speed": 0.0, "sun_part": {
+                           "part": "leaf", "touch": touch, "pound": pound, "stiffness": stiffness, "damping": damping,
+                           "foot": scaled(obj["position"]), "reach": reach * SCALE * max(obj["scale"][0], obj["scale"][2]),
+                           "height": tall * SCALE * obj["scale"][1]}},
+                       "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"],
+                                  "reference": "doldecomp/sms src/MoveBG/MapObjTree.cpp"}})
+    return meshes
+
+
+def fence_roll(files):
+    """A lying panel's turn about its own Y axis and its slide along Z after each update of its roll. The actor plays
+    `fence_revolve_inner_roll_down.bck`, a frame every two updates; the one for the way back holds the same keys."""
+    from calibrate_motion import sample, tracks
+    frames, joints, unit = tracks(files["mapobj/fence_revolve_inner_roll_down.bck"], 1)
+    return [[sample(joints[0][4], k / 2) * unit, sample(joints[0][8], k / 2) * SCALE] for k in range(2 * frames)]
+
+
+def fence_rail(obj, rails):
+    """What `TRailFence` does once it is struck, from the node next to it to the one that ends its rail (0x8)."""
+    nodes = rails.get(rail_name(obj) or "")
+    if not nodes:
+        return None
+    at = min(range(len(nodes)), key=lambda i: math.dist(nodes[i]["position"], obj["position"]))
+    path, before = [at], None
+    while not nodes[at]["flags"] & 8 and len(path) <= len(nodes):
+        ahead = [i for i in nodes[at]["connections"] if i != before]
+        if not ahead:
+            break
+        before, at = at, min(ahead, key=lambda i: math.dist(nodes[i]["position"], nodes[at]["position"]))
+        path.append(at)
+    placed = game_matrix(obj["rotation"])
+    away = [[(a - b) * SCALE for a, b in zip(place, obj["position"])]
+            for place in [[0.0, 0.0, 0.0]] + [nodes[i]["position"] for i in path]]
+    origin, *path = [[sum(placed[k][i] * v[k] for k in range(3)) for i in range(3)] for v in away]
+    return {"part": "rail", "path": path, "origin": origin,
+            "step": 8.0 * SCALE, "wait": 240, "gravity": 0.3 * SCALE, "depth": 50000.0 * SCALE}
+
+
+def fences(obj, files, rails):
+    """The collision of `TFence`, `TRevolvingFenceOuter` and `TRevolvingFenceInner`, which choose their files by how the
+    actor stands. One that turns is a frame that stays and a panel (MapObjFence.cpp)."""
+    stands = abs(obj["rotation"][0]) < 1.0 and abs(obj["rotation"][2]) < 1.0
+    way = "v" if stands else "h"
+    if obj["type"] == "Fence":
+        if obj["key"] == "fence3x3":
+            parts = [("fence", f"fence_half_{way}", None)]
+        else:
+            parts = [("fence", "fence_normal_v" if stands else "fence_h", None)]
+    elif obj["type"].startswith("FenceWater"):
+        lies = obj["type"] == "FenceWaterH"
+        water = {"part": "water", "lies": lies, "turn": 2.1, "back": 3.0, "wait": 600,
+                 "target": [0.0 if lies else 5.0, -1.5, 0.0], "reach": 1.0, "height": 3.0}
+        parts = ([("fence", "fencewaterh", {**water, "solid": "rests"}), ("floor", "fencewaterh_ground", {**water, "solid": "moves"})]
+                 if lies else [("fence", "fencewaterv", water)])
+    elif obj["type"] == "RailFence":
+        parts = [("fence", "fence_normal_v", fence_rail(obj, rails))]
+    else:
+        motion = ({"part": "panel", "step": 4.0} if stands else {"part": "hatch", "roll": fence_roll(files)})
+        parts = [("frame", f"fence_revolve_outer_{way}", None)] if obj["type"] == "FenceRevolve" else []
+        parts.append(("panel", f"fence_revolve_inner_{way}", motion))
+    meshes = []
+    for name, file, motion in parts:
+        path = f"mapobj/{file}{'' if 'water' in file else '_tool'}.col"
+        vertices, triangles, surfaces, _ = parse_col(files[path], values=True)
+        vertices = [[a * b for a, b in zip(vertex, obj["scale"])] for vertex in vertices]
+        mesh = {"id": f"{obj['id']}_{name}", "vertices": vertices, "triangles": triangles, "surfaces": surfaces,
+                "position": scaled(obj["position"]), "rotation": native_rotation(obj["rotation"]),
+                "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"]}}
+        if motion:
+            mesh["motion"] = {"kind": "rotate", "axis": [0.0, 1.0, 0.0], "speed": 0.0, "sun_part": motion}
+        meshes.append(mesh)
+    return meshes
+
+
 def npc_thrower(obj):
     """A Pianta whose TNpcThrow flag is set, or None.
 
@@ -500,12 +698,16 @@ def native_rotation(degrees):
 
     Angles are kept verbatim whenever both orders already agree.
     """
-    plain = euler_radians(degrees)
-    wanted = game_matrix(degrees)
-    native = _product(_axis_rotation(0, plain[0]),
-                      _product(_axis_rotation(1, plain[1]), _axis_rotation(2, plain[2])))
-    if all(abs(wanted[i][j] - native[i][j]) < 1e-9 for i in range(3) for j in range(3)):
-        return plain
+    return native_angles(euler_radians(degrees), game_matrix(degrees))
+
+
+def native_angles(plain, wanted):
+    """Native Rx*Ry*Rz radians of the rotation `wanted`: `plain` if that already gives it."""
+    if plain is not None:
+        native = _product(_axis_rotation(0, plain[0]),
+                          _product(_axis_rotation(1, plain[1]), _axis_rotation(2, plain[2])))
+        if all(abs(wanted[i][j] - native[i][j]) < 1e-9 for i in range(3) for j in range(3)):
+            return plain
     sine = max(-1.0, min(1.0, wanted[0][2]))
     if abs(sine) > 1.0 - 1e-9:
         return [math.atan2(wanted[2][1], wanted[1][1]), math.copysign(math.pi / 2, sine), 0.0]
@@ -557,7 +759,7 @@ def timer_frames(obj):
 
 
 def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_course=False, expanded_actors=False,
-                game_body=False):
+                game_body=False, goop_stamps=None):
     if expanded_actors:
         from enemy_ai_catalog import SUNSHINE_ACTORS, reference_enemy
         extra_actors = True
@@ -718,6 +920,13 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
         if pole:
             poles.append(pole)
             continue
+        if game_body and obj["type"] in TREE_OBJECTS and obj["key"] in TREES:
+            wide, tall = (v * s * SCALE for v, s in zip(TREES[obj["key"]], (obj["scale"][0], obj["scale"][1])))
+            if wide:
+                poles.append({"id": obj["id"], "position": scaled(obj["position"]), "height": tall, "radius": wide})
+            leaves = tree_leaves(obj, files)
+            meshes.extend(leaves)
+            report["tree_leaves"] = report.get("tree_leaves", 0) + len(leaves)
         thrower = npc_thrower(obj)
         if thrower:
             throwers.append(thrower)
@@ -815,6 +1024,13 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
         if path is None and obj["type"] in ONE_UP_TYPES:
             collectibles.append({"id": obj["id"], "kind": "one_up", "position": scaled(obj["position"]), "radius": 0.5, "value": 1,
                                  "source": {"class": obj["type"], "offset": obj["offset"]}})
+            continue
+        if game_body and obj["type"] in FENCE_OBJECTS:
+            made = fences(obj, files, rails)
+            meshes.extend(made)
+            placed += 1
+            report["fences"] = report.get("fences", 0) + 1
+            report["turning_fences"] = report.get("turning_fences", 0) + sum("motion" in mesh for mesh in made)
             continue
         if path is None:
             report["unmapped_actor_counts"][obj["type"]] = report["unmapped_actor_counts"].get(obj["type"], 0) + 1
@@ -1012,6 +1228,21 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
     sms_equipment.apply_visits(document, equipment, contexts)
     if poles:
         document["poles"] = poles
+    if game_body and "map/tables.bin" in files:
+        lines = wires(files["map/tables.bin"])
+        if lines:
+            document["wires"] = lines
+            report["wires"] = len(lines)
+    eggs = [decode_object(egg) for egg in scan_nodes(files["map/scene.bin"], {"EggYoshi"})] if game_body else []
+    if eggs:
+        # The game has one Yoshi. Here he is out of the first egg from the start: no fruit is carried to it.
+        document["sun_yoshi"] = {"position": scaled(eggs[0]["position"]), "yaw": eggs[0]["rotation"][1]}
+        report["yoshi_eggs"] = len(eggs)
+    if game_body and goop_stamps:
+        layers = goop_layers(files)
+        if layers:
+            document["goop"] = {"layers": layers, **goop_stamps}
+            report["goop_layers"] = len(layers)
     if throwers:
         document["throwers"] = throwers
     if water_triangles:
@@ -1079,6 +1310,10 @@ def main(argv=None):
                                     "units_to_m_s follows from 120 Mario updates per second, counted in the running game. Nozzle rates assume full pressure and successful nominal particle emission; emitter clipping and the original water manager are not ported. mismatches lists any constant that differs on this disc."}
             except (OSError, ValueError, KeyError) as exc:  # the parameter archive is optional context
                 movement = {"error": str(exc)}
+            stamps = None
+            if args.game_body:
+                common = rarc_files(decompress(fs.read("data/common.szs")))
+                stamps = {name: goop_stamp(common[f"map/{name}.bti"]) for name in ("clean", "pollute")}
             archive_data = fs.read("data/stageArc.bin")
             contexts = sms_equipment.stage_archives(archive_data, scan_nodes)
             for name in scenes:
@@ -1088,7 +1323,7 @@ def main(argv=None):
                         "stage_contexts": contexts.get(name, []), "stage_archive_sha256": hashlib.sha256(archive_data).hexdigest(),
                         "source_file": {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}}
                 is_main = args.main_courses or ("_ex" not in name)
-                document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main, expanded_actors=args.expanded_actors, game_body=args.game_body)
+                document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main, expanded_actors=args.expanded_actors, game_body=args.game_body, goop_stamps=stamps)
                 if args.source_sunshine_pole:
                     document["sunshine_pole"] = True
                 if args.source_sunshine_swim:

@@ -6,8 +6,10 @@
 //! [`World`], which `sun_body` makes of the level.
 use super::n64_motion::{atan2s as matan, coss, sins};
 use super::Support;
+use crate::level::GoopKind;
 use glam::Vec3;
 
+mod goop;
 mod gun;
 mod harm;
 mod jumping;
@@ -16,6 +18,8 @@ mod running;
 mod special;
 mod swimming;
 mod waiting;
+mod wires;
+pub(super) mod yoshi;
 
 pub(super) use gun::{Gun, Nozzle};
 pub(super) use harm::{Harm, ENEMY_HARM, STU_HARM};
@@ -151,6 +155,16 @@ pub(super) trait World {
     fn has_harm(&self) -> bool;
     /// `checkActorsHit`: a pole within `reach` (its radius and height) of Mario.
     fn pole(&self, feet: Vec3, reach: [f32; 2]) -> Option<Pole>;
+    /// `TCubeManagerBase::getInCubeNo` of the wires: the ends of the one whose box a point is in.
+    fn wire(&self, at: Vec3) -> Option<[Vec3; 2]>;
+    /// Whether an object is the panel of a fence that turns (`ACTOR_TYPE_FENCE_REVOLVE_INNER`).
+    fn turns(&self, object: Support) -> bool;
+    /// Whether an object is an `ACTOR_TYPE_MOVE_BLOCK`, which can crush him.
+    fn is_block(&self, object: Support) -> bool;
+    /// `getPollutionType`: the goop that could lie at a point.
+    fn goop(&self, at: Vec3) -> Option<GoopKind>;
+    /// `isPolluted`.
+    fn goopy(&self, at: Vec3) -> bool;
     /// `getRidingMtx`: a point in the frame of a moving object, and back, and `mRotation.y` as a turn.
     fn to_object(&self, object: Support, at: Vec3) -> Vec3;
     fn out_of_object(&self, object: Support, at: Vec3) -> Vec3;
@@ -218,11 +232,11 @@ const TYPE_WAITING: u32 = 0x0000;
 const TYPE_RUNNING: u32 = 0x0040;
 const TYPE_JUMPING: u32 = 0x0080;
 const TYPE_SWIMMING: u32 = 0x00C0;
+const TYPE_DEMO: u32 = 0x0100;
 const TYPE_SPECIAL: u32 = 0x0140;
 const TYPE_ACTION: u32 = 0x0180;
 
 /// `unk15C`: how thick he is. `mStickRotateTime` turns of the stick are remembered.
-const RADIUS: f32 = 50.0;
 /// `mAttackRadius` and `mAttackHeight` by what he does: how far he touches other objects.
 const HOLD_REACH: [f32; 2] = [80.0, 50.0];
 const TRAMPLE_REACH: [f32; 2] = [100.0, 50.0];
@@ -377,6 +391,9 @@ pub(super) struct Mario {
     /// `mHolder`, a pole he climbs, and `mHolderHeightDiff`, how far up it he is.
     pub pole: Option<Pole>,
     pole_height: f32,
+    wire: wires::Wire,
+    /// The turning fence he struck in this update, and where he was.
+    pub struck_fence: Option<(Support, Vec3)>,
     /// `mAttackRadius` and `mAttackHeight`.
     reach: [f32; 2],
     /// `unkBC`: the speed at which he met the floor, which a trampoline gives back.
@@ -402,6 +419,10 @@ pub(super) struct Mario {
     pub gun: Option<Gun>,
     /// `MARIO_FLAG_FLUDD_EMITTING`: the turbo nozzle drives him.
     dashes: bool,
+    goop: goop::Goop,
+    pub yoshi: Option<yoshi::Yoshi>,
+    /// `unk15C`: how thick he is.
+    thick: f32,
 }
 
 impl Mario {
@@ -436,6 +457,8 @@ impl Mario {
             ride: None,
             pole: None,
             pole_height: 0.0,
+            wire: wires::Wire::default(),
+            struck_fence: None,
             reach: HOLD_REACH,
             landing_speed: 0.0,
             cuts_jump: false,
@@ -452,6 +475,9 @@ impl Mario {
             sinks: 0,
             gun: None,
             dashes: false,
+            goop: goop::Goop::default(),
+            yoshi: None,
+            thick: 50.0,
         }
     }
 
@@ -473,6 +499,11 @@ impl Mario {
         self.pos.y <= self.floor_y + 4.0
     }
 
+    /// `marioHipAttack`: his pound goes through the floor in the next update.
+    pub(super) fn pounds_floor(&self) -> bool {
+        self.status == HIP_DROP && self.pos.y + self.vel.y < self.floor_y
+    }
+
     /// `setAnimation`: it starts over only when it is another.
     fn animate(&mut self, anim: Anim, rate: f32) {
         if anim.id != self.anim.id {
@@ -487,6 +518,15 @@ impl Mario {
         self.frame >= self.anim.end - 1.0
     }
 
+    /// `isAnimeLoopOrStop` of an animation that does not repeat, played forwards or backwards.
+    fn animation_stops(&self) -> bool {
+        if self.rate < 0.0 {
+            self.frame <= 0.0
+        } else {
+            self.frame >= self.anim.end - 0.001
+        }
+    }
+
     /// `checkPass`: this update's step takes the animation over `frame`.
     fn passes(&self, frame: f32) -> bool {
         self.frame <= frame && frame < self.frame + self.rate
@@ -494,7 +534,7 @@ impl Mario {
 
     /// `J3DFrameCtrl::update`.
     fn next_frame(&mut self) {
-        self.frame += self.rate;
+        self.frame = (self.frame + self.rate).max(0.0);
         if self.frame >= self.anim.end {
             if self.anim.repeats {
                 self.frame -= self.anim.end;
@@ -519,7 +559,7 @@ impl Mario {
 
     /// `isForceSlip`.
     fn force_slips(&self) -> bool {
-        self.floor.forced() || self.floor.normal.y < SLIP_START
+        self.floor.forced() || self.floor.normal.y < SLIP_START || self.slips_on_goop()
     }
 
     /// `isSlipStart`.
@@ -569,8 +609,10 @@ impl Mario {
         let mut nearest = radius;
         let mut wall = None;
         for found in &record.found[..record.count] {
-            // The first of what he rides on is the one; without a ride, the first that does not move.
-            if found.object == self.ride.map(|ride| ride.object) {
+            // The first of what he rides on is the one; without a ride, the first of the map itself. A fence is always an
+            // object of its own, also one that stays where it is.
+            let maps = found.object.is_none() && found.fence();
+            if found.object == self.ride.map(|ride| ride.object) && !maps {
                 wall = Some(*found);
                 break;
             }
@@ -596,8 +638,8 @@ impl Mario {
             self.pos.y,
             self.pos.z + self.vel.z / 4.0 * along,
         );
-        self.wall_plane(world, &mut to, 30.0, 0.5 * RADIUS);
-        let wall = self.wall_plane(world, &mut to, 60.0, RADIUS);
+        self.wall_plane(world, &mut to, 30.0, 0.5 * self.thick);
+        let wall = self.wall_plane(world, &mut to, 60.0, self.thick);
         let (floor_y, floor) = world.ground(to + Vec3::Y * 30.0);
         let (roof_y, _) = world.roof(Vec3::new(to.x, self.pos.y + 80.0, to.z));
         self.wall = wall;
@@ -656,8 +698,8 @@ impl Mario {
     /// `checkGroundAtJumping`.
     fn fly_to(&mut self, world: &impl World, target: Vec3, grabs: u8) -> Air {
         let mut at = target;
-        let high = self.wall_plane(world, &mut at, 150.0, RADIUS);
-        let low = self.wall_plane(world, &mut at, 30.0, RADIUS);
+        let high = self.wall_plane(world, &mut at, 150.0, self.thick);
+        let low = self.wall_plane(world, &mut at, 30.0, self.thick);
         (self.floor_y, self.floor) = world.ground(at + Vec3::Y * 30.0);
         (self.roof_y, self.roof) = world.roof(Vec3::new(at.x, self.pos.y + 160.0, at.z));
         self.pos = at;
@@ -726,11 +768,13 @@ impl Mario {
         } else {
             self.vel.y -= GRAVITY;
         }
+        self.hold_out();
         self.vel.y = self.vel.y.max(FALL_MAX);
     }
 
     /// `jumpProcess`.
     fn fly(&mut self, world: &impl World, grabs: u8) -> Air {
+        let grabs = if self.rides() { 0 } else { grabs };
         let speed = (self.vel.x * self.vel.x + self.vel.z * self.vel.z).sqrt();
         if speed > JUMPING_MAX {
             self.vel.x *= JUMPING_MAX / speed;
@@ -760,10 +804,11 @@ impl Mario {
     }
 
     /// `setStatusToJumping`.
-    fn start_jump(&mut self, status: u32) -> u32 {
+    fn start_jump(&mut self, status: u32, arg: u32) -> u32 {
+        self.splashes_goop();
         let mut next = status;
         match status {
-            JUMP => {
+            JUMP | KNOCKED_OFF => {
                 self.leap(0.25, 42.0);
                 self.forward_vel *= 0.8;
                 if self.floor.legal && self.floor.fixed_jump() {
@@ -832,8 +877,10 @@ impl Mario {
                 self.leap(0.25, speed);
                 self.forward_vel *= 0.8;
             }
+            WIRE_JUMP | WIRE_ROLL_JUMP => self.jumps_off_wire(status, arg),
             _ => {}
         }
+        self.jumps_on_yoshi();
         self.cuts_jump = next & FLAG_CUTS_JUMP != 0;
         next
     }
@@ -862,7 +909,7 @@ impl Mario {
                 SLIP => SLIP_BACK,
                 _ => status,
             },
-            TYPE_JUMPING => self.start_jump(status),
+            TYPE_JUMPING => self.start_jump(status, arg),
             _ => status,
         };
         self.prev_status = self.status;
@@ -957,14 +1004,18 @@ impl Mario {
         self.mag = 32.0 * pad.stick * pad.stick;
         self.stick_yaw = if self.mag > 0.0 { pad.yaw } else { self.face };
         self.read_dash(pad.r);
-        let (has_gun, dashes) = (self.has_gun(), self.dashes);
+        let rides = self.rides();
+        let (has_gun, dashes) = (self.has_gun() || rides, self.dashes);
         let mut set = |on: bool, bits: u16| self.input |= if on { bits } else { 0 };
         set(self.mag > 0.0, IN_STICK);
         set(pressed(pad.a, had_a), IN_A);
         set(pad.a, IN_A_HELD);
         set(pad.b, IN_B_HELD);
         set((pad.l || clicks) && has_gun && !dashes, IN_SHOULDERS);
-        set(pressed(pad.b, had_b), IN_BACK | IN_B);
+        set(
+            pressed(pad.b, had_b),
+            if rides { IN_B } else { IN_BACK | IN_B },
+        );
         set(self.presses_l && self.status & FLAG_JUMPING != 0, IN_BACK);
     }
 
@@ -987,6 +1038,7 @@ impl Mario {
         if self.does(FLAG_DEMO) {
             return;
         }
+        self.thick = self.thickness();
         (self.floor_y, self.floor) = world.ground(self.pos + Vec3::Y * 25.0);
         (self.roof_y, self.roof) = world.roof(self.pos + Vec3::Y * 80.0);
         self.meet_harm(world);
@@ -1012,7 +1064,7 @@ impl Mario {
         }
         if self.does(FLAG_ON_WALL) {
             let mut ahead = self.pos + 40.0 * Vec3::new(sins(self.face), 0.0, coss(self.face));
-            let wall = self.wall_plane(world, &mut ahead, 50.0, RADIUS);
+            let wall = self.wall_plane(world, &mut ahead, 50.0, self.thick);
             object = wall.and_then(|wall| wall.object).or(object);
         }
         let Some(object) = object else {
@@ -1028,6 +1080,12 @@ impl Mario {
             }
             _ => self.board(world, object),
         }
+    }
+
+    /// `receiveMessage(HIT_MESSAGE_SUPER_HIP_DROP)` to what may be a fence. Whether it turns with him.
+    fn strikes_fence(&mut self, world: &impl World, object: Option<Support>) -> bool {
+        self.struck_fence = object.map(|object| (object, self.pos));
+        object.is_some_and(|object| world.turns(object))
     }
 
     fn board(&mut self, world: &impl World, object: Support) {
@@ -1073,14 +1131,18 @@ impl Mario {
     pub(super) fn tick(&mut self, world: &impl World, pad: &Pad) -> bool {
         let touched = pad.last.then(|| world.pole(self.pos, self.reach)).flatten();
         self.prev_pos = self.pos;
+        self.struck_fence = None;
+        self.goop.smears = None;
         self.input = 0;
         self.read(pad);
         self.remember_stick();
         self.look_around(world);
         self.ride_along(world);
+        self.meet_yoshi(world);
         if let Some(pole) = touched {
             self.meet_pole(world, pole);
         }
+        self.steer_yoshi(world);
         if !self.input(IN_STICK | IN_A) {
             self.input |= IN_NEUTRAL;
         }
@@ -1093,6 +1155,7 @@ impl Mario {
                 TYPE_SWIMMING => self.swim_main(world),
                 TYPE_SPECIAL => self.special_main(world),
                 TYPE_ACTION => self.action_main(world),
+                TYPE_DEMO => self.demo_main(),
                 _ => false,
             };
             if !again {
@@ -1113,8 +1176,13 @@ impl Mario {
         if let Some(ride) = &mut self.ride {
             ride.place = world.to_object(ride.object, self.pos);
         }
+        self.meet_goop(world);
         self.work_gun(pad.r, self.changes_nozzle);
+        self.move_yoshi(world);
         self.next_frame();
+        if pad.last {
+            self.meet_wire(world);
+        }
         false
     }
 }

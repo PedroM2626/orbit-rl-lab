@@ -5,12 +5,15 @@
 //! substeps. The buttons he presses count in the first of the four alone.
 use super::ds_drive::Drive;
 use super::n64_motion::{atan2s, coss, sins};
+use super::sun_goop::Stamp;
+use super::sun_motion::yoshi::Yoshi;
 use super::sun_motion::{
     self, Gun, Harm, Mario, Nozzle, Pad, Plane, Pole, Walls, World, HP_MAX, NO_FLOOR, NO_ROOF,
 };
+use super::sun_part::Weight;
 use super::{CompiledLevel, State, Support, DT, SUBSTEPS, SUN_UNIT, WALL_CONTACT_GRACE};
 use crate::collision::{Shape, SurfaceProps};
-use crate::level::PlayerPhysics;
+use crate::level::{GoopKind, PlayerPhysics, SunPart};
 use glam::{Quat, Vec3};
 
 /// Game units in a metre.
@@ -287,6 +290,10 @@ impl Course<'_> {
         let (mut place, mut rotation) = self.pose(object);
         let mut scale = Vec3::ONE;
         if let Support::Mesh(j) = object {
+            if self.c.is_leaf(j) {
+                // He rides on the tree, which stands still, and not on its leaf.
+                return (Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            }
             let mesh = &self.c.level.meshes[self.c.moving_meshes[j].mesh];
             let now = &self.state.mesh_dyn[j];
             if let Some(motion) = &mesh.motion {
@@ -401,6 +408,36 @@ impl World for Course<'_> {
         })
     }
 
+    fn wire(&self, at: Vec3) -> Option<[Vec3; 2]> {
+        let at = at / UNITS;
+        let wires = self.c.wires.iter().map(|&index| &self.c.level.wires[index]);
+        let wire = wires.into_iter().find(|wire| wire.holds(at))?;
+        Some(wire.ends().map(|end| end * UNITS))
+    }
+
+    fn turns(&self, object: Support) -> bool {
+        let Support::Mesh(j) = object else {
+            return false;
+        };
+        let motion = self.c.level.meshes[self.c.moving_meshes[j].mesh]
+            .motion
+            .as_ref();
+        let part = motion.and_then(|motion| motion.sun_part.as_ref());
+        matches!(part, Some(SunPart::Panel { .. } | SunPart::Hatch { .. }))
+    }
+
+    fn goop(&self, at: Vec3) -> Option<GoopKind> {
+        self.c.goops.kind(at)
+    }
+
+    fn goopy(&self, at: Vec3) -> bool {
+        self.c.goops.covers(&self.state.sun_smears, at)
+    }
+
+    fn is_block(&self, object: Support) -> bool {
+        matches!(object, Support::Mesh(j) if self.c.is_sun_block(j))
+    }
+
     fn to_object(&self, object: Support, at: Vec3) -> Vec3 {
         let (place, rotation, scale) = self.ride_pose(object);
         rotation.conjugate() * (at - place * UNITS) / scale
@@ -420,7 +457,11 @@ impl World for Course<'_> {
                     let degrees = self.state.mesh_dyn[j].normal_lift.turned;
                     return turn(degrees.to_radians());
                 }
-                if motion.kind == "rotate" {
+                if matches!(motion.sun_part, Some(SunPart::Hatch { .. })) {
+                    // Its animation turns it, not its `mRotation`.
+                    return 0;
+                }
+                if motion.kind == "rotate" && motion.sun_part.is_none() {
                     // TRollBlock turns its pose, not its `mRotation`.
                     return 0;
                 }
@@ -448,18 +489,32 @@ impl State {
         physics.sun_body
             && c.sunshine
             && self.avatar.power == crate::avatar::PowerUp::None
-            && !self.riding_yoshi
+            && (!self.riding_yoshi || self.sun_driven.is_some())
             && self.up.y > 0.999
     }
 
+    /// The feet of the waiting Yoshi and where he looks.
+    pub(super) fn sun_yoshi_waits(&self) -> Option<(Vec3, Vec3)> {
+        let (feet, face) = self.sun_driven.as_ref()?.mario.yoshi?.stands()?;
+        let angle = f32::from(face) * std::f32::consts::PI / 32768.0;
+        Some((feet / UNITS, Vec3::new(angle.sin(), 0.0, angle.cos())))
+    }
+
     /// `TMario::initValues` where the simulator has him.
-    fn sun_start(&self) -> Driven {
+    fn sun_start(&self, c: &CompiledLevel) -> Driven {
         let feet = (self.position - self.up * self.body_radius()) * UNITS;
         let speed = self.velocity / SUN_UNIT;
         let level = Vec3::new(speed.x, 0.0, speed.z);
         let runs = level.length() > 1.0;
         let ahead = if runs { level } else { self.facing };
         let mut mario = Mario::new(feet, atan2s(ahead.z, ahead.x));
+        mario.yoshi = match self.sun_driven {
+            Some(before) => before.mario.yoshi.map(Yoshi::loses_rider),
+            None => c.level.sun_yoshi.as_ref().map(|yoshi| {
+                let ahead = yoshi.yaw.to_radians();
+                Yoshi::new(yoshi.position * UNITS, turn(ahead))
+            }),
+        };
         mario.health = self.health.min(HP_MAX as u32) as i32;
         mario.held = [
             self.jump_held,
@@ -495,7 +550,7 @@ impl State {
         let mut driven = match self.sun_driven {
             Some(driven) if driven.position == self.position => driven,
             // He starts, or something put him elsewhere.
-            _ => self.sun_start(),
+            _ => self.sun_start(c),
         };
         if self.velocity != driven.velocity {
             // Something threw him: an enemy he bounced off, a cannon.
@@ -605,6 +660,7 @@ impl State {
             "status": mario.status, "state": mario.state, "timer": mario.timer, "health": mario.health,
             "animation": mario.anim.id, "animation_frame": mario.frame,
             "forward_speed": mario.forward_vel, "yaw": mario.face,
+            "yoshi": mario.yoshi.map(|yoshi| yoshi.json()),
         }))
     }
 
@@ -659,6 +715,140 @@ impl State {
         }
     }
 
+    /// `TMapObjTree::touchPlayer`, in every update for as long as he is near: the leaf under him hears of him.
+    /// Contacts are found once a frame, in its last update and before he moves (`before`), for the updates after it.
+    fn weigh_on_leaf(&mut self, c: &CompiledLevel, mario: &Mario, before: Option<Vec3>) {
+        if let Some(at) = self.sun_near_leaf.take() {
+            for tree in &c.trees {
+                let away = at - tree.foot * UNITS;
+                let near = away.x.hypot(away.z) < tree.reach * UNITS + HURT_RADIUS
+                    && away.y < tree.height * UNITS
+                    && away.y > -160.0;
+                for &j in &tree.leaves {
+                    self.mesh_dyn[j].part.near = near;
+                }
+            }
+        }
+        let under = match mario.floor.object {
+            Some(Support::Mesh(j)) if c.is_leaf(j) && self.mesh_dyn[j].part.near => Some(j),
+            _ => None,
+        };
+        if let Some(before) = self.sun_leaf.filter(|&j| Some(j) != under) {
+            self.mesh_dyn[before].part.bears(Weight::None);
+        }
+        self.sun_leaf = under;
+        if let Some(j) = under {
+            self.mesh_dyn[j].part.bears(if mario.pounds_floor() {
+                Weight::Pounds
+            } else if mario.touches_ground() {
+                Weight::Stands
+            } else {
+                Weight::None
+            });
+        }
+        if before.is_some() {
+            self.sun_near_leaf = before;
+        }
+    }
+
+    /// What he and his water do to the goop.
+    fn smear_goop(&mut self, c: &CompiledLevel, mario: &Mario, last: bool) {
+        /// `mFootEraseTimes`, `mFootEraseSize` and `mFootEraseFront`: the spray nozzle cleans the ground before him.
+        const FEET: (u8, f32, f32) = (4, 400.0, 200.0);
+        /// How fast water leaves each nozzle, its `mGravity`, and the size it cleans (`mCleanSize`), in units and
+        /// updates.
+        const SPRAY: [f32; 3] = [40.0, 0.4, 180.0];
+        const HOVER: [f32; 3] = [37.5, 1.0, 200.0];
+        /// A drop cleans the ground for two hundred updates, and no more than 255 stamps fit in a frame.
+        const DROPS: u8 = 32;
+        if let Some(size) = mario.smears() {
+            let at = mario.pos;
+            self.sun_smears.ask(Stamp {
+                dirty: true,
+                at,
+                size,
+                times: 1,
+            });
+        }
+        let ahead = Vec3::new(sins(mario.face), 0.0, coss(mario.face));
+        let aside = Vec3::new(ahead.z, 0.0, -ahead.x);
+        let wash = |state: &mut Self, at: Vec3, size: f32, times: u8| {
+            state.sun_smears.ask(Stamp {
+                dirty: false,
+                at,
+                size,
+                times,
+            });
+        };
+        match mario.gun.filter(|gun| gun.sprays).map(|gun| gun.nozzle) {
+            Some(Nozzle::Spray) => {
+                let (times, size, front) = FEET;
+                wash(self, mario.pos + ahead * front, size, times);
+                let from = mario.pos + Vec3::Y * 90.0 + ahead * 60.0;
+                let [fast, gravity, size] = SPRAY;
+                let way = ahead * self.aim_pitch.cos() + Vec3::Y * self.aim_pitch.sin();
+                if let Some(at) = self.water_lands(c, from, way * fast, gravity) {
+                    wash(self, at, size, DROPS);
+                }
+            }
+            Some(Nozzle::Hover) => {
+                let [fast, gravity, size] = HOVER;
+                for sign in [-1.0, 1.0] {
+                    let from = mario.pos + Vec3::Y * 100.0 - ahead * 25.0 + aside * (35.0 * sign);
+                    if let Some(at) = self.water_lands(c, from, Vec3::Y * -fast, gravity) {
+                        wash(self, at, size, DROPS);
+                    }
+                }
+            }
+            _ => {}
+        }
+        if last {
+            c.goops.advance(&mut self.sun_smears);
+        }
+    }
+
+    /// Where a drop meets the level.
+    fn water_lands(
+        &self,
+        c: &CompiledLevel,
+        from: Vec3,
+        speed: Vec3,
+        gravity: f32,
+    ) -> Option<Vec3> {
+        /// The updates a stretch of its way takes, and how many stretches it flies.
+        const STRETCH: f32 = 8.0;
+        const FLIGHT: usize = 12;
+        let (mut at, mut speed) = (from, speed);
+        for _ in 0..FLIGHT {
+            let fall = Vec3::Y * (gravity * STRETCH);
+            let way = (speed - 0.5 * fall) * STRETCH;
+            let length = way.length();
+            let met = self.ray_distance(c, at / UNITS, way / length, length / UNITS) * UNITS;
+            if met < length {
+                return Some(at + way * (met / length));
+            }
+            at += way;
+            speed -= fall;
+        }
+        None
+    }
+
+    /// The turning fence he struck in this update, and from where.
+    fn strike_fence(&mut self, c: &CompiledLevel, mario: &Mario) {
+        let Some((Support::Mesh(j), from)) = mario.struck_fence else {
+            return;
+        };
+        let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        let spec = mesh
+            .motion
+            .as_ref()
+            .and_then(|motion| motion.sun_part.as_ref());
+        if let (Some(spec), Some((position, rotation))) = (spec, c.sand_block_poses[j]) {
+            let from = rotation.conjugate() * (from / UNITS - position);
+            self.mesh_dyn[j].part.struck(spec, from);
+        }
+    }
+
     /// One update of the game's Mario. The mechanisms have moved.
     #[inline(never)]
     pub(super) fn sun_body_step(&mut self, c: &CompiledLevel, action: &[f32], update: usize) {
@@ -688,15 +878,22 @@ impl State {
             last: update + 1 == SUBSTEPS,
         };
         let mario = &mut driven.mario;
+        let before = pad.last.then_some(mario.pos);
         let dies = mario.tick(&Course { state: self, c }, &pad);
 
         let mario = &driven.mario;
+        self.strike_fence(c, mario);
+        self.weigh_on_leaf(c, mario, before);
+        if !c.goops.is_empty() {
+            self.smear_goop(c, mario, pad.last);
+        }
         if pad.last {
             self.touch_sand(c, mario);
         }
         self.position = mario.pos / UNITS + self.up * self.body_radius();
         self.velocity = mario.vel * SUN_UNIT;
         self.facing = Vec3::new(sins(mario.face), 0.0, coss(mario.face));
+        self.riding_yoshi = mario.rides();
         self.grounded = mario.grounded();
         self.support = mario.ride.map(|ride| ride.object).filter(|_| self.grounded);
         self.ground_velocity = Vec3::ZERO;
@@ -725,6 +922,11 @@ impl State {
             if self.nozzle != name {
                 self.nozzle = name.into();
             }
+            if let Some(second) = gun.second.map(nozzle_name) {
+                if self.secondary_nozzle != second {
+                    self.secondary_nozzle = second.into();
+                }
+            }
         }
         driven.water = self.water;
         if mario
@@ -741,7 +943,33 @@ impl State {
         driven.health = self.health;
         self.sun_driven = Some(driven);
         if tick_spraying {
-            self.update_spray_ray(c);
+            let (origin, delta, fraction) = self.update_spray_ray(c);
+            self.spray_fences(c, origin, delta * fraction);
+        }
+    }
+
+    /// The fences his water turns.
+    fn spray_fences(&mut self, c: &CompiledLevel, origin: Vec3, water: Vec3) {
+        for (j, moving) in c.moving_meshes.iter().enumerate() {
+            let motion = c.level.meshes[moving.mesh].motion.as_ref();
+            let Some(SunPart::Water {
+                target,
+                reach,
+                height,
+                ..
+            }) = motion.and_then(|motion| motion.sun_part.as_ref())
+            else {
+                continue;
+            };
+            let (position, mut rotation) = self.mesh_pose(c, j);
+            if let Some((_, placed)) = c.sand_block_poses[j].filter(|_| target[0] == 0.0) {
+                // The target of one that lies stays under it.
+                rotation = placed;
+            }
+            let foot = position + rotation * Vec3::from_array(*target);
+            if super::sunshine::cylinder_hit(origin, water, foot, *reach, *height).is_some() {
+                self.mesh_dyn[j].part.sprayed();
+            }
         }
     }
 }

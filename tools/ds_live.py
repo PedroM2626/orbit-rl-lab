@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 BUTTONS = ("LEFT", "RIGHT", "UP", "DOWN", "A", "B", "X", "Y", "L", "R")
-KEYS = {"a": "LEFT", "d": "RIGHT", "w": "UP", "s": "DOWN", "jump": "B", "run": "Y", "crouch": "R"}
+KEYS = {"a": "LEFT", "d": "RIGHT", "w": "UP", "s": "DOWN", "jump": "B", "attack": "A", "run": "Y", "crouch": "R"}
 # Found by comparing the wanted heading with the pad over a whole route: 60 of 60 samples agree.
 CAMERA = 0x0209A7CC
 COURSE = 0x02285238  # course being played

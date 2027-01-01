@@ -29,6 +29,22 @@ pub(super) const YOSHI_DOUBLE_JUMP: f32 = 26.0;
 pub(super) const YOSHI_DISMOUNT_UP: f32 = 26.0 * 0.6;
 pub(super) const YOSHI_DISMOUNT_LATERAL: f32 = 3.5 * 0.6;
 
+/// Jumping off puts him 0.514 m higher, and the hop begins with the next frame, half a control
+/// later than here: what the flight of the first control takes away from that rise, and the speed
+/// of the frame it is ahead.
+pub(super) const YOSHI_DISMOUNT_RISE: f32 = 0.235;
+pub(super) const YOSHI_DISMOUNT_EARLY: f32 = 1.08;
+/// 0.9 units a frame whatever the button does, as a share of the 28 m/s^2 of a level.
+pub(super) const YOSHI_DISMOUNT_GRAVITY: f32 = 32.4 / 28.0;
+/// The share of the run that a jump keeps: 12.5 units of Yoshi's 18 (`Mario::tryJump`).
+pub(super) const YOSHI_JUMP_SHARE: f32 = 12.5 / 18.0;
+/// A spin in the air rises with `mSpinJumpHeight` units a frame, `mSpinJumpGravity` less each frame.
+const SPIN_LIFT: f32 = 4.0;
+const SPIN_GRAVITY: f32 = 0.01;
+const SPIN_FRAMES: u8 = 19;
+/// The button counts as let go on the third frame.
+const RELEASE_FRAMES: u8 = 3;
+
 /// `0x8041bae0`: 60 Hz frames of Yoshi flutter.
 const FLUTTER_FRAMES: u8 = 60;
 /// `0x803b12b0`: per-frame speed damping multiplier (`0.95 * rate`).
@@ -106,9 +122,15 @@ struct Flutter {
 pub(super) struct Flight {
     frame: u16,
     speed: f32,
+    /// The speed of the frame before.
+    before: f32,
     flutter: Option<Flutter>,
     flutter_used: bool,
     held_frames: u8,
+    /// 60 Hz frames since the button was let go (`source_laws`).
+    free_frames: u8,
+    /// Frames that the spin still lifts him.
+    spin: u8,
     released_ascent: bool,
     /// Closed-form `SB4E01` mode (`YoshiConfig::source_laws`).
     source_laws: bool,
@@ -145,16 +167,33 @@ impl Flight {
         }
     }
 
+    /// How fast he rose in the frame before, in m/s.
+    pub(super) fn rose(&self) -> f32 {
+        self.before * 0.6
+    }
+
+    /// A spin in the air (`source_laws`) ends a flutter and lifts him for a while.
+    pub(super) fn spins(&mut self) {
+        self.spin = SPIN_FRAMES;
+        self.source_timer = 0;
+    }
+
     pub(super) fn landed(self, grounded: bool) -> bool {
         grounded && (self.frame > 2 || self.from_fall) && self.speed <= 0.0
     }
 
     pub(super) fn advance(&mut self, held: bool) -> f32 {
         self.frame = self.frame.saturating_add(1);
+        self.before = self.speed;
         self.held_frames = if held {
             self.held_frames.saturating_add(1)
         } else {
             0
+        };
+        self.free_frames = if held {
+            0
+        } else {
+            self.free_frames.saturating_add(1)
         };
         if self.source_laws {
             return self.advance_source(held);
@@ -201,11 +240,25 @@ impl Flight {
             return self.speed * 0.6;
         }
         if self.frame > 2 || self.from_fall {
-            self.released_ascent |= self.speed > 0.0 && !held;
+            if self.spin > 0 {
+                self.speed =
+                    SPIN_LIFT - SPIN_GRAVITY * f32::from(SPIN_FRAMES.saturating_sub(self.spin));
+                self.spin -= 1;
+                // What follows is the fall of a jump whose button is free.
+                self.released_ascent = true;
+                return self.speed * 0.6;
+            }
+            self.released_ascent |= self.speed > 0.0 && self.free_frames >= RELEASE_FRAMES;
             if self.speed < 0.0 && self.held_frames >= 3 && !self.flutter_used {
                 self.source_timer = FLUTTER_FRAMES;
                 self.flutter_used = true;
             }
+            let gravity = if self.speed > 0.0 && self.released_ascent {
+                1.8
+            } else {
+                0.9
+            };
+            self.speed = (self.speed - gravity).max(-50.0);
             if self.source_timer > 0 && held {
                 let rate = self.source_timer as f32 / FLUTTER_FRAMES as f32;
                 self.speed *= FLUTTER_DECAY * rate;
@@ -213,24 +266,10 @@ impl Flight {
                     self.speed +=
                         ((FLUTTER_THRESHOLD - rate) / FLUTTER_THRESHOLD) * FLUTTER_LIFT_MAX;
                 }
-                let out = self.speed;
-                let gravity = if self.speed > 0.0 && self.released_ascent {
-                    1.8
-                } else {
-                    0.9
-                };
-                self.speed = (self.speed - gravity).max(-50.0);
                 self.source_timer -= 1;
-                return out * 0.6;
+            } else {
+                self.source_timer = 0;
             }
-            self.source_timer = 0;
-            let gravity =
-                if (self.frame > 3 || self.from_fall) && self.speed > 0.0 && self.released_ascent {
-                    1.8
-                } else {
-                    0.9
-                };
-            self.speed = (self.speed - gravity).max(-50.0);
         }
         self.speed * 0.6
     }
@@ -268,7 +307,7 @@ mod tests {
 
     #[test]
     fn source_flutter_matches_dolphin_held_table_to_sub_millimetre() {
-        let sim = run_flutter_equation(-1.4, false);
+        let sim = run_flutter_equation(-0.5, false);
         let max_err = sim
             .iter()
             .zip(FLUTTER_HELD.iter())
@@ -282,7 +321,7 @@ mod tests {
 
     #[test]
     fn source_flutter_matches_dolphin_repress_table_to_sub_millimetre() {
-        let sim = run_flutter_equation(-5.9, true);
+        let sim = run_flutter_equation(-5.0, true);
         let max_err = sim
             .iter()
             .zip(FLUTTER_REPRESS.iter())

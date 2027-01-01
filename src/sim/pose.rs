@@ -16,6 +16,9 @@ pub struct Clip {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Rig {
     wait: Clip,
+    /// Galaxy's slowest walk.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    soft_walk: Option<Clip>,
     walk: Clip,
     run: Clip,
     jump: Clip,
@@ -71,6 +74,7 @@ impl Visuals {
                         .into_iter()
                         .chain(
                             [
+                                rig.soft_walk.as_ref(),
                                 rig.double_jump.as_ref(),
                                 rig.triple_jump.as_ref(),
                                 rig.backflip.as_ref(),
@@ -90,6 +94,73 @@ impl Visuals {
                                     .all(|p| p.is_finite() && p.length_squared() < 100.0)
                         })
                 })
+    }
+}
+
+/// The legs of the four games on level ground.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Gait {
+    /// Shares of the soft walk, the walk and the run in the pose.
+    pub weights: [f32; 3],
+    /// Cycles of two steps a second.
+    pub cadence: f32,
+}
+
+impl Gait {
+    /// `speed` in m/s.
+    pub(super) fn of(profile: &str, speed: f32) -> Self {
+        let either = |runs: bool, cadence: f32| Self {
+            weights: [0.0, f32::from(u8::from(!runs)), f32::from(u8::from(runs))],
+            cadence,
+        };
+        match profile {
+            // `anim_and_audio_for_walk`: a quarter of the speed in frames a tick, of 72 frames in the run and 77 in
+            // the walk. It changes to the run over 22 units and back under 18.
+            "mario64" => {
+                let runs = speed > 6.0;
+                either(runs, speed.max(1.2) / if runs { 2.88 } else { 3.08 })
+            }
+            // Counted in the running game: 2.25 frames of 30 a control while he walks with 18 units, 2.5 in the run at
+            // any speed.
+            "mario64_ds" => {
+                let runs = speed > 5.5;
+                either(runs, if runs { 2.5 } else { speed / 2.4 })
+            }
+            // `TMario::doRunningAnimation`, which mixes the walk into the run by the rate (mMotBlendWalkSp, RunSp).
+            "sunshine" => {
+                let cadence = 1.0 + 0.055 * speed / 0.3;
+                let run = (cadence - 1.5).clamp(0.0, 1.0);
+                Self {
+                    weights: [0.0, 1.0 - run, run],
+                    cadence,
+                }
+            }
+            // `Mario::decideWalkAnimation`: a cycle is two steps of 1.2, 1.5 and 1.3 m.
+            _ => {
+                const SHARES: [f32; 7] = [0.15, 0.25, 0.4, 0.5, 0.6, 0.8, 1.0];
+                const WALKS: [f32; 7] = [1.0, 0.75, 0.25, 0.0, 0.0, 0.0, 0.0];
+                const RUNS: [f32; 7] = [0.0, 0.0, 0.0, 0.0, 0.25, 0.75, 1.0];
+                let share = (speed / 7.8).clamp(SHARES[0], 1.0);
+                let i = (1..6).find(|&i| share <= SHARES[i]).unwrap_or(6);
+                let t = (share - SHARES[i - 1]) / (SHARES[i] - SHARES[i - 1]);
+                let mix = |table: [f32; 7]| table[i - 1] + (table[i] - table[i - 1]) * t;
+                let (soft, run) = (mix(WALKS), mix(RUNS));
+                let weights = [soft, 1.0 - soft - run, run];
+                let step = 1.2 * weights[0] + 1.5 * weights[1] + 1.3 * weights[2];
+                Self {
+                    weights,
+                    cadence: speed / (2.0 * step),
+                }
+            }
+        }
+    }
+}
+
+impl Clip {
+    fn at(&self, phase: f32) -> Pose {
+        let frame = phase * (self.frames.len() - 1) as f32;
+        let i = (frame as usize).min(self.frames.len() - 2);
+        std::array::from_fn(|j| self.frames[i][j].lerp(self.frames[i + 1][j], frame - i as f32))
     }
 }
 
@@ -128,22 +199,21 @@ impl State {
                 &rig.wait,
                 (self.time * 60.0 / rig.wait.ticks as f32).fract(),
             )
-        } else if speed < 4.0 {
-            (
-                &rig.walk,
-                ((self.walk_phase / 3.5) * 60.0 / rig.walk.ticks as f32).fract(),
-            )
         } else {
-            (
-                &rig.run,
-                ((self.walk_phase / 8.5) * 60.0 / rig.run.ticks as f32).fract(),
-            )
+            let weights = Gait::of(&c.level.physics_profile, speed).weights;
+            let soft = rig.soft_walk.as_ref().unwrap_or(&rig.walk);
+            let mut pose = [Vec3::ZERO; 15];
+            for (clip, weight) in [soft, &rig.walk, &rig.run].into_iter().zip(weights) {
+                if weight > 0.0 {
+                    let part = clip.at(self.walk_phase.fract());
+                    for (joint, place) in pose.iter_mut().zip(part) {
+                        *joint += place * weight;
+                    }
+                }
+            }
+            return Some(pose);
         };
-        let frame = phase * (clip.frames.len() - 1) as f32;
-        let i = (frame as usize).min(clip.frames.len() - 2);
-        Some(std::array::from_fn(|j| {
-            clip.frames[i][j].lerp(clip.frames[i + 1][j], frame - i as f32)
-        }))
+        Some(clip.at(phase))
     }
 }
 
@@ -160,6 +230,26 @@ mod tests {
             })
             .collect();
         Clip { frames, ticks }
+    }
+
+    #[test]
+    fn legs_step_as_far_as_in_the_games() {
+        let stride = |profile: &str, speed: f32| speed / Gait::of(profile, speed).cadence;
+        assert!((stride("galaxy", 7.8) - 2.6).abs() < 1e-4);
+        assert!((stride("galaxy", 3.9) - 3.0).abs() < 1e-4);
+        assert!((stride("galaxy", 1.0) - 2.4).abs() < 1e-4);
+        assert!((stride("mario64", 9.6) - 2.88).abs() < 1e-4);
+        assert!((stride("mario64", 4.0) - 3.08).abs() < 1e-4);
+        assert!((stride("mario64_ds", 5.4) - 2.4).abs() < 1e-4);
+        assert!((Gait::of("mario64_ds", 9.0).cadence - 2.5).abs() < 1e-4);
+        assert!((Gait::of("sunshine", 9.6).cadence - 2.76).abs() < 1e-4);
+        for profile in ["galaxy", "mario64", "mario64_ds", "sunshine"] {
+            for tenth in 2..150 {
+                let gait = Gait::of(profile, tenth as f32 / 10.0);
+                assert!((gait.weights.iter().sum::<f32>() - 1.0).abs() < 1e-5);
+                assert!(gait.weights.iter().all(|w| (0.0..=1.0).contains(w)));
+            }
+        }
     }
 
     #[test]
@@ -181,6 +271,7 @@ mod tests {
         let mut level: Level = serde_json::from_value(json).unwrap();
         let rig = Rig {
             wait: linear_clip(180, 25),
+            soft_walk: None,
             walk: linear_clip(60, 25),
             run: linear_clip(60, 25),
             jump: linear_clip(24, 25), // Authentic Galaxy 24-tick jump clip

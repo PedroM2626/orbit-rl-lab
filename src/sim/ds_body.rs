@@ -167,6 +167,9 @@ pub(super) struct Parked {
     wall_timer: f32,
 }
 
+/// How high above his feet Yoshi puts out his tongue, in the game's units.
+const TONGUE_HEIGHT: f32 = 80.0;
+
 /// A line's nearest hit.
 #[derive(Clone, Copy)]
 struct Hit {
@@ -635,10 +638,11 @@ impl State {
 
     /// Where a pole holds his feet; Wario hangs on in front of it.
     fn ds_on_pole(c: &CompiledLevel, k: usize, mario: &ds_motion::Mario) -> Vec3 {
-        let off = if mario.character == crate::avatar::Character::Wario {
-            ds_motion::fixed_heading(mario.face) * (-16.0 * UNIT)
-        } else {
-            Vec3::ZERO
+        let off = match mario.grip {
+            Some(face) if mario.character == crate::avatar::Character::Wario => {
+                ds_motion::fixed_heading(face) * (-16.0 * UNIT)
+            }
+            _ => Vec3::ZERO,
         };
         c.level.poles[k].position + off + Vec3::Y * (mario.height as f32 * FX)
     }
@@ -682,6 +686,74 @@ impl State {
         let to = from + ds_motion::fixed_heading(face) * (reach * UNIT);
         self.ds_line(c, from, to, false)
             .is_some_and(|hit| hit.touch.normal.y.abs() < 1.0 / 4096.0)
+    }
+
+    /// Whether an attack meets a wall ahead: for a punch or kick anything `reach` long at 60 units (`BgChEvt`) with an
+    /// upright wall at 50 (`UpdatePunchKickAttack`), for Yoshi's tongue anything in its way.
+    pub(super) fn ds_strikes(
+        &self,
+        c: &CompiledLevel,
+        feet: Vec3,
+        face: i32,
+        reach: f32,
+        tongue: bool,
+    ) -> bool {
+        let height = if tongue { TONGUE_HEIGHT } else { 60.0 };
+        let from = feet + Vec3::Y * (height * UNIT);
+        let to = from + ds_motion::fixed_heading(face) * (reach * UNIT);
+        self.ds_line(c, from, to, false).is_some()
+            && (tongue || self.ds_faces_wall(c, feet, face, 100.0, 50.0))
+    }
+
+    /// The water, the caps and the pole that change what he can do.
+    pub(super) fn ds_around(
+        &self,
+        c: &CompiledLevel,
+        feet: Vec3,
+        mario: &ds_motion::Mario,
+    ) -> ds_motion::Around {
+        use crate::avatar::PowerUp;
+        let up = |units: f32| feet + Vec3::Y * (units * UNIT);
+        ds_motion::Around {
+            water: self.ds_water(c, feet).map(|surface| {
+                ((surface - feet.y) / UNIT * 4096.0)
+                    .clamp(-2e9, 2e9)
+                    .round() as i32
+            }),
+            roof: mario.action == ds_motion::Action::Swim
+                && self.ds_line(c, up(80.0), up(150.0), false).is_some(),
+            metal: self.avatar.metal(),
+            wings: self.avatar.wing_seconds != 0.0 || self.avatar.power == PowerUp::Wing,
+            balloon: self.avatar.power == PowerUp::Balloon,
+            handstand: self.pole.is_some_and(|k| c.level.poles[k].handstand),
+        }
+    }
+
+    /// The water he is in, or the one under him (`mWaterSurfaceY`).
+    fn ds_water(&self, c: &CompiledLevel, feet: Vec3) -> Option<f32> {
+        if c.water.is_empty() {
+            return None;
+        }
+        c.water_surface_with(feet, &self.signals)
+            .or_else(|| c.water_surface_with(feet - Vec3::Y * (160.0 * UNIT), &self.signals))
+    }
+
+    /// `ClampSwimHeight`: a swimmer stays under the surface, and under what hangs low over it.
+    fn ds_swims(&self, c: &CompiledLevel, mut feet: Vec3, holds: bool) -> Vec3 {
+        let Some(surface) = self.ds_water(c, feet) else {
+            return feet;
+        };
+        if !holds {
+            feet.y = feet.y.min(surface - 80.0 * UNIT);
+        }
+        let up = |units: f32| feet + Vec3::Y * (units * UNIT);
+        if let Some(hit) = self.ds_line(c, up(80.0), up(150.0), false) {
+            let most = hit.at.y - 130.0 * UNIT;
+            if feet.y >= most {
+                feet.y = (feet.y - 4.0 * UNIT).max(most);
+            }
+        }
+        feet
     }
 
     /// What `St_LedgeHang_Main` looks at around the ledge.
@@ -947,17 +1019,18 @@ impl State {
             + level
             + self.ds_pole_push(c, self.ds_feet())
             + Vec3::Y * (mario.rise as f32 * FX);
-        let pole = self
-            .pole
-            .filter(|_| mario.action == ds_motion::Action::Climb);
+        let pole = self.pole.filter(|_| mario.action.on_a_pole());
         if let Some(k) = pole {
             feet = Self::ds_on_pole(c, k, mario);
+        }
+        if mario.action == ds_motion::Action::Swim {
+            feet = self.ds_swims(c, feet, body.holds);
         }
         // `func_ov002_020c2db8`.
         self.ds_find_ground(c, body, feet);
         let snapped = self.ds_snap(c, body, mario, from, &mut feet);
         // `func_ov002_020c25a8`.
-        let in_air = mario.is_airborne() && mario.action.in_air_state();
+        let in_air = mario.is_airborne() && mario.in_air_state();
         let steep = body.on_ground && !in_air && body.flattest.y < 0xF20 as f32 / 4096.0;
         if body.on_ground {
             if let Some((support, at, turned)) = ride {
@@ -991,7 +1064,7 @@ impl State {
         body.wall = found.wall;
         body.ceiling = found.under.is_some();
         body.holds = body.on_ground;
-        if body.wall.is_some() && steep {
+        if body.wall.is_some() && steep && !mario.action.submerged() {
             // `func_020371fc`: a wall may not lift him off a steep floor.
             if let Some(hit) = self.ds_ground(c, feet + Vec3::Y * SPHERE) {
                 let gap = feet.y - hit.at.y;
@@ -1006,7 +1079,7 @@ impl State {
         if let Some(floor) = body.floor.filter(|_| body.holds) {
             Self::ds_note_floor(body, &floor);
             body.ground = Some(feet.y);
-            if floor.props.ds_class != 1 && floor.normal.y != 0.0 {
+            if floor.props.ds_class != 1 && floor.normal.y != 0.0 && !mario.action.submerged() {
                 let follow = level.dot(Vec3::new(floor.normal.x, 0.0, floor.normal.z)) / FX;
                 let fall = -(follow / floor.normal.y + 0x8000 as f32);
                 if fall < 0.0 {
@@ -1031,7 +1104,7 @@ impl State {
             body.holds = true;
             airborne = false;
         }
-        if let Some(wall) = body.wall {
+        if let Some(wall) = body.wall.filter(|_| !mario.action.submerged()) {
             feet -= Vec3::new(wall.normal.x, 0.0, wall.normal.z) * (2.0 * UNIT);
         }
         let fx = |part: f32| (part * 4096.0).round() as i32;
@@ -1085,7 +1158,7 @@ impl State {
                 self.pole = Some(k);
             }
         }
-        if mario.action != ds_motion::Action::Climb {
+        if !mario.action.on_a_pole() {
             self.pole = None;
         }
         mario.floor_moved(body.floor_under(feet));

@@ -170,7 +170,7 @@ impl Mario {
 
     /// `doRunning`.
     fn run(&mut self) {
-        let wanted = self.mag.min(MAX_SPEED);
+        let (wanted, _) = self.yoshi_runs(self.mag.min(MAX_SPEED), 0);
         if self.forward_vel <= 0.0 {
             self.forward_vel += 1.1;
         } else if self.forward_vel <= wanted {
@@ -181,6 +181,7 @@ impl Mario {
         self.forward_vel = self.forward_vel.max(0.0);
         let [least, most] = self.run_turn_speeds(RUNNING_TURN);
         let turn = (0.03125 * (self.forward_vel * (most - least)) + least) as i32;
+        let (_, turn) = self.yoshi_runs(0.0, turn);
         if self.wades() {
             let depth = (self.water_y - self.pos.y) / SWIM_DEPTH;
             self.forward_vel *= 1.0 - depth * (1.0 - IN_WATER_BRAKE);
@@ -236,7 +237,7 @@ impl Mario {
             }
             return self.change(WALK_END, 0);
         }
-        if self.turns_back() && self.forward_vel >= TURN_NEED_SPEED {
+        if !self.rides() && self.turns_back() && self.forward_vel >= TURN_NEED_SPEED {
             return self.change(TURN, 0);
         }
         if self.may_squat() {
@@ -256,6 +257,7 @@ impl Mario {
                 self.animate(ANIM_LAND, 1.0);
             }
             Walk::Ground => self.animate_run(),
+            Walk::Blocked if self.rides() => self.set_velocity(0.0),
             Walk::Blocked => {
                 if self.forward_vel > CLASH_SPEED {
                     return self.change(JUMP_SHORT_BACK_DOWN, 0);
@@ -435,6 +437,7 @@ impl Mario {
                 self.change(fell, 0);
             }
             Walk::Ground => self.animate(anim, 1.0),
+            Walk::Blocked if self.rides() => self.set_velocity(0.0),
             Walk::Blocked if self.slips() => {
                 if let Some(wall) = self.wall {
                     let yaw = yaw_of(wall.normal);
@@ -474,7 +477,7 @@ impl Mario {
     }
 
     /// `slipBackCommon`.
-    fn slip_back(&mut self, world: &impl World) -> bool {
+    pub(super) fn slip_back(&mut self, world: &impl World) -> bool {
         if self.timer > 20 {
             if !self.input(IN_SLIP) && self.input(IN_A) && !self.force_slips() {
                 return self.change(CATCH_STOP, 0);
@@ -614,6 +617,9 @@ impl Mario {
             SLIP_BACK => self.slip_back(world),
             CATCH => self.catching(world),
             SQUAT_SLIP => self.squat_slip(world),
+            OIL_RUN => self.oil_run(world),
+            OIL_SLIP => self.oil_slip(world),
+            OIL_SLOPE => self.oil_slope(world),
             BACK_DOWN => self.down(world, ANIM_BDWN, 86.0),
             FORE_DOWN => self.down(world, ANIM_SDWNF, 42.0),
             SHORT_BACK_DOWN => self.down(world, ANIM_SDOWN, 88.0),

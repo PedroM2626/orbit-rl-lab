@@ -1002,10 +1002,15 @@ def add_game_body(level, rom, files, scale):
 
     Every mesh gets the prism depth of its file, and a moving one whose file the actor loads scaled the scale in
     4,096ths; a clock hand gets the yaw it was placed at, from which the game first turns it to zero. The controls
-    become the directional pad with the run button, and the clock runs as measured.
+    become the directional pad with the run button, the fifth action the attack button, and the clock runs as measured.
     """
-    level.setdefault("player_physics", {}).update(ds_motion=True, ds_body=True, ds_pad=True)
+    level.setdefault("player_physics", {}).update(ds_motion=True, ds_body=True, ds_pad=True,
+                                                       ds_attack=True)
     level["ds_measured_clock"] = True
+    for pole in level.get("poles", []):
+        # Only the game's own Mario climbs as the game does, so the other levels stay as they were.
+        pole["handstand"] = pole["source"]["handstand"]
+        pole["source"]["notice"] = "Source daBar_c cylinder dimensions; the game's own climbing and handstand."
     depths = {}
     for mesh in level["meshes"]:
         source = mesh.get("source", {})

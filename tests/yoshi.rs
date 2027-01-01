@@ -320,7 +320,7 @@ fn source_laws_applies_yoshi_walk_speed_and_dash_pepper_1_8x() {
 }
 
 #[test]
-fn source_laws_midair_dismount_launches_mario_up_15_6_and_forward_2_1() {
+fn source_laws_midair_dismount_launches_mario_up_15_6_and_back_2_1() {
     let mut level = serde_json::to_value(course().level).unwrap();
     level["yoshi"]["source_laws"] = json!(true);
     let c = CompiledLevel::new(serde_json::from_value(level).unwrap(), "").unwrap();
@@ -331,12 +331,12 @@ fn source_laws_midair_dismount_launches_mario_up_15_6_and_forward_2_1() {
     s.velocity = Vec3::ZERO;
     s.facing = Vec3::X;
     s.grounded = false;
-    // Crouch + jump midair -> dismount boost (26 u/f = 15.6 m/s up, 3.5 u/f = 2.1 m/s lateral).
+    // Crouch + jump midair: 26 units a frame up, 3.5 backwards off the saddle.
     s.step(&c, &[0., 0., 1., 1., 0.]);
     assert!(!s.riding_yoshi);
     assert!(
-        s.velocity.y > 14.0 && s.velocity.x > 1.8,
-        "expected midair dismount boost (~15.6 up, ~2.1 fwd), got {}",
+        s.velocity.y > 14.0 && s.velocity.x < -1.8,
+        "expected midair dismount boost (~15.6 up, ~2.1 back), got {}",
         s.velocity
     );
 }

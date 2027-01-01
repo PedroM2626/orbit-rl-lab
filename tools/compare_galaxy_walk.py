@@ -101,7 +101,7 @@ def with_luigi(level):
     level = with_moves(level)
     level["character"] = "luigi"
     second = level["id"].startswith("twisty")
-    level["player_physics"]["galaxy_luigi"] = dict(inertia_brake=.98, inertia_slip=.95) if second else {}
+    level["player_physics"]["galaxy_luigi"] = dict(inertia_slip=.95) if second else {}
     return level
 
 

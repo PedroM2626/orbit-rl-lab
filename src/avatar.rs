@@ -220,7 +220,7 @@ impl AvatarState {
 /// The constants in which Luigi differs from Mario in Super Mario Galaxy 1 and 2: his own
 /// `MarioConstTable`, read from the running games (`tools/check_galaxy_constants.py`). Speeds are
 /// in units per 60 Hz frame (0.6 m/s) and gravities in units per frame squared. The defaults are
-/// those of Galaxy 1; Galaxy 2 differs in `inertia_brake` (0.98) and `inertia_slip` (0.95).
+/// those of Galaxy 1; Galaxy 2 differs in `inertia_slip` (0.95).
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GalaxyLuigi {
@@ -269,6 +269,48 @@ impl Default for GalaxyLuigi {
     }
 }
 impl GalaxyLuigi {
+    /// What Mario becomes on Yoshi in Galaxy 2: the third table of the game (`0x8072ac18`). The
+    /// entries that it shares with Mario's are his.
+    pub(crate) fn yoshi(mario: &PlayerPhysics) -> Option<PlayerPhysics> {
+        let ground = mario.ground_response?;
+        let walk = ground.galaxy_walk?;
+        let turn = walk.turn?;
+        let brake = walk.brake?;
+        let jump = mario.galaxy_jump?;
+        let table = Self {
+            walk_speed: 18.0,
+            inertia_stop: walk.inertia_stop,
+            inertia_max: walk.inertia_max,
+            inertia_release: walk.inertia_release,
+            inertia_squat: 0.9,
+            inertia_brake: 0.5,
+            inertia_slip: 0.95,
+            ready_frames: turn.ready_frames,
+            slow_start_frames: walk.slow_start_frames,
+            brake_run: brake.run,
+            brake_frames: [brake.armed_frames, brake.frames],
+            third_jump: jump.speeds[2] / 0.6,
+            jump_gravity: 1.8,
+            long_jump_gravity: 0.95,
+            wall_jump_gravity: 2.2,
+            spin_speed: 4.0,
+            spin_gravity: 0.01,
+        };
+        let mut physics = *mario;
+        table.apply(&mut physics);
+        if let Some(walk) = physics
+            .ground_response
+            .as_mut()
+            .and_then(|ground| ground.galaxy_walk.as_mut())
+        {
+            walk.inertia_start = 0.97;
+            if let Some(turn) = &mut walk.turn {
+                turn.stop_frames = 10;
+                (turn.spin_gain, turn.spin_loss) = (0.97, 0.97);
+            }
+        }
+        Some(physics)
+    }
     pub(crate) fn validate(&self) -> bool {
         let share = |x: f32| (0.0..=1.0).contains(&x);
         [

@@ -36,6 +36,7 @@ impl Mario {
         }
         let deep = self.pos.y < self.water_y && self.water_y > self.pos.y + 110.0;
         if (was || self.in_water) && deep && self.goes_in() {
+            self.loses_yoshi();
             // `mStartVMult`, `mStartVYMult`.
             self.forward_vel *= 0.3;
             self.vel.y *= 2.0;

@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from galaxy_formats import bcsv_hash
 from galaxy_rail import RailPart, clipping_center, prominence_rail_frames
 from import_galaxy import (
-    GalaxyImporter, ImportFailure, active_layer, angular_speed, apply, compose,
+    GalaxyImporter, ImportFailure, active_layer, angular_speed, apply, apply_source_riders, compose,
     euler_xyz, flatten_rail, project_rail, rotation,
     main, write_atomic, rail_endpoint_directions,
 )
@@ -730,6 +730,13 @@ class OptionalLocalDiscTests(unittest.TestCase):
         self.assertLess(max(moved), 0.42)
 
     @unittest.skipUnless((LOCAL / "smg2/ObjectData").is_dir(), "user-provided Galaxy 2 extraction is optional")
+    def test_source_riders_turns_on_the_rules_the_level_has(self):
+        level = {"yoshi": {"flutter_seconds": 0.8}}
+        self.assertEqual(apply_source_riders(level), ["yoshi"])
+        self.assertEqual(level, {"yoshi": {"flutter_seconds": 0.8, "source_laws": True}})
+        with self.assertRaises(ImportFailure):
+            apply_source_riders({})
+
     def test_source_cloud_footprint_uses_local_kcl_extent(self):
         root = LOCAL / "smg2"
         default = GalaxyImporter(root, "SecretAthleticGalaxy").build()

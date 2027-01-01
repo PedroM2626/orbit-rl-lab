@@ -19,7 +19,13 @@ const PLANE_STEP: f32 = 0.1;
 /// The cosine of the most a seam's edge may tilt a contact: five degrees.
 const SEAM_TILT_COS: f32 = 0.996_194_7;
 
-fn cylinder_hit(origin: Vec3, delta: Vec3, base: Vec3, radius: f32, height: f32) -> Option<f32> {
+pub(super) fn cylinder_hit(
+    origin: Vec3,
+    delta: Vec3,
+    base: Vec3,
+    radius: f32,
+    height: f32,
+) -> Option<f32> {
     let offset = origin - base;
     let a = delta.x * delta.x + delta.z * delta.z;
     let b = offset.x * delta.x + offset.z * delta.z;

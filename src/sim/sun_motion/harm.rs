@@ -16,6 +16,9 @@ pub(in crate::sim) struct Harm {
 pub(in crate::sim) const STU_HARM: Harm = harm(1, 0, 30.0, 300);
 pub(in crate::sim) const ENEMY_HARM: Harm = harm(1, 1, 30.0, 300);
 
+/// `mDmgParamsGraffitoFire`.
+pub(super) const FIRE_HARM: Harm = harm(1, 0, 0.0, 50);
+
 const fn harm(damage: i32, fall: usize, speed: f32, invincible: i16) -> Harm {
     Harm {
         damage,
@@ -45,8 +48,12 @@ fn surface_harm(code: i16) -> Harm {
 impl Mario {
     /// `damageExec`: a blow from `from`, a way that leads away from him. Whether it hurt.
     pub(in crate::sim) fn struck(&mut self, from: Vec3, harm: Harm) -> bool {
-        if self.invincible > 0 || self.health == 0 {
+        if self.invincible > 0 || self.health == 0 || self.status == KNOCKED_OFF {
             return false;
+        }
+        if self.rides() {
+            self.get_off(true);
+            return true;
         }
         let jumping = self.does(FLAG_JUMPING);
         let faced = self.face;
@@ -89,8 +96,13 @@ impl Mario {
             return;
         }
         let harmful = |plane: &Plane| matches!(plane.kind, 0x000B | 0x800B);
-        let high = world.walls(self.pos + Vec3::Y * 60.0, RADIUS, 2);
-        let low = world.walls(self.pos + Vec3::Y * 30.0, 0.5 * RADIUS, 1);
+        let high = world.walls(self.pos + Vec3::Y * 60.0, self.thick, 2);
+        if self.is_crushed(world, &high) {
+            let ahead = Vec3::new(sins(self.face), 0.0, coss(self.face));
+            self.struck(ahead, harm(HP_MAX, 0, 16.0, 60));
+            return;
+        }
+        let low = world.walls(self.pos + Vec3::Y * 30.0, 0.5 * self.thick, 1);
         let walls = high.found[..high.count]
             .iter()
             .chain(&low.found[..low.count]);
@@ -105,6 +117,19 @@ impl Mario {
             let ahead = Vec3::new(sins(self.face), 0.0, coss(self.face));
             self.struck(ahead, surface_harm(plane.data));
         }
+    }
+
+    /// Between two walls that face each other, one of them a `MoveBlock`'s and one closer than ten units.
+    fn is_crushed(&self, world: &impl World, walls: &Walls) -> bool {
+        let [one, other] = [walls.found[0], walls.found[1]];
+        walls.count == 2
+            && one.normal.dot(other.normal) < -0.9
+            && [one, other]
+                .iter()
+                .any(|wall| wall.object.is_some_and(|by| world.is_block(by)))
+            && [one, other]
+                .iter()
+                .any(|wall| wall.normal.dot(self.pos) + wall.offset < 10.0)
     }
 
     /// `trampleExec`: he jumps off something he trod on.
@@ -123,7 +148,7 @@ impl Mario {
             self.frame = 0.0;
             self.change(TRAMPLE, 0);
             // The game sets the jump twice.
-            self.start_jump(TRAMPLE);
+            self.start_jump(TRAMPLE, 0);
         }
         self.cuts_jump = false;
     }

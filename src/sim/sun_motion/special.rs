@@ -52,7 +52,7 @@ impl Mario {
             BAR_HANG => self.catches_pole(world),
             BAR_CLIMB => self.climbs_pole(world),
             HANG_ROOF => self.catches_grate(world),
-            WAIT_ROOF => self.waits_under_grate(),
+            WAIT_ROOF => self.waits_under_grate(world),
             MOVE_ROOF => self.moves_under_grate(world),
             KICK_ROOF => {
                 self.animate(ANIM_LADDER_HANG_KICK, 1.0);
@@ -62,6 +62,21 @@ impl Mario {
                 }
                 self.input &= !IN_A;
                 self.change(WAIT_ROOF, 0)
+            }
+            // `kickRoofRollUp`, `kickRoofRollDown`: a hatch turns over with him.
+            KICK_ROOF_ROLL_UP => {
+                self.animate(ANIM_LADDER_ROLL_UP, 1.0);
+                if !self.animation_ends() {
+                    return false;
+                }
+                self.pos.y += TALL;
+                self.floor_y = self.pos.y;
+                self.input &= !IN_OFF_FLOOR;
+                self.change(WAIT, 0)
+            }
+            KICK_ROOF_ROLL_DOWN => {
+                self.animate(ANIM_LADDER_ROLL_DOWN, 1.0);
+                self.animation_ends() && self.change(WAIT_ROOF, 0)
             }
             HANGING => self.hangs(world),
             ASCEND => self.leaves_ledge(world, ANIM_HGUP, WAIT),
@@ -88,6 +103,17 @@ impl Mario {
             }
             FENCE_WAIT | FENCE_MOVE => self.moves_on_fence(world),
             FENCE_PUNCH => self.punches_fence(world),
+            WIRE_WAIT
+            | WIRE_S_WAIT
+            | WIRE_WAIT_TO_S_WAIT_L
+            | WIRE_WAIT_TO_S_WAIT_R
+            | WIRE_WAIT_TO_HANG
+            | WIRE_S_WAIT_TO_HANG
+            | WIRE_RETURN
+            | WIRE_HANGING
+            | WIRE_ROLLING
+            | WIRE_S_WAIT_TO_WAIT_R
+            | WIRE_S_WAIT_TO_WAIT_L => self.wire_main(world),
             _ => false,
         }
     }
@@ -97,7 +123,7 @@ impl Mario {
         if self.does(CLIMBING) {
             return;
         }
-        if matches!(self.status & 0x01FF, 0x80..=0x9F) || self.does(UNDER_ROOF) {
+        if !self.rides() && (matches!(self.status & 0x01FF, 0x80..=0x9F) || self.does(UNDER_ROOF)) {
             let apart = Vec3::new(pole.foot.x - self.pos.x, 0.0, pole.foot.z - self.pos.z);
             let mut far = apart.length();
             if far == 0.0 {
@@ -122,7 +148,7 @@ impl Mario {
     /// `keepDistance`: something round pushes him.
     pub(super) fn keep_distance(&mut self, world: &impl World, from: Vec3, radius: f32) {
         let mut apart = Vec3::new(self.pos.x - from.x, 0.0, self.pos.z - from.z);
-        let reach = radius + RADIUS;
+        let reach = radius + self.thick;
         if apart.length() == 0.0 {
             apart.x = 1.0;
         }
@@ -130,7 +156,7 @@ impl Mario {
             return;
         }
         let speed = self.vel.x.hypot(self.vel.z);
-        if self.forward_vel > CLASH_SPEED || speed > CLASH_SPEED {
+        if !self.rides() && (self.forward_vel > CLASH_SPEED || speed > CLASH_SPEED) {
             self.change(JUMP_SHORT_BACK_DOWN, 0);
             return;
         }
@@ -140,7 +166,7 @@ impl Mario {
             self.pos.y,
             from.z + reach * coss(yaw),
         );
-        self.wall_plane(world, &mut to, 60.0, RADIUS);
+        self.wall_plane(world, &mut to, 60.0, self.thick);
         if world.ground(to).1.legal {
             self.pos += (to - self.pos).clamp_length_max(50.0);
         }
@@ -279,12 +305,16 @@ impl Mario {
     }
 
     /// `roofCommonEvents`.
-    fn leaves_grate(&mut self) -> bool {
+    fn leaves_grate(&mut self, world: &impl World) -> bool {
         if self.input(IN_BACK) {
             self.input &= !IN_BACK;
             return self.change(LANDING, 0);
         }
-        self.input(IN_A) && self.change(KICK_ROOF, 0)
+        if !self.input(IN_A) {
+            return false;
+        }
+        let rolls = self.strikes_fence(world, self.roof.object);
+        self.change(if rolls { KICK_ROOF_ROLL_UP } else { KICK_ROOF }, 0)
     }
 
     /// `doRoofWaitingProcess`.
@@ -301,7 +331,7 @@ impl Mario {
         if self.input(IN_STICK) && self.timer > 120 {
             return self.change(WAIT_ROOF, 0);
         }
-        if self.leaves_grate() {
+        if self.leaves_grate(world) {
             return true;
         }
         self.animate(ANIM_LADDER_HANG_CATCH, 1.0);
@@ -312,8 +342,8 @@ impl Mario {
         false
     }
 
-    fn waits_under_grate(&mut self) -> bool {
-        if self.leaves_grate() {
+    fn waits_under_grate(&mut self, world: &impl World) -> bool {
+        if self.leaves_grate(world) {
             return true;
         }
         if self.input(IN_STICK) {
@@ -325,7 +355,7 @@ impl Mario {
     }
 
     fn moves_under_grate(&mut self, world: &impl World) -> bool {
-        if self.leaves_grate() {
+        if self.leaves_grate(world) {
             return true;
         }
         if self.input(IN_STICK) {
@@ -358,7 +388,7 @@ impl Mario {
     }
 
     /// `startHangLanding`: he lets the ledge go.
-    fn drops_from_ledge(&mut self, world: &impl World, status: u32) -> bool {
+    pub(super) fn drops_from_ledge(&mut self, world: &impl World, status: u32) -> bool {
         self.vel.y = 0.0;
         self.forward_vel = 0.0;
         self.pos -= self.ahead() * 60.0;
@@ -557,6 +587,17 @@ impl Mario {
         self.pos = front;
         self.animate(ANIM_FENCE_PUNCH, 1.0);
         self.reach = FENCE_PUNCH_REACH;
+        if self.passes(5.0) {
+            let panel = self.ride.map(|ride| ride.object);
+            if self.strikes_fence(world, panel) {
+                if let Some(ride) = &mut self.ride {
+                    // It takes along only who is on it.
+                    ride.place.x = ride.place.x.clamp(-120.0, 120.0);
+                    ride.place.y = ride.place.y.clamp(-190.0, 60.0);
+                    self.pos = world.out_of_object(ride.object, ride.place);
+                }
+            }
+        }
         self.animation_ends() && self.change(FENCE_WAIT, 0)
     }
 }

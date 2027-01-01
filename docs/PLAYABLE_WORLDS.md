@@ -234,8 +234,15 @@ establish parity for MSVC, other courses, or GPU. See the
   `sim::actor_ai::known`, eliminating all Rust compiler warnings (`0` warnings across
   `cargo test`, `cargo build --release`, and `.\tools\build.ps1 -Gpu`).
 - **Frame-accurate pose (`src/sim/pose.rs`) and chase-camera (`src/sim/sensors.rs`) calibration:**
-  - `tools/calibrate_motion.py` now extracts genuine Nintendo animation clips across all four game families into `local_assets/motion_profiles.json` with SHA-256 provenance: **9 J3D `.bck` clips per Galaxy 1/2 character** (`wait`, `walk`, `run`, `jump`, `double_jump`, `triple_jump`, `backflip`, `long_jump`, `spin`), **8 clips for Sunshine Mario**, and **9 SM64 N64 clips** extracted directly from `roms/baserom.us.z64` (`0x004EC000`, also mapped to `mario64_ds` in `python/mario_rl/game_visuals.py`).
-  - `State::sampled_pose` dispatches each aerial state (`air_spin_index`, `backflip_air`, `long_jump`, `jump_combo == 3`, `jump_combo == 2`, default `jump`) to its own calibrated clip synchronized frame by frame with `air_time * 60.0 / clip.ticks`, and couples `walk`/`run` to horizontal ground displacement (`walk_phase`) to eliminate foot-sliding.
+  - `tools/calibrate_motion.py` now extracts genuine Nintendo animation clips across all four game families into `local_assets/motion_profiles.json` with SHA-256 provenance: **10 J3D `.bck` clips per Galaxy 1/2 character** (`wait`, `soft_walk`, `walk`, `run`, `jump`, `double_jump`, `triple_jump`, `backflip`, `long_jump`, `spin`), **8 clips for Sunshine Mario**, and **9 SM64 N64 clips** extracted directly from `roms/baserom.us.z64` (`0x004EC000`, also mapped to `mario64_ds` in `python/mario_rl/game_visuals.py`).
+  - `State::sampled_pose` dispatches each aerial state (`air_spin_index`, `backflip_air`, `long_jump`, `jump_combo == 3`, `jump_combo == 2`, default `jump`) to its own calibrated clip synchronized frame by frame with `air_time * 60.0 / clip.ticks`, and steps the legs as each game does (see below).
+  - **The legs (1 January 2027).** Until then a cycle of two steps covered 8.5 m in a run, which was not measured in any game, so the legs moved
+    about three times too slowly. `Gait` now has the rule of each game: Galaxy blends three clips by the speed, with cycles of 2.4 m (soft walk),
+    3.0 m (walk) and 2.6 m (run) (`Mario::decideWalkAnimation`); Super Mario 64 has 2.88 m in the run and 3.08 m in the walk
+    (`anim_and_audio_for_walk`); Super Mario 64 DS, counted in the running game, 2.4 m in the walk and 2.5 cycles a second in the run at any speed;
+    Sunshine 1 + 0.055 times the speed in units, in cycles a second (`doRunningAnimation`). Luigi plays his own clips in Galaxy.
+    Not in yet: the legs that spin faster at a start and up a slope, braking, and the poses of turns, slides, wall jumps, swimming and Yoshi.
+    The clips in the air were not compared with the games frame by frame.
   - `State::chase_frame` fixed the systematic `-0.25 m` open-space distance bias
     (keeping the `0.25 m` pull-in margin only when one of the 3 rays hits an obstacle),
     reproducing with **0.000000 m distance error and 0.000000 rad pitch error** all 5

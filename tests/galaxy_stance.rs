@@ -160,14 +160,15 @@ fn a_run_turns_with_the_steps_of_the_game() {
     for _ in 0..40 {
         s.step(&c, &RUN);
     }
+    // A hair ahead of square to his front: from there on he turns on the spot.
+    const AHEAD: [f32; 5] = [0.02, 1., 0., 0., 0.];
     let before = s.velocity;
-    s.step(&c, &[0., 1., 0., 0., 0.]);
-    // 0.15 rad a frame by the root of its count in 15. The controller is read in the second frame.
-    let mut expected = 0.15 * (1.0f32 / 15.0).sqrt();
-    let turned = before.angle_between(s.velocity);
-    assert!((turned - expected).abs() < 0.004, "{turned} {expected}");
-    s.step(&c, &[0., 1., 0., 0., 0.]);
-    expected += 0.15 * ((2.0f32 / 15.0).sqrt() + (3.0f32 / 15.0).sqrt());
+    s.step(&c, &AHEAD);
+    // The controller is read in the second frame, and a straight run turns one frame later.
+    assert!(before.angle_between(s.velocity) < 0.004);
+    s.step(&c, &AHEAD);
+    // 0.15 rad a frame by the root of its count in 15.
+    let expected = 0.15 * ((1.0f32 / 15.0).sqrt() + (2.0f32 / 15.0).sqrt());
     let turned = before.angle_between(s.velocity);
     assert!((turned - expected).abs() < 0.004, "{turned} {expected}");
 }
@@ -257,8 +258,8 @@ fn pound(p: &mut Value) {
 #[test]
 fn a_pound_falls_past_the_limit_of_other_falls_and_holds_him_on_the_floor() {
     let c = arena(pound);
-    // Controls after the landing until the held stick moves him: 15 frames, or 45 after a spin.
-    for (spin, still) in [(None, 8), (Some(4), 23)] {
+    // Controls after the landing until the held stick moves him: 18 frames, or 48 after a spin.
+    for (spin, still) in [(None, 10), (Some(4), 25)] {
         let (mut s, fastest) = pounded(&c, spin);
         assert!((60.0..99.0).contains(&fastest), "{fastest}");
         let from = s.position;
@@ -281,7 +282,7 @@ fn the_jump_button_ends_the_landing_of_a_pound_from_the_sixth_frame() {
             s.step(&c, &REST);
         }
         s.step(&c, &[0., 0., 1., 0., 0.]);
-        assert_eq!(s.velocity.y > 5.0, wait >= 3, "{wait}: {}", s.velocity);
+        assert_eq!(s.velocity.y > 5.0, wait >= 4, "{wait}: {}", s.velocity);
     }
 }
 

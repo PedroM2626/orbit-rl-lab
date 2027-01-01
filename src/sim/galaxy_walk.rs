@@ -11,9 +11,6 @@ use galaxy_turn::{seen_pad, Grip, Turn};
 const FRAMES: usize = 2;
 const HISTORY: usize = 8;
 
-/// A spin below this walk speed begins from a stand.
-const FROM_REST: f32 = 0.05;
-
 #[derive(Clone, Copy, Debug, Default, serde::Serialize)]
 pub(super) struct Walk {
     /// Normalised speed `w` after the last frame and before it.
@@ -37,8 +34,10 @@ pub(super) struct Walk {
     /// Crouched, and creeping since that run was over (Mario + 0x8, bits 10 and 38).
     crouched: bool,
     creeps: bool,
-    /// He gets up from a ground pound, and took the first frame of the walk with that.
+    /// He gets up from a ground pound, and the next frame only chooses the step.
     gets_up: bool,
+    /// Frames left of standing up from a crouch, which keep the step he had.
+    rises: u16,
     /// Simulator time of the last control that used this rule; `None` before the first.
     at: Option<f32>,
     /// The spin on the ground ended, and the next frame does not move him.
@@ -47,9 +46,6 @@ pub(super) struct Walk {
     pub(super) laid: bool,
     /// He was shaken into a spin on the floor in this control.
     pub(super) shaken: bool,
-    /// The last frame spun, and that spin began from a stand.
-    spun: bool,
-    spun_from_rest: bool,
     /// Speed this rule gave the last control, in m/s.
     out: f32,
     /// The front under `turn`, with the velocity it gave the last frame and the step and the
@@ -117,6 +113,7 @@ impl Walk {
         self.last_index = 0;
     }
     fn sync(&mut self, walk: &GalaxyWalk, speed: f32, amplitude: f32) {
+        self.rises = 0;
         if self.held {
             // A landing. He read the stick all the way, so a run that stopped starts again
             // without the ramp; the ramp of a jump from a stand goes on where it was.
@@ -132,10 +129,6 @@ impl Walk {
             self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
             // Mario::stopWalk also takes the start spin away for two frames.
             self.plain = if stops { 2 } else { 0 };
-            if std::mem::take(&mut self.gets_up) {
-                self.w = walk.targets[self.index as usize] * (1.0 - walk.inertia_start);
-                self.before = self.w;
-            }
             return;
         }
         self.plain = 0;
@@ -173,12 +166,18 @@ impl Walk {
         self.sticks.rotate_right(1);
         self.sticks[0] = amplitude;
     }
-    /// He walks off after a ground pound, through which the game went on reading the stick.
-    pub(super) fn gets_up(&mut self, amplitude: f32) {
+    /// He walks off after a ground pound, through which the game went on reading the stick. The
+    /// ramp goes on where the jump left it. `late`: the pound ended in the second frame of the
+    /// control, and the walk has to choose its step first.
+    pub(super) fn gets_up(&mut self, amplitude: f32, late: bool, ramp: u16) {
         self.held = false;
         self.hold(amplitude, true);
-        (self.gets_up, self.at) = (true, None);
-        (self.w, self.slow) = (0.0, 0);
+        (self.gets_up, self.at) = (late, None);
+        (self.w, self.slow) = (0.0, ramp);
+    }
+    /// What is left of the start ramp.
+    pub(super) fn ramp(&self) -> u16 {
+        self.slow
     }
     /// A jump leaves him this share of the walk speed, also for when he lands.
     pub(super) fn loses(&mut self, share: f32) {
@@ -268,6 +267,11 @@ impl Walk {
         let moving = self.w * walk.top;
         self.sticks.rotate_right(1);
         self.sticks[0] = amplitude;
+        if std::mem::take(&mut self.gets_up) {
+            self.index = index_for(walk, self.seen(walk), 0);
+            self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
+            return moving;
+        }
         let squat = walk.inertia_crouch.filter(|_| crouch);
         // The frame of the press still has its target, and the one after it none.
         let was = std::mem::replace(&mut self.crouched, squat.is_some());
@@ -285,26 +289,19 @@ impl Walk {
             target *= ramp * ramp;
         }
         if let Some(turn) = spin {
-            if !self.spun {
-                self.spun_from_rest = self.w < FROM_REST;
-            }
-            target *= if self.spun_from_rest {
-                turn.spin_share_from_rest
-            } else {
-                turn.spin_share
-            };
+            target *= turn.spin_share;
         }
-        self.spun = spin.is_some();
         if grip != Grip::Runs {
             target = 0.0;
         }
         let w = self.w;
         let slip = walk.turn.map(|turn| turn.inertia_slip);
+        let plain = (1.0 - w) * walk.inertia_stop + w * walk.inertia_max;
         let inertia = if let Some(turn) = spin {
             if w >= target {
                 turn.spin_loss
             } else {
-                turn.spin_gain
+                (1.0 - self.blend) * plain + self.blend * turn.spin_gain
             }
         } else if w > 1.0 {
             walk.inertia_over_speed
@@ -321,22 +318,33 @@ impl Walk {
                 walk.inertia_release
             }
         } else {
-            let base = (1.0 - w) * walk.inertia_stop + w * walk.inertia_max;
             let blend = if self.plain > 0 { 0.0 } else { self.blend };
-            (1.0 - blend) * base + blend * walk.inertia_start
+            (1.0 - blend) * plain + blend * walk.inertia_start
         };
         self.plain = self.plain.saturating_sub(1);
         self.before = w;
         self.w = w * inertia + target * (1.0 - inertia);
-        self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
         if squat.is_some() {
             self.creep(amplitude);
             return moving;
         }
         self.creeps = false;
+        if was && w <= CREEP_START {
+            self.rises = walk.rise_frames;
+        }
+        if self.rises > 0 {
+            // The animation of standing up (Mario::decideSquatWalkAnimation).
+            self.rises -= 1;
+            self.blend = 0.0;
+            return moving;
+        }
         // decideWalkSpeed reads the stick a few frames late and picks the index after the update.
         let seen = self.seen(walk);
         self.index = index_for(walk, seen, self.index);
+        // A spin keeps the share that the run had: the run's animation is not chosen during it.
+        if spin.is_none() {
+            self.blend = blend_for(walk, walk.targets[self.index as usize], self.w);
+        }
         if let Some(brake) = walk.brake {
             self.brake(brake, seen > 0.0);
         }
@@ -505,9 +513,6 @@ impl State {
         }
         // The second frame of a control reads its shake.
         let shakes = !first && state.shaken;
-        if shakes && state.w >= FROM_REST {
-            state.spun_from_rest = false;
-        }
         let grip = state.turn.frame(
             turn,
             up,
@@ -529,6 +534,10 @@ impl State {
         let speed = state.frame_under(walk, amplitude, landed, grip, spins.then_some(turn), crouch);
         if std::mem::take(&mut state.turn.waits) {
             state.index = index;
+        }
+        if state.turn.spot {
+            // The turn's animation runs, not the run's.
+            state.blend = 0.0;
         }
         let mut went = front * speed;
         if let Some(normal) = push {
@@ -569,6 +578,7 @@ mod tests {
             lower: [0.02, 0.2, 0.4, 0.5, 0.65, 0.75, 0.98],
             stick_delay_frames: 3,
             inertia_crouch: None,
+            rise_frames: 14,
             brake: None,
             turn: None,
         }
@@ -576,21 +586,19 @@ mod tests {
 
     #[test]
     fn a_full_stick_from_rest_follows_the_game_frame_by_frame() {
-        // Mario + 0x278 in a Sweet Sweet frame trace: the stick held from frame 1 on.
+        // Mario + 0x278 at the end of every second frame: the stick held from frame 1 on.
         let game = [
-            0.0, 0.0, 0.0, 0.0, 0.0006, 0.0026, 0.0069, 0.0146, 0.0264, 0.0430, 0.0654, 0.0941,
-            0.1299, 0.1734, 0.2148, 0.2540, 0.2913, 0.3267, 0.3604, 0.3924, 0.4228, 0.4516, 0.4790,
-            0.5051, 0.5298, 0.5534, 0.5757, 0.5969, 0.6171, 0.6362, 0.6544, 0.6717, 0.6881, 0.7037,
-            0.7188, 0.7342, 0.7495, 0.7649, 0.7800, 0.7949, 0.8094, 0.8235, 0.8370, 0.8499, 0.8621,
-            0.8737,
+            0.0, 0.0, 0.002475, 0.014509, 0.042969, 0.094055, 0.173359, 0.253957, 0.326696,
+            0.392343, 0.45159, 0.50506, 0.553316, 0.596868, 0.636173, 0.671647,
         ];
         let walk = petari();
         let mut state = Walk::default();
         state.sync(&walk, 0.0, 0.0);
-        for (frame, expected) in game.iter().enumerate().skip(1) {
+        for frame in 1..2 * game.len() {
             state.frame(&walk, 1.0, 1000.0);
+            let expected = game[frame / 2];
             assert!(
-                (state.w - expected).abs() < 6e-5,
+                frame % 2 == 0 || (state.w - expected).abs() < 2e-6,
                 "frame {frame}: {} against {expected}",
                 state.w
             );

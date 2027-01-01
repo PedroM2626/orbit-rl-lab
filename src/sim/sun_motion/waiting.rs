@@ -68,11 +68,12 @@ impl Mario {
         if self.input(IN_SLIP) {
             return self.change(SLIP, 0);
         }
-        if !self.input(IN_B_HELD | IN_SHOULDERS) || !self.has_gun() {
+        if !self.input(IN_B_HELD | IN_SHOULDERS) || !(self.has_gun() || self.rides()) {
             return self.change(SQUAT_STANDUP, 0);
         }
         let [_, _, l, r, _] = self.held;
-        if self.input(IN_A) && r && self.sprays_with_spray() {
+        // On Yoshi the nozzle in use is his, so the crouch goes on.
+        if self.input(IN_A) && r && !self.rides() && self.sprays_with_spray() {
             return self.change(BACK_JUMP, 0);
         }
         if l {

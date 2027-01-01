@@ -136,6 +136,7 @@ def galaxy(base,game):
     clips={
         "run":"run.bck",
         "walk":"walk.bck",
+        "soft_walk":"walksoft.bck",
         "jump":"jump.bck",
         "wait":"wait.bck",
         "double_jump":"jump2.bck",
@@ -144,8 +145,11 @@ def galaxy(base,game):
         "long_jump":"jumpbroad.bck",
         "spin":"spin.bck",
     }
+    def own(name,source):
+        # Luigi has his own version of some of them.
+        return source if name=="mario" or "luigi"+source not in anim else "luigi"+source
     return {name:motion(archive(name.title())[name+".bdl"],
-                        {k:anim[src] for k,src in clips.items() if src in anim})
+                        {k:anim[own(name,src)] for k,src in clips.items() if src in anim})
             for name in ("mario","luigi")}
 
 

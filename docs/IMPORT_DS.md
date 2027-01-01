@@ -1004,7 +1004,6 @@ contacts listed below.
 Known differences:
 
 - on a pole the game turns him with the camera, and the simulator has none;
-- the headstand on top of a pole is not ported;
 - a pad let go counts as pulled away from what he faces, as with a camera behind him;
 - the Amps move all the time (the game moves them only in view), so they were left
   out of the comparison, and the Thwomp's random waits were copied from the game;
@@ -1013,6 +1012,37 @@ Known differences:
   Mario sliding while knocked down.
 
 The committed levels keep both options off: their routes were found without them.
+
+### Attacks, water, caps and the handstand (31 December 2026)
+
+`ds_attack` adds the punches, the kick, the sweep and slide kicks, the dive and Yoshi's tongue, on the fifth action;
+new imports switch it on. With `ds_body` he also swims, walks under water as metal Mario, flies with the wings,
+floats as the balloon and stands on his hands on top of a pole whose record allows it (`poles[].handstand`).
+The rules are ported from the decompiled player into [`ds_motion.rs`](../src/sim/ds_motion.rs) and
+[`special.rs`](../src/sim/ds_motion/special.rs).
+
+[`tools/record_sm64ds_special.py`](../tools/record_sm64ds_special.py) records them in the running game. The clock has
+neither water nor caps, so the tool writes the water height, the cap and the player's state into the game's memory,
+and the game's own code moves him from there, with random buttons. Against those recordings, with the simulator started
+from the game's state ([report](../benchmarks/ds_special_comparison_20261231.json)):
+
+| Move | Controls | Over 0.5 cm in one control | Over 10 cm | After 1 s, median | 90% |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Attacks, four characters | 34,022 | 80 | 23 | 0.1 mm | 0.3 to 1.3 mm |
+| Swimming, four characters | 1,818 | 37 | 29 | 0.1 mm | 1 mm |
+| Metal Mario under water | 900 | 37 | 26 | 0.1 mm | 93 cm |
+| Flying, started in the air | 750 | 4 | 0 | 0.2 mm | 2.4 cm |
+| Wings, started with the third jump | 750 | 5 | 3 | 0.04 mm | 2 cm |
+| Balloon | 900 | 13 | 3 | 0.03 mm | 1.1 mm |
+| Climbing and the handstand | 599 | 6 | 3 | not measured | not measured |
+
+These recordings were also used to correct the port. The large differences looked at were at the clock's moving
+parts squeezing or carrying him, and where the recording placed him inside something. In one corner metal Mario is pushed
+aside in the simulator and not in the game; its cause was not traced.
+
+Not compared with the game: falling into the water from above (the game finds the surface by its collision, which the
+clock does not have), losing and regaining health in water, picking up a cap and its time running out. Vanish Mario
+only passes through the walls tagged for him. Shells, cannons, the owl, the mega mushroom and throwing things are not ported.
 
 For training a network that has to finish in the emulator, import the level with everything the game has:
 
@@ -1030,8 +1060,8 @@ been trained on this level yet.
 
 A flat floor, two of its walls, two ramps and the digital pad, in an emulator
 rather than on a console; the other characters were changed into by writing the
-game's memory. Camera-relative control, slide courses, water, punches and dives were
-not measured.
+game's memory. Camera-relative control and slide courses were not measured; punches, dives
+and water came [later](#attacks-water-caps-and-the-handstand-31-december-2026).
 
 ## Unsupported records and behavior limits
 
@@ -1041,10 +1071,10 @@ not measured.
 | Bob-omb Buddy, sign, two invalid cap records | The [idle sign collider](#sign-post-collision-4-december-2026) is optional. Bob-omb Buddy and sign interactions remain unsupported. Two valid Wario-cap records are mapped. Invalid character indices follow actor initialization failure. |
 | Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
 | Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |
-| Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
+| Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, and exact contact volumes remain incomplete; see [AVATARS](AVATARS.md). |
 | CLPS effects | Death/burning and type 17 Vanish walls are mapped. The optional floor classes set traction and slip rules for the ported movement. Sound, water, camera and some floor reactions remain open. |
 | Path/node tables, doors, exits, teleports | TTC does not use these categories. Synthetic reader tests do not validate all original layouts. |
-| DS player controller | Source character ratios and selected powers exist; the [ported states](#the-movement-states-ported-4-december-2026) and [collision](#the-games-own-collision-22-december-2026) are options, off in every committed level; water, caps, punches and dives are not ported. Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
+| DS player controller | Source character ratios and selected powers exist; the [ported states](#the-movement-states-ported-4-december-2026) and [collision](#the-games-own-collision-22-december-2026) are options, off in every committed level; they include [attacks, water and caps](#attacks-water-caps-and-the-handstand-31-december-2026). Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
 approximate; the random clock's offscreen belts, and its actor update order while `ds_measured_clock`
@@ -1103,7 +1133,7 @@ The pinned DS source revision and extraction evidence are stored under
 source parameters; collision, steering and jump release are not a matching port.
 
 `BAR` height is `max(1, 10 * ((param & 255) - 10))` source units, and its radius
-is `0x35555 / 4096`. Bit 8 permits a headstand in the player state machine; the
+is `0x35555 / 4096`. Bit 8 permits a headstand in the player state machine (`handstand`, used with `ds_body`); the
 actor-header comment calling it a hurt flag is misleading. Native pole climbing
 remains simplified. DS hearts heal immediately on entry, then every 90 frames,
 with a speed-dependent amount; their reference sphere is not the game's cylinder.

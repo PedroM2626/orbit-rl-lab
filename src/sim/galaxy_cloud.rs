@@ -35,6 +35,9 @@ const SPRING_LAND_IMPULSE: f32 = 0.08;
 const TOUCH_COOLDOWN_FRAMES: u16 = 10;
 
 const PENDING_FRAMES: u16 = 2;
+/// Frames more until the cloud of a spin on the ground lifts him: his feet follow its top one frame
+/// late, and the spin of the floor is asked for one frame later than that of a flight.
+const GROUND_SPIN_LAG: u16 = 2;
 const TRANSFORM_FRAMES: u16 = 30;
 const AIR_SOLID_STEP: u16 = 26;
 const WAIT_FRAMES: u16 = 301;
@@ -114,6 +117,10 @@ impl SourceCloud {
         }
     }
 
+    fn pending_frames(&self) -> u16 {
+        PENDING_FRAMES + GROUND_SPIN_LAG * u16::from(self.grounded_spawn)
+    }
+
     pub(super) fn visible(&self) -> bool {
         !matches!(self.phase, CloudPhase::Pending | CloudPhase::Dead)
     }
@@ -157,7 +164,7 @@ impl SourceCloud {
     pub(super) fn seconds_left(&self) -> f32 {
         let frames: u16 = match self.phase {
             CloudPhase::Pending => {
-                PENDING_FRAMES.saturating_sub(self.step)
+                self.pending_frames().saturating_sub(self.step)
                     + TRANSFORM_FRAMES
                     + WAIT_FRAMES
                     + DISPERSE_FRAMES
@@ -194,7 +201,7 @@ impl SourceCloud {
             CloudPhase::Pending => {
                 self.base_top = feet;
                 self.step += 1;
-                if self.step >= PENDING_FRAMES {
+                if self.step >= self.pending_frames() {
                     self.phase = CloudPhase::Transform;
                     self.step = 1;
                     if self.grounded_spawn {

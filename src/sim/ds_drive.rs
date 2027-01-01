@@ -233,8 +233,16 @@ impl State {
                 animation,
             }),
         });
+        // The caps come with the buttons.
+        if jump_held & 0x38 != 0 {
+            self.avatar.metal_seconds = if jump_held & 8 != 0 { -1.0 } else { 0.0 };
+            self.avatar.wing_seconds = if jump_held & 16 != 0 { -1.0 } else { 0.0 };
+            if jump_held & 32 != 0 {
+                self.avatar.power = crate::avatar::PowerUp::Balloon;
+            }
+        }
         self.pole = None;
-        if action == 24 {
+        if matches!(action, 24 | 36) {
             let feet = self.ds_feet();
             self.pole = self.ds_finds_pole(c, feet);
             if let Some(pole) = self.pole.map(|k| &c.level.poles[k]) {
@@ -270,7 +278,9 @@ impl State {
         self.velocity = driven.planar + self.up * driven.vertical.unwrap_or(0.0);
         self.jump_held = jump_held & 1 != 0;
         self.crouch_held = jump_held & 2 != 0;
-        driven.mario.hold(self.jump_held, self.crouch_held);
+        driven
+            .mario
+            .hold(self.jump_held, self.crouch_held, jump_held & 4 != 0);
         self.ds_driven = Some(driven);
         self.ds_touch = None;
         self.air_reaction = None;
@@ -282,13 +292,8 @@ impl State {
 
     /// Whether the ported movement holds Mario low: crouched, crawling or sliding.
     pub(super) fn ds_crouched(&self) -> bool {
-        use ds_motion::Action;
-        self.ds_driven.is_some_and(|driven| {
-            matches!(
-                driven.mario.action,
-                Action::Crouch | Action::Crawl | Action::ButtSlide | Action::StomachSlide
-            )
-        })
+        self.ds_driven
+            .is_some_and(|driven| driven.mario.action.low())
     }
 
     /// Electrocuted, Mario neither moves nor falls; the machine starts again afterwards.
@@ -338,7 +343,7 @@ impl State {
             };
         }
         // Only a slide and a crouch ask how far below the floor is.
-        let drop = if action.slides() || action == ds_motion::Action::Crouch {
+        let drop = if action.low() {
             let reach = radius + ds_motion::SLIDE_FALL as f32 / 4096.0 * UNIT + STEP_DOWN;
             let distance = self.source_floor_distance(c, self.position, reach);
             fx((distance - radius).max(0.0))
@@ -413,10 +418,18 @@ impl State {
         let touched = self.ds_touch.take();
         let burning = self.ds_burning();
         let eligible = (physics.ds_motion || burning)
-            && self.avatar.power == crate::avatar::PowerUp::None
+            && (self.avatar.power == crate::avatar::PowerUp::None
+                || physics.ds_body
+                    && matches!(
+                        self.avatar.power,
+                        crate::avatar::PowerUp::Metal
+                            | crate::avatar::PowerUp::Vanish
+                            | crate::avatar::PowerUp::Wing
+                            | crate::avatar::PowerUp::Balloon
+                    ))
             && !self.riding_yoshi
             && !self.cloud_form
-            && !self.in_water
+            && (!self.in_water || physics.ds_body)
             && !self.diving
             && (!self.ground_pound || physics.ds_body)
             && !c.slide
@@ -607,11 +620,23 @@ impl State {
         } else {
             Default::default()
         };
+        let around = if physics.ds_body {
+            self.ds_around(c, feet, &driven.mario)
+        } else {
+            Default::default()
+        };
+        let struck = physics.ds_body
+            && driven.mario.strikes().is_some_and(|(reach, tongue)| {
+                self.ds_strikes(c, feet, driven.mario.face, reach, tongue)
+            });
         driven.mario.control(ds_motion::Input {
+            struck,
+            around,
             magnitude,
             run: run && !physics.ds_walk_only,
             jump,
             crouch,
+            attack: physics.ds_attack && action[4] > 0.5,
             wanted: if magnitude > 0 {
                 angle(desired)
             } else {
@@ -637,6 +662,13 @@ impl State {
             driven.mario.wanted = driven.mario.face + 0x8000;
         }
         let lost = std::mem::take(&mut driven.mario.hurt);
+        let healed = std::mem::take(&mut driven.mario.healed);
+        if healed > 0 {
+            self.health = (self.health + healed).min(self.max_health);
+        }
+        if std::mem::take(&mut driven.mario.deflates) {
+            self.avatar.clear_power();
+        }
         let mario = &driven.mario;
         let lost = lost + u32::from(mario.fire_damage_due());
         if lost > 0 {
@@ -648,7 +680,12 @@ impl State {
         // A knockdown that lands bounces off the floor again, and so does a slide on the seat.
         let bounces = matches!(
             mario.action,
-            ds_motion::Action::Hurt | ds_motion::Action::ButtSlide | ds_motion::Action::BurnFire
+            ds_motion::Action::Hurt
+                | ds_motion::Action::ButtSlide
+                | ds_motion::Action::BurnFire
+                | ds_motion::Action::PunchKick
+                | ds_motion::Action::SlideKick
+                | ds_motion::Action::Dive
         ) && mario.rise > 0;
         let takes_off = grounded && (mario.action.flies() || bounces);
         let airborne = !grounded || takes_off || physics.ds_body;

@@ -653,6 +653,9 @@ pub struct Motion {
     /// Sunshine sand block that crumbles once stood on, at the actor's 30 Hz.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sand_block: Option<SandBlockMotion>,
+    /// A turning fence or a palm leaf of Sunshine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_part: Option<SunPart>,
     /// Sunshine TFruitsBoat anchored on a dummy graph: sea pitch and rocking under Mario.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fruit_boat: Option<FruitBoatMotion>,
@@ -1123,6 +1126,25 @@ impl Motion {
                     && self.kind == "ping_pong"
                     && self.speed == 0.0
             })
+            && self.sun_part.as_ref().is_none_or(|part| {
+                part.validate()
+                    && self.kind == "rotate"
+                    && self.speed == 0.0
+                    && self.phase == 0.0
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.ttc.is_none()
+                    && self.sunshine_rail().is_none()
+                    && self.ride_cloud.is_none()
+                    && self.sand_block.is_none()
+                    && self.sampled_rotation.is_none()
+                    && self.ds_thwomp.is_none()
+                    && self.ds_clock.is_none()
+                    && self.sm64.is_none()
+                    && self.fruit_boat.is_none()
+                    && self.float_on_sea.is_none()
+                    && !self.lava_step
+            })
             && self.fruit_boat.as_ref().is_none_or(|boat| {
                 boat.validate()
                     && self.kind == "ping_pong"
@@ -1262,6 +1284,133 @@ impl FloatOnSeaMotion {
             .all(|v| v.is_finite() && *v >= 0.0)
             && self.half_width_x > 0.0
             && self.half_width_z > 0.0
+    }
+}
+
+/// A part of a Sunshine object that turns or moves. Only the game's own Mario sets it off.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "part", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SunPart {
+    /// `TRevolvingFenceInner` that stands: half a turn about its own Y axis, `step` degrees an update.
+    Panel { step: f32 },
+    /// One that lies: it rolls once around. An update's angle about its own Y axis and its slide along Z, in metres.
+    Hatch { roll: Vec<[f32; 2]> },
+    /// A leaf of `TMapObjTree`, which swings about its own X axis: what an update adds to its speed while he stands on
+    /// it (`touch`) and while he pounds it, in radians, and the spring that holds it. The tree only hears of him in the
+    /// cylinder that stands on `foot`.
+    Leaf {
+        touch: f32,
+        pound: f32,
+        stiffness: f32,
+        damping: f32,
+        foot: [f32; 3],
+        reach: f32,
+        height: f32,
+    },
+    /// `TFenceWater` and, if it `lies`, `TFenceWaterH`: water at `target` turns it a quarter about its own Y or Z axis,
+    /// `turn` degrees an update. It stays for `wait` updates and comes back by `back` degrees an update.
+    Water {
+        lies: bool,
+        turn: f32,
+        back: f32,
+        wait: u32,
+        /// The foot of a cylinder of `reach` and `height`, in the frame of the fence where it is now.
+        target: [f32; 3],
+        reach: f32,
+        height: f32,
+        /// Collision that is there only while the fence rests, or only while it does not.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        solid: Option<WhileIt>,
+    },
+    /// `TRailFence`: struck, it goes along `path`, in its own frame, `step` metres an update, waits at the end, and falls
+    /// without collision until it is `depth` metres lower, where it is back in its place.
+    Rail {
+        path: Vec<[f32; 3]>,
+        step: f32,
+        wait: u32,
+        gravity: f32,
+        depth: f32,
+        /// The origin of the game's world in the fence's frame. In the update in which it turns to the next node it
+        /// goes the way the node lies from there, not from the fence.
+        origin: [f32; 3],
+    },
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WhileIt {
+    Rests,
+    Moves,
+}
+impl SunPart {
+    /// How far from its place it goes at most.
+    pub fn strays(&self) -> f32 {
+        match self {
+            Self::Hatch { roll } => roll
+                .iter()
+                .map(|[_, slide]| slide.abs())
+                .fold(0.0, f32::max),
+            Self::Rail { path, step, .. } => {
+                let far = |[x, y, z]: &[f32; 3]| x.hypot(*y).hypot(*z);
+                path.iter().map(far).fold(0.0, f32::max) + 2.0 * step
+            }
+            _ => 0.0,
+        }
+    }
+
+    fn validate(&self) -> bool {
+        match self {
+            Self::Panel { step } => step.is_finite() && *step > 0.0 && *step <= 180.0,
+            Self::Hatch { roll } => {
+                (2..=6000).contains(&roll.len()) && roll.iter().flatten().all(|v| v.is_finite())
+            }
+            Self::Leaf {
+                touch,
+                pound,
+                stiffness,
+                damping,
+                foot,
+                reach,
+                height,
+            } => {
+                [touch, pound]
+                    .iter()
+                    .all(|v| v.is_finite() && **v >= 0.0 && **v < 1.0)
+                    && *stiffness > 0.0
+                    && *stiffness < 1.0
+                    && (0.0..1.0).contains(damping)
+                    && foot.iter().all(|v| v.is_finite())
+                    && [reach, height].iter().all(|v| v.is_finite() && **v > 0.0)
+            }
+            Self::Water {
+                turn,
+                back,
+                target,
+                reach,
+                height,
+                ..
+            } => {
+                [turn, back]
+                    .iter()
+                    .all(|v| v.is_finite() && **v > 0.0 && **v <= 90.0)
+                    && target.iter().all(|v| v.is_finite())
+                    && [reach, height].iter().all(|v| v.is_finite() && **v > 0.0)
+            }
+            Self::Rail {
+                path,
+                step,
+                gravity,
+                depth,
+                origin,
+                ..
+            } => {
+                origin.iter().all(|v| v.is_finite())
+                    && (2..=64).contains(&path.len())
+                    && path.iter().flatten().all(|v| v.is_finite())
+                    && [step, gravity, depth]
+                        .iter()
+                        .all(|v| v.is_finite() && **v > 0.0)
+            }
+        }
     }
 }
 
@@ -1659,6 +1808,15 @@ impl Default for YoshiConfig {
             panic: None,
         }
     }
+}
+
+/// Where the Yoshi of Super Mario Sunshine waits, and where he looks: degrees from +z towards +x.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SunYoshi {
+    pub position: Vec3,
+    #[serde(default)]
+    pub yaw: f32,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -2330,6 +2488,12 @@ fn jet_shrink() -> f32 {
 fn jet_rest() -> f32 {
     2.0
 }
+fn rise_frames() -> u16 {
+    14
+}
+fn is_rise_frames(frames: &u16) -> bool {
+    *frames == rise_frames()
+}
 fn pole_radius() -> f32 {
     0.8
 }
@@ -2345,8 +2509,116 @@ pub struct Pole {
     pub height: f32,
     #[serde(default = "pole_radius")]
     pub radius: f32,
+    /// With `player_physics.ds_body`: he can stand on his hands on top of it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub handstand: bool,
     #[serde(default)]
     pub variants: Vec<String>,
+}
+/// What goop does to who walks on it (`EPollutionType`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GoopKind {
+    /// He slides on it.
+    Slip,
+    /// It burns him.
+    Fire,
+    /// It shocks him.
+    Electric,
+}
+/// One of Sunshine's goop maps (`TPollutionLayerInfo`), by rows along x. Its figures come in pairs of how many cells and their
+/// value.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GoopLayer {
+    pub kind: GoopKind,
+    /// Its lowest x, the height its depths count from, and its lowest z.
+    pub min: [f32; 3],
+    /// Its highest x and z.
+    pub max: [f32; 2],
+    /// How wide a cell is.
+    pub cell: f32,
+    pub width: u32,
+    pub height: u32,
+    /// The ground in steps of 0.4 m; 255 is where goop cannot lie.
+    pub depth: Vec<u32>,
+    /// How dirty the ground is, from 0 to 255.
+    pub amount: Vec<u32>,
+}
+/// The goop of a Sunshine level, and the two stamps of 64 by 64 that wash it away and smear it. Used with
+/// `player_physics.sun_body`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Goop {
+    pub layers: Vec<GoopLayer>,
+    pub clean: Vec<u32>,
+    pub pollute: Vec<u32>,
+}
+impl Goop {
+    fn valid(&self) -> bool {
+        let fills = |runs: &[u32], cells: u64| {
+            runs.len().is_multiple_of(2)
+                && runs.as_chunks::<2>().0.iter().all(|run| run[1] <= 255)
+                && runs
+                    .iter()
+                    .step_by(2)
+                    .map(|&run| u64::from(run))
+                    .sum::<u64>()
+                    == cells
+        };
+        self.layers.len() <= 20
+            && fills(&self.clean, 4096)
+            && fills(&self.pollute, 4096)
+            && self.layers.iter().all(|layer| {
+                let edges = layer.min.iter().chain(&layer.max);
+                edges.into_iter().all(|edge| edge.is_finite())
+                    && layer.cell.is_finite()
+                    && layer.cell > 0.0
+                    && (1..=2048).contains(&layer.width)
+                    && (1..=2048).contains(&layer.height)
+                    && fills(
+                        &layer.depth,
+                        u64::from(layer.width) * u64::from(layer.height),
+                    )
+                    && fills(
+                        &layer.amount,
+                        u64::from(layer.width) * u64::from(layer.height),
+                    )
+            })
+    }
+}
+/// A wire of Sunshine (`TMapWire`): the box that catches whoever is in it, and with it the wire along
+/// its top. Used with `player_physics.sun_body`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Wire {
+    pub id: String,
+    /// The middle of the box's floor.
+    pub position: Vec3,
+    /// Degrees around x, then y, then z.
+    #[serde(default)]
+    pub rotation: Vec3,
+    /// Width, height and length; the wire is as long as the box.
+    pub size: Vec3,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+impl Wire {
+    fn turn(&self) -> Quat {
+        let [x, y, z] = self.rotation.to_array().map(f32::to_radians);
+        Quat::from_rotation_z(z) * Quat::from_rotation_y(y) * Quat::from_rotation_x(x)
+    }
+    /// Where the wire is fixed (`TMapWire::initTipPoints`).
+    pub fn ends(&self) -> [Vec3; 2] {
+        let half = self.turn() * Vec3::Z * (0.5 * self.size.z);
+        let middle = self.position + Vec3::Y * self.size.y;
+        [middle - half, middle + half]
+    }
+    /// Whether a point is in the box (`CLBIsPointInCube`).
+    pub fn holds(&self, at: Vec3) -> bool {
+        let at = self.turn().conjugate() * (at - self.position);
+        at.x.abs() < 0.5 * self.size.x
+            && 0.0 < at.y
+            && at.y < self.size.y
+            && at.z.abs() < 0.5 * self.size.z
+    }
 }
 /// A Sunshine NPC that throws Mario after being talked to (TNpcThrow).
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -2622,6 +2894,9 @@ pub struct PlayerPhysics {
     /// walks, and one pushed further the pad with the button Y held, which runs.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub ds_pad: bool,
+    /// With `ds_motion`: the fifth action is the attack button, for the punches, kicks, dives and Yoshi's tongue.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ds_attack: bool,
     /// Lava throws Mario up and burns him, as `ACT_LAVA_BOOST` of Super Mario 64 does.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_lava_boost: bool,
@@ -2741,6 +3016,7 @@ impl Default for PlayerPhysics {
             ds_walk_only: false,
             ds_body: false,
             ds_pad: false,
+            ds_attack: false,
             n64_lava_boost: false,
             n64_hurt_counter: false,
             n64_flame_burn: false,
@@ -3685,6 +3961,10 @@ pub struct GalaxyWalk {
     /// makes him creep. Without it a crouched run slows as measured.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inertia_crouch: Option<f32>,
+    /// Frames of standing up from a slow crouch, in which the run keeps its step: 14 in the first
+    /// game, 15 in the second. Used with `inertia_crouch`.
+    #[serde(default = "rise_frames", skip_serializing_if = "is_rise_frames")]
+    pub rise_frames: u16,
     /// The braking animation that a run ends in, when it changes the speed at all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brake: Option<GalaxyBrake>,
@@ -3717,8 +3997,6 @@ pub struct GalaxyTurn {
     pub inertia_slip: f32,
     /// A spin on the ground aims at this share of the speed, with these inertias.
     pub spin_share: f32,
-    /// The share of a spin that began from a stand.
-    pub spin_share_from_rest: f32,
     pub spin_gain: f32,
     pub spin_loss: f32,
     /// A turn on the spot keeps the run waiting for a frame (Galaxy 1).
@@ -3741,7 +4019,6 @@ impl Default for GalaxyTurn {
             stop_frames: 6,
             inertia_slip: 0.91,
             spin_share: 0.5,
-            spin_share_from_rest: 0.6,
             spin_gain: 0.95,
             spin_loss: 0.95,
             waits: false,
@@ -3760,7 +4037,6 @@ impl GalaxyTurn {
             self.slip_neutral,
             self.inertia_slip,
             self.spin_share,
-            self.spin_share_from_rest,
             self.spin_gain,
             self.spin_loss,
         ]
@@ -3796,6 +4072,7 @@ impl GalaxyWalk {
                 .inertia_crouch
                 .is_none_or(|share| unit(share) && self.turn.is_some())
             && self.after_jump_frames <= 600
+            && self.rise_frames <= 600
             && (1..=8).contains(&self.stick_delay_frames)
             && [
                 self.inertia_stop,
@@ -4423,6 +4700,7 @@ impl Mesh {
                     && m.ttc.is_none()
                     && m.ride_cloud.is_none()
                     && m.sand_block.is_none()
+                    && m.sun_part.is_none()
                     && m.fruit_boat.is_none()
                     && m.float_on_sea.is_none()
                     && !m.lava_step
@@ -4615,10 +4893,17 @@ pub struct Level {
     pub player_physics: Option<PlayerPhysics>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub yoshi: Option<YoshiConfig>,
+    /// The Yoshi of Super Mario Sunshine, out of his egg.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_yoshi: Option<SunYoshi>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refills: Vec<Refill>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub poles: Vec<Pole>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wires: Vec<Wire>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goop: Option<Goop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hearts: Vec<Heart>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -4805,6 +5090,11 @@ impl Level {
             self.player_physics
                 .is_none_or(|p| !p.ds_body || p.ds_motion),
             "ds_body requires ds_motion",
+        )?;
+        check(
+            self.player_physics
+                .is_none_or(|p| !p.ds_attack || p.ds_motion),
+            "ds_attack requires ds_motion",
         )?;
         check(
             self.ds_floor_classes.values().all(|&class| class <= 5)
@@ -5061,6 +5351,22 @@ impl Level {
                 "invalid pole",
             )?;
         }
+        check(self.goop.as_ref().is_none_or(Goop::valid), "invalid goop")?;
+        check(
+            self.sun_yoshi
+                .is_none_or(|yoshi| yoshi.position.is_finite() && yoshi.yaw.is_finite()),
+            "invalid sun_yoshi",
+        )?;
+        for w in &self.wires {
+            check(
+                w.position.is_finite()
+                    && w.rotation.is_finite()
+                    && w.size.is_finite()
+                    && w.size.min_element() > 0.0
+                    && w.size.z > 2.0,
+                "invalid wire",
+            )?;
+        }
         for t in &self.throwers {
             check(
                 t.position.is_finite()
@@ -5193,6 +5499,7 @@ impl Level {
                     m.sunshine_rail().is_none()
                         && m.ride_cloud.is_none()
                         && m.sand_block.is_none()
+                        && m.sun_part.is_none()
                         && m.fruit_boat.is_none()
                         && m.float_on_sea.is_none()
                         && !m.lava_step

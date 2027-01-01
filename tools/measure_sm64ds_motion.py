@@ -201,7 +201,7 @@ class Game:
 
         self.keymask = keymask
         self.keys = {"U": Keys.KEY_UP, "D": Keys.KEY_DOWN, "L": Keys.KEY_LEFT, "R": Keys.KEY_RIGHT,
-                     "B": Keys.KEY_B, "Y": Keys.KEY_Y, "c": Keys.KEY_R}
+                     "B": Keys.KEY_B, "A": Keys.KEY_A, "Y": Keys.KEY_Y, "c": Keys.KEY_R}
         self.base = {name: str(Path(shutil.copy(source, folder / f"state-{name}.dst")))
                      for name, source in states.items()}
         self.states = dict(self.base)

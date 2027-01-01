@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "586374913e40afff893d280850e31737691249d9a6bfb6f67f939157098a73da",
+    "benchmarks/course_sequences.json": "d3ab1e05b3c74278e7fdda79c35e776f8cc792d2229ebff4052f1cca491e4f57",
     "benchmarks/ttc_n64_random_cage_seed_plans_20261201.json": "3ef8d7926ef2b871d9201ed30e17b2d307c27a0577f6b542f6fe8c282ab81e2d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261201.json": "cb93f854f50a8796dc5b28aafd5119d7a5fb1467ffe3d8365f38f5cc12379c28",
     "benchmarks/ttc_n64_random_red_seed_plans_20261201.json": "b0afd24060a8bb974bb5fa94ed8cead0834b23509c71b0a0a02a8c286ef837f1",
@@ -32,7 +32,7 @@
     "benchmarks/nonterminal_inspections.json": "5ddfbcab44ac4ea61f355ff5e7ad1a9f67ecf7d2268eb3f2bb3f6f681f0daefb"
   },
   "summary": {
-    "level_files_inventoried": 62,
+    "level_files_inventoried": 63,
     "requested_terminal_objectives": 126,
     "fixed_recording_verified_objectives": 102,
     "objectives_with_separate_seed_plans_only": 24,
@@ -65,7 +65,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
+          "native_sha256": "9dc80c285ff3fcd31f7a0d611d7c268175f64ab964191cf02ff46a487c2a2152"
         }
       ]
     },
@@ -5950,7 +5950,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
+              "native_sha256": "9dc80c285ff3fcd31f7a0d611d7c268175f64ab964191cf02ff46a487c2a2152"
             }
           ]
         }
@@ -9237,6 +9237,22 @@
       }
     },
     {
+      "level": "levels/supreme_challenge_calibrated_original.json",
+      "level_semantic_sha256": "518b4ec20a36df043de1dedfb033e3285d8f14c519a4cb0637f41f74991518e6",
+      "variants": [
+        {
+          "level": "levels/supreme_challenge_calibrated_original.json",
+          "variant": "main",
+          "name": "All four",
+          "scope": "additional_import_or_authored_level",
+          "goal": "supreme_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {}
+    },
+    {
       "level": "levels/supreme_challenge_original.json",
       "level_semantic_sha256": "fc7d75f594f3e93b0a76f71c510c6571c83b645bbb9499a18f1be6c54659bd4d",
       "variants": [
@@ -11000,7 +11016,7 @@
     },
     {
       "level": "levels/ttc_ds_optin_actors.json",
-      "level_semantic_sha256": "486756d1b891fcdec74871ada0c40e9b7675dd323452f210fef9686536231ed7",
+      "level_semantic_sha256": "d34c726a1072876e06e66d175b02285614c2b27facf6aeb13e496a4c4ced657a",
       "variants": [
         {
           "level": "levels/ttc_ds_optin_actors.json",

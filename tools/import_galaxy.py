@@ -1573,6 +1573,16 @@ def write_atomic(path, payload, force=False):
             temporary.unlink(missing_ok=True)
 
 
+def apply_source_riders(level):
+    """Turns on the game's own rules for Cloud Mario and Yoshi where the level has them."""
+    riders = [name for name in ("cloud", "yoshi") if name in level]
+    if not riders:
+        raise ImportFailure("--source-riders requires a course with a Cloud Flower or a Yoshi egg")
+    for name in riders:
+        level[name]["source_laws"] = True
+    return riders
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path, help="extracted filesystem containing StageData and ObjectData (recursive discovery)")
@@ -1608,6 +1618,8 @@ def main(argv=None):
                         help="Use the measured untargeted tongue phases on the mounted action input")
     parser.add_argument("--reference-yoshi-panic", action="store_true",
                         help="Use reference escape and egg return after Yoshi takes a hit")
+    parser.add_argument("--source-riders", action="store_true",
+                        help="Move Cloud Mario and Mario on Yoshi by the rules of Super Mario Galaxy 2")
     parser.add_argument("--source-screw-switches", action="store_true",
                         help="Enable Galaxy 1 ScrewSwitch signals from the spin trigger and animation duration")
     parser.add_argument("--source-flip-panels", action="store_true",
@@ -1692,6 +1704,8 @@ def main(argv=None):
                 yoshi["panic"] = {"seconds": 4.0, "speed": 3.2}
             if args.measured_yoshi_flutter or args.measured_yoshi_tongue:
                 yoshi["source"] = "Mounted responses measured in Double Time Dolphin captures."
+        if args.source_riders:
+            apply_source_riders(imported)
         write_atomic(args.output, imported, args.force)
         print(json.dumps({"output": str(args.output.resolve()), **imported["import_report"]}, ensure_ascii=True, indent=2))
     except (ImportFailure, FormatError, OSError, ValueError) as exc:

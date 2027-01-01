@@ -437,8 +437,8 @@ It found these:
   pushed straight ahead (`galaxy_foot.view`). It replaces a fitted sideways drift.
 - **Ground pound.** It never starts from a long jump without a spin, nor less than 1 m above a floor. A pound
   that starts in a spin hangs for 20 controls instead of 7. It then falls at up to 99 m/s, where the simulator had
-  stopped at 21 m/s. The landing holds Mario still on any slope. The jump button frees him after 5 frames and
-  the stick after 15, or 45 after a spin. If the floor vanishes, the pound goes on.
+  stopped at 21 m/s. The landing holds Mario still on any slope. The jump button frees him from the 6th frame on
+  and the stick from the 16th, or the 46th after a spin. If the floor vanishes, the pound goes on.
 - **Narrow body.** While he crouches and through a whole long jump, the sphere that meets the walls shrinks from
   0.6 m to 0.4 m.
 - **Wall jumps.** The simulator's old, easy wall jump still worked next to the ported rule. About 35 recorded
@@ -782,6 +782,16 @@ Paired validation on the 9 live 60 Hz Dolphin branches without correction
 floor, accounting for the post-landing `mean_dy` offset; takeoff-relative peak errors are
 `0.007–0.019 m` on all four.)*
 
+**1 January 2027.** Two things were still wrong. The cloud of a spin on the ground lifted him two
+frames early, up to 29 cm, and he could not hang from an edge, though the game's hang never asks
+which form he has. Against the same recordings, on a floor that drifts as the real island does, the
+height now stays within 1 cm for jumps and the ground spin and 1.7 cm for spins in the air until he
+lands. The level distance stays within 2 cm, except for the long jump (53 cm of 11 m, where the
+game's camera turns with him), the triple jump (18 cm) and the ground spin (13 cm)
+([record](../benchmarks/galaxy2_riders_20270101.json), [tests](../tests/test_galaxy2_riders.py)).
+`--source-riders` of the importer turns these rules on. The networks trained until now avoid the flower,
+so their levels keep them off.
+
 Limits: `SpinCloudBlock` horizontal wind (`FluffFunction::calcFluffWindInfo`) and enemy
 destruction (`receiveMsgEnemyAttack`) are not yet ported; Twisty Trials' training levels keep
 `source_laws: false` until a network is trained with Cloud Mario enabled.
@@ -909,3 +919,42 @@ rules (all committed levels and existing training binaries remain bit-identical)
      `roll-a.12` runs climbed the entire 2D wall-jump shaft (`y: 111.9 → 83.3 m`) and reached
      `[296.96, 86.51, 1370.58]`, with `--route-clean` fine-tuning (`roll-a.14`) in progress to
      eliminate the pre-Launch-Star FireBar hits (`x = 247 / 264 m`).
+
+### Sunshine: a call the decompiler hides
+
+`TMario::getOffYoshi` calls `normalizeNozzle` in the American program too, but through a pointer that the PC build loads
+first, so a list of its direct calls does not show it. Mario therefore gets off with the spray nozzle, and the hover nozzle
+second. While he rides, the nozzle in use is Yoshi's, so crouching with A does not start the jump of the spray nozzle.
+
+### The whole movement on Yoshi, 1 January 2027
+
+The flutter above was exact, but Yoshi ran, braked and turned as Mario does. In Galaxy 2 he has a third
+table of constants, and the run, the turn and the air control are Mario's code with it: top speed 18
+units a frame, 0.9 while crouched, a brake of 0.5 and a stop of 10 frames. `tools/measure_galaxy2_yoshi.py`
+recorded 17 branches from a state in Double Time, and the same inputs run in the simulator:
+
+| Input | Before | Now |
+|---|---:|---:|
+| Run and stop, 6.2 m | 107 cm | 0.5 cm |
+| Crouch out of a run | 161 cm | 0.2 cm |
+| Running jump, 9.4 m | 158 cm | 2.2 cm |
+| Two running jumps, 15 m | 301 cm | 3.0 cm |
+| Jump steered to the side | 40 cm | 5.3 cm |
+| Spin while running, 6.2 m | 136 cm | 8.5 cm |
+| Turn back while running | 385 cm | 31 cm |
+| Running jump held for two flutters, 10.1 m | 1,352 cm | 37 cm |
+
+The numbers are the largest level distance of each run. Standing jumps, the pound and the spin in the air stay
+within 0.2 cm of the recorded height.
+
+- **Spin in the air.** Once per flight it lifts him 4 units a frame for 19 frames, with almost no gravity.
+  A spin on the floor holds the run back as Mario's does.
+- **Getting off** (`0x803b0ef0`). He hops 15.6 m/s up and 2.1 m/s **backwards**, and keeps 12.5/18 of the run. The
+  simulator had sent him forwards, and only from the air. He starts half a metre higher, on the saddle.
+- **Flutter.** Letting go of the button counts on the third frame, and gravity comes before the first beat.
+
+**What is left.** Turning back is 31 cm off in part because the recorded stick changed in the middle of a
+control, which the simulator cannot do. The two held flutters change their air control a frame apart. After a hop on
+the spot the game puts him back on Yoshi when he lands on him; here Yoshi is gone. The eaten
+fruits, the tongue's targets and the flight after a hit were not measured
+([record](../benchmarks/galaxy2_riders_20270101.json)).

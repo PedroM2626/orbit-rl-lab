@@ -51,6 +51,11 @@ Identification fields: `schema_version`, `id`, `name`, `game`, `description`,
 - `enemies`: position, patrol, speed, radius, health and whether it can be stomped.
 - `hazards`: damage or death volumes (`lava`, `kill`, `spike`), rotating fire bars (`fire_bar`) and periodic flames (`flame_jet`, see [Seesaws, donut respawn, poles, flame jets and hearts](#seesaws-donut-respawn-poles-flame-jets-and-hearts)).
 - `poles` and `hearts`: climbable poles and recovery hearts (same section).
+- `wires`, `goop` and `sun_yoshi`: read by the game's own Mario of Sunshine (`player_physics.sun_body`), and written by
+  `tools/import_sunshine.py --game-body`. A wire has a `position`, a `rotation` in degrees and a `size`; the rope runs along
+  the top of that box. `goop` has `layers` (`kind` is `fire`, `slip` or `electric`) and the two stamps of the game.
+  `sun_yoshi` is `{"position": [x, y, z], "yaw": degrees}`. A mesh's `motion.sun_part` makes it a turning, water-turned or
+  rail fence or a palm leaf ([results](IMPORT_SUNSHINE.md#wires-fences-palms-goop-and-yoshi-1-january-2027)).
 - `terrain`: `""`/`"default"` or `"slide"` (see [Terrain](#terrain)).
 - `water`: bodies of water given by surface triangles (see [Water](#water)).
 - `clones`: clones that replay the player's path (see [Replay clones](#replay-clones)).
@@ -679,7 +684,7 @@ on a tilted floor; other directions keep their level heading. It replaces
 With `galaxy_air.frame_law` a ground pound never starts from a long jump without a spin,
 nor less than 1 m above a floor. With `galaxy_moves.pound_fall_frame` it falls at up to
 99 m/s, past `terminal_speed`, and ends in a landing that holds him still on any slope: the
-jump button frees him after 5 frames (launching at double-jump height `26.0 u/f = 15.6 m/s`
+jump button frees him from the 6th frame on (launching at double-jump height `26.0 u/f = 15.6 m/s`
 when `galaxy_moves.pound_jump_double` is set, matching Petari `MarioJump.cpp:1776-1785`), the
 stick after 15 (45 when the pound began in a spin, `pound_spin_fall_frame`). If the floor vanishes
 meanwhile, the pound goes on.
@@ -725,8 +730,7 @@ vanish), Fire Mario (`18.0 m/s` bouncing `FireMarioBall` with `0.9` restitution,
 `player_physics.galaxy_luigi` is optional; `{}` takes the constants of Galaxy 1.
 It turns the measured laws of Mario into Luigi's when the avatar is Luigi. He
 runs at 9.0 instead of 7.8 m/s, takes longer to start and to stop, and rises
-under a lower gravity. For Galaxy 2, set `inertia_brake` to 0.98 and
-`inertia_slip` to 0.95.
+under a lower gravity. For Galaxy 2, set `inertia_slip` to 0.95.
 
 `player_physics.galaxy_air_dr` (0 by default, below 1) varies the four least
 certain of these measurements for training. Every run draws its own factors
@@ -784,9 +788,9 @@ let go above `slip_speed` holds the front for `ready_frames`; if it comes back
 further round than `slip_angle`, he stops for `stop_frames` and faces the other
 way. With this option a run into a wall loses speed the more squarely he meets it.
 A run that was straight starts to turn one frame later, unless the stick points behind
-him or he spins. A spin on the floor aims at `spin_share` of the speed (at
-`spin_share_from_rest` if it began from a stand) with the inertias `spin_gain` and
-`spin_loss`, and one frame without movement ends it. In Galaxy 1 set `waits`: a turn on the
+him or he spins. A spin on the floor aims at `spin_share` of the speed with the inertias
+`spin_gain` and `spin_loss`, and one frame without movement ends it. Before the run's own
+animation has begun, such a spin gains speed as slowly as a start without it. In Galaxy 1 set `waits`: a turn on the
 spot takes a frame before the run starts, and a spin begun with the stick to the side holds
 him still until it ends.
 
@@ -801,7 +805,8 @@ of a slanted stick first.
 `galaxy_walk.inertia_crouch` (0.95 in the game, off by default) keeps that share of a run's
 speed per frame while he crouches; a stick held on makes him creep. The crouch and
 the jump button pressed together give an ordinary jump, or a long jump out of a run; a
-backflip needs him to crouch already.
+backflip needs him to crouch already. `galaxy_walk.rise_frames` (14 by default, 15 in the recordings of Twisty Trials) is how
+long the animation of standing up out of such a creep lasts.
 
 `player_physics.long_jump_response` is optional with the `mario64` profile.
 During a long jump, the takeoff direction defines forward and sideways.
@@ -1155,8 +1160,9 @@ effects are visual work, not another source contact-damage mechanism.
   action and exposes `yoshi_tongue_phase`. `source_laws` (off by default) enables
   the Ghidra-decompiled SMG2 (`SB4E01`) laws: closed-form 60 Hz flutter (`0x803b12b0`),
   `MarioConstTable[2]` `10.8 m/s` walk speed, Dash Pepper `1.8×` (`19.44 m/s`, `0.9`
-  inertia), 2-jump combo cap (`13.2 / 15.6 m/s`), and midair dismount jump (`15.6 m/s`
-  up, `2.1 m/s` lateral). Optional `panic` uses its `speed`
+  inertia), 2-jump combo cap (`13.2 / 15.6 m/s`), and the dismount hop (`15.6 m/s`
+  up, `2.1 m/s` backwards). With the game's own walk and jump in `player_physics`, the run, turn, air
+  control and spins also use Yoshi's table. Optional `panic` uses its `speed`
   and `seconds` for the reference escape and return to the egg after damage.
 - `launchers`: `id`, `position`, `radius`, sampled `path`, `flight_seconds`,
   `charge_seconds`, `uniform_parameter` and variant masks. Spin binds the player
@@ -1184,9 +1190,11 @@ effects are visual work, not another source contact-damage mechanism.
   State JSON adds `ds_thwomps[id]` phase/timer/height/speed/cursor counters and
   `ds_rng_state`. Snapshots include the hidden accumulator and RNG. This is a
   nominal motion adapter with reference player contact; see [DS limits](IMPORT_DS.md#thwomp-collision-and-nominal-cycle).
-- `player_physics.ds_motion`, `ds_body` and `ds_pad` (false by default, `mario64_ds`
-  profile): the DS character's own states, his own collision (needs `ds_motion`) and the
-  digital pad, where a stick pushed over three quarters is the pad with Y held. `ds_floor_classes`
+- `player_physics.ds_motion`, `ds_body`, `ds_pad` and `ds_attack` (false by default, `mario64_ds`
+  profile): the DS character's own states, his own collision, the digital pad, where a stick
+  pushed over three quarters is the pad with Y held, and his punches, kicks, dives and Yoshi's
+  tongue on the fifth action. The last three need `ds_motion`. With `ds_body` he also swims, flies, floats and
+  walks under water by the game's rules, and a pole with `handstand: true` lets him stand on his hands on top of it. `ds_floor_classes`
   gives the floor class of each surface label. A mesh's `ds_depth` is the prism depth of
   its collision file in metres (1 unit, 0.01 m, where absent), its `ds_scale` the scale the
   game loads the file at, in 4,096ths, and `motion.ds_clock.start` the angle a clock hand was

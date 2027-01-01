@@ -68,9 +68,13 @@ stale evidence.
 | Routes | Local level matching current importer output | Result |
 | --- | --- | --- |
 | `twisty_spinning_spinning`, `twisty_double_time` | `import_galaxy.py` without extra flags | 8/8 |
-| `center_course_before_bowser` | with `--source-lava-rail --source-lava-fire` | 8/8 |
+| `center_course_before_bowser` | the local level of 18 December 2026 (see below) | 8/8 |
 | `sunshine_sirena_ex0_main`, `_main_revisit`, `_red_coins` | `import_sunshine.py` | 8/8 |
 
+- `center_course_before_bowser` was re-recorded on 1 January 2027, in 6,779 controls instead of 7,231. The old plan stopped at control 1,232
+  since 28 December: it needed a rounding error in the speed limit of a running spin, which that day's commit corrected so that the processor
+  and the graphics card agree. The level had not changed. `tools/reroute_recording.py` repaired it, a search and not a policy. A Center
+  imported with today's importer differs from that local level, and neither plan was made for it.
 - `sunshine_sirena_ex0_main` was re-recorded: since Sunshine slippery floors began
   sliding (3 December), it only finished with the `.npz` feedback correction (still 8/8)
   and failed raw replay. The corrected controls (323 of 7,255 changed) are now recorded;
@@ -316,14 +320,15 @@ proofs remain open. DS profiles now use the local BMD and BCA data when present.
   camera/animation details.
 - Double Time Yoshi: `--measured-yoshi-flutter`, `--measured-yoshi-tongue`, and
   `--reference-yoshi-panic` are implemented; tongue collection of enemies, fruits, and
-  coins respecting moving obstacles works in the [lab](PLAYABLE_WORLDS.md). Panic
-  calibration, mount/dismount timing, horizontal trajectory, and target aiming remain
-  open ([captures](../benchmarks/galaxy_offline_calibration_20261205.json)).
+  coins respecting moving obstacles works in the [lab](PLAYABLE_WORLDS.md). `--source-riders` moves him by
+  the game's own table ([1 January 2027](REVERSE_ENGINEERING.md#the-whole-movement-on-yoshi-1-january-2027)).
+  Panic calibration, mounting again after a hop on the spot, and target aiming remain open ([captures](../benchmarks/galaxy_offline_calibration_20261205.json)).
 - Cloud Mario: `--source-cloud-footprint` (both Twisty routes pass 8/8) and
   `--measured-cloud-timing` (394-frame lifetime, 30-frame transform, 1.6 m rise, 3.321 m
   jump apex) are implemented ([measurements](../benchmarks/galaxy_offline_calibration_20261205.json)).
-  The rules of the decompilation do not cover his movement yet, so the networks of 22 December 2026
-  were trained to avoid the flower.
+  `--source-riders` gives him the rules of the decompilation, within 2 cm for most recorded moves
+  ([record](../benchmarks/galaxy2_riders_20270101.json)). The networks of 22 December 2026 were trained
+  to avoid the flower, and no network uses it yet.
 - Networks trained only in the simulator, in the real games ([23 December](EMULATOR_COMPLETIONS.md#networks-trained-with-the-corrected-simulator-23-december-2026)):
   Twisty Trials finishes 30 of 32 fresh starts in Dolphin, Sweet Sweet 32 of 32 and Tick Tock Clock DS 30 of 32 in DeSmuME
   ([24 December](EMULATOR_COMPLETIONS.md#tick-tock-clock-in-super-mario-64-ds-24-december-2026)). Open: Center of the Universe up to Bowser's
@@ -423,8 +428,10 @@ Rico Ex0's `RollBlockY` ([comparison](../benchmarks/rico_ex0_rotation_candidate_
 ### Remaining Sunshine gaps
 
 - The [game's own Mario](IMPORT_SUNSHINE.md#the-games-own-mario-23-december-2026) runs in `--game-body` levels since
-  23 December. Left: wires, revolving fences, pulled objects, Yoshi, crushing blocks, puddles, palm crowns, the enemies at
-  the game's 120 updates a second, routes and networks for the new levels.
+  23 December, and wires, fences, palm leaves, crushing blocks, goop and Yoshi
+  [since 1 January 2027](IMPORT_SUNSHINE.md#wires-fences-palms-goop-and-yoshi-1-january-2027). Left: the distance in goop,
+  where he first grabs a turning fence, a comparison of water-turned fences and crushing blocks with the game, Yoshi's egg,
+  tongue and juice, the enemies at the game's 120 updates a second, routes and networks for the new levels.
 - Port lamp traps, wave objects, remaining gameplay actors, arbitrary rail
   branches/splines, contact filtering, culling, animations, water-particle manager,
   save-dependent unlocks, and red-coin activation animations
@@ -514,8 +521,10 @@ Rico Ex0's `RollBlockY` ([comparison](../benchmarks/rico_ex0_rotation_candidate_
   ([floor classes](IMPORT_DS.md#floor-classes)), low ceiling (`HasLowCeiling`), and
   moving class-1 floors verified in DeSmuME on 5 December
   ([capture](../benchmarks/ds_slope_burn_ceiling_moving_20261205.json)). Off by default
-  so existing routes remain valid. Slide floors, cap/Power Flower states, pole
-  handstands, and full CLPS semantics remain open.
+  so existing routes remain valid. Attacks, swimming, the metal, wing and
+  balloon states and the handstand were ported and compared with the game on 31 December
+  ([results](IMPORT_DS.md#attacks-water-caps-and-the-handstand-31-december-2026)). Slide floors,
+  entering water in a real water course, shells, cannons, and full CLPS semantics remain open.
 - DS collision (`ds_body`, `--game-body`, 22 December,
   [port and comparison](IMPORT_DS.md#the-games-own-collision-22-december-2026)): moves the four
   characters over the moving clock as the game does. Open: the camera's turn on a pole, the
@@ -749,7 +758,7 @@ automatically a gameplay TODO list.
   `lamp_trap`, `super_dreamer`), and `tools/calibrate_motion.py` + `src/sim/pose.rs` +
   `src/sim/sensors.rs` now extract and play genuine Nintendo animations across all four
   game families (Galaxy 1/2, Sunshine, and SM64 N64/DS from `roms/baserom.us.z64`)
-  synchronized with `clip.ticks`/`walk_phase`, matching exact camera distance and pitch
+  (since 1 January 2027 with the leg speed of each game; poses for turns, slides, wall jumps and swimming are missing), matching exact camera distance and pitch
   (`error = 0.0`) from `local_assets/motion_profiles.json` with bit-exact CPU vs GPU
   parity ([pose_camera_calibration_20261213.json](../benchmarks/pose_camera_calibration_20261213.json)).
   Remaining stage-specific boss/story scripts, emulator-calibrated enemy AI comparisons,

@@ -1,7 +1,7 @@
 //! The way a run turns in Super Mario Galaxy 1 and 2, frame by frame, as the Petari decompilation
 //! gives it (Mario::mainMove). Frame traces of both games match it to a few thousandths of a
 //! radian (tools/check_petari_turn.py). Used with `ground_response.galaxy_walk.turn`.
-use super::galaxy_flight::behind;
+use super::galaxy_flight::{behind, Square};
 use crate::level::GalaxyTurn;
 use glam::{Quat, Vec3};
 
@@ -13,6 +13,8 @@ pub(super) struct Turn {
     /// The stick of the last frame, and the way it was going round (+ 0x250, + 0x244).
     stick: Vec3,
     sense: f32,
+    /// How a stick square to his front counts in this control.
+    pub(super) square: Square,
     /// The side of the turn and the frames it has gone on (+ 0x3D8, + 0x3D4).
     side: f32,
     /// He runs straight ahead: no turn is under way.
@@ -33,6 +35,8 @@ pub(super) struct Turn {
     pub(super) steep: Option<f32>,
     /// The last frame turned on the spot, and the run starts one later.
     pub(super) waits: bool,
+    /// The last frame turned on the spot.
+    pub(super) spot: bool,
     /// He turned on the spot during a spin that still holds him.
     turned: bool,
     lean: Lean,
@@ -316,6 +320,7 @@ impl Turn {
     ) -> Grip {
         let level = |v: Vec3| (v - up * v.dot(up)).normalize_or_zero();
         let pushed = amplitude > 0.01;
+        self.spot = false;
         self.front = level(self.front);
         self.wish = level(self.wish);
         if spins {
@@ -334,6 +339,7 @@ impl Turn {
             // In Galaxy 1 one who turned on the spot waits there for his spin to end.
             self.turned = turned && (spins || shakes) && rule.waits;
             self.front = self.faces(up, self.wanted(up, wish));
+            self.spot = turned;
             if turned {
                 self.waits = rule.waits;
                 self.stick = wish;
@@ -440,7 +446,7 @@ impl Turn {
         }
         if self.turning {
             // A straight run starts to turn one frame late, unless the stick points behind him.
-            let back = behind(up, self.front, self.wish);
+            let back = behind(up, self.front, self.wish, self.square);
             let turns_over = if std::mem::take(&mut self.straight) {
                 !back
             } else {

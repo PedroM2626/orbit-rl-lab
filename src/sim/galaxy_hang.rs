@@ -150,12 +150,13 @@ impl State {
     }
 
     /// Whether Mario is allowed to attempt or continue a Galaxy ledge hang.
-    fn galaxy_hang_allowed(&self, in_water: bool) -> bool {
+    fn galaxy_hang_allowed(&self, c: &CompiledLevel, in_water: bool) -> bool {
         self.foot_rules.is_some_and(|foot| foot.hang)
             && !in_water
             && !self.riding_yoshi
             && !self.ground_pound
-            && !self.cloud_form
+            // The game's hang never asks for the cloud form.
+            && (!self.cloud_form || self.cloud_source_laws(c))
             && !self.galaxy_wall.is_blown()
             && self.galaxy_burn.is_none()
             && self.pole.is_none()
@@ -357,7 +358,7 @@ impl State {
         if self.grounded {
             self.galaxy_hang.last_ground = Some(self.position - self.up * self.body_radius());
         }
-        if !self.galaxy_hang_allowed(in_water) {
+        if !self.galaxy_hang_allowed(c, in_water) {
             if self.galaxy_hang.active.is_some() {
                 self.galaxy_hang.active = None;
                 self.galaxy_hang.cooldown = HANG_COOLDOWN_FRAMES;

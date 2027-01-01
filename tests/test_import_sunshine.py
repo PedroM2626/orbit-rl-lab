@@ -330,6 +330,71 @@ class SceneTests(unittest.TestCase):
                                                 "minimum_scale": 0.05, "gone_frames": 400, "restore_per_frame": 0.075})
         self.assertEqual(level["import_report"]["sand_blocks"], 1)
 
+    def test_fences_choose_their_files_by_how_they_stand_and_turn_only_for_the_game_body(self):
+        from unittest.mock import patch
+        ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])
+        kinds = [("Fence", "fence_normal", (0, 90, 0), ["fence_normal_v"]), ("Fence", "fence_normal", (-90, 0, 0), ["fence_h"]),
+                 ("Fence", "fence3x3", (0, 0, 0), ["fence_half_v"]),
+                 ("FenceRevolve", "fence_revolve", (0, -90, 0), ["fence_revolve_outer_v", "fence_revolve_inner_v"]),
+                 ("FenceInner", "fenceInnerGreen", (-90, 0, 0), ["fence_revolve_inner_h"])]
+        parts = node("Mario", "Mario", obj_payload((0, 200, 0), tail=struct.pack(">2I", 100, 0)))
+        parts += b"".join(node(kind, f"fence {i}", obj_payload((0, 100 * i, 0), turn, key=key))
+                          for i, (kind, key, turn, _) in enumerate(kinds))
+        files = {"map/scene.bin": parts, "map/map.col": ground}
+        files.update({f"mapobj/{name}_tool.col": ground for *_, names in kinds for name in names})
+        with (patch.object(sms, "rarc_files", return_value=files), patch.object(sms, "decompress", side_effect=lambda x: x),
+              patch.object(sms, "fence_roll", return_value=[[0.0, 0.0], [1.0, 0.1]])):
+            level = sms.build_level("test_ex0", b"x", {}, game_body=True)
+            plain = sms.build_level("test_ex0", b"x", {})
+        self.assertEqual([mesh["source"]["collision_file"] for mesh in level["meshes"][1:]],
+                         [f"mapobj/{name}_tool.col" for *_, names in kinds for name in names])
+        self.assertEqual([mesh["motion"]["sun_part"]["part"] for mesh in level["meshes"] if "motion" in mesh], ["panel", "hatch"])
+        self.assertEqual((level["import_report"]["fences"], level["import_report"]["turning_fences"]), (5, 2))
+        self.assertEqual(len(plain["meshes"]), 1)
+
+    def test_wires_come_from_their_own_table_and_short_boxes_are_left_out(self):
+        box = lambda length: node("CubeGeneralInfo", "cube", struct.pack(">9f", 100, 200, 300, 0, 45, 0, 1, -2, length))
+        tables = (node("CubeGeneralInfoTable", "other", struct.pack(">I", 1) + box(30))
+                  + node("CubeGeneralInfoTable", sms.WIRE_TABLE, struct.pack(">I", 2) + box(20) + box(1)))
+        found = sms.wires(tables)
+        self.assertEqual([(wire["position"], wire["rotation"], wire["size"]) for wire in found],
+                         [([1.0, 2.0, 3.0], [0.0, 45.0, 0.0], [1.0, 2.0, 20.0])])
+        self.assertEqual(sms.wires(node("CubeGeneralInfoTable", "other", b"")), [])
+
+    def test_goop_keeps_the_kinds_that_act_on_him_and_thins_at_the_edge_of_the_floor(self):
+        rows = lambda values: bytes(values[z * 8 + x] for z in range(8) for x in range(8))  # one I8 block per four rows
+        depth = [0xFF if x == 7 else 3 for z in range(8) for x in range(8)]
+        picture = bytearray(0x436 + 64)
+        for z in range(8):
+            for x in range(8):
+                picture[0x436 + x + 8 * (7 - z)] = 200 if z < 4 else 0
+        entry = lambda kind, plane: struct.pack(">3Hxx6f2HII", kind, 0, plane, 100, 40, -200, 300, 120, 620, 3, 3, 0, 8 + 3 * 0x2C)
+        table = struct.pack(">HxxI", 3, 8) + entry(2, 0) + entry(1, 4) + entry(7, 0) + rows(depth)
+        layer, = sms.goop_layers({"map/ymap.ymp": table} | {f"map/pollution/pollution{i:02d}.bmp": bytes(picture) for i in range(3)})
+        self.assertEqual((layer["kind"], layer["min"], layer["width"], layer["height"]), ("slip", [-2.0, 1.0, 3.0], 8, 8))
+        self.assertAlmostEqual(layer["cell"], 0.4)
+        self.assertEqual(layer["depth"], [7, 3, 1, 255] * 8)
+        # Three of its neighbours have no floor, but only two in the first row; where there is no floor there is no goop.
+        self.assertEqual(layer["amount"], [6, 200, 1, 100, 1, 0] + [6, 200, 1, 50, 1, 0] * 2 + [6, 200, 1, 50, 33, 0])
+        self.assertEqual(sms.goop_layers({}), [])
+
+    def test_water_and_rail_fences_and_the_egg_of_yoshi_come_with_the_game_body(self):
+        from unittest.mock import patch
+        ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])
+        parts = node("Mario", "Mario", obj_payload((0, 200, 0), tail=struct.pack(">2I", 100, 0)))
+        parts += node("FenceWaterH", "a", obj_payload((0, 100, 0), key="fenceWaterH"))
+        parts += node("FenceWaterV", "b", obj_payload((0, 200, 0), key="fenceWaterV"))
+        parts += node("EggYoshi", "egg", obj_payload((500, 100, 300), (0, 180, 0), key="eggYoshi"))
+        files = {"map/scene.bin": parts, "map/map.col": ground}
+        files.update({f"mapobj/{name}.col": ground for name in ("fencewaterh", "fencewaterh_ground", "fencewaterv")})
+        with patch.object(sms, "rarc_files", return_value=files), patch.object(sms, "decompress", side_effect=lambda x: x):
+            level = sms.build_level("test_ex0", b"x", {}, game_body=True)
+            plain = sms.build_level("test_ex0", b"x", {})
+        parts = [mesh["motion"]["sun_part"] for mesh in level["meshes"] if "motion" in mesh]
+        self.assertEqual([(part["lies"], part.get("solid")) for part in parts], [(True, "rests"), (True, "moves"), (False, None)])
+        self.assertEqual(level["sun_yoshi"], {"position": [5.0, 1.0, 3.0], "yaw": 180.0})
+        self.assertNotIn("sun_yoshi", plain)
+
     def test_brick_blocks_remove_their_collision_when_a_head_hit_breaks_them(self):
         from unittest.mock import patch
         ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])

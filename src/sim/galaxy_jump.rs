@@ -25,6 +25,23 @@ impl State {
         }
     }
 
+    /// Whether he runs too slowly for a long jump at the start of a control. Under the game's own
+    /// walk the walk speed decides, which is a frame ahead of the one that has moved him.
+    pub(super) fn too_slow_for_long_jump(
+        &self,
+        c: &CompiledLevel,
+        physics: &PlayerPhysics,
+    ) -> bool {
+        let flat = self.velocity - self.up * self.velocity.dot(self.up);
+        let run = physics
+            .ground_response
+            .and_then(|ground| ground.galaxy_walk)
+            .filter(|walk| walk.turn.is_some() && self.galaxy_jumps(c, physics))
+            .filter(|_| self.galaxy_walk.runs_at(self.time - super::CONTROL_DT))
+            .map_or(flat.length(), |walk| self.galaxy_walk.speed(Some(walk)));
+        run <= self.long_jump_run(c, physics)
+    }
+
     /// Remembers a press shortly before the landing. Returns whether a remembered one jumps now.
     pub(super) fn stored_jump(
         &mut self,
@@ -41,7 +58,8 @@ impl State {
             // A new jump or a throw forgets it.
             self.jump_stored = false;
         }
-        if pressed && self.coyote <= 0.0 && fall > 0.0 {
+        // The landing of a pound does not listen to the button.
+        if pressed && self.coyote <= 0.0 && fall > 0.0 && !self.ground_pound {
             // The button is read one frame after it goes down.
             let reach = fall * (rule.stored_frames + 1) as f32 / 60.0;
             let feet = self.position - self.up * (self.body_radius() - MARGIN);

@@ -660,8 +660,8 @@ class OriginalImportTests(unittest.TestCase):
             path.write_bytes(ttc_synthetic_rom()[0])
             plain, _, _ = import_original_rom(path, scale=10, source_actors="all", floor_classes=True)
             level, _, _ = import_original_rom(path, scale=10, game_body=True)
-        self.assertEqual({key: level["player_physics"][key] for key in ("ds_motion", "ds_body", "ds_pad")},
-                         {"ds_motion": True, "ds_body": True, "ds_pad": True})
+        self.assertEqual({key: level["player_physics"][key] for key in ("ds_motion", "ds_body", "ds_pad", "ds_attack")},
+                         {"ds_motion": True, "ds_body": True, "ds_pad": True, "ds_attack": True})
         self.assertTrue(level["ds_measured_clock"])
         for before, mesh in zip(plain["meshes"], level["meshes"], strict=True):
             name = mesh.get("source", {}).get("internal_name")

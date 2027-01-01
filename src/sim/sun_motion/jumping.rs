@@ -5,6 +5,8 @@ use super::*;
 const JUMP_SPEED_BRAKE: f32 = 0.999;
 const ACCEL_CONTROL: f32 = 0.008;
 const SLIDE_CONTROL: f32 = 0.3;
+/// `mWireParams.mWireJumpAccelControl`.
+const WIRE_ACCEL_CONTROL: f32 = 0.01;
 const HIP_ATTACK_SPEED: f32 = -80.0;
 const SUPER_HIP_ATTACK_TIME: u16 = 80;
 
@@ -41,6 +43,13 @@ impl Mario {
     /// `doJumping`.
     pub(super) fn steer_jump(&mut self) {
         let mut side = 0.0;
+        // `getJumpAccelControl`.
+        let plain = if self.status == WIRE_JUMP {
+            WIRE_ACCEL_CONTROL
+        } else {
+            ACCEL_CONTROL
+        };
+        let [accel, across] = self.flutter_control().unwrap_or([plain, SLIDE_CONTROL]);
         self.forward_vel *= JUMP_SPEED_BRAKE;
         if self.input(IN_STICK) {
             let apart = self.stick_yaw.wrapping_sub(self.face);
@@ -51,8 +60,8 @@ impl Mario {
             {
                 mag = 0.0;
             }
-            self.forward_vel += mag * coss(apart) * ACCEL_CONTROL;
-            side = mag * sins(apart) * SLIDE_CONTROL;
+            self.forward_vel += mag * coss(apart) * accel;
+            side = mag * sins(apart) * across;
         }
         self.ease_speed();
         let across = self.face.wrapping_add(0x4000);
@@ -76,6 +85,7 @@ impl Mario {
     fn lands_hard(&self) -> bool {
         self.fall_from - self.pos.y > DAMAGE_FALL_HEIGHT
             && !self.floor.soft()
+            && !self.rides()
             && self.vel.y <= -70.0
     }
 
@@ -93,12 +103,14 @@ impl Mario {
                 self.change(landed, 0);
             }
             Air::Wall => {
-                if self.forward_vel > CLASH_SPEED {
+                if self.forward_vel > CLASH_SPEED && self.status != WIRE_ROLL_JUMP {
                     self.change(JUMP_SHORT_BACK_DOWN, 0);
                     return;
                 }
                 self.animate(anim, 1.0);
-                if self.wall.is_some_and(|wall| wall.no_wall_jump()) {
+                if self.rides() {
+                    self.set_velocity(0.0);
+                } else if self.wall.is_some_and(|wall| wall.no_wall_jump()) {
                     self.change(ROCKET_LANDING, 0);
                     self.set_velocity(0.0);
                 } else if let Some(wall) = self.wall.filter(Plane::fence) {
@@ -364,6 +376,11 @@ impl Mario {
         self.vel.y = HIP_ATTACK_SPEED;
         self.reach = TRAMPLE_REACH;
         match self.fly(world, 0) {
+            Air::Landed if self.floor.object.is_some_and(|under| world.turns(under)) => {
+                self.pos.y -= TALL;
+                self.strikes_fence(world, self.floor.object);
+                return self.change(KICK_ROOF_ROLL_DOWN, 0);
+            }
             Air::Landed => {
                 self.change(HIP_ATTACK_END, 0);
             }
@@ -396,6 +413,12 @@ impl Mario {
                     return true;
                 }
                 self.flight(world, landed, anim, BOTH);
+            }
+            KNOCKED_OFF => {
+                if self.leaves_jump() {
+                    return true;
+                }
+                self.flight(world, THROWN_DOWN, ANIM_THROWN, 0);
             }
             LANDING | ROCKET_LANDING => {
                 if self.vel.y < 0.0 {
@@ -461,6 +484,14 @@ impl Mario {
                 }
                 self.flight(world, SEC_JUMP_SLIP, self.anim, BOTH);
             }
+            WIRE_JUMP | WIRE_ROLL_JUMP => {
+                let anim = self.wire_jump_anim();
+                self.animate(anim, 1.0);
+                if self.leaves_jump() {
+                    return true;
+                }
+                self.flight(world, SEC_JUMP_SLIP, anim, BOTH);
+            }
             BROAD_JUMP => {
                 self.flight(world, RUN, ANIM_BROAD_JUMP, GRABS_LEDGES);
                 self.dashes = true;
@@ -472,13 +503,24 @@ impl Mario {
             JUMP_SHORT_FORE_DOWN => return self.tumble(world, SHORT_FORE_DOWN, ANIM_JFDWN, 16.0),
             JUMP_BACK_DOWN => return self.tumble(world, BACK_DOWN, ANIM_BKDWN, -16.0),
             JUMP_FORE_DOWN => return self.tumble(world, FORE_DOWN, ANIM_JFDWN, 16.0),
-            LAND_SAFE_DOWN => return self.tumble(world, LAND_SLIP, ANIM_LAND, self.forward_vel),
+            LAND_SAFE_DOWN | WIRE_HANG_LAND_SAFE_DOWN => {
+                return self.tumble(world, LAND_SLIP, ANIM_LAND, self.forward_vel)
+            }
             WALL_SLIDE => return self.slide_down_wall(world),
             CATCH_STOP => return self.roll_up(world),
             SLIP_FALL => return self.slip_off(world),
             FIRE_DOWN => {
                 if !self.input(IN_STICK) {
                     self.forward_vel = brake(self.forward_vel, 0.35);
+                } else {
+                    // `mFireDownControl` is nothing on the disc: the stick only turns him to where he goes.
+                    if self.forward_vel < 0.0 {
+                        self.face = self.face.wrapping_add(i16::MIN);
+                        self.forward_vel = -self.forward_vel;
+                    }
+                    if self.forward_vel > 32.0 {
+                        self.forward_vel -= 2.0;
+                    }
                 }
                 return self.bounces_down(world, FIRE_JUMP_END, ANIM_FIREJMP);
             }

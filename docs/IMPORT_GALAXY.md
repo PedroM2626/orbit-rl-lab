@@ -587,6 +587,8 @@ python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGala
 
 `--measured-yoshi-flutter` applies the vertical response measured after mounting Yoshi in Double Time. At the tested spot, tapping jump peaked at 1.56 m, holding it at 5.93 m and pressing it again midair at 3.62 m. The optional model uses the measured flutter curves and keeps the simulator's horizontal controller. A jump into the revealed egg hatched it in the live recording. Dismount, remount timing and horizontal motion still need a simulator comparison. [Mounted and egg measurements](../benchmarks/galaxy_offline_calibration_20261205.json).
 
+`--source-riders` turns on the rules read from the game for Cloud Mario and Mario on Yoshi: `cloud.source_laws` and `yoshi.source_laws`. They need a course with the game's own walk and jump in `player_physics`. Checked against Dolphin on 1 January 2027: [results](REVERSE_ENGINEERING.md#the-whole-movement-on-yoshi-1-january-2027).
+
 `--measured-yoshi-tongue` maps the mounted spin input to the untargeted tongue action. Ground and air captures showed two Wii frames before extension, six frames extending and twelve retracting. Holding B or pressing it again during the shot left that timing intact. The simulator exposes the phase as `yoshi_tongue_phase`. Pointer targeting and hit interactions remain pending. [Tongue measurement](../benchmarks/galaxy_offline_calibration_20261205.json).
 
 `--reference-yoshi-panic` makes Yoshi flee over nearby floor after a damaging hit dismounts the rider. Mario can catch and remount him with the simulator's action. Yoshi returns to the egg placement when the timer expires. Nintendo's manual confirms the dismount and escape. The simulator uses reference values of 4 seconds and 3.2 m/s. The 480-frame Double Time capture contained no damage, so escape duration, speed and trajectory still need a live comparison. [Original controls](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/Wii_Super_Mario_Galaxy2_Eng?_a=DATAg1AAZAA0#page=10).
@@ -630,11 +632,12 @@ excludes the boss/Grand Star and fight-only gravity without a ported writer, and
 adds a `finish` evaluation boundary at the original boss-entrance switch placement
 after the final stairs. `source_scenario_data` and source object variant masks
 remain original. The marker neither awards a star nor claims Bowser completion.
-The current full-start recording takes 7,231 controls. On 5 December it passed
-seeds 0–7 on Windows GNU and MSVC with zero stars, full health and zero deaths.
+The current full-start recording, of 1 January 2027, takes 6,779 controls and passes
+seeds 0–7 on Windows GNU with zero stars, full health and zero deaths. It replaces one of
+7,231 controls, which passed on GNU and MSVC until [a rounding error was corrected](PENDING_WORK.md).
 The recorded controls cross the five beams, the launcher and the final stairs
 to the pre-fight boundary. [Recording](../examples/sequences/center_course_before_bowser.json).
-Windows MSVC also passed the same eight replays with the four source-coordinate
+Windows MSVC also passed eight replays of the older one with the four source-coordinate
 lava tables enabled, keeping the 7,231-control finish. The checked-in level
 uses the default polyline format.
 

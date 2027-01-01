@@ -1,0 +1,306 @@
+{
+ "date": "2027-01-01",
+ "game": "Super Mario Galaxy 2 (SB4E01)",
+ "note": "Largest distance between the simulator and the 60 Hz recording from Dolphin, with the same inputs and no correction. The floor of the simulator is level and, for the cloud, drifts as the recorded island does. Comparisons end where the real floor ends or changes height; the cloud's end at the first landing.",
+ "notes": {
+  "crouch_jump": "Yoshi: after the hop he lands on Yoshi again in the game; 1 cm in height until then",
+  "turn_back": "The keys change in the middle of a control, which the simulator cannot do",
+  "long_jump": "Cloud: the camera of the game turns with him"
+ },
+ "yoshi": {
+  "recorder": "tools/measure_galaxy2_yoshi.py",
+  "branches": {
+   "walk_run": {
+    "before": {
+     "max_level_cm": 106.7,
+     "max_height_cm": 0.0
+    },
+    "now": {
+     "controls": 50,
+     "max_level_cm": 0.5,
+     "max_height_cm": 0.0,
+     "last_level_cm": 0.5,
+     "travelled_m": 6.2
+    }
+   },
+   "turn_back": {
+    "before": {
+     "max_level_cm": 384.9,
+     "max_height_cm": 0.0
+    },
+    "now": {
+     "controls": 52,
+     "max_level_cm": 30.6,
+     "max_height_cm": 0.0,
+     "last_level_cm": 30.6,
+     "travelled_m": 4.1
+    }
+   },
+   "run_jump": {
+    "before": {
+     "max_level_cm": 158.1,
+     "max_height_cm": 10.8
+    },
+    "now": {
+     "controls": 63,
+     "max_level_cm": 2.2,
+     "max_height_cm": 0.2,
+     "last_level_cm": 0.7,
+     "travelled_m": 9.4
+    }
+   },
+   "jump_steer": {
+    "before": {
+     "max_level_cm": 40.3,
+     "max_height_cm": 10.8
+    },
+    "now": {
+     "controls": 51,
+     "max_level_cm": 5.3,
+     "max_height_cm": 0.2,
+     "last_level_cm": 5.1,
+     "travelled_m": 0.2
+    }
+   },
+   "double_jump_run": {
+    "before": {
+     "max_level_cm": 300.6,
+     "max_height_cm": 10.8
+    },
+    "now": {
+     "controls": 76,
+     "max_level_cm": 3.0,
+     "max_height_cm": 0.2,
+     "last_level_cm": 1.4,
+     "travelled_m": 15.0
+    }
+   },
+   "run_spin": {
+    "before": {
+     "max_level_cm": 136.1,
+     "max_height_cm": 0.0
+    },
+    "now": {
+     "controls": 43,
+     "max_level_cm": 8.5,
+     "max_height_cm": 0.0,
+     "last_level_cm": 4.7,
+     "travelled_m": 6.2
+    }
+   },
+   "crouch": {
+    "before": {
+     "max_level_cm": 0.0,
+     "max_height_cm": 3.8
+    },
+    "now": {
+     "controls": 30,
+     "max_level_cm": 0.0,
+     "max_height_cm": 3.8,
+     "last_level_cm": 0.0,
+     "travelled_m": 0.0
+    }
+   },
+   "crouch_jump": {
+    "before": {
+     "max_level_cm": 251.2,
+     "max_height_cm": 393.4
+    },
+    "now": {
+     "controls": 61,
+     "max_level_cm": 161.9,
+     "max_height_cm": 97.8,
+     "last_level_cm": 161.9,
+     "travelled_m": 0.0
+    }
+   },
+   "pound": {
+    "before": {
+     "max_level_cm": 0.0,
+     "max_height_cm": 27.9
+    },
+    "now": {
+     "controls": 49,
+     "max_level_cm": 0.0,
+     "max_height_cm": 0.2,
+     "last_level_cm": 0.0,
+     "travelled_m": 0.0
+    }
+   },
+   "stop_start": {
+    "before": {
+     "max_level_cm": 98.1,
+     "max_height_cm": 0.0
+    },
+    "now": {
+     "controls": 51,
+     "max_level_cm": 0.5,
+     "max_height_cm": 0.0,
+     "last_level_cm": 0.5,
+     "travelled_m": 4.0
+    }
+   },
+   "turn_side": {
+    "before": {
+     "max_level_cm": 51.9,
+     "max_height_cm": 2.7
+    },
+    "now": {
+     "controls": 36,
+     "max_level_cm": 36.2,
+     "max_height_cm": 2.7,
+     "last_level_cm": 36.2,
+     "travelled_m": 4.7
+    }
+   },
+   "run_jump_hold": {
+    "before": {
+     "max_level_cm": 1352.4,
+     "max_height_cm": 36.1
+    },
+    "now": {
+     "controls": 87,
+     "max_level_cm": 37.4,
+     "max_height_cm": 0.2,
+     "last_level_cm": 37.4,
+     "travelled_m": 10.1
+    }
+   },
+   "double_jump": {
+    "before": {
+     "max_level_cm": 0.0,
+     "max_height_cm": 10.8
+    },
+    "now": {
+     "controls": 66,
+     "max_level_cm": 0.0,
+     "max_height_cm": 0.2,
+     "last_level_cm": 0.0,
+     "travelled_m": 0.0
+    }
+   },
+   "spin": {
+    "before": {
+     "max_level_cm": 0.0,
+     "max_height_cm": 0.0
+    },
+    "now": {
+     "controls": 41,
+     "max_level_cm": 0.0,
+     "max_height_cm": 0.0,
+     "last_level_cm": 0.0,
+     "travelled_m": 0.0
+    }
+   },
+   "air_spin": {
+    "before": {
+     "max_level_cm": 0.0,
+     "max_height_cm": 299.3
+    },
+    "now": {
+     "controls": 54,
+     "max_level_cm": 0.0,
+     "max_height_cm": 0.2,
+     "last_level_cm": 0.0,
+     "travelled_m": 0.0
+    }
+   },
+   "run_crouch": {
+    "before": {
+     "max_level_cm": 161.4,
+     "max_height_cm": 3.8
+    },
+    "now": {
+     "controls": 50,
+     "max_level_cm": 0.2,
+     "max_height_cm": 3.8,
+     "last_level_cm": 0.2,
+     "travelled_m": 2.7
+    }
+   },
+   "run_crouch_jump": {
+    "before": {
+     "max_level_cm": 966.2,
+     "max_height_cm": 228.1
+    },
+    "now": {
+     "controls": 63,
+     "max_level_cm": 20.6,
+     "max_height_cm": 27.1,
+     "last_level_cm": 20.6,
+     "travelled_m": 7.2
+    }
+   }
+  }
+ },
+ "cloud_mario": {
+  "recorder": "tools/measure_galaxy2_cloud_mario.py",
+  "branches": {
+   "single_jump_hold": {
+    "frames": 70,
+    "max_level_cm": 0.7,
+    "max_height_cm": 0.3
+   },
+   "single_jump_tap": {
+    "frames": 46,
+    "max_level_cm": 0.7,
+    "max_height_cm": 0.3
+   },
+   "walk_run": {
+    "frames": 52,
+    "max_level_cm": 12.0,
+    "max_height_cm": 24.7
+   },
+   "double_jump": {
+    "frames": 46,
+    "max_level_cm": 0.7,
+    "max_height_cm": 0.3
+   },
+   "double_jump_hold": {
+    "frames": 70,
+    "max_level_cm": 0.7,
+    "max_height_cm": 0.3
+   },
+   "triple_jump": {
+    "frames": 66,
+    "max_level_cm": 18.2,
+    "max_height_cm": 1.1
+   },
+   "long_jump": {
+    "frames": 88,
+    "max_level_cm": 53.3,
+    "max_height_cm": 4.6
+   },
+   "backflip": {
+    "frames": 16,
+    "max_level_cm": 1.9,
+    "max_height_cm": 0.7
+   },
+   "ground_spin": {
+    "frames": 122,
+    "max_level_cm": 13.0,
+    "max_height_cm": 1.0
+   },
+   "air_spin_single": {
+    "frames": 56,
+    "max_level_cm": 0.7,
+    "max_height_cm": 1.7
+   },
+   "air_spin_rapid": {
+    "frames": 52,
+    "max_level_cm": 0.7,
+    "max_height_cm": 1.7
+   },
+   "air_spin_triple": {
+    "frames": 52,
+    "max_level_cm": 0.7,
+    "max_height_cm": 1.7
+   },
+   "jump_from_cloud": {
+    "frames": 52,
+    "max_level_cm": 0.7,
+    "max_height_cm": 1.7
+   }
+  }
+ }
+}

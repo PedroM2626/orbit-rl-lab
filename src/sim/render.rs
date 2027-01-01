@@ -402,6 +402,12 @@ impl RenderScene {
                 push(&mut scene, t, POLE, 0);
             }
         }
+        for &k in &c.wires {
+            let [from, to] = level.wires[k].ends();
+            for t in tube(from, to, 0.04) {
+                push(&mut scene, t, POLE, 0);
+            }
+        }
         scene.build_clusters();
         scene
     }
@@ -814,6 +820,14 @@ fn dynamic<S: Sink>(
         };
         for t in octahedron(s.position + s.facing * 0.35 + s.up * 0.1, 0.2) {
             view.push_shaded(&t, color);
+        }
+    }
+    if let Some((feet, ahead)) = s.sun_yoshi_waits() {
+        let green = Vec3::new(0.25, 0.83, 0.35);
+        for (at, size) in [(Vec3::Y * 0.5, 0.5), (Vec3::Y * 1.1 + ahead * 0.35, 0.3)] {
+            for t in octahedron(feet + at, size) {
+                view.push_shaded(&t, green);
+            }
         }
     }
     if s.riding_yoshi {

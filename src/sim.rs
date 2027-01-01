@@ -68,7 +68,9 @@ mod sm64_actors;
 mod sm64_enemies;
 mod sms_enemies;
 mod sun_body;
+mod sun_goop;
 mod sun_motion;
+mod sun_part;
 mod sunshine;
 mod sunshine_air;
 mod sunshine_dive;
@@ -245,6 +247,7 @@ struct MeshDyn {
     normal_lift: normal_lift::Lift,
     ride_cloud: ride_cloud::Cloud,
     sand: sand_block::Sand,
+    part: sun_part::Part,
     fruit_boat: fruit_boat::Boat,
     float_on_sea: float_on_sea::FloatOnSea,
     lava_step: lava_step::LavaStep,
@@ -533,6 +536,8 @@ impl CompiledReward {
 pub struct CompiledLevel {
     pub character: crate::avatar::Character,
     character_physics: [crate::level::PlayerPhysics; 4],
+    /// What moves Mario while he rides Yoshi under `yoshi.source_laws` and the game's own walk.
+    yoshi_physics: Option<crate::level::PlayerPhysics>,
     pub player_physics: crate::level::PlayerPhysics,
     launchers: Vec<launch::CompiledLauncher>,
     gravity_roads: Vec<gravity_road::CompiledRoad>,
@@ -568,6 +573,8 @@ pub struct CompiledLevel {
     /// Seconds per update of the Sunshine objects: every movement tick of the game with its own Mario
     /// (`player_physics.sun_body`), once per control in the levels verified before that.
     sun_actor_dt: f32,
+    /// The palms of Sunshine.
+    trees: Vec<sun_part::Tree>,
     pub max_steps: u32,
     pub goal: Option<usize>,
     pub bvh: Bvh,
@@ -614,6 +621,8 @@ pub struct CompiledLevel {
     warps: Vec<usize>,
     cannons: Vec<usize>,
     poles: Vec<usize>,
+    wires: Vec<usize>,
+    goops: sun_goop::Goops,
     hearts: Vec<usize>,
     pub moving_bounds: Vec<Aabb>,
     pub moving_meshes: Vec<MovingMesh>,
@@ -650,6 +659,7 @@ impl CompiledLevel {
         fields!(
             character,
             character_physics,
+            yoshi_physics,
             player_physics,
             launchers,
             gravity_roads,
@@ -672,6 +682,7 @@ impl CompiledLevel {
             spawn_waypoint,
             time_scale,
             sun_actor_dt,
+            trees,
             max_steps,
             goal,
             bvh,
@@ -708,6 +719,7 @@ impl CompiledLevel {
             lava_prominences,
             lava_prominence_triples,
             poles,
+            wires,
             hearts,
             warps,
             cannons,
@@ -726,6 +738,23 @@ impl CompiledLevel {
     }
 }
 impl CompiledLevel {
+    /// Whether moving mesh `j` is a leaf of a Sunshine palm.
+    fn is_leaf(&self, j: usize) -> bool {
+        let motion = self.level.meshes[self.moving_meshes[j].mesh]
+            .motion
+            .as_ref();
+        let part = motion.and_then(|motion| motion.sun_part.as_ref());
+        matches!(part, Some(crate::level::SunPart::Leaf { .. }))
+    }
+    /// Whether moving mesh `j` is a block of Sunshine on a rail or one that rolls.
+    fn is_sun_block(&self, j: usize) -> bool {
+        let motion = self.level.meshes[self.moving_meshes[j].mesh]
+            .motion
+            .as_ref();
+        motion.is_some_and(|motion| {
+            motion.sunshine_rail().is_some() || motion.kind == "rotate" && motion.sun_part.is_none()
+        })
+    }
     /// Whether a point is under the surface of any active body of water.
     pub fn in_water(&self, p: Vec3) -> bool {
         self.water_surface(p).is_some()
@@ -778,6 +807,10 @@ impl CompiledLevel {
             crate::avatar::Character::Yoshi,
         ]
         .map(|ch| ch.physics(&level.physics_profile, player_physics));
+        let yoshi_physics = level
+            .yoshi
+            .filter(|yoshi| yoshi.source_laws && level.physics_profile == "galaxy")
+            .and_then(|_| crate::avatar::GalaxyLuigi::yoshi(&player_physics));
         if v.is_none() && !(variant.is_empty() && level.variants.is_empty()) {
             return Err(format!("unknown variant: {variant}"));
         }
@@ -1231,6 +1264,10 @@ impl CompiledLevel {
             .filter(|(_, p)| active(&p.variants, &variant))
             .map(|(i, _)| i)
             .collect();
+        let goops = sun_goop::Goops::new(level.goop.as_ref());
+        let level_wires: Vec<usize> = (0..level.wires.len())
+            .filter(|&i| active(&level.wires[i].variants, &variant))
+            .collect();
         let level_hearts: Vec<usize> = level
             .hearts
             .iter()
@@ -1317,7 +1354,10 @@ impl CompiledLevel {
                 let mesh = &level.meshes[moving.mesh];
                 mesh.motion
                     .as_ref()
-                    .filter(|motion| motion.sand_block.is_some() && motion.ds_thwomp.is_none())
+                    .filter(|motion| {
+                        motion.sun_part.is_some()
+                            || motion.sand_block.is_some() && motion.ds_thwomp.is_none()
+                    })
                     .map(|_| mesh.pose(0.0 * time_scale))
             })
             .collect();
@@ -1479,9 +1519,14 @@ impl CompiledLevel {
                     .iter()
                     .any(|s| SurfaceProps::from_label(s).0.wind != Vec3::ZERO)
         });
+        let trees = sun_part::Tree::all(moving_meshes.iter().map(|moving| {
+            let motion = level.meshes[moving.mesh].motion.as_ref();
+            motion.and_then(|motion| motion.sun_part.as_ref())
+        }));
         let mut compiled = Self {
             character,
             character_physics,
+            yoshi_physics,
             launchers,
             gravity_roads,
             snapshot_key,
@@ -1505,6 +1550,7 @@ impl CompiledLevel {
             spawn_waypoint,
             time_scale,
             sun_actor_dt: if sun_body { DT } else { CONTROL_DT },
+            trees,
             max_steps,
             goal,
             player_physics,
@@ -1553,8 +1599,14 @@ impl CompiledLevel {
             lava_prominences,
             lava_prominence_triples,
             poles: level_poles,
+            wires: level_wires,
+            goops,
             hearts: level_hearts,
         };
+        // A block can crush him.
+        compiled.sunshine_harm |= level_sunshine
+            && sun_body
+            && (0..compiled.moving_meshes.len()).any(|j| compiled.is_sun_block(j));
         // ElectricRail::init captures Obj_arg4 gravity at its clipping centre.
         // ElectricRailPoint layer placements are also fixed by initPoints,
         // including when the wire itself follows changing gravity.
@@ -1670,7 +1722,7 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
     let radius = if let Some(cloud) = &motion.ride_cloud {
         radius * 3.0 + 80.0 * cloud.unit_scale
     } else {
-        radius
+        radius + motion.sun_part.as_ref().map_or(0.0, |part| part.strays())
     };
     let mut bounds = Aabb::sphere(position, radius);
     for &point in &motion.path {
@@ -1826,7 +1878,7 @@ struct StepEdge {
 /// The landing of a Galaxy pound (Mario::procHipDrop).
 #[derive(Clone, Copy, Debug)]
 struct PoundRest {
-    /// 60 Hz frames since he met the floor.
+    /// 60 Hz frames since the landing began.
     frames: u32,
     /// The pound began in a spin, whose landing lasts longer.
     spin: bool,
@@ -1834,6 +1886,12 @@ struct PoundRest {
     shaken: bool,
     /// Frame of the fall that goes on if the floor leaves him.
     fall: u32,
+    /// The stick, if he held it, has ended the landing: how far it was pushed, and whether that was
+    /// in the second frame of the control. He walks from the next control on.
+    ended: Option<(f32, bool)>,
+    /// The stick of the last control, and what the jump left of the start ramp of the walk.
+    pad: [f32; 2],
+    ramp: u16,
 }
 
 /// The fastest a Galaxy pound falls: `mLimitSpeedHipDrop` and one more frame of its gravity.
@@ -2243,6 +2301,13 @@ pub struct State {
     /// Super Mario Sunshine's own Mario, while he has the character (`player_physics.sun_body`).
     #[serde(skip)]
     sun_driven: Option<sun_body::Driven>,
+    /// The palm leaf under him.
+    sun_leaf: Option<usize>,
+    /// Where the palms last looked for him.
+    sun_near_leaf: Option<Vec3>,
+    /// What became of the goop.
+    #[serde(skip)]
+    sun_smears: sun_goop::Smears,
     /// The wall the contacts of this control met, for the ported movement's next one.
     #[serde(skip)]
     ds_touch: Option<Vec3>,
@@ -2914,6 +2979,9 @@ impl State {
             ds_driven: None,
             n64_driven: None,
             sun_driven: None,
+            sun_leaf: None,
+            sun_near_leaf: None,
+            sun_smears: Default::default(),
             ds_touch: None,
             passing_ledge: false,
             walk_floor: None,
@@ -3981,6 +4049,10 @@ impl State {
             }
         }
     }
+    /// The constants of Mario on Yoshi, while he rides him by the laws of the game.
+    fn yoshi_table<'a>(&self, c: &'a CompiledLevel) -> Option<&'a crate::level::PlayerPhysics> {
+        c.yoshi_physics.as_ref().filter(|_| self.riding_yoshi)
+    }
     fn current_player_physics(&self, c: &CompiledLevel) -> crate::level::PlayerPhysics {
         let mut physics = c.character_physics[self.avatar.character as usize];
         if self.avatar.power == crate::avatar::PowerUp::Mega {
@@ -4551,10 +4623,17 @@ impl State {
         self.directional_spin = None;
     }
     /// A Galaxy pound meets the floor, which stops him.
-    fn lands_pound(&mut self, physics: &crate::level::PlayerPhysics) {
+    /// `second`: that happens in the second frame of the control, and it
+    /// has fallen by `fell`.
+    fn lands_pound(&mut self, physics: &crate::level::PlayerPhysics, second: bool, fell: f32) {
+        // The landing begins in the frame that brings him this close to the floor.
+        const CLOSE: f32 = 0.3;
         if let Some(first_fall) = physics.galaxy_moves.and_then(|m| m.pound_fall_frame) {
             self.pound_rest = Some(PoundRest {
-                frames: 0,
+                frames: !second as u32 + (fell < CLOSE) as u32,
+                ended: None,
+                pad: [0.0; 2],
+                ramp: self.galaxy_walk.ramp(),
                 spin: self.galaxy_pound_release > first_fall,
                 shaken: false,
                 fall: self.galaxy_pound_index.unwrap_or(0).saturating_sub(1),
@@ -4585,7 +4664,7 @@ impl State {
         let moves = rise > 0.1 || level > 0.3;
         if self.ground_pound && (self.grounded || moves) {
             if self.grounded && !moves {
-                self.lands_pound(physics);
+                self.lands_pound(physics, true, f32::INFINITY);
             }
             self.ground_pound = false;
             self.galaxy_pound_index = None;
@@ -4595,8 +4674,8 @@ impl State {
         }
     }
     /// One control on the floor after a pound: whether it still holds him. The jump button frees
-    /// him after 5 frames; the stick after 15, or 45 when the pound began in a spin, and he walks
-    /// from the next control on. If the floor leaves him, the pound goes on.
+    /// him from the 6th frame on; the stick from the 16th, or the 46th when the pound began in a
+    /// spin, and he walks two frames later. If the floor leaves him, the pound goes on.
     fn pound_rests(&mut self, action: &[f32; 5], physics: &crate::level::PlayerPhysics) -> bool {
         let Some(mut rest) = self.pound_rest.take() else {
             return false;
@@ -4610,11 +4689,19 @@ impl State {
         }
         rest.frames += 2;
         rest.shaken |= action[4] > 0.5;
-        let jumps = action[2] > 0.5 && !self.jump_held && rest.frames > 5;
+        // `frames` counts the second frame of this control; the button is read in the first.
+        let jumps = action[2] > 0.5 && !self.jump_held && rest.frames > 6;
         let stick = action[0].hypot(action[1]).min(1.0);
-        let walks = stick > 0.1 && rest.frames > 2 + if rest.spin { 45 } else { 15 };
-        if walks && !jumps && !rest.shaken {
-            self.galaxy_walk.gets_up(stick);
+        let walks = rest.ended.is_some();
+        if let Some((pushed, late)) = rest.ended.filter(|_| !jumps && !rest.shaken) {
+            self.galaxy_walk
+                .gets_up(if late { stick } else { pushed }, late, rest.ramp);
+            self.pad_was = rest.pad;
+        }
+        rest.pad = [action[0], action[1]];
+        let held_for = if rest.spin { 46 } else { 16 };
+        if stick > 0.1 && rest.frames >= held_for {
+            rest.ended = Some((stick, rest.frames == held_for));
         }
         if jumps {
             if physics.galaxy_moves.is_some_and(|m| m.pound_jump_double) {
@@ -4623,6 +4710,9 @@ impl State {
                 // (double jump height `26.0 u/f = 15.6 m/s`).
                 self.jump_combo = 1;
                 self.last_landing = self.time;
+            } else if rest.frames > 8 {
+                // Too late for the next jump of the sequence (`mJumpConnectTime`).
+                self.jump_combo = 0;
             }
             return false;
         }
@@ -4631,6 +4721,19 @@ impl State {
         }
         self.pound_rest = Some(rest);
         true
+    }
+    /// How a stick square to his front counts, from where the controller's axes lie: along the
+    /// camera, or along the world without one.
+    fn square_stick(&self, x: f32, z: f32) -> galaxy_flight::Square {
+        let up = self.up;
+        let (side, back) = tangent(up);
+        let ahead = self
+            .foot_rules
+            .and_then(|foot| foot.view)
+            .and_then(|view| (view - up * view.dot(up)).try_normalize())
+            .unwrap_or(-back);
+        let stick = side * x + back * z;
+        galaxy_flight::Square::of(stick.dot(ahead.cross(up)), stick.dot(ahead))
     }
     /// How fast he may fall.
     fn fall_limit(&self, physics: &crate::level::PlayerPhysics) -> f32 {
@@ -4789,6 +4892,8 @@ impl State {
         let physics = if self.avatar.power == crate::avatar::PowerUp::Mega {
             mega = self.current_player_physics(c);
             &mega
+        } else if let Some(yoshi) = self.yoshi_table(c) {
+            yoshi
         } else {
             &c.character_physics[self.avatar.character as usize]
         };
@@ -4842,6 +4947,7 @@ impl State {
             lies = true;
             action = [0.0, 0.0, action[2], 0.0, 0.0];
         }
+        self.galaxy_walk.turn.square = self.square_stick(action[0], action[1]);
         if self.pound_rests(&action, &c.player_physics) {
             lies = true;
             action = [0.0, 0.0, action[2], 0.0, 0.0];
@@ -4850,9 +4956,11 @@ impl State {
         let mut flips_now = false;
         // Which way he faces before the stick of this control turns him.
         let faced = self.facing;
-        if let Some(moves) = physics.galaxy_moves.filter(|m| m.backflip_delay > 0) {
+        if let Some(moves) = physics
+            .galaxy_moves
+            .filter(|m| m.backflip_delay > 0 && self.yoshi_table(c).is_none())
+        {
             // The backflip's launch comes some controls after its press.
-            let flat = self.velocity - self.up * self.velocity.dot(self.up);
             let crouched = self.crouch_held || !self.galaxy_jumps(c, physics);
             if self.backflip_wait > 0 {
                 self.backflip_wait -= 1;
@@ -4868,7 +4976,7 @@ impl State {
                 && !self.jump_held
                 && self.grounded
                 && crouched
-                && flat.length() <= self.long_jump_run(c, physics)
+                && self.too_slow_for_long_jump(c, physics)
             {
                 self.backflip_wait = moves.backflip_delay;
                 action[2] = 0.0;
@@ -4932,6 +5040,13 @@ impl State {
             && c.level.physics_profile == "galaxy"
             && !tongue;
         let spin_edge = action_edge && !tongue;
+        // A shake in the air makes Yoshi rise once in every flight.
+        let mut yoshi_spin = (self.yoshi_table(c).is_some()
+            && !tongue
+            && flying
+            && !self.air_spin_done
+            && (action_edge || late_spin))
+            .then_some(usize::from(late_spin));
         self.jump_held = action[2] > 0.5;
         let pad_before = std::mem::replace(&mut self.pad_was, [action[0], action[1]]);
         let crouch_before = std::mem::replace(&mut self.crouch_was, action[3] > 0.5);
@@ -4974,7 +5089,7 @@ impl State {
             && c.level.physics_profile == "galaxy"
             && self.moves_as_measured(physics)
             && (self.avatar.power == crate::avatar::PowerUp::None || cloud_laws)
-            && !self.riding_yoshi
+            && (!self.riding_yoshi || self.yoshi_table(c).is_some())
         {
             if let Some(spin_response) = physics.ground_response.and_then(|g| g.spin) {
                 // The shake already waited for the control in which the game answers the button.
@@ -5052,22 +5167,44 @@ impl State {
             self.air_spin_refused = self.air_spin_refused.saturating_sub(2);
         }
         // Galaxy jumps before it crouches: pressed together, slowly, the buttons are a plain jump.
-        let too_slow = || {
-            let flat = self.velocity - self.up * self.velocity.dot(self.up);
-            flat.length() <= self.long_jump_run(c, physics)
-        };
+        let too_slow = || self.too_slow_for_long_jump(c, physics);
         let too_soon = jump_rule.is_some() && self.backflip_wait == 0 && crouch_pressed;
         let crouch = crouch && !(jump && self.grounded && too_soon && too_slow());
         let steep_jump = self.steep_jump(steep_stick, crouch).filter(|_| jump);
         let crouch = crouch && steep_jump.is_none_or(|steep| steep.crouches);
+        let mut gets_off = false;
         if self.riding_yoshi && crouch && jump {
-            let midair_boost = !self.grounded && c.level.yoshi.is_some_and(|spec| spec.source_laws);
+            let rides = self.yoshi_table(c).is_some();
+            let boost =
+                (!self.grounded || rides) && c.level.yoshi.is_some_and(|spec| spec.source_laws);
+            let walk = physics.ground_response.and_then(|g| g.galaxy_walk);
+            let run = self.galaxy_walk.speed(walk) * galaxy_yoshi::YOSHI_JUMP_SHARE;
             self.leave_yoshi();
-            if midair_boost {
-                let horiz = self.velocity - self.up * self.velocity.dot(self.up);
+            if boost {
+                let mut horiz = self.velocity - self.up * self.velocity.dot(self.up);
+                if rides && self.grounded {
+                    horiz = horiz.normalize_or_zero() * run;
+                }
+                // He hops backwards off the saddle.
                 let lateral =
-                    self.facing.normalize_or_zero() * galaxy_yoshi::YOSHI_DISMOUNT_LATERAL;
+                    self.facing.normalize_or_zero() * -galaxy_yoshi::YOSHI_DISMOUNT_LATERAL;
                 self.velocity = horiz + lateral + self.up * galaxy_yoshi::YOSHI_DISMOUNT_UP;
+                if rides {
+                    gets_off = true;
+                    // The first frame of a jump comes before the hop, unless he crouched already.
+                    let jumps = self.grounded && !self.crouch_held;
+                    let rise = galaxy_yoshi::YOSHI_SINGLE_JUMP * 0.01 * f32::from(u8::from(jumps));
+                    self.position += self.up * (galaxy_yoshi::YOSHI_DISMOUNT_RISE + rise);
+                    self.velocity += self.up * galaxy_yoshi::YOSHI_DISMOUNT_EARLY;
+                    self.air_reaction = Some(AirReaction::SampledJump {
+                        vertical: crate::level::StationaryJumpResponse {
+                            launch_speed: galaxy_yoshi::YOSHI_DISMOUNT_UP,
+                            gravity_scale: galaxy_yoshi::YOSHI_DISMOUNT_GRAVITY,
+                            release_multiplier: 1.0,
+                        },
+                        drive: None,
+                    });
+                }
                 self.grounded = false;
                 self.support = None;
                 self.coyote = 0.0;
@@ -5075,6 +5212,8 @@ impl State {
                 self.last_jump = self.time;
             }
         }
+        let (crouch, jump_now) = (crouch && !gets_off, jump && !gets_off);
+        jump = jump_now;
         let pre_pound_reaction = self.air_reaction;
         let pre_pound_long_jump = self.long_jump;
         // In Galaxy the button that crouches pounds in the air whatever the jump button does, once
@@ -5491,6 +5630,13 @@ impl State {
                         self.velocity.dot(self.up),
                     ));
                 }
+                if yoshi_spin.is_some_and(|half| sub == half * half_control) {
+                    yoshi_spin = None;
+                    if let Some(flight) = &mut self.yoshi_flight {
+                        flight.spins();
+                        self.air_spin_done = true;
+                    }
+                }
                 yoshi_rise = self
                     .yoshi_flight
                     .as_mut()
@@ -5671,7 +5817,12 @@ impl State {
                 }
             }
             // `act_lava_boost` and `ACT_BURNING_*` handle their own inputs.
-            let mut jump = jump && !pole_blocks_jump && !lava_flies && n64_burn_drive.is_none();
+            let mut jump = jump
+                && !pole_blocks_jump
+                && !lava_flies
+                && n64_burn_drive.is_none()
+                // The landing of a pound in the first frame has not freed him yet.
+                && self.pound_rest.is_none();
             // `canSlipJump`: no jump off a floor that always slips.
             if c.sunshine && self.grounded && self.sunshine_forced_slip(c) {
                 jump = false;
@@ -5869,7 +6020,13 @@ impl State {
                         let view = self.pictured();
                         let pad = galaxy_turn::picture_pad(self.up, view, desired);
                         let flight = galaxy_flight::Flight::turning(
-                            &law, back, level, pad, self.up, jump_speed,
+                            &law,
+                            back,
+                            level,
+                            pad,
+                            self.up,
+                            jump_speed,
+                            self.galaxy_walk.turn.square,
                         );
                         planar = flight.level();
                         self.galaxy_walk.turn.jump();
@@ -7146,7 +7303,7 @@ impl State {
                     && !in_water
                     && !self.ground_pound
                     && (!self.backflip_hold || air.frame_law.is_some())
-                    && !self.riding_yoshi
+                    && (!self.riding_yoshi || self.yoshi_table(c).is_some())
                     && self.launch_lag == 0.0
                     && self.pole.is_none()
                     && self.launcher.is_none()
@@ -7163,7 +7320,9 @@ impl State {
                 }
                 planar = if sub == 0 || sub == half_control {
                     let lift = physics.air_spin_response.map_or(0, |r| r.lift_controls);
-                    let (planar, rise) = (carried_planar, rising_speed);
+                    let flight = self.yoshi_flight.filter(|_| self.yoshi_table(c).is_some());
+                    let rise = flight.map_or(rising_speed, |flight| flight.rose());
+                    let planar = carried_planar;
                     // The stick does nothing right after gravity turned.
                     let desired = if self.gravity_turn.left > 0 {
                         Vec3::ZERO
@@ -8113,7 +8272,8 @@ impl State {
                 self.long_jump = false;
                 self.backflip_hold = false;
                 if ground_pound_attack && !in_water {
-                    self.lands_pound(physics);
+                    let fell = (frame_start.0 - self.position).dot(self.up);
+                    self.lands_pound(physics, sub >= half_control, fell);
                 }
                 self.galaxy_pound_index = None;
                 // The lava decides on the next control what its landing does.
@@ -8154,7 +8314,8 @@ impl State {
             if self.grounded {
                 self.air_time = 0.0;
                 let horiz = (self.velocity - self.up * self.velocity.dot(self.up)).length();
-                self.walk_phase = (self.walk_phase + horiz * DT).rem_euclid(1000.0);
+                let gait = pose::Gait::of(&c.level.physics_profile, horiz);
+                self.walk_phase = (self.walk_phase + gait.cadence * DT).fract();
             } else {
                 self.air_time += DT;
             }
@@ -9260,6 +9421,10 @@ impl State {
             );
         }
         for j in 0..c.moving_meshes.len() {
+            // A palm has a dozen leaves, and none of them goes anywhere.
+            if c.is_leaf(j) {
+                continue;
+            }
             // Most are parts of floors far away, too far to be one of the nearest wherever they float now.
             let (home, floats) = c.mesh_waits[j];
             if self.mesh_state(c, j).phase == 0 {
@@ -9382,7 +9547,13 @@ impl State {
         let live = c.level.meshes[c.moving_meshes[j].mesh]
             .motion
             .as_ref()
-            .is_some_and(|m| m.fruit_boat.is_some() || m.float_on_sea.is_some());
+            .is_some_and(|m| {
+                // `calcCurrentMtx` and `controlLeaf` turn these without waiting for them to be drawn.
+                let panel = |part: &_| !matches!(part, crate::level::SunPart::Hatch { .. });
+                m.fruit_boat.is_some()
+                    || m.float_on_sea.is_some()
+                    || m.sun_part.as_ref().is_some_and(panel)
+            });
         match self.mesh_shown.get(j) {
             Some(shown) if !live => shown,
             _ => &self.mesh_dyn[j],
@@ -9518,6 +9689,12 @@ impl State {
                     crate::level::axis_rotation(axis, d.ds_clock.turned()) * base,
                 );
             }
+            if let (Some(spec), Some((position, rotation))) =
+                (&motion.sun_part, c.sand_block_poses[j])
+            {
+                let (slide, turn) = d.part.pose(spec);
+                return (position + rotation * slide, rotation * turn);
+            }
             if let Some((position, rotation)) = c.sand_block_poses[j] {
                 return (position + Vec3::Y * self.sand_rise(c, j), rotation);
             }
@@ -9625,6 +9802,11 @@ impl State {
                         _ => Vec3::ZERO,
                     };
             }
+            if let (Some(spec), Some((position, rotation))) =
+                (&motion.sun_part, c.sand_block_poses[j])
+            {
+                return position + rotation * d.part.pose(spec).0;
+            }
             if let Some((position, _)) = c.sand_block_poses[j] {
                 return position + Vec3::Y * self.sand_rise(c, j);
             }
@@ -9648,6 +9830,9 @@ impl State {
         }
         if mesh.motion.as_ref().is_some_and(|m| m.sand_block.is_some()) {
             return self.mesh_dyn[j].sand.solid();
+        }
+        if let Some(spec) = mesh.motion.as_ref().and_then(|m| m.sun_part.as_ref()) {
+            return self.mesh_dyn[j].part.solid(spec);
         }
         if mesh.motion.as_ref().is_some_and(|m| m.drop_cycle.is_some()) {
             // It rests on him while he is flat.
@@ -9852,6 +10037,16 @@ impl State {
                 }
                 continue;
             }
+            if let Some(spec) = &motion.sun_part {
+                let rises = self.sun_rises();
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= c.sun_actor_dt - 1e-6 {
+                    d.acc -= c.sun_actor_dt;
+                    d.part.tick(spec, rises);
+                }
+                continue;
+            }
             if let Some(spec) = &motion.sand_block {
                 let near = self.mesh_dyn[j].sand.touched;
                 let standing = self.sun_is_on(j).map(|on| on && near).unwrap_or(
@@ -10014,6 +10209,13 @@ impl State {
                     d.stand = 0.0;
                 }
                 _ => {}
+            }
+        }
+        for tree in &c.trees {
+            if tree.rests(tree.leaves.iter().map(|&j| &self.mesh_dyn[j].part)) {
+                for &j in &tree.leaves {
+                    self.mesh_dyn[j].part.sleep();
+                }
             }
         }
     }

@@ -23,6 +23,7 @@ struct Frame {
     spin: bool,
     /// A fall close to a floor.
     near_floor: bool,
+    square: Square,
 }
 
 /// One flight, from the frame he leaves the floor.
@@ -54,12 +55,36 @@ pub(super) struct Flight {
 /// Share of a stick pulled back that counts after a jump that turned him right round.
 const TURNED_PULL: f32 = 0.1;
 
-/// Whether the stick points behind his front. Straight to his right it comes out a hair behind him
-/// in the game, and straight to his left a hair ahead.
-pub(super) fn behind(up: Vec3, front: Vec3, stick: Vec3) -> bool {
+/// How a stick square to his front counts, to his left and to his right: ahead of him or behind.
+/// The game measures the angle of the stick from the right of the controller a hair too long, so
+/// it comes out behind him unless the way round from his front to the stick passes that right.
+#[derive(Clone, Copy, Debug, Default, serde::Serialize)]
+pub(super) struct Square {
+    left_ahead: bool,
+    right_ahead: bool,
+}
+
+impl Square {
+    /// For a stick pushed this far to the right and up on the controller.
+    pub(super) fn of(right: f32, up: f32) -> Self {
+        const HAIR: f32 = 1e-4;
+        Self {
+            left_ahead: right > HAIR && up > -HAIR,
+            right_ahead: up < -HAIR && right > -HAIR,
+        }
+    }
+}
+
+/// Whether the stick points behind his front.
+pub(super) fn behind(up: Vec3, front: Vec3, stick: Vec3, square: Square) -> bool {
     const HAIR: f32 = 1e-3;
-    let left = up.cross(front).dot(stick);
-    stick != Vec3::ZERO && stick.dot(front) + HAIR.copysign(left) <= 0.0
+    let ahead = if up.cross(front).dot(stick) > 0.0 {
+        square.left_ahead
+    } else {
+        square.right_ahead
+    };
+    let hair = if ahead { HAIR } else { -HAIR };
+    stick != Vec3::ZERO && stick.dot(front) + hair <= 0.0
 }
 
 impl Flight {
@@ -88,6 +113,7 @@ impl Flight {
         stick: Vec3,
         up: Vec3,
         rise: f32,
+        square: Square,
     ) -> Self {
         // The game's 5 units per frame.
         const BACK: f32 = 3.0;
@@ -96,7 +122,11 @@ impl Flight {
             turns: true,
             ..Self::thrown(back * BACK + ride, back, 0)
         };
-        flight.control(law, stick, up, rise, Frame::default(), back);
+        let frame = Frame {
+            square,
+            ..Frame::default()
+        };
+        flight.control(law, stick, up, rise, frame, back);
         flight.out = flight.speed;
         flight
     }
@@ -125,7 +155,7 @@ impl Flight {
         let mut stick = stick;
         if !frame.spin {
             let along = stick.dot(front);
-            if !behind(up, front, stick) {
+            if !behind(up, front, stick, frame.square) {
                 let kind = !frame.long as usize;
                 let begin = if self.ride.is_some() {
                     law.carried_drag_after
@@ -302,6 +332,7 @@ impl State {
             // The frame of the takeoff itself already steers.
             let frame = Frame {
                 long: self.long_jump,
+                square: self.galaxy_walk.turn.square,
                 ..Frame::default()
             };
             let (slanted, leaned) = slants(&mut self.galaxy_walk.turn, front);
@@ -345,10 +376,11 @@ impl State {
         // The frame moves him with one drop, and the next one is taken before he steers.
         let rise = drop(drop(rise, self.jump_cuts), self.jump_let_go);
         let falling = spin.is_none() && rise <= 0.0;
-        let near_floor = falling && behind(up, flight.front, stick) && {
-            let reach = law.near_floor + self.body_radius();
-            self.ray_distance(c, self.position, -up, reach) < reach
-        };
+        let near_floor =
+            falling && behind(up, flight.front, stick, self.galaxy_walk.turn.square) && {
+                let reach = law.near_floor + self.body_radius();
+                self.ray_distance(c, self.position, -up, reach) < reach
+            };
         let moving = flight.speed;
         let lift = flight.lift;
         let (slanted, leaned) = slants(&mut self.galaxy_walk.turn, flight.front);
@@ -361,6 +393,7 @@ impl State {
                 long: self.long_jump,
                 spin: spin.is_some(),
                 near_floor,
+                square: self.galaxy_walk.turn.square,
             },
             leaned,
         );

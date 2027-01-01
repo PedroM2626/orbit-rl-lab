@@ -148,6 +148,26 @@ impl Gun {
         }
     }
 
+    /// He sits on Yoshi, and the pack does nothing.
+    pub(super) fn rests(&mut self) {
+        self.upper = Upper::Idle;
+        self.cooldown = 0;
+        self.sprays = false;
+        self.dash = 0.0;
+        self.change(self.nozzle);
+    }
+
+    /// `changeNozzle`, `normalizeNozzle` and `resetWaterToFull`: off Yoshi he has the spray, and the hover nozzle second.
+    pub(super) fn comes_back(&mut self) {
+        let second = self.second.map(|_| Nozzle::Hover);
+        let nozzle = if second.is_some() {
+            Nozzle::Spray
+        } else {
+            self.nozzle
+        };
+        *self = Self::new(nozzle, second, nozzle.amount());
+    }
+
     /// `isEmitting`.
     fn emits(&self) -> bool {
         self.water > 0.0
@@ -315,9 +335,15 @@ impl Mario {
         self.gun.is_some_and(|gun| gun.upper != Upper::Idle)
     }
 
+    /// FLUDD is out and sprays.
+    pub(super) fn sprays_now(&self) -> bool {
+        self.gun
+            .is_some_and(|gun| gun.upper == Upper::Pumping && gun.emits())
+    }
+
     /// `canSquat`.
     pub(super) fn may_squat(&self) -> bool {
-        self.nozzle() == Some(Nozzle::Spray) && self.input(IN_SHOULDERS)
+        (self.rides() || self.nozzle() == Some(Nozzle::Spray)) && self.input(IN_SHOULDERS)
     }
 
     pub(super) fn turn_speeds(&self, free: [f32; 2], pumping: [f32; 2]) -> [f32; 2] {
@@ -366,6 +392,9 @@ impl Mario {
 
     /// `stateMachineUpper`.
     pub(super) fn move_arms(&mut self, trigger: f32) {
+        if self.rides() {
+            return;
+        }
         let Some(mut gun) = self.gun else {
             return;
         };
@@ -422,6 +451,9 @@ impl Mario {
 
     /// `gunExec`.
     pub(super) fn work_gun(&mut self, trigger: f32, changes: bool) {
+        if self.rides() {
+            return;
+        }
         let Some(mut gun) = self.gun else {
             return;
         };
@@ -453,6 +485,9 @@ impl Mario {
 
     /// The part of `checkController` that belongs to the turbo nozzle.
     pub(super) fn read_dash(&mut self, trigger: f32) {
+        if self.rides() {
+            return;
+        }
         let Some(mut gun) = self.gun else {
             return;
         };

@@ -155,7 +155,9 @@ Sunshine's secret courses can now run the [game's own Mario](IMPORT_SUNSHINE.md#
 After about five seconds of random buttons from each moving object of eleven secret courses, he ended
 a median of 3 mm from a native PC build of the decompiled game, and within 5 cm in 232 of 256 runs. Against
 recordings from Dolphin in Delfino Plaza the median was 2.0 cm, within 5 cm in 120 of 170
-([results](../benchmarks/sunshine_body_20261223.json)). Enemies are not calibrated yet, and nothing has been trained with it.
+([results](../benchmarks/sunshine_body_20261223.json)). Since 1 January 2027 it also has wires, fences, palm leaves, goop and Yoshi; wires, palms and
+Yoshi mostly end within 5 cm of the game, goop and fences do not
+([table](IMPORT_SUNSHINE.md#wires-fences-palms-goop-and-yoshi-1-january-2027)). Enemies are not calibrated yet, and nothing has been trained with it.
 
 [Center of the Universe](REVERSE_ENGINEERING.md#gravities-ramps-enemies-and-hits-of-center-of-the-universe-23-december-2026)
 now has the game's ramps, changing gravities, Dry Bones, Bullet Bills, Thwomps, hits, fire and camera direction.
@@ -336,7 +338,7 @@ This page keeps the earlier entries below as they were written; the newest resul
   9 J3D `.bck` clips per Galaxy 1/2 character, 8 per Sunshine Mario, and 9 SM64 N64 clips
   extracted directly from the US ROM DMA table (`0x004EC000`, also used by `mario64_ds`).
   `src/sim/pose.rs` dispatches each aerial trick to its own calibrated clip with `air_time / clip.ticks`
-  and couples `walk`/`run` to `walk_phase`; `src/sim/sensors.rs` fixes the `-0.25 m` open-space camera
+  and steps the legs at the rate of each game since 1 January 2027 ([rules](PLAYABLE_WORLDS.md)); `src/sim/sensors.rs` fixes the `-0.25 m` open-space camera
   bias (`0.0000 m` distance error, `0.0000 rad` pitch error across all 5 binary camera records), with
   bit-exact CPU vs GPU parity under `game_visuals` (`max_obs_diff = 0.0`, `max_rew_diff = 0.0`,
   `max_abs_rgb_diff = 0.0`; [report](../benchmarks/pose_camera_calibration_20261213.json)).
