@@ -80,7 +80,11 @@ pub fn render(
         pixel.copy_from_slice(&SKY_BYTES);
     }
     // See-through triangles blend over everything else, so they come last.
-    let clear = colors.as_chunks::<3>().0.iter().any(|c| c[0] <= SEE_THROUGH);
+    let clear = colors
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .any(|c| c[0] <= SEE_THROUGH);
     for last in [false, true].into_iter().take(1 + clear as usize) {
         for (triangle, color) in triangles
             .as_chunks::<9>()
@@ -270,7 +274,11 @@ mod tests {
         let a = draw(&front, &[glass, red].concat());
         assert_eq!(a, draw(&back, &[red, glass].concat()));
         let center = (16 * 32 + 16) * 3;
-        assert!(a[center] > 150 && a[center + 2] > 40, "{:?}", &a[center..center + 3]);
+        assert!(
+            a[center] > 150 && a[center + 2] > 40,
+            "{:?}",
+            &a[center..center + 3]
+        );
         // Behind the red surface it does not show.
         assert_eq!(draw(&front, &[red, glass].concat()), draw(&near, &red));
     }

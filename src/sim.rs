@@ -11194,12 +11194,7 @@ impl Batch {
         render::render_batch(&self.compiled, scene, &self.states, camera, out)
     }
     /// The image of one environment (used with a camera placed by the caller).
-    pub fn render_from(
-        &self,
-        index: usize,
-        camera: &Camera,
-        out: &mut [u8],
-    ) -> Result<(), String> {
+    pub fn render_from(&self, index: usize, camera: &Camera, out: &mut [u8]) -> Result<(), String> {
         let state = self
             .states
             .get(index..index + 1)
