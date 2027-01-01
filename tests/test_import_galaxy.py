@@ -729,7 +729,6 @@ class OptionalLocalDiscTests(unittest.TestCase):
         self.assertEqual(len(moved), 11)
         self.assertLess(max(moved), 0.42)
 
-    @unittest.skipUnless((LOCAL / "smg2/ObjectData").is_dir(), "user-provided Galaxy 2 extraction is optional")
     def test_source_riders_turns_on_the_rules_the_level_has(self):
         level = {"yoshi": {"flutter_seconds": 0.8}}
         self.assertEqual(apply_source_riders(level), ["yoshi"])
@@ -737,6 +736,7 @@ class OptionalLocalDiscTests(unittest.TestCase):
         with self.assertRaises(ImportFailure):
             apply_source_riders({})
 
+    @unittest.skipUnless((LOCAL / "smg2/ObjectData").is_dir(), "user-provided Galaxy 2 extraction is optional")
     def test_source_cloud_footprint_uses_local_kcl_extent(self):
         root = LOCAL / "smg2"
         default = GalaxyImporter(root, "SecretAthleticGalaxy").build()

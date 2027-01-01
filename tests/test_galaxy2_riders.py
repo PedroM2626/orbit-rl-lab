@@ -13,10 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv  # noqa: E402
 
-# The movement of the game, from the calibrated course in the repository.
-PHYSICS = json.loads((ROOT / "levels/supreme_challenge_calibrated_original.json").read_text(encoding="utf-8"))[
-    "player_physics"
-]
+# The movement of the game, from the local calibrated course; levels imported from a disc are not in the repository.
+COURSE = ROOT / "levels/supreme_challenge_calibrated_original.json"
+if not COURSE.is_file():
+    raise unittest.SkipTest("needs the local import levels/supreme_challenge_calibrated_original.json")
+PHYSICS = json.loads(COURSE.read_text(encoding="utf-8"))["player_physics"]
 # What Galaxy 2 does otherwise than Galaxy 1, whose course this is.
 PHYSICS["ground_response"]["galaxy_walk"].update(inertia_release=0.5, turn={"inertia_slip": 0.86})
 PHYSICS["galaxy_foot"]["stance"] = {"level": True}
