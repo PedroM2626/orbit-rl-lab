@@ -168,6 +168,50 @@ class RouteTrainingTests(unittest.TestCase):
         self.assertTrue((starts.progress.at[fell] < len(places) - 1).all())
         self.assertTrue((starts.progress.at[~fell] == len(places) - 1).all())
 
+    def test_a_fall_ends_the_episode_at_its_own_decision(self):
+        from mario_rl.route_training import RouteStarts
+
+        env = self.env(4)
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=0.0, lost_cost=1.0, watch=6)
+        self.addCleanup(starts.close)
+        starts.begin(0)
+        starts.restart_watch()
+        # 0 falls and stays below, 1 falls and comes back, 2 falls and dies, 3 never leaves the route.
+        fallen = ((2, 3, 4, 5), (2, 3), (2, 3), ())
+        done = torch.zeros((6, 4), dtype=torch.bool)
+        done[4, 2] = True
+        for step in range(6):
+            reached = env.observations.clone()
+            for i, steps in enumerate(fallen):
+                reached[i, 1] -= 30.0 / 50.0 * (step in steps)
+            starts.progress.step(reached, done[step])
+        rewards = torch.zeros((6, 4))
+        ended = starts.after_rollout(done, torch.zeros_like(done), rewards, 9)
+        self.assertEqual(ended.tolist(), [True, True, True, False])
+        self.assertTrue(done[2, :3].all())
+        self.assertEqual(rewards[2].tolist(), [-1.0, -1.0, -1.0, 0.0])
+        self.assertEqual(rewards.sum().item(), -3.0)  # not charged again at the end
+        self.assertEqual(starts.skip.nonzero().tolist(),
+                         [[3, 0], [3, 1], [3, 2], [4, 0], [4, 1], [4, 2], [5, 0], [5, 1]])
+        self.assertFalse(starts.progress.gone.any() or starts.progress.log.any())
+
+    def test_a_flight_between_two_parts_of_the_route_is_no_fall(self):
+        from mario_rl.route_training import RouteProgress, RouteStarts
+
+        env = self.env(2)
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=0.0, watch=3)
+        self.addCleanup(starts.close)
+        self.assertFalse(starts.leaps.any())  # this route has no gap
+        path = torch.tensor([[float(i), 0.0, 0.0] for i in range(60)] + [[300.0 + i, 0.0, 0.0] for i in range(60)])
+        leaps = torch.zeros(len(path), dtype=torch.bool)
+        leaps[59] = True
+        route = RouteProgress(path.tolist(), 2, "cpu", ahead=4, radius=0.5)
+        route.watch_falls(path, torch.arange(len(path)), 15.0, 3, leaps)
+        route.at[:] = torch.tensor([59, 40])
+        high, no = torch.tensor([[150 / 50, 2.0, 0.0], [40 / 50, 2.0, 0.0]]), torch.zeros(2, dtype=torch.bool)
+        route.step(high, no)
+        self.assertEqual(route.gone.tolist(), [False, True])
+
     def test_a_start_from_which_all_fail_is_dropped(self):
         from mario_rl.route_training import OwnStart, RouteStarts
 

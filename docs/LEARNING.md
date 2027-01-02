@@ -175,6 +175,7 @@ policy never sees the route.
 | `--route-only LOW HIGH` | begin only between these controls of the route, to practise one hard stretch by itself |
 | `--route-hopeless N` | a state of its own from which `N` episodes all failed is dropped, since he may already be lost there |
 | `--route-fall-share`, `--route-fall-m` | the character sometimes goes on from where he fell |
+| `--route-end-falls` | an episode ends at the decision in which the character strays from the route, not at the end of the rollout. Without it a fall could seem to pay: the critic does not know that the places below were already paid, and the cost came much later. A flight across a gap in the route itself is no fall |
 | `--route-clean` | a stretch counts as mastered only without losing health on it |
 | `--route-hurt-unpaid N` | new ground gives no reward for `N` decisions after a hit |
 | `--hit-cost`, `--death-cost`, `--heal-pay` | the price of a hit and of a death, and the pay for recovered health |

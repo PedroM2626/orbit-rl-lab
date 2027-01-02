@@ -168,6 +168,8 @@ def arguments(argv=None):
                    help="How far from the route those may be who go on after a fall (default: 0.8 of --route-stray-m)")
     p.add_argument("--route-fall-share", type=float, default=0.0,
                    help="share of the falls off the route after which the character goes on from where he fell")
+    p.add_argument("--route-end-falls", action="store_true",
+                   help="end an episode at the decision in which it strays from the route, not at the end of the rollout")
     p.add_argument("--route-turn", action="store_true",
                    help="with --route-wait, fire bars and turning platforms also begin at any angle")
     p.add_argument("--route-wait", type=int, nargs=2, default=(0, 0), metavar=("LOW", "HIGH"),
@@ -211,6 +213,8 @@ def arguments(argv=None):
         p.error("--pauses needs the flat action head and no --wander")
     if args.route_lessons and (not args.route_everywhere or args.pixels or args.action_head != "flat"):
         p.error("--route-lessons needs --route-everywhere and the flat action head")
+    if args.route_end_falls and not (args.route_everywhere and args.native_rollout):
+        p.error("--route-end-falls needs --route-everywhere and --native-rollout")
     if not 0 <= args.explore_rehearsal_prob < 1:
         p.error("--explore-rehearsal-prob must be in [0, 1)")
     if not (0.0 <= args.explore_reset_prob <= 1.0) or args.explore_cell_m <= 0.0 or args.explore_anchors < 2:
@@ -491,7 +495,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                                fall_m=args.route_fall_m, clean=args.route_clean, unpaid=args.route_hurt_unpaid,
                                hopeless=args.route_hopeless, weak=args.route_weak, turned=args.route_turned, only=args.route_only,
                                rays=sun.RAYS if args.route_lessons else None,
-                               reach_controls=args.route_reach_controls)
+                               reach_controls=args.route_reach_controls, watch=t if args.route_end_falls else 0)
     reverse_curr = (
         starts_class(
             env,
@@ -577,6 +581,8 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                                            eight_way_stick=args.eight_way_stick, camera_yaw_deg=args.camera_yaw_deg,
                                            action_slip=args.action_slip, stick_across=args.stick_across,
                                            jump_hold=args.jump_hold)
+                    if args.route_end_falls:
+                        reverse_curr.restart_watch()  # the recording of the graphs counted as decisions
                 tail = native.collect(slot, args.seed + ((update - 1) * t + 1) * n)
                 if args.route_everywhere:
                     again = reverse_curr.after_rollout(done, wins, rewards, args.seed + update * t + 77)
@@ -665,6 +671,10 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                 else:
                     tail_value = actor.forward(tail)[1]
                     adv, targets = gae(rewards, values, tail_value, done)
+                    if args.route_end_falls:
+                        # What he does after a fall until the rollout ends is not paid and teaches nothing.
+                        adv = adv.masked_fill(reverse_curr.skip, 0.0)
+                        targets = torch.where(reverse_curr.skip, values, targets)
                 if intrinsic:
                     bonus, intrinsic_target = intrinsic.score(model, obs, tail, done)
                     # Retain exploration early, then let goal rewards dominate.

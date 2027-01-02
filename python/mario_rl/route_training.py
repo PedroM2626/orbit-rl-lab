@@ -66,6 +66,29 @@ class RouteProgress:
         # A route may use a hit as a shortcut, thrown by the fire over what is in the way. For `unpaid` decisions after
         # a hit new places give nothing, so that the policy looks for the way around.
         self.unpaid, self.sore = int(unpaid), torch.zeros_like(self.at)
+        self.log = None
+
+    def watch_falls(self, path, place_control, metres, steps, leaps):
+        """Note at each of the `steps` decisions of a rollout who is off the route. Looking only at its end, a fall
+        seemed to pay: the critic does not know that the places below were paid already and values them for the way
+        back up, and the cost came up to a whole rollout later, charged to other actions."""
+        device = self.at.device
+        self.path, self.path_steps = path[::6], torch.arange(len(path), device=device)[::6]
+        self.place_control, self.leaps = place_control, leaps
+        self.limit = torch.full((len(self.at),), float(metres), device=device)
+        self.gone = torch.zeros_like(self.at, dtype=torch.bool)
+        # 1: the decision in which he strayed, 2: the later ones of the same episode.
+        self.log = torch.zeros((steps, len(self.at)), dtype=torch.uint8, device=device)
+        self.log_at = torch.zeros(1, dtype=torch.long, device=device)
+
+    def _note_fall(self, here, reached, ended):
+        control = self.place_control[reached].unsqueeze(1)
+        away = torch.cdist(here, self.path)
+        away = away.masked_fill((self.path_steps < control - 150) | (self.path_steps > control + 900), 1e9).amin(1)
+        fell = (away > self.limit) & ~self.leaps[reached] & ~self.gone & ~ended
+        self.log.index_copy_(0, self.log_at, (fell + 2 * self.gone).to(torch.uint8).unsqueeze(0))
+        self.log_at.add_(1).remainder_(len(self.log))
+        self.gone.copy_((self.gone | fell) & ~ended)
 
     def step(self, terminal, ended, hurt=None):
         index = self.at.unsqueeze(1) + self.ahead
@@ -74,6 +97,8 @@ class RouteProgress:
         near = torch.linalg.vector_norm(there - terminal[:, None, :3] * 50.0, dim=2) < self.radius
         paid = gain = ((near & exists) * self.ahead).amax(1)
         reached = self.at + gain
+        if self.log is not None:
+            self._note_fall(terminal[:, :3] * 50.0, reached, ended)
         if hurt is not None:
             hits = self.hits + (hurt & (self.at < self.target))
             self.final_hits.copy_(torch.where(ended, hits, self.final_hits))
@@ -135,7 +160,7 @@ class RouteStarts:
     def __init__(self, env, route, goal=None, num_anchors=128, seed=0, standing=0, spawn_share=0.2, own_share=0.5,
                  reach_controls=300, bank=4, stray_m=15.0, stall_decisions=400, pay=0.2, radius=2.0, spacing=1.0,
                  lost_cost=1.0, ahead=16, wait=(0, 0), waits=128, turn=False, fall_share=0.0, fall_m=0.0,
-                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, turned=0, only=None, **_):
+                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, turned=0, only=None, watch=0, **_):
         self.env, self.rng, self.stage = env, random.Random(seed), 0
         self.anchors, self.anchor_steps = [], []
         self.total_restores = self.spawn_episodes = self.spawn_successes = 0
@@ -150,6 +175,10 @@ class RouteStarts:
         self.path = torch.tensor(path, dtype=torch.float32, device=device)
         self.place_control = torch.tensor([behind.index(i) for i in range(len(places))], device=device)
         self.progress = RouteProgress(places, n, device, pay, radius, ahead, unpaid)
+        # Parts of a route may meet across a flight that no part recorded. Who has come to its edge cannot stray.
+        gaps = torch.nonzero(torch.linalg.vector_norm(self.path[1:] - self.path[:-1], dim=1) > stray_m).squeeze(1)
+        before = gaps.unsqueeze(0) - self.place_control.unsqueeze(1)
+        self.leaps = ((before >= 0) & (before <= 30)).any(1)
         self.anchor_place = [behind[min(s, len(behind) - 1)] for s in self.anchor_steps]
         self.anchor_target = [behind[min(s + reach_controls, len(behind) - 1)] for s in self.anchor_steps]
         self.spawn_share, self.own_share = float(spawn_share), float(own_share)
@@ -178,6 +207,8 @@ class RouteStarts:
         self.best_at = torch.zeros(n, dtype=torch.long, device=device)
         self.waited = torch.zeros(n, dtype=torch.long, device=device)
         self.gain, self.recent_spawn, self.kept = 0.0, [], 0
+        if watch:  # decisions of a rollout
+            self.progress.watch_falls(self.path, self.place_control, self.stray_m, int(watch), self.leaps)
 
     def _replay(self, route, count, standing, spacing):
         """Play the route on the CPU, keep `count` starts of it and list its places `spacing` metres apart, with how
@@ -344,10 +375,18 @@ class RouteStarts:
         steps = torch.arange(len(self.path), device=env.device)
         off = away.masked_fill((steps < control - 150) | (steps > control + 900), 1e9).amin(1)
         off = off > torch.where(self.begun == -2, max(self.stray_m, 1.25 * self.fall_m), self.stray_m)
+        off &= ~self.leaps[at]
+        gone = self.progress.gone.clone() if self.progress.log is not None else torch.zeros_like(off)
+        off = off | gone
         lost = ~any_done & (off | (self.waited >= self.stall))
         done[-1] |= lost
         # Standing still must not be better than trying a hard jump and falling.
-        rewards[-1] -= lost.float() * self.lost_cost
+        rewards[-1] -= (lost & ~gone).float() * self.lost_cost
+        self.skip = None
+        if self.progress.log is not None:
+            fell, self.skip = self.progress.log == 1, self.progress.log == 2
+            done |= fell
+            rewards -= fell.float() * self.lost_cost
         ended = any_done | lost
         reach = torch.where(any_done, self.progress.final, at)
         hits = torch.where(any_done, self.progress.final_hits, self.progress.hits).tolist() if self.clean else None
@@ -372,8 +411,16 @@ class RouteStarts:
         self.recent_spawn = self.recent_spawn[-256:]
         self._keep(ended)
         fell = self._fall(lost & off, here) if self.fall_share else torch.zeros_like(lost)
-        self._begin(ended & ~fell, lost & ~fell, seed)
+        self._begin(ended & ~fell, (lost | gone) & ~fell, seed)
+        if self.progress.log is not None:
+            self.restart_watch()
         return ended
+
+    def restart_watch(self):
+        """Before a rollout. Those that go on after a fall may be as far from the route as they began."""
+        p = self.progress
+        p.limit.copy_(torch.where(self.begun == -2, max(self.stray_m, 1.25 * self.fall_m), self.stray_m))
+        p.gone.zero_(), p.log.zero_(), p.log_at.zero_()
 
     def _judge(self, anchor, start, ok):
         start.tries, start.wins = start.tries + 1, start.wins + int(ok)
