@@ -9,6 +9,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 - [Super Mario Galaxy 2: Yoshi and Cloud Mario against the running game](galaxy2_riders_20270101.json)
 - [Super Mario 64 DS: attacks, swimming, caps and the handstand against the running game](ds_special_comparison_20261231.json)
 - [Supreme Challenge with the calibrated movement: the first wins from the start](supreme_calibrated_first_wins_20270101.json)
+- [Supreme Challenge with the calibrated movement: 205 of 256 when the same network plays with less randomness](supreme_calibrated_sharp_20270102.json)
 - [Supreme Challenge with the calibrated movement: 146 of 256 with more practice where attempts ended](supreme_calibrated_practice_20270102.json)
 - [Supreme Challenge with the calibrated movement: 129 of 256 after 600 more updates](supreme_calibrated_half_20270102.json)
 - [Supreme Challenge with the calibrated movement: 93 of 256 after training that ends an attempt at the fall](supreme_calibrated_endfalls_20270102.json)
