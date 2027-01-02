@@ -1,0 +1,69 @@
+{
+  "date": "2027-01-01",
+  "level": "levels/supreme_challenge_calibrated_original.json",
+  "level_sha256": "cd3584914c0bbe1840a4fd1eb4db160ec630e767dc9d434cd45080a28247d646",
+  "variant": "main",
+  "note": "Simulator only. One network, sampled actions, from a normal reset at the start of the course, 3 health, one attempt per environment. A win is the simulator's own success. Attempts stop after 26,000 controls.",
+  "network": {
+    "name": "supreme_route_m4_taught/latest.pt",
+    "sha256": "b3ff2178ce347ac200e7af6aa89bc22dfdde9f1744546a6cfbc5d1ce360b1962"
+  },
+  "tests": [
+    {
+      "library": "target/see8 (movement before the additions of 1 January; used for training)",
+      "library_sha256": "83d952c05fa43a66e4c413f5a2d8ecc32acb1a9901bbb980936e0731b298c47f",
+      "seeds": [
+        11,
+        12
+      ],
+      "attempts": 256,
+      "wins": 3,
+      "win_controls": [
+        13098,
+        17220,
+        13690
+      ],
+      "lost_in": {
+        "Sweet Sweet": 54,
+        "Center": 166,
+        "Tick Tock Clock": 22,
+        "Rico": 11
+      },
+      "unfinished_among_the_lost": 33,
+      "replays": "all three sets of controls win again in a single environment"
+    },
+    {
+      "library": "target/fix/final.dll (movement of commit b8b2920)",
+      "library_sha256": "d233404d025e4121103f9981baef0a79f77b32a0e73a255a8833bb5d5a0e71a5",
+      "seeds": [
+        11
+      ],
+      "attempts": 128,
+      "wins": 1,
+      "win_controls": [
+        18503
+      ],
+      "lost_in": {
+        "Sweet Sweet": 26,
+        "Center": 89,
+        "Tick Tock Clock": 8,
+        "Rico": 4
+      },
+      "unfinished_among_the_lost": 12,
+      "replays": "the controls win again in a single environment"
+    }
+  ],
+  "controls_between_versions": "The three sets of controls from the older movement die on the newer one; the network itself wins on both.",
+  "how": {
+    "method": "PPO specialists for the clock, the end of Center and Rico, taught together with a whole-course network into one network by imitation (KL), half of the environments led by the teacher",
+    "routes": "Starts lie along a route. Sweet Sweet: an older network's win. Center: a clean route. Tick Tock Clock and Rico: paths found by a search program in the simulator, not by a policy.",
+    "sections_128_attempts_each": {
+      "start to control 6500": 71,
+      "end of Center": 48,
+      "link to the clock": 121,
+      "clock": 87,
+      "Rico": 36
+    }
+  },
+  "mistake": "Two earlier merges lost Rico (0 of 128): the boundary between the teachers gave 31% of Rico to the clock specialist."
+}
