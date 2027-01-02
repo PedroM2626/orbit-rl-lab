@@ -349,6 +349,24 @@ class RouteTrainingTests(unittest.TestCase):
         self.assertEqual(starts.fresh.tolist(), [a in starts.doors for a in starts.begun.tolist()])
         self.assertEqual(len(starts.metrics()["route_rates"]), len(starts.only))
 
+    def test_chosen_stretches_are_practised_more_often(self):
+        from mario_rl.route_training import RouteStarts
+
+        env = self.env(256)
+        every = RouteStarts(env, self.route, num_anchors=8, standing=1)
+        self.addCleanup(every.close)
+        step = every.anchor_steps[2]
+        starts = RouteStarts(env, self.route, num_anchors=8, standing=1, spawn_share=0.0, more=[(step, step, 50)])
+        self.addCleanup(starts.close)
+        self.assertEqual(starts.only, every.only)
+        starts.begin(3)
+        begun = starts.begun.tolist()
+        self.assertGreater(begun.count(2), len(begun) // 2)
+        self.assertGreater(len(set(begun)), 1)
+        for wrong in ((10**6, 10**6 + 1, 2), (step, step, 0)):
+            with self.assertRaisesRegex(ValueError, "to repeat"):
+                RouteStarts(env, self.route, num_anchors=8, standing=1, more=[wrong])
+
     def test_a_route_can_join_parts(self):
         from mario_rl.route_training import RouteStarts, route_parts
 

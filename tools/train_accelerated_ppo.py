@@ -140,6 +140,8 @@ def arguments(argv=None):
                         "policy learns to look when to go instead of the one moment of the recorded pass")
     p.add_argument("--route-only", type=int, nargs=2, metavar=("LOW", "HIGH"),
                    help="begin only at the starts between these controls of the route, to practise one hard stretch by itself")
+    p.add_argument("--route-more", type=float, nargs="+", default=[], metavar="LOW HIGH TIMES",
+                   help="begin this many times as often between these controls of the route; several stretches in a row")
     p.add_argument("--route-hopeless", type=int, default=0,
                    help="drop such a state after this many episodes from it that all failed (0: never)")
     p.add_argument("--route-reach-controls", type=int, default=300,
@@ -215,6 +217,8 @@ def arguments(argv=None):
         p.error("--route-lessons needs --route-everywhere and the flat action head")
     if args.route_end_falls and not (args.route_everywhere and args.native_rollout):
         p.error("--route-end-falls needs --route-everywhere and --native-rollout")
+    if args.route_more and (not args.route_everywhere or len(args.route_more) % 3):
+        p.error("--route-more needs --route-everywhere and three numbers for each stretch")
     if not 0 <= args.explore_rehearsal_prob < 1:
         p.error("--explore-rehearsal-prob must be in [0, 1)")
     if not (0.0 <= args.explore_reset_prob <= 1.0) or args.explore_cell_m <= 0.0 or args.explore_anchors < 2:
@@ -494,6 +498,7 @@ def train(args, env, device, max_steps, goal, budget, estimate):
                                own_share=args.route_own_share, bank=args.route_bank, wait=args.route_wait, turn=args.route_turn, fall_share=args.route_fall_share,
                                fall_m=args.route_fall_m, clean=args.route_clean, unpaid=args.route_hurt_unpaid,
                                hopeless=args.route_hopeless, weak=args.route_weak, turned=args.route_turned, only=args.route_only,
+                               more=[args.route_more[i:i + 3] for i in range(0, len(args.route_more), 3)],
                                rays=sun.RAYS if args.route_lessons else None,
                                reach_controls=args.route_reach_controls, watch=t if args.route_end_falls else 0)
     reverse_curr = (

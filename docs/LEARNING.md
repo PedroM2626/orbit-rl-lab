@@ -173,6 +173,7 @@ policy never sees the route.
 | `--route-ahead N` | how many places a shortcut may skip and still be paid. A shortcut over more than this counts as standing still, and the episode ends with a penalty |
 | `--route-turned N` | each start also has up to `N` copies in which fire bars and turning platforms point elsewhere and the machinery of N64 Tick Tock Clock has run on for up to 8 seconds, so that the policy learns when to go and not the one moment of the recorded pass |
 | `--route-only LOW HIGH` | begin only between these controls of the route, to practise one hard stretch by itself |
+| `--route-more LOW HIGH TIMES ...` | begin this many times as often between these controls, still practising the whole route; for the places where full attempts end |
 | `--route-hopeless N` | a state of its own from which `N` episodes all failed is dropped, since he may already be lost there |
 | `--route-fall-share`, `--route-fall-m` | the character sometimes goes on from where he fell |
 | `--route-end-falls` | an episode ends at the decision in which the character strays from the route, not at the end of the rollout. Without it a fall could seem to pay: the critic does not know that the places below were already paid, and the cost came much later. A flight across a gap in the route itself is no fall |

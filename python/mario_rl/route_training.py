@@ -160,7 +160,7 @@ class RouteStarts:
     def __init__(self, env, route, goal=None, num_anchors=128, seed=0, standing=0, spawn_share=0.2, own_share=0.5,
                  reach_controls=300, bank=4, stray_m=15.0, stall_decisions=400, pay=0.2, radius=2.0, spacing=1.0,
                  lost_cost=1.0, ahead=16, wait=(0, 0), waits=128, turn=False, fall_share=0.0, fall_m=0.0,
-                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, turned=0, only=None, watch=0, **_):
+                 clean=False, unpaid=0, hopeless=0, weak=0.0, rays=None, turned=0, only=None, more=(), watch=0, **_):
         self.env, self.rng, self.stage = env, random.Random(seed), 0
         self.anchors, self.anchor_steps = [], []
         self.total_restores = self.spawn_episodes = self.spawn_successes = 0
@@ -192,6 +192,14 @@ class RouteStarts:
             raise ValueError("no start of the route lies in the stretch to practise")
         # There the first starts take the place of the start of the course: what the policy reaches from them is its own.
         self.doors = self.only[:4] if only else []
+        # Stretches (first control, last control, times) to begin at more often than the rest of the route.
+        self.often = [1.0] * len(self.anchor_steps)
+        for low, high, times in more:
+            inside = [a for a in self.only if low <= self.anchor_steps[a] <= high]
+            if not inside or times <= 0:
+                raise ValueError(f"no start of the route to repeat between controls {low:g} and {high:g}, {times:g} times")
+            for a in inside:
+                self.often[a] *= times
         if only:
             self.spawn_share = 0.0
         self.own = [[] for _ in self.anchors]
@@ -453,7 +461,7 @@ class RouteStarts:
         """Start the ended environments; the simulator has already reset the ones that are not `lost`."""
         env, at = self.env, self.progress.at
         ids = torch.nonzero(ended).squeeze(1).tolist()
-        weights = [(1.05 - self.rate[a]) ** 2 for a in self.only]
+        weights = [self.often[a] * (1.05 - self.rate[a]) ** 2 for a in self.only]
         mapping, slots, chosen, own, spawn = {}, [], [], [], []
         for i in ids:
             self.source[i] = None
