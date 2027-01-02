@@ -1,0 +1,111 @@
+{
+  "date": "2027-01-02",
+  "level": "levels/supreme_challenge_calibrated_original.json",
+  "level_sha256": "cd3584914c0bbe1840a4fd1eb4db160ec630e767dc9d434cd45080a28247d646",
+  "variant": "main",
+  "note": "Simulator only. One network, sampled actions, from a normal reset at the start of the course, 3 health, one attempt per environment. A win is the simulator's own success. Attempts stop after 26,000 controls.",
+  "network": {
+    "name": "supreme_route_m6_taught/latest.pt",
+    "sha256": "a7650b1fb9f78e99fef2a0a7047f80d943e7918f839b7b85c6de6ad4b5b7f480"
+  },
+  "tests": [
+    {
+      "library": "target/see8 (movement before the additions of 1 January; used for training)",
+      "library_sha256": "83d952c05fa43a66e4c413f5a2d8ecc32acb1a9901bbb980936e0731b298c47f",
+      "seeds": [
+        11,
+        12
+      ],
+      "attempts": 256,
+      "wins": 35,
+      "win_controls": [
+        15353,
+        14978,
+        13115,
+        14190,
+        20348,
+        18549,
+        16181,
+        19178,
+        17125,
+        15992,
+        13178,
+        22596,
+        14435,
+        13743,
+        14413,
+        15938,
+        13840,
+        14401,
+        18578,
+        17296,
+        13515,
+        17144,
+        14500,
+        13533,
+        16650,
+        14862,
+        14446,
+        14671,
+        15086,
+        13050,
+        14768,
+        12412,
+        21156,
+        15997,
+        13972
+      ],
+      "lost_in": {
+        "Sweet Sweet": 23,
+        "Center": 89,
+        "Tick Tock Clock": 34,
+        "Rico": 75
+      },
+      "unfinished_among_the_lost": 109,
+      "replays": "all sets of controls win again in a single environment"
+    },
+    {
+      "library": "target/fix/final.dll (movement of commit b8b2920)",
+      "library_sha256": "d233404d025e4121103f9981baef0a79f77b32a0e73a255a8833bb5d5a0e71a5",
+      "seeds": [
+        21
+      ],
+      "attempts": 128,
+      "wins": 11,
+      "win_controls": [
+        13735,
+        15513,
+        12372,
+        12424,
+        14835,
+        15087,
+        13576,
+        15301,
+        22042,
+        13536,
+        16636
+      ],
+      "lost_in": {
+        "Sweet Sweet": 10,
+        "Center": 48,
+        "Tick Tock Clock": 21,
+        "Rico": 38
+      },
+      "unfinished_among_the_lost": 59,
+      "replays": "all sets of controls win again in a single environment"
+    }
+  ],
+  "controls_between_versions": "The controls of the 35 wins on the older movement die on the newer one; the network itself wins on both.",
+  "how": {
+    "method": "Three networks trained by PPO taught together into one by imitation (KL), half of the environments led by the teacher: a whole-course network for Sweet Sweet, Center and the flight, and specialists for the clock and Rico. That whole-course network had trained for 900 updates from the one of 1 January",
+    "routes": "Starts lie along a route. Sweet Sweet: an older network's win. Center: a clean route. Tick Tock Clock and Rico: paths found by a search program in the simulator, not by a policy.",
+    "sections_128_attempts_each": {
+      "start to control 6500": 87,
+      "end of Center": 59,
+      "link to the clock": 122,
+      "clock": 96,
+      "Rico": 44
+    }
+  },
+  "mistake": "The 900 updates on the whole course improved Sweet Sweet and Center, but lost a skill near the top of the clock (1 of 128 attempts there, 1 of 256 wins from the start) while the average success of the practice starts kept rising. The merge brought it back."
+}

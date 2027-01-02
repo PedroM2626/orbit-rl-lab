@@ -9,6 +9,7 @@ Filenames such as `latest.json` refer to historical snapshots.
 - [Super Mario Galaxy 2: Yoshi and Cloud Mario against the running game](galaxy2_riders_20270101.json)
 - [Super Mario 64 DS: attacks, swimming, caps and the handstand against the running game](ds_special_comparison_20261231.json)
 - [Supreme Challenge with the calibrated movement: the first wins from the start](supreme_calibrated_first_wins_20270101.json)
+- [Supreme Challenge with the calibrated movement: 35 of 256 after merging three networks](supreme_calibrated_merged_20270102.json)
 - [Supreme Challenge: the first network to finish it from the start, and the coin counter that stopped the ones before](supreme_first_wins_20261231.json)
 - [DS Tick Tock Clock: item blocks and Vanish Luigi tried in the original game](ttc_ds_blocks_vanish_in_game_20261226.json)
 - [DS Tick Tock Clock: all 176 recordings finish with raw controls](ttc_ds_all_recordings_raw_20261230.json)
